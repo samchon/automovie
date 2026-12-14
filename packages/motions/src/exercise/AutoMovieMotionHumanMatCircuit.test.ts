@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieArchetypeBarbell, AutoMovieArchetypeBench } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanConditioning,
@@ -58,7 +59,17 @@ test("Burpee and loaded bench movements publish the ordered supports", async () 
     lockout: { position: { x: 0, y: 0.06, z: 0.50 }, rotation: turn },
     enter: 2.1, lower: 0.75, hold: 0.25, press: 0.65,
   };
-  const context = motionActionContext(body, press, { props: [bench, bar], holds: { left: "bar" } });
+  const gripLeft = barModel.affordances!.find(({ id }) => id === "gripLeft")!;
+  const context = motionActionContext(body, press, {
+    props: [bench, bar],
+    holds: { left: "bar" },
+    carried: {
+      left: AutoMovieEngineRigidTransform.inverse({
+        position: gripLeft.frame.translation,
+        rotation: gripLeft.frame.rotation,
+      }),
+    },
+  });
   const loaded: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.benchPress(context));
   assert.ok(nclose(cues(loaded, "press1") - cues(loaded, "chest1"), press.hold, 1e-12));
   assert.equal(loaded.decisive, "locked");

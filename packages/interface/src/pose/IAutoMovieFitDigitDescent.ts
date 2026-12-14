@@ -72,6 +72,13 @@ export namespace IAutoMovieFitDigitDescent {
     functionTolerance?: number;
 
     /**
+     * Skip differentiating a final accepted iterate when the caller discards
+     * the terminal primary Jacobian (for example when `admitted`,
+     * `functionTolerance`, or `maxIterations` ends the descent).
+     */
+    skipFinalJacobian?: boolean;
+
+    /**
      * The primary residual's length at which the primary counts as met, at `x`
      * with its Jacobian.
      *

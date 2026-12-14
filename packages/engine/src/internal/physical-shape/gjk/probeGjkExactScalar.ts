@@ -1,12 +1,9 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { projectGjkUpper } from "./projectGjkUpper";
+import { productGjkUpper } from "./productGjkUpper";
+import { sumGjkUpper } from "./sumGjkUpper";
 
 const FILTER_MIN: number = 2 ** -450;
 const FILTER_MAX: number = 2 ** 450;
 const FILTER_EPS: number = 16 * Number.EPSILON;
-
-const SHARED_DIRECTION: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Single-pass exact support probe over packed `[x0, y0, z0, ...]` coordinates
@@ -25,9 +22,6 @@ export function probeGjkExactScalar(
   out: Float64Array,
 ): void {
   const len: number = coords.length;
-  SHARED_DIRECTION.x = dx;
-  SHARED_DIRECTION.y = dy;
-  SHARED_DIRECTION.z = dz;
 
   if (len === 3) {
     const vx: number = coords[0]!;
@@ -36,14 +30,12 @@ export function probeGjkExactScalar(
     out[0] = vx;
     out[1] = vy;
     out[2] = vz;
-    out[3] = projectGjkUpper(
-      vx,
-      vy,
-      vz,
-      SHARED_DIRECTION,
-      vx * dx,
-      vy * dy,
-      vz * dz,
+    out[3] = sumGjkUpper(
+      sumGjkUpper(
+        productGjkUpper(vx, dx, vx * dx),
+        productGjkUpper(vy, dy, vy * dy),
+      ),
+      productGjkUpper(vz, dz, vz * dz),
     );
     return;
   }
@@ -92,14 +84,12 @@ export function probeGjkExactScalar(
   const bvx: number = coords[bestIdx]!;
   const bvy: number = coords[bestIdx + 1]!;
   const bvz: number = coords[bestIdx + 2]!;
-  let maximum: number = projectGjkUpper(
-    bvx,
-    bvy,
-    bvz,
-    SHARED_DIRECTION,
-    bestPx,
-    bestPy,
-    bestPz,
+  let maximum: number = sumGjkUpper(
+    sumGjkUpper(
+      productGjkUpper(bvx, dx, bestPx),
+      productGjkUpper(bvy, dy, bestPy),
+    ),
+    productGjkUpper(bvz, dz, bestPz),
   );
 
   if (needPass2 || !(runnerUpUpper < maximum)) {
@@ -123,7 +113,13 @@ export function probeGjkExactScalar(
       }
       maximum = Math.max(
         maximum,
-        projectGjkUpper(vx, vy, vz, SHARED_DIRECTION, px, py, pz),
+        sumGjkUpper(
+          sumGjkUpper(
+            productGjkUpper(vx, dx, px),
+            productGjkUpper(vy, dy, py),
+          ),
+          productGjkUpper(vz, dz, pz),
+        ),
       );
     }
   }

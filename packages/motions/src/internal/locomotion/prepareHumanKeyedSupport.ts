@@ -32,6 +32,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
@@ -418,10 +419,49 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       index < goals.length
         ? `contacts[${goals[index]!.contact.index}].target`
         : `selfContacts[${relative[index - goals.length]!.index}].on`;
-    const registered: IAutoMovieMotionHumanPosture = register(
+    let keySeed: IAutoMovieMotionHumanPosture =
       stated === undefined
         ? preferred
-        : postureAt(preferred, stated.posture, body.measure.stature),
+        : postureAt(preferred, stated.posture, body.measure.stature);
+    // Floor-bearing palms that omit finger or wrist joints inherit curled
+    // standing fingers (~50 mm below the palm plane) or straight wrists
+    // (fingers stabbing ~150 mm into the floor when inverted). Default any
+    // unauthored palm-hand finger/wrist joints on floor palm contacts to a flat
+    // extended bearing hand while preserving every caller-authored angle.
+    const authoredJoints: IAutoMovieMotionHumanPosture["joints"] | undefined =
+      stated?.posture.joints;
+    let palmJoints: IAutoMovieMotionHumanPosture["joints"] | undefined;
+    for (const { contact, frame } of settled) {
+      if (
+        (contact.window.part !== "leftHand" && contact.window.part !== "rightHand") ||
+        contact.window.kind === "grip" ||
+        contact.gripSocket === true ||
+        Math.abs(frame.position.y) > AutoMovieEngineFilmTolerance.SITE
+      )
+        continue;
+      const side: AutoMovieHumanSide =
+        contact.window.part === "leftHand" ? "left" : "right";
+      const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(side, "flat");
+      const next: IAutoMovieMotionHumanPosture["joints"] = palmJoints ?? { ...keySeed.joints };
+      for (const [bone, angle] of Object.entries(flat)) {
+        if (authoredJoints?.[bone as keyof typeof authoredJoints] === undefined)
+          (next as Record<string, readonly [number, number, number]>)[bone] = angle!;
+      }
+      const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
+      if (
+        authoredJoints?.[handBone] === undefined &&
+        (keySeed.joints[handBone]?.[0] ?? 0) > -30
+      ) {
+        next[handBone] = [-75, 0, 0];
+        const forearmBone: `${AutoMovieHumanSide}LowerArm` = `${side}LowerArm`;
+        if (authoredJoints?.[forearmBone] === undefined)
+          next[forearmBone] = [keySeed.joints[forearmBone]?.[0] ?? 5, 0, 45];
+      }
+      palmJoints = next;
+    }
+    if (palmJoints !== undefined) keySeed = { ...keySeed, joints: palmJoints };
+    const registered: IAutoMovieMotionHumanPosture = register(
+      keySeed,
       settled,
     );
     const seed: IAutoMovieMotionHumanPosture = placeRelative(
@@ -871,9 +911,17 @@ export function prepareHumanKeyedSupport<Instant extends string>(
           )
         : plantFoot();
       function plantFoot(): ReturnType<typeof prepareHumanLimbTrackResult> {
+        const footIndex: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+        const hipIndex: number = AutoMovieEngineBoneIndex[`${side}UpperLeg`];
+        const chainConstants = body.chains[`${side}Leg`];
+        const maxReach: number =
+          chainConstants === undefined
+            ? Infinity
+            : AutoMovieEngineVector3.length(chainConstants.lowerOffset) +
+              AutoMovieEngineVector3.length(chainConstants.effectorOffset);
         const foot: IAutoMovieResolvedBone = frames(
           resolve(within[0]!.posture).pose,
-        )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        )[footIndex]!;
         return prepareHumanLimbTrackResult({
           body,
           limb: `${side}Leg`,
@@ -881,15 +929,34 @@ export function prepareHumanKeyedSupport<Instant extends string>(
           end: contact.end,
           command: "AutoMovieMotionHumanBase.support",
           ...(context.work === undefined ? {} : { work: context.work }),
-          keys: within.map(({ time, type, posture }: IKey): IHumanLimbKey => ({
-            type,
-            time,
-            goal: {
-              ...goalAt(posture, foot.worldPosition, foot.worldRotation, true),
-              rotation: foot.worldRotation,
-            },
-            pose: resolve(posture).pose,
-          })),
+          keys: within.map(({ time, type, posture }: IKey): IHumanLimbKey => {
+            const pose = resolve(posture).pose;
+            let point: IAutoMovieVector3 = foot.worldPosition;
+            let rotation = foot.worldRotation;
+            if (maxReach < Infinity) {
+              const resolved: IAutoMovieResolvedBones = frames(pose);
+              const hipPos: IAutoMovieVector3 = resolved[hipIndex]!.worldPosition;
+              if (AutoMovieEngineVector3.distance(hipPos, point) > maxReach - 1e-4) {
+                const fitted: IAutoMovieResolvedBone = resolved[footIndex]!;
+                if (
+                  AutoMovieEngineVector3.distance(fitted.worldPosition, point) <=
+                  AutoMovieEngineFilmTolerance.SITE
+                ) {
+                  point = fitted.worldPosition;
+                  rotation = fitted.worldRotation;
+                }
+              }
+            }
+            return {
+              type,
+              time,
+              goal: {
+                ...goalAt(posture, point, rotation, true),
+                rotation,
+              },
+              pose,
+            };
+          }),
         });
       }
       warnings.push(...(plantedTrack.warnings ?? []));

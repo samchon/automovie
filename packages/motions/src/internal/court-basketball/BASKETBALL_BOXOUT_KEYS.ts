@@ -9,29 +9,32 @@ import type { IBasketballGoalSpec } from "./IBasketballGoalSpec";
  * so the player seals the rebounding lane without fouling and stays ready to
  * explode upward for the rebound (FIBA WABC Level 1 pp. 235–237).
  */
+const BOXOUT_PITCH: number = (-25 * Math.PI) / 180;
+const BOXOUT_ROLL: number = (27.5 * Math.PI) / 180;
+
 export const BASKETBALL_BOXOUT_KEYS: Readonly<
   Record<AutoMovieHumanSide, IBasketballGoalSpec>
 > = {
   left: {
     x: 0.44,
-    y: 0.02,
-    z: 0.16,
+    y: -0.02,
+    z: 0.3,
     palm: {
-      x: Math.sin((15 * Math.PI) / 180) * Math.SQRT1_2,
-      y: Math.cos((15 * Math.PI) / 180) * Math.SQRT1_2,
-      z: Math.cos((15 * Math.PI) / 180) * Math.SQRT1_2,
-      w: -Math.sin((15 * Math.PI) / 180) * Math.SQRT1_2,
+      x: Math.sin(BOXOUT_PITCH) * Math.cos(BOXOUT_ROLL),
+      y: -Math.sin(BOXOUT_PITCH) * Math.sin(BOXOUT_ROLL),
+      z: Math.cos(BOXOUT_PITCH) * Math.sin(BOXOUT_ROLL),
+      w: Math.cos(BOXOUT_PITCH) * Math.cos(BOXOUT_ROLL),
     },
   },
   right: {
     x: 0.44,
-    y: 0.02,
-    z: 0.16,
+    y: -0.02,
+    z: 0.3,
     palm: {
-      x: -Math.sin((15 * Math.PI) / 180) * Math.SQRT1_2,
-      y: Math.cos((15 * Math.PI) / 180) * Math.SQRT1_2,
-      z: Math.cos((15 * Math.PI) / 180) * Math.SQRT1_2,
-      w: Math.sin((15 * Math.PI) / 180) * Math.SQRT1_2,
+      x: Math.sin(BOXOUT_PITCH) * Math.cos(-BOXOUT_ROLL),
+      y: -Math.sin(BOXOUT_PITCH) * Math.sin(-BOXOUT_ROLL),
+      z: Math.cos(BOXOUT_PITCH) * Math.sin(-BOXOUT_ROLL),
+      w: Math.cos(BOXOUT_PITCH) * Math.cos(-BOXOUT_ROLL),
     },
   },
 };

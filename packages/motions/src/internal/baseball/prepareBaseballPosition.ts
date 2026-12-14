@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -70,7 +71,27 @@ export function prepareBaseballPosition(
       family: "baseball",
     });
   }
-  const { phases, base, crouched, lowered, decisive, catcher, throwing, gloved }: IBaseballStance = stance.value;
+  const {
+    phases,
+    base,
+    crouched,
+    lowered,
+    decisive,
+    catcher,
+    returnsUpright,
+    throwing,
+    gloved,
+  }: IBaseballStance = stance.value;
+  const baseballInterrupts = {
+    any: [
+      {
+        window: { start: "ready" as const, end: 1 },
+        kind: "inertialize" as const,
+        entry: 0,
+        blend: AutoMovieMotionHumanCut.blend("smooth"),
+      },
+    ],
+  };
   if (!catcher && params.grounder !== undefined) {
     const request: ReturnType<typeof planBaseballGrounder> = planBaseballGrounder(
       stance.value,
@@ -96,6 +117,7 @@ export function prepareBaseballPosition(
         family: "baseball",
         decisive,
         yields: ["head"],
+        interrupts: baseballInterrupts,
       }),
     );
   }
@@ -164,7 +186,7 @@ export function prepareBaseballPosition(
       side: gloved,
       stages: [{ type: "goal", goal: glove, start: decisive, end: "relax" }],
       start: "set",
-      back: "end",
+      ...(returnsUpright ? { back: "end" as const } : {}),
       shape: "flat",
     },
   );
@@ -176,14 +198,30 @@ export function prepareBaseballPosition(
     ]);
     parts.push({ ...gloveArm, value: part });
     // The bare hand reaches from the body the glove's reach leans.
+    const overGlove: IAutoMovieMotionHumanActionContext =
+      AutoMovieMotionHumanAuthoring.over(lowered, [part]);
+    let bareGoal: IAutoMovieMotionHumanEffectorGoal = bare;
+    if (!catcher && !returnsUpright) {
+      // With relax: 0, `relax === phases.end`, so resolve the stationary held
+      // glove palm once at `ready` instead of sampling past the half-open end.
+      const palmAtReady = AutoMovieMotionHumanFrame.prepareAt(overGlove, {
+        target: bare.target,
+      })(phases.time(decisive));
+      if (palmAtReady.success)
+        bareGoal = {
+          ...bare,
+          target: { type: "world", transform: palmAtReady.value },
+          track: "frozen",
+        };
+    }
     const bareArm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
-      AutoMovieMotionHumanAuthoring.over(lowered, [part]),
+      overGlove,
       {
         phases,
         side: throwing,
-        stages: [{ type: "goal", goal: bare, start: decisive, end: "relax" }],
+        stages: [{ type: "goal", goal: bareGoal, start: decisive, end: "relax" }],
         start: "set",
-        back: "end",
+        ...(returnsUpright ? { back: "end" as const } : {}),
         shape: catcher ? "fist" : "flat",
       },
     );
@@ -205,6 +243,7 @@ export function prepareBaseballPosition(
       base,
       decisive,
       parts,
+      interrupts: baseballInterrupts,
     }),
     stance,
     presented,

@@ -93,7 +93,7 @@ export const SCENES_PLACES: readonly IScene[] = [
     },
     "left-luggage",
     [
-      person("att", "m2", 0, 0.12, 0, [
+      person("att", "m2", 0, 0, 0, [
         act("rubEyes"),
         act("look", {
           recruit: "trunk",
@@ -122,7 +122,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         // fingers have opened.
         act(
           "pickUp",
-          { prop: "bag", handle: "strap", lift: 0.1 },
+          { prop: "bag", handle: "handle", lift: 0.1 },
           {
             sync: {
               of: "ll-set",
@@ -194,14 +194,14 @@ export const SCENES_PLACES: readonly IScene[] = [
           recruit: "head",
           cue: "seen",
           target: at("ada", "face"),
-          duration: 1.2,
+          duration: 0.5,
         }),
         act("checkWatch"),
         // Only the wait may be interrupted by the beckon.
-        act("stand", { hold: 2 }),
+        act("stand", { hold: 4 }),
         act(
           "walk",
-          { to: to(0.55, 0.4) },
+          { to: to(0.52, 0.61), face: 315 },
           {
             sync: {
               of: "door-beckon",
@@ -210,7 +210,7 @@ export const SCENES_PLACES: readonly IScene[] = [
             },
           },
         ),
-        act("shoulderPat", { target: at("ada", "shoulderLeft") }),
+        act("shoulderPat", { hand: "left", target: at("ada", "shoulderLeft") }),
       ]),
     ],
     [object("door", "createDoor", "hinged", 0, 1)],

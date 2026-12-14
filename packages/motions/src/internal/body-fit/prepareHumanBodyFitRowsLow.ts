@@ -22,10 +22,18 @@ export function prepareHumanBodyFitRowsLow(
 ): (
   step: Pick<IHumanBodyFitRowsStep, "at" | "motions">,
   c: number,
+  active?: readonly number[],
 ) => number[] {
   const byBone: Map<
     AutoMovieHumanoidBone,
     ReturnType<typeof prepareHumanBodyFitRowsScaled>
+  > = new Map();
+  const rawByBone: Map<
+    AutoMovieHumanoidBone,
+    {
+      readonly mask: Uint8Array;
+      readonly rate: ReturnType<typeof prepareHumanJacobianVelocityY>;
+    }
   > = new Map();
   const columns: Map<AutoMovieHumanoidBone, number[]> = new Map();
   for (const bone of owners) columns.set(bone, []);
@@ -36,20 +44,32 @@ export function prepareHumanBodyFitRowsLow(
   }
   for (const [bone, active] of columns) {
     // Every column passed to the velocity reader already moves this bone.
+    const rate: ReturnType<typeof prepareHumanJacobianVelocityY> =
+      prepareHumanJacobianVelocityY(null, bone);
     byBone.set(
       bone,
-      prepareHumanBodyFitRowsScaled(
-        units,
-        active,
-        prepareHumanJacobianVelocityY(null, bone),
-      ),
+      prepareHumanBodyFitRowsScaled(units, active, rate),
     );
+    const mask: Uint8Array = new Uint8Array(units.length);
+    for (let k: number = 0; k < active.length; ++k) mask[active[k]!] = 1;
+    rawByBone.set(bone, { mask, rate });
   }
   return (
     { at, motions }: Pick<IHumanBodyFitRowsStep, "at" | "motions">,
     c: number,
+    active?: readonly number[],
   ): number[] => {
     const owner: (typeof at.owners)[number] = at.owners[at.of[c]!]!;
-    return byBone.get(owner)!(motions, at.spots[c]!);
+    if (active === undefined)
+      return byBone.get(owner)!(motions, at.spots[c]!);
+    const entry = rawByBone.get(owner)!;
+    const { mask, rate } = entry;
+    const spot = at.spots[c]!;
+    const out: number[] = new Array<number>(active.length);
+    for (let k: number = 0; k < active.length; ++k) {
+      const col: number = active[k]!;
+      out[k] = mask[col] === 1 ? rate(motions[col]!, spot) * units[col]! : 0;
+    }
+    return out;
   };
 }

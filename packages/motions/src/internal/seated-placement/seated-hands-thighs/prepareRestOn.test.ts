@@ -28,4 +28,28 @@ describe("prepareRestOn", async () => {
     const q = atZero.rotation!;
     assert.ok(Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) < 1e-9);
   });
+
+  test("keeps resting fingertips clear of the sagittal midline when raised knees pull reach inward", () => {
+    const crouched = {
+      ...entry.posture,
+      joints: {
+        ...entry.posture.joints,
+        leftUpperLeg: [105, -4, 0] as const,
+        rightUpperLeg: [105, -4, 0] as const,
+        leftLowerLeg: [115, 0, 0] as const,
+        rightLowerLeg: [115, 0, 0] as const,
+      },
+    };
+    const crouchedBones = motionActionContext.prepareDisplay(body)(crouched).bones;
+    const leftRest = prepareRestOn(body, "left", undefined)(crouched, crouchedBones, 0);
+    const rightRest = prepareRestOn(body, "right", undefined)(crouched, crouchedBones, 0);
+    const resolved = motionActionContext.prepareDisplay(body)({
+      ...crouched,
+      limbs: { leftArm: leftRest, rightArm: rightRest },
+    }).bones;
+    const leftTip = resolved[AutoMovieEngineBoneIndex.leftIndexDistal]!.worldPosition;
+    const rightTip = resolved[AutoMovieEngineBoneIndex.rightIndexDistal]!.worldPosition;
+    assert.ok(leftTip.x > 0.01, `leftIndexDistal crossed midline: x=${leftTip.x}`);
+    assert.ok(rightTip.x < -0.01, `rightIndexDistal crossed midline: x=${rightTip.x}`);
+  });
 });

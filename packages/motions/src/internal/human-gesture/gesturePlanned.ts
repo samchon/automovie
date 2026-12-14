@@ -27,6 +27,7 @@ import { humanTrunkPoseBow } from "../trunk-pose/humanTrunkPoseBow";
 import type { IGesturePlanningScope } from "./IGesturePlanningScope";
 import type { IPreparedGesturePlan } from "./IPreparedGesturePlan";
 import { prepareAdd as gestureJointsPrepareAdd } from "./gesture-joints/prepareAdd";
+import { prepareGestureChestArcArms } from "./prepareGestureChestArcArms";
 import { prepareGestureCurl } from "./prepareGestureCurl";
 
 /**
@@ -107,6 +108,34 @@ export function gesturePlanned(
     body,
     sides,
   );
+  // Capture each moving hand's entered digit angles once from the entry pose.
+  // Because `prepareStroke` starts each moving arm from `angles(context.entry.pose)`
+  // while `prepareStand` overwrites `posture.joints` with `relaxed` finger curls,
+  // restoring the entered moving-hand digits at `t === 0` keeps frame-0 finger
+  // continuity (e.g., a closed fist or flat hip-rest hand entering `thumbsUp`)
+  // without holding a step across `t = prepare` (for `t > 0`, the arm planner
+  // blends smoothly from `context.entry.pose` to the gesture shape).
+  const enteredDigits: readonly (readonly [
+    keyof IAutoMovieMotionHumanPosture["joints"],
+    readonly [number, number, number],
+  ])[] = sides.length === 0
+    ? []
+    : context.entry.pose.joints
+        .filter((j) =>
+          sides.some(
+            (side: AutoMovieHumanSide): boolean =>
+              j.bone.startsWith(side) &&
+              (j.bone.includes("Thumb") ||
+                j.bone.includes("Index") ||
+                j.bone.includes("Middle") ||
+                j.bone.includes("Ring") ||
+                j.bone.includes("Little")),
+          ),
+        )
+        .map((j) => [
+          j.bone,
+          [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0] as const,
+        ]);
   // Endpoint playback must not perform another live lookup. The initial
   // target was measured for transport before the clock was bound.
   const terminal: ReturnType<NonNullable<typeof scope.aim>> | undefined =
@@ -162,6 +191,9 @@ export function gesturePlanned(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
+    if (t === 0 && enteredDigits.length > 0) {
+      for (const [bone, angles] of enteredDigits) joints[bone] = angles;
+    }
     if (add !== undefined) add(joints, u, envelope);
 
     const requests: IAutoMovieMotionHumanArmTarget.ISided[] = [];
@@ -189,10 +221,25 @@ export function gesturePlanned(
     }
     return { posture: { ...posture, joints }, requests, envelope };
   }
+  // Symmetric two-hand chest gestures (`clap`, `palmsTogether`, `rubHands`) on
+  // a free-standing base use the certified analytic chest-arc path before
+  // falling back to the general trajectory planner.
+  const analytic: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined =
+    sides.length === 0 || bowing !== undefined
+      ? undefined
+      : prepareGestureChestArcArms(
+          scope,
+          prepare,
+          retractAt,
+          duration,
+          rising,
+          falling,
+          stroking,
+        );
   // The arms planned over the whole gesture as one trajectory, when the
   // gesture is planned, so no posture read plans them.
   const motion: ReturnType<typeof gestureHandsPlanned> | undefined =
-    sides.length === 0
+    sides.length === 0 || analytic !== undefined
       ? undefined
       : gestureHandsPlanned(
           body,
@@ -220,7 +267,8 @@ export function gesturePlanned(
   if (errors.length !== 0)
     return withContactWarnings({ success: false, value: null, errors }, { warnings }, motion);
   if (motion?.success === false) return withContactWarnings(motion, { warnings });
-  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined = motion?.value;
+  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined =
+    analytic ?? motion?.value;
   const written: ReturnType<typeof gestureHandsPrepareWritten> | undefined =
     arms === undefined ? undefined : gestureHandsPrepareWritten(sides, arms);
   // The moving arms at the entry and at rest, as the carry reads them.

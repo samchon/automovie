@@ -13,6 +13,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -148,12 +149,22 @@ export function prepareHumanHighFive(
           { type: "goal", goal, start: "meet", end: "rebound", touch: true },
         ],
         back: "end",
-        // A bare hand opens flat for a five and closes for a fist bump; a
-        // hand holding a glass keeps its grip.
-        ...(params.prop === undefined
-          ? { shape: kind === "fist" ? ("fist" as const) : ("flat" as const) }
-          : {}),
       }),
+      // A bare hand opens flat for a low five and closes into a fist for a fist
+      // bump over `meet..rebound`, then relaxes back to its entered digits on
+      // retraction so a hip-rested hand does not return as a clenched fist into
+      // the hips; a hand holding a glass keeps its grip.
+      ...(!upright && params.prop === undefined
+        ? [
+            AutoMovieMotionHumanHand.shape(context, {
+              phases,
+              side,
+              shape: kind === "fist" ? "fist" : "flat",
+              start: "meet",
+              end: "rebound",
+            }),
+          ]
+        : []),
       // The hand that brings a held glass grips it through the whole act and
       // keeps it after, so the performance takes the hand over from the hold
       // instead of refusing a holding hand that moves.

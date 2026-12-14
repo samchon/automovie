@@ -55,8 +55,8 @@ describe("prepareHumanFitVariablesBounds", () => {
     const neutral = bounds(Float64Array.from([0, hip.abduction!.max, hip.twist!.max]), 1);
     assert.equal(neutral[1]!.u, 0);
     assert.equal(neutral[2]!.u, 0);
-    // At 90 deg flexion, ceilings open to abductionFlexed.max (60 deg) and twistFlexed.max (58.9 deg).
-    const flexed = bounds(Float64Array.from([90, hip.abduction!.max, hip.twist!.max]), 2);
+    // At 90 deg flexion, ceilings open to abductionFlexed.max (60 deg) and twistFlexed.max (73 deg).
+    const flexed = bounds(Float64Array.from([90, hip.abduction!.max, hip.twist!.max]), 3);
     assert.ok(Math.abs(flexed[1]!.u - (hip.abductionFlexed!.max - hip.abduction!.max)) < 1e-12);
     assert.ok(Math.abs(flexed[2]!.u - (hip.twistFlexed!.max - hip.twist!.max)) < 1e-12);
   });

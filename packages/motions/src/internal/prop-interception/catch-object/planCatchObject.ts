@@ -481,6 +481,25 @@ export function planCatchObject(
             optical,
           )
         : undefined;
+    const movedDeg: number =
+      (AutoMovieEngineVector3.angleBetween(nominal, outward) * 180) / Math.PI;
+    const otherNominal: IAutoMovieVector3 | undefined =
+      sides.length === 2
+        ? beside(
+            side === "left" ? "right" : "left",
+            spherical ? (spread(side === "left" ? "right" : "left") + Math.PI / 2) / 2 : spread(side === "left" ? "right" : "left"),
+          )
+        : undefined;
+    const obliqueCap: number =
+      movedDeg > optical + 1e-6 && otherNominal !== undefined
+        ? Math.max(
+            0,
+            ((AutoMovieEngineVector3.angleBetween(outward, otherNominal) -
+              2 * first) *
+              90) /
+              Math.PI,
+          )
+        : Math.max(0, optical - movedDeg);
     return {
       point: AutoMovieEngineVector3.add(
         meet,
@@ -492,15 +511,7 @@ export function planCatchObject(
         ? {}
         : {
             band,
-            incomingBand: Math.min(
-              band,
-              Math.max(
-                0,
-                optical -
-                  (AutoMovieEngineVector3.angleBetween(nominal, outward) * 180) /
-                    Math.PI,
-              ),
-            ),
+            incomingBand: Math.min(band, obliqueCap),
           }),
     };
   }
@@ -514,26 +525,99 @@ export function planCatchObject(
   ): IAutoMovieVector3 {
     const shoulder: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-    const limit: number =
-      armReach(side) +
-      AutoMovieEngineVector3.length(
-        humanHandPrepareOffset(body, side, "palm", "flat")().point,
-      );
+    const local: IAutoMovieMotionHumanHand.IFrame =
+      humanHandPrepareOffset(body, side, "palm", "flat")();
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      local.normal,
+    );
+    const depth: number = AutoMovieEngineVector3.dot(local.point, normal);
+    const inset: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.cross(local.point, normal),
+    );
     const reach: number = radius + supports[side]!;
+    const effectiveRadius: number = reach + depth;
+    const wristRadius: number = Math.hypot(effectiveRadius, inset);
+    const tangentAngle: number = Math.atan2(inset, effectiveRadius);
+    const maxArm: number = armReach(side);
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       shoulder,
       meet,
     );
-    if (
-      AutoMovieEngineVector3.distance(
-        toward,
-        AutoMovieEngineVector3.scale(nominal, reach),
-      ) <= limit
-    )
-      return nominal;
-    return prepareHumanContactFreedomCone(opticalBand(side))(
+    const distance: number = AutoMovieEngineVector3.length(toward);
+    if (distance <= 1e-9) return nominal;
+    const unitToward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      toward,
+      1 / distance,
+    );
+    const currentAngle: number = AutoMovieEngineVector3.angleBetween(
       nominal,
-      AutoMovieEngineVector3.normalize(toward),
+      unitToward,
+    );
+    const wristDistAt = (angle: number): number =>
+      Math.sqrt(
+        Math.max(
+          0,
+          distance * distance +
+            wristRadius * wristRadius -
+            2 * distance * wristRadius * Math.cos(angle - tangentAngle),
+        ),
+      );
+    if (wristDistAt(currentAngle) <= maxArm) return nominal;
+    const solveAngle = (targetArm: number): number => {
+      const cosDelta: number =
+        (distance * distance + wristRadius * wristRadius - targetArm * targetArm) /
+        (2 * distance * wristRadius);
+      const delta: number =
+        cosDelta >= 1 ? 0 : cosDelta <= -1 ? Math.PI : Math.acos(cosDelta);
+      return tangentAngle + delta;
+    };
+    const neededAngle: number = solveAngle(maxArm);
+    if (currentAngle <= neededAngle) return nominal;
+    const minStepDeg: number =
+      (Math.max(0, currentAngle - neededAngle) + 1e-3) * (180 / Math.PI);
+    const opticalDeg: number = opticalBand(side);
+    if (minStepDeg <= opticalDeg)
+      return prepareHumanContactFreedomCone(minStepDeg)(nominal, unitToward);
+    // On an oblique or sideways deflection the ball's velocity vector can
+    // point away from this shoulder so the optical cap edge lies beyond
+    // tangent-palm wrist reach. Rotate toward `unitToward` just until the
+    // orthogonal-inset wrist distance fits inside arm reach (`0.975 * armReach`)
+    // so both palms stay well separated on opposite sides of the ball while
+    // leaving room for give inside `giveReach`'s `0.98 * armReach` bound.
+    const targetArm: number = 0.985 * maxArm;
+    const cosOrtho: number =
+      (distance * distance +
+        effectiveRadius * effectiveRadius +
+        inset * inset -
+        targetArm * targetArm) /
+      (2 * distance * effectiveRadius);
+    const orthoAngle: number =
+      cosOrtho >= 1 ? 0 : cosOrtho <= -1 ? Math.PI : Math.acos(cosOrtho);
+    const stepRad: number = Math.max(0, currentAngle - orthoAngle);
+    const obliqueStepDeg: number = (stepRad + 1e-3) * (180 / Math.PI);
+    const candidate: IAutoMovieVector3 = prepareHumanContactFreedomCone(
+      obliqueStepDeg,
+    )(nominal, unitToward);
+    const minReceiving: number = 0.05;
+    const aligned: number = AutoMovieEngineVector3.dot(candidate, arriving);
+    if (aligned >= minReceiving) return candidate;
+    // Keep the palm cleanly on the receiving hemisphere (`dot(outward, arriving) >= 0.22`)
+    // by projecting `candidate` onto the receiving cone so the incoming ball
+    // never clips the hand collider before contact.
+    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      candidate,
+      AutoMovieEngineVector3.scale(arriving, aligned),
+    );
+    const tangentLen: number = AutoMovieEngineVector3.length(tangent);
+    if (tangentLen <= 1e-9) return arriving;
+    return AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(
+          tangent,
+          Math.sqrt(1 - minReceiving * minReceiving) / tangentLen,
+        ),
+        AutoMovieEngineVector3.scale(arriving, minReceiving),
+      ),
     );
   }
   function armReach(side: AutoMovieHumanSide): number {
@@ -550,7 +634,11 @@ export function planCatchObject(
   // the palm. Aim its offset toward the shoulder, then intersect that
   // wrist's give ray with the arm's outer reach sphere. This bounds the
   // authored give from a reachable wrist without admitting any pose.
-  function giveReach(side: AutoMovieHumanSide, at: ICatchPreferredPalm): number {
+  function giveReach(
+    side: AutoMovieHumanSide,
+    at: ICatchPreferredPalm,
+    direction: IAutoMovieVector3 = giveDirection,
+  ): number {
     const shoulder: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const local: IAutoMovieMotionHumanHand.IFrame =
@@ -583,13 +671,13 @@ export function planCatchObject(
       ),
     );
     const across: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.cross(from, giveDirection),
+      AutoMovieEngineVector3.cross(from, direction),
     );
     const span: number = armReach(side);
     return across > span
       ? 0
       : Math.sqrt(span * span - across * across) -
-        AutoMovieEngineVector3.dot(from, giveDirection);
+        AutoMovieEngineVector3.dot(from, direction);
   }
   function opticalBand(side: AutoMovieHumanSide): number {
     return ((Math.PI / 2 - spread(side)) * 90) / Math.PI;
@@ -715,25 +803,67 @@ export function planCatchObject(
       return { side, finger, at: preferred(side, finger) };
     },
   );
+  const minGiveAlong = (dir: IAutoMovieVector3): number =>
+    Math.min(
+      ...palms.map(({ side, at }: ICatchReceivePalm): number =>
+        giveReach(side, at, dir),
+      ),
+    );
   const reachLimited: boolean =
     spherical &&
     moving === undefined &&
-    palms.some(({ at }: ICatchReceivePalm): boolean => at.incomingBand !== at.band);
+    (palms.some(({ at }: ICatchReceivePalm): boolean => at.incomingBand !== at.band) ||
+      minGiveAlong(giveDirection) < giveLength.value);
   // A standing pair near full extension gives along the incoming ray
-  // only as far as both wrists can follow it. The 5–15 cm give range
-  // retains a minimum cushioning stroke, certified by the arm planner.
+  // only as far as both wrists can follow it. When an oblique deflection
+  // exits reach immediately, steer the cushion toward the chest carry
+  // direction so the 5–15 cm give stays inside both arms' reach.
+  const cushionDirection: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
+    if (!reachLimited) return giveDirection;
+    const needed: number = Math.max(0.05, giveLength.value);
+    if (minGiveAlong(giveDirection) >= needed) return giveDirection;
+    const toChest: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      chestward(standing),
+      meet,
+    );
+    const toChestLen: number = AutoMovieEngineVector3.length(toChest);
+    if (toChestLen <= 1e-9) return giveDirection;
+    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      toChest,
+      1 / toChestLen,
+    );
+    const dirAt = (u: number): IAutoMovieVector3 => {
+      const blended: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(giveDirection, 1 - u),
+        AutoMovieEngineVector3.scale(inward, u),
+      );
+      const len: number = AutoMovieEngineVector3.length(blended);
+      return len > 1e-9 ? AutoMovieEngineVector3.scale(blended, 1 / len) : inward;
+    };
+    if (minGiveAlong(inward) < needed) return inward;
+    let lo: number = 0;
+    let hi: number = 1;
+    for (let i: number = 0; i < 10; ++i) {
+      const mid: number = (lo + hi) / 2;
+      if (minGiveAlong(dirAt(mid)) >= needed) hi = mid;
+      else lo = mid;
+    }
+    return dirAt(hi);
+  })();
   const give: number = reachLimited
     ? Math.max(
         0.05,
         Math.min(
           giveLength.value,
-          ...palms.map(({ side, at }: ICatchReceivePalm): number => giveReach(side, at)),
+          ...palms.map(({ side, at }: ICatchReceivePalm): number =>
+            giveReach(side, at, cushionDirection),
+          ),
         ),
       )
     : giveLength.value;
   const given: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     meet,
-    AutoMovieEngineVector3.scale(giveDirection, give),
+    AutoMovieEngineVector3.scale(cushionDirection, give),
   );
   const giving: number = secured - contact;
   // Start no faster than the ball or the give's constant-deceleration speed.
@@ -780,6 +910,9 @@ export function planCatchObject(
         finish === undefined
           ? undefined
           : AutoMovieEngineQuaternion.prepareSlerp(held.meeting0, finish);
+      const preContactLead: number = reachLimited
+        ? Math.max(0, AutoMovieEngineVector3.dot(held.outward, arriving))
+        : 1;
       // The hand is taken from where the reach begins: before it a carrier's
       // arm and fingers stay its own. Palms fitted to a sphere are flat by
       // `prepare` (Lacquaniti and Maioli 1989), before the arm meets the ball.
@@ -798,7 +931,10 @@ export function planCatchObject(
           // matching): the place they meet it slides back along its path at
           // the meeting speed, on the body the carrier moves (`carried`), so
           // they reach it at contact moving as the give starts, and the ball,
-          // never slower than they are, runs into them.
+          // never slower than they are, runs into them. On an oblique
+          // reach-limited reception, attenuate the upstream lead by how much
+          // the palm lies on the receiving hemisphere so an equatorial palm
+          // waits near `meet` instead of clipping the incoming ball early.
           t < contact
             ? aimed(
                 posture,
@@ -807,7 +943,7 @@ export function planCatchObject(
                     meet,
                     AutoMovieEngineVector3.scale(
                       giveDirection,
-                      meeting * (t - contact),
+                      meeting * preContactLead * (t - contact),
                     ),
                   ),
                   t,
@@ -923,7 +1059,9 @@ export function planCatchObject(
               ...goal,
               clearExternal: [
                 ...(goal.clearExternal ?? []),
-                ball(object(t, posture)),
+                (spherical && reachLimited && t >= prepareTime && t < contact
+                  ? approachBall
+                  : ball)(object(t, posture)),
               ],
               ...(spherical && t === contact ? { touch: true as const } : {}),
               ...(goal.rotation === undefined ? {} : { freedom: freedomAt(t) }),
@@ -975,9 +1113,18 @@ export function planCatchObject(
       },
     };
   }
+  const prepareTime: number = clock.time("prepare");
   const ball: ReturnType<typeof prepareCatchBall> = prepareCatchBall(
     context.params.ball,
     radius,
+  );
+  // Between `prepare` and `contact` on a reach-limited oblique catch, the
+  // incoming ball curves under gravity between grid stations; inflate the
+  // in-flight sphere slightly and sample the midpoint so the catching hand
+  // clears the continuous flight sweep before closing onto `radius` at contact.
+  const approachBall: ReturnType<typeof prepareCatchBall> = prepareCatchBall(
+    context.params.ball,
+    radius + 0.0125,
   );
 
   const base: IAutoMovieMotionHumanActionPlan = prepared === undefined
@@ -1014,9 +1161,20 @@ export function planCatchObject(
   // `secured`, before the chest at `held`) are its knots, instants of the
   // trajectory's grid (`ISpan.knots`), so the hand is played there as stated,
   // not between two frames.
-  const knots: number[] = (["prepare", "secured", "held"] as const)
-    .map((name: "prepare" | "secured" | "held"): number => clock.time(name))
-    .filter((t: number): boolean => t > reach && t < duration);
+  const knots: number[] = [
+    ...(["prepare", "secured", "held"] as const).map(
+      (name: "prepare" | "secured" | "held"): number => clock.time(name),
+    ),
+    ...(spherical && reachLimited && prepareTime < contact
+      ? [
+          prepareTime + (contact - prepareTime) * 0.5,
+          prepareTime + (contact - prepareTime) * 0.75,
+          prepareTime + (contact - prepareTime) * 0.9,
+        ]
+      : []),
+  ]
+    .filter((t: number): boolean => t > reach && t < duration)
+    .sort((a: number, b: number): number => a - b);
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: reach,
     ready: contact,

@@ -2,10 +2,10 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 /**
  * The front sight's pose for each carriage, in the eye's frame aimed at the
- * target: +Y along the line from the eye to the target, +Z up. Each rotation
- * turns about +X so that the pose's +Z, along which the sights' line is laid,
- * points down the bore's way (provisional, after the old present law's
- * positions):
+ * target: +Y along the line from the eye to the target, +Z up, +X to the
+ * shooter's right. Each rotation lays the pose's +Z (the sights' line) along
+ * the bore's elevation in the Y-Z plane while keeping +Y (the top of the slide)
+ * upright toward +Z (provisional, after the old present law's positions):
  *
  * - `aim`: the sights on the line, 0.55 m out, a one-hand presentation at
  *   arm's length with the elbow soft, inside the arm's reach from the eye;
@@ -23,33 +23,33 @@ export const FIREARM_POSES: Readonly<
 > = {
   aim: {
     position: { x: 0, y: 0.55, z: 0 },
-    rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+    rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
   },
   highReady: {
     position: { x: 0, y: 0.3, z: -0.25 },
     rotation: {
-      x: -Math.sin(Math.PI / 8),
-      y: 0,
-      z: 0,
-      w: Math.cos(Math.PI / 8),
+      x: 0,
+      y: Math.sin(Math.PI / 8),
+      z: Math.cos(Math.PI / 8),
+      w: 0,
     },
   },
   lowReady: {
     position: { x: 0, y: 0.25, z: -0.6 },
     rotation: {
-      x: -Math.sin((3 * Math.PI) / 8),
-      y: 0,
-      z: 0,
-      w: Math.cos((3 * Math.PI) / 8),
+      x: 0,
+      y: Math.sin((3 * Math.PI) / 8),
+      z: Math.cos((3 * Math.PI) / 8),
+      w: 0,
     },
   },
   recoil: {
     position: { x: 0, y: 0.52, z: 0.02 },
     rotation: {
-      x: -Math.sin((2 * Math.PI) / 9),
-      y: 0,
-      z: 0,
-      w: Math.cos((2 * Math.PI) / 9),
+      x: 0,
+      y: Math.sin((2 * Math.PI) / 9),
+      z: Math.cos((2 * Math.PI) / 9),
+      w: 0,
     },
   },
 };

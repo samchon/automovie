@@ -45,5 +45,29 @@ export const RUN_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       blend: RUN_TAKEOFF_BLEND,
     },
   ],
+  fosburyFlop: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: RUN_TAKEOFF_BLEND,
+    },
+  ],
+  slidingTackle: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: RUN_TAKEOFF_BLEND,
+    },
+  ],
+  goalkeeperDive: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: RUN_TAKEOFF_BLEND,
+    },
+  ],
   any: WALK_SETTLED,
 };

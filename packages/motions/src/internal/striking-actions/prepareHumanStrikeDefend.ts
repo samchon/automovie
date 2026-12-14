@@ -33,6 +33,9 @@ import {
   AutoMovieMotionHumanReach,
 } from "../../authoring/AutoMovieMotionHumanReach";
 import {
+  AutoMovieMotionHumanStep,
+} from "../../authoring/AutoMovieMotionHumanStep";
+import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/AutoMovieMotionHumanTrunk";
 import {
@@ -42,6 +45,7 @@ import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { DEFEND_FORM } from "./DEFEND_FORM";
@@ -224,6 +228,24 @@ export function prepareHumanStrikeDefend(
   const m = context.body.measure;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
+  // When an interrupted check or step leaves one foot airborne, plant that foot
+  // smoothly beneath non-check defences so subsequent leg checks enter planted.
+  const airborne: boolean =
+    p.kind !== "check" &&
+    (!context.entry.feet.left.planted || !context.entry.feet.right.planted);
+  const settle: ReturnType<typeof AutoMovieMotionHumanStep.shuffle<Instant>> | undefined =
+    airborne
+      ? AutoMovieMotionHumanStep.shuffle(context, {
+          phases,
+          travel: { x: 0, y: 0, z: 0 },
+          start: "wait",
+          end: "release",
+        })
+      : undefined;
+  const over: IAutoMovieMotionHumanActionContext =
+    settle !== undefined && settle.success
+      ? AutoMovieMotionHumanAuthoring.over(context, [base, settle.value])
+      : context;
   function own(target: AutoMovieHumanoidRegion): IAutoMovieMotionFrameTarget {
     return { type: "site", site: target };
   }
@@ -236,8 +258,9 @@ export function prepareHumanStrikeDefend(
     effector: IAutoMovieMotionHumanEffector,
     target: IAutoMovieMotionFrameTarget,
   ): ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> {
-    limbs.push(`${side}Arm`);
-    return AutoMovieMotionHumanReach.arm(context, {
+    const limb: "leftArm" | "rightArm" = `${side}Arm`;
+    if (!limbs.includes(limb)) limbs.push(limb);
+    return AutoMovieMotionHumanReach.arm(over, {
       phases,
       side,
       stages: [
@@ -253,7 +276,7 @@ export function prepareHumanStrikeDefend(
     });
   }
   function lean(azimuth: number, angle: number): ReturnType<typeof AutoMovieMotionHumanTrunk.lean<Instant>> {
-    return AutoMovieMotionHumanTrunk.lean(context, {
+    return AutoMovieMotionHumanTrunk.lean(over, {
       phases,
       toward: { type: "heading", azimuth },
       angle,
@@ -296,14 +319,23 @@ export function prepareHumanStrikeDefend(
                 own(lateral === undefined ? ribs(attacked) : region),
               ),
             ];
-      case "elbowBlock":
-        return [
-          arm(
-            attacked,
-            { type: "elbow", side: attacked },
-            own(HEAD.has(region) || lateral === undefined ? ribs(attacked) : region),
-          ),
-        ];
+      case "elbowBlock": {
+        const blockTarget: IAutoMovieMotionFrameTarget = own(
+          HEAD.has(region) || lateral === undefined ? ribs(attacked) : region,
+        );
+        const elbow = arm(
+          attacked,
+          { type: "elbow", side: attacked },
+          blockTarget,
+        );
+        if (elbow.success) return [elbow];
+        const forearm = arm(
+          attacked,
+          { type: "forearm", side: attacked, at: 0.15 },
+          blockTarget,
+        );
+        return [forearm.success ? forearm : elbow];
+      }
       case "highBlock":
         return [
           arm(
@@ -418,6 +450,25 @@ export function prepareHumanStrikeDefend(
         end: "release",
       }),
   );
+  const checkFoot: "leftFoot" | "rightFoot" =
+    attacked === "left" ? "leftFoot" : "rightFoot";
+  const checkReplant: IAutoMovieMotionHumanPreparedPart | undefined =
+    p.kind === "check" && context.entry.feet[attacked].planted
+      ? prepareHumanPart({
+          contacts: [
+            {
+              part: checkFoot,
+              kind: "plant",
+              start: 1,
+              end: 1,
+              support:
+                context.entry.supports.find(
+                  (entry): boolean => entry.part === checkFoot,
+                )?.support ?? { kind: "ground" },
+            },
+          ],
+        })
+      : undefined;
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // Once the strike's contact has passed, the next defence of a combination
     // or a counter takes over from the hold or the return to the guard.
@@ -431,7 +482,12 @@ export function prepareHumanStrikeDefend(
     family: "defend",
     phases,
     base,
-    parts: [...parts, ...offers],
+    parts: [
+      ...(settle === undefined ? [] : [settle]),
+      ...(checkReplant === undefined ? [] : [checkReplant]),
+      ...parts,
+      ...offers,
+    ],
     decisive: "set",
   }), placed, judged, timing);
 }

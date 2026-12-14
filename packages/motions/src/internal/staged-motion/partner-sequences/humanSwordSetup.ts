@@ -70,10 +70,11 @@ export function humanSwordSetup(
     support:
       (p.hands ?? (twoHanded ? 2 : 1)) === 2
         ? {
-            // The two hands side by side on the grip, one hand's breadth
-            // apart (`StrikingQuality.fist`).
+            // Place the supporting hand cleanly below the lead hand on a
+            // two-handed hilt (pommel-side grip) so the fingers clear the lead
+            // hand and forearm without interpenetration.
             offset: {
-              x: -2 * measureStrikingFistRadius(context.body.measure.hand),
+              x: -2.6 * measureStrikingFistRadius(context.body.measure.hand),
               y: 0,
               z: 0,
             },

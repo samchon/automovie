@@ -36,6 +36,7 @@ import { walkCuts } from "../locomotion/walkCuts";
 import { walkWalking } from "../locomotion/walkWalking";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
 
 /** Follow the delayed attacker-to-goal line with a crouched stepping plan. */
@@ -79,6 +80,14 @@ export function prepareHumanCourtGuard(
     readHumanPerformerBinding(context, opponent);
   if (!observed.success) return observed;
   const attack: IAutoMovieMotionHumanPerformerReader = observed.value;
+  if (protect === undefined || protect === null)
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "protect",
+      value: protect,
+      reason: "the guard needs a protected point or frame target",
+      fix: "provide protect as a world point or frame target",
+    });
   const at: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> | undefined =
     "type" in protect
       ? AutoMovieMotionHumanFrame.prepareAt(context, { target: protect })
@@ -264,7 +273,8 @@ export function prepareHumanCourtGuard(
   if (rejectedRoute?.value === null) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   const gait: NonNullable<ReturnType<typeof AutoMovieMotionHumanStep.gait>["value"]> | undefined =
     route?.value ?? undefined;
-  const duration: number = gait?.end ?? (last.time - context.offset);
+  const requestedDuration: number = last.time - context.offset;
+  const duration: number = Math.max(gait?.end ?? 0, requestedDuration);
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"guarding" | "contest" | "recover">> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
@@ -279,9 +289,48 @@ export function prepareHumanCourtGuard(
   if (!clock.success)
     return { ...clock, errors: [...errors, ...clock.errors], ...(warnings.length === 0 ? {} : { warnings }) };
   const phases: typeof clock.value = clock.value;
-  const placed: ReturnType<typeof AutoMovieMotionHumanBase.enteredStanding> = gait === undefined
+  // When the defensive footwork arrives before the requested guard window
+  // ends, hold the settled crouched stance and its terminal foot plants for
+  // the remainder of `seconds` instead of truncating the action early.
+  const heldGait: IAutoMovieMotionHumanPreparedPart | undefined =
+    gait === undefined
+      ? undefined
+      : gait.end < duration - 1e-6
+        ? {
+            ...gait,
+            tracks: gait.tracks.map((track) => {
+              if (track.end < gait.end - 1e-6) return track;
+              if (track.type === "posture") {
+                const limit: number = gait.end;
+                return {
+                  ...track,
+                  end: duration,
+                  read: (t: number) => track.read(Math.min(t, limit)),
+                  ...(track.prepareRead === undefined
+                    ? {}
+                    : {
+                        prepareRead: (channels) => {
+                          const bound = track.prepareRead!(channels);
+                          return (t: number) => bound(Math.min(t, limit));
+                        },
+                      }),
+                };
+              }
+              return { ...track, end: duration };
+            }),
+            contacts: gait.contacts.map((contact) => {
+              const scale: number = gait.end / duration;
+              return {
+                ...contact,
+                start: contact.start * scale,
+                end: contact.end >= 1 - 1e-6 ? 1 : contact.end * scale,
+              };
+            }),
+          }
+        : gait;
+  const placed: ReturnType<typeof AutoMovieMotionHumanBase.enteredStanding> = heldGait === undefined
     ? AutoMovieMotionHumanBase.enteredStanding(context, { phases })
-    : { success: true, value: gait };
+    : { success: true, value: heldGait };
   if (!placed.success)
     return withContactWarnings({ ...placed, errors: [...errors, ...placed.errors] }, { warnings });
   warnings.push(...(placed.warnings ?? []));
@@ -346,10 +395,29 @@ export function prepareHumanCourtGuard(
         side: contest,
         shape: "flat",
         recourse: [],
+        // Guide the elbow forward and slightly up/out in front of the shoulder
+        // so raising and holding the high contest hand stays cleanly in the
+        // forward-elevation plane without flipping across the shoulder pole or
+        // flaring backward.
+        elbow: {
+          type: "pole",
+          target: {
+            type: "offset",
+            of: { type: "place", name: "shoulder", side: contest },
+            transform: {
+              position: AutoMovieMotionHumanFrame.armOffset(context, contest, {
+                x: 0.2,
+                y: 0.15,
+                z: 0.55,
+              }),
+              rotation: IDENTITY,
+            },
+          },
+        },
         stages: [
           {
             type: "goal",
-            goal: contestPalm(context, contest, 0.73, 0.21),
+            goal: contestPalm(context, contest, 0.72, 0.42),
             start: "contest",
             end: "recover",
           },

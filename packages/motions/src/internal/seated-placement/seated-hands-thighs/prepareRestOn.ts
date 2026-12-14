@@ -16,6 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 import type { PalmRests as SeatedHandsThighsPalmRests } from "./PalmRests";
 import { prepareHeading } from "./prepareHeading";
@@ -100,13 +101,61 @@ export function prepareRestOn(
       normal,
       -AutoMovieEngineVector3.dot(reach, normal),
     );
-    const rotation: IAutoMovieQuaternion = rotate({
-      fingers: headingOf(
+    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading(posture),
+      { x: side === "left" ? 1 : -1, y: 0, z: 0 },
+    );
+    const rawFingers: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      headingOf(
         along,
         laidReach,
         normal,
         AutoMovieEngineVector3.subtract(thigh.worldPosition, posture.root),
       ),
+    );
+    // Only when narrow or raised knees pull the arm's reach sharply inward
+    // (turning rawFingers across the sagittal midline toward the opposite hand)
+    // steer the fingers back toward the thigh axis so the medial index tips stay
+    // clear of each other, leaving ordinary seated thigh rests untouched.
+    const fingerSpan: number = body.measure.hand * 0.65;
+    const rawOut: number = AutoMovieEngineVector3.dot(rawFingers, outward);
+    const palmOut: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(point, posture.root),
+      outward,
+    );
+    const indexMidlineMargin: number = 0.025 + body.measure.handBreadth * 0.4;
+    const tipOut: number = palmOut + fingerSpan * rawOut;
+    let fingers: IAutoMovieVector3 = rawFingers;
+    if (toward.y > 0.15 && rawOut < -0.15 && tipOut < indexMidlineMargin) {
+      const laidAlong: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        along,
+        normal,
+        -AutoMovieEngineVector3.dot(along, normal),
+      );
+      const alongLen: number = AutoMovieEngineVector3.length(laidAlong);
+      if (alongLen > 1e-9) {
+        const alongUnit: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          laidAlong,
+          1 / alongLen,
+        );
+        const alongOut: number = AutoMovieEngineVector3.dot(alongUnit, outward);
+        const neededOut: number = (indexMidlineMargin - palmOut) / fingerSpan;
+        if (alongOut > rawOut + 1e-6) {
+          const blend: number = Math.min(
+            1,
+            Math.max(0, (neededOut - rawOut) / (alongOut - rawOut)),
+          );
+          fingers = AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(rawFingers, 1 - blend),
+              AutoMovieEngineVector3.scale(alongUnit, blend),
+            ),
+          );
+        }
+      }
+    }
+    const rotation: IAutoMovieQuaternion = rotate({
+      fingers,
       palm: AutoMovieEngineVector3.scale(normal, -1),
     });
     return targetGoal({

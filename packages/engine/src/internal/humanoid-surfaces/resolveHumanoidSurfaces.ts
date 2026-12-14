@@ -4,9 +4,11 @@ import type {
   AutoMovieHumanoidSocket,
   IAutoMovieHumanoidSurfaceRays,
   IAutoMovieHumanoidSurfaces,
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -37,9 +39,10 @@ export function resolveHumanoidSurfaces(
   skeleton: IAutoMovieSkeleton,
   profile: IAutoMoviePhysicalProfile,
   neutral?: readonly IHumanoidNeutralBounds[],
+  callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
 ): IAutoMovieHumanoidSurfaces.ISurfaces {
   const rays: IHumanoidSurfaceRayTools =
-    prepareHumanoidSurfaceRayTools(skeleton, profile, neutral);
+    prepareHumanoidSurfaceRayTools(skeleton, profile, neutral, callHulls);
   const { at, bounds, local, exit, surface } = rays;
 
   const regions = {} as Record<

@@ -160,31 +160,39 @@ describe("AutoMovieMotionHumanWeapon.stageBlade guards and cut lines", () => {
     assert.ok(vclose(a, b, 1e-9), "the same hand place");
   });
 
-  /** The highest and lowest wrist heights before the cut's decisive instant. */
-  const wind = (context: IAutoMovieMotionHumanActionContext, from?: IAutoMovieMotionHumanSword.Line): [number, number] => {
+  /** The highest and lowest wrist heights before the cut's decisive instant, plus the chamber height at `strokeStart`. */
+  const wind = (context: IAutoMovieMotionHumanActionContext, from?: IAutoMovieMotionHumanSword.Line): [number, number, number] => {
     const plan: IAutoMovieMotionHumanPrepared = staged(context, {
       type: "cut",
       params: { blade: "sword", ...(from === undefined ? {} : { from }) },
     });
+    const strokeStart: number = plan.events.find(({ name }) => name === "strokeStart")?.time ?? 0;
     const decisive: number = plan.events.find(({ name }) => name === plan.decisive)?.time ?? plan.end;
     const sample = sampler(context, plan);
     const heights: number[] = Array.from({ length: 21 }, (_, i: number) => joint(sample((decisive * i) / 20), "rightHand").y);
-    return [Math.max(...heights), Math.min(...heights)];
+    return [Math.max(...heights), Math.min(...heights), joint(sample(strokeStart), "rightHand").y];
   };
 
   for (const from of ["above", "below"] as const)
     test(`a cut from ${from} is staged and winds the hand`, async () => {
-      const [top, bottom]: [number, number] = wind(await swordsman(), from);
+      const [top, bottom]: [number, number, number] = wind(await swordsman(), from);
       assert.ok(top > bottom, `${from}: the hand travels from ${top} to ${bottom}`);
     });
 
   test("a cut keeps its authored line, from above when none is given", async () => {
     const context: IAutoMovieMotionHumanActionContext = await swordsman();
-    const above: [number, number] = wind(context, "above");
-    const below: [number, number] = wind(context, "below");
-    const unnamed: [number, number] = wind(context);
+    const above: [number, number, number] = wind(context, "above");
+    const below: [number, number, number] = wind(context, "below");
+    const unnamed: [number, number, number] = wind(context);
     assert.ok(above[0] - below[0] > 0.3, `the cut from above winds higher: ${above[0]} against ${below[0]}`);
-    assert.ok(above[1] - below[1] > 0.3, `the cut from below winds lower: ${below[1]} against ${above[1]}`);
-    assert.ok(nclose(unnamed[0], above[0], 1e-9) && nclose(unnamed[1], above[1], 1e-9), "no line is the cut from above");
+    // Compare the chamber height at `strokeStart` rather than `t = 0` hanging
+    // rest (`~0.838 m`, 6 mm above standing straight-arm reach floor).
+    assert.ok(above[2] - below[2] > 0.3, `the cut from below winds lower: ${above[2]} against ${below[2]}`);
+    assert.ok(
+      nclose(unnamed[0], above[0], 1e-9) &&
+      nclose(unnamed[1], above[1], 1e-9) &&
+      nclose(unnamed[2], above[2], 1e-9),
+      "no line is the cut from above",
+    );
   });
 });

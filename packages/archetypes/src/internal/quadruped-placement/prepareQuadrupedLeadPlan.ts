@@ -21,6 +21,7 @@ export function prepareQuadrupedLeadPlan(
   tack: AutoMovieArchetypeQuadrupedLead.IParams,
   archetype: string,
   maximumWidth?: number,
+  handHeight?: number,
 ): AutoMovieArchetype.IAdmission<IQuadrupedLeadPlan> {
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     rig.poll,
@@ -64,10 +65,24 @@ export function prepareQuadrupedLeadPlan(
     ...centre,
     x: rig.neckRadius + tack.thickness,
   };
+  const rise: number =
+    handHeight !== undefined && handHeight > attached.y
+      ? Math.min(
+          tack.leadLength * 0.85,
+          2 * (handHeight - attached.y),
+        )
+      : 0;
+  const run: number =
+    rise > 0
+      ? Math.sqrt(Math.max(0, tack.leadLength * tack.leadLength - rise * rise))
+      : tack.leadLength;
   const end: IAutoMovieVector3 = {
-    ...attached,
-    x: attached.x + tack.leadLength,
+    x: attached.x + run,
+    y: attached.y + rise,
+    z: attached.z,
   };
+  const dirX: number = run / tack.leadLength;
+  const dirY: number = rise / tack.leadLength;
   const value: IQuadrupedLeadPlan = {
     from: AutoMovieEngineVector3.subtract(centre, half),
     to: AutoMovieEngineVector3.add(centre, half),
@@ -82,8 +97,8 @@ export function prepareQuadrupedLeadPlan(
         AutoMovieEngineVector3.add(attached, end),
         0.5,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(-dirY, dirX, 0),
+      AutoMovieEngineVector3.create(dirX, dirY, 0),
     ),
   };
   return { ...aperture, value };

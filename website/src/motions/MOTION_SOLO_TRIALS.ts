@@ -117,7 +117,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
     }),
     act("slidingTackle", {
       feet: "left", side: "right", lean: 0.12, push: 0.14,
-      velocity: { x: -0.35, y: 0.4, z: 3.5 }, friction: 0.56, settle: 0.75,
+      velocity: { x: -0.35, y: 0.4, z: 3.5 }, friction: 0.56, settle: 0.95,
     }),
   ]],
   ["crabWalk", [act("crabWalk", { to: { x: 0, y: 0, z: 0.5 } })]],

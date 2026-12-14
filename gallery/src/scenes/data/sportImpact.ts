@@ -27,7 +27,7 @@ const SUPPORT: AutoMovieMotionHumanSport.IImplementImpact["support"] = {
 };
 
 /** The scene's actual pitch, aimed from its release to the plate mark. */
-const RELEASE: IAutoMovieVector3 = { x: 0.24, y: 1.53, z: 5.55 };
+const RELEASE: IAutoMovieVector3 = { x: 0.18, y: 1.53, z: 5.65 };
 const PLATE: IAutoMovieVector3 = { x: 0.24, y: 1.05, z: 0.63 };
 const PITCH: IAutoMovieBallisticSolution | null =
   AutoMovieEngineAir.prepareSolveBallisticLaunch(RELEASE, 14)(PLATE);

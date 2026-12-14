@@ -60,7 +60,12 @@ export function prepareStrikingReachMiss(
       resolveAt({
         ...posture,
         limbs: {
-          ...posture.limbs,
+          ...(posture.limbs.leftLeg === undefined
+            ? {}
+            : { leftLeg: posture.limbs.leftLeg }),
+          ...(posture.limbs.rightLeg === undefined
+            ? {}
+            : { rightLeg: posture.limbs.rightLeg }),
           ...(left ? { leftArm: arm } : { rightArm: arm }),
         },
       });

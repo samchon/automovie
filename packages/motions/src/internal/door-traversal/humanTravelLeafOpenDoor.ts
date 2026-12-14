@@ -6,7 +6,10 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTravelLeaf,
 } from "@automovie/interface";
@@ -40,7 +43,7 @@ import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalkPlan";
  * (`IAutoMovieMotionHumanPhasesAimed`); a handle below the standing reach,
  * such as a car door's, is taken leaning toward it (the reach's lean
  * recourse, solved on the base beneath), the shoulder carried forward over the
- * handle. The body stands on its entry feet (`AutoMovieMotionHumanBase.stand`)
+ * handle. The body keeps its entered standing posture (`AutoMovieMotionHumanBase.entered`)
  * while the arm's own fit keeps the hand on the handle from there through the
  * leaf's swing (`humanTravelLeafHolds`). Otherwise it keeps the place relative
  * to the leaf it took the handle from, walking backward and round with it,
@@ -138,21 +141,37 @@ export function humanTravelLeafOpenDoor(
       reason: `the hand reaches the handle ${phases.time("held").toFixed(3)} s in, so a door held for ${p.duration} s is never held`,
       fix: "hold the door longer",
     }), ...notices() };
-  // Standing while the arm holds the handle from there; walking round
-  // with the leaf, the take's stance kept in its frame, once standing
-  // would lose it.
+  // Keep the entered standing posture while the arm holds the handle from
+  // there; walk round with the leaf once standing would lose it. Airborne
+  // entries still land via `prepareStand`.
   const entry: ReturnType<typeof AutoMovieMotionHumanBase.requireStanding> =
     AutoMovieMotionHumanBase.requireStanding(context);
   warnings.push(...(entry.warnings ?? []));
   if (!entry.success) return { ...entry, ...notices() };
-  const stood: ReturnType<ReturnType<typeof prepareStand>> =
-    prepareStand({ ...context, params: {} })(phases.end);
-  warnings.push(...(stood.warnings ?? []));
-  if (!stood.success) return { ...stood, ...notices() };
-  const standing: IAutoMovieMotionHumanActionPlan = {
-    ...stood.value,
-    events: [],
-  };
+  const fromAirborne: boolean = context.entry.base.kind === "airborne";
+  let standing: IAutoMovieMotionHumanActionPlan;
+  if (fromAirborne) {
+    const stood: ReturnType<ReturnType<typeof prepareStand>> =
+      prepareStand({ ...context, params: {} })(phases.end);
+    warnings.push(...(stood.warnings ?? []));
+    if (!stood.success) return { ...stood, ...notices() };
+    standing = { ...stood.value, events: [] };
+  } else {
+    standing = {
+      end: phases.end,
+      events: [],
+      contacts: context.entry.supports.map(
+        (
+          support: IAutoMovieMotionHumanEntryState.ISupport,
+        ): IAutoMovieMotionHumanContactWindow => ({
+          ...support,
+          start: 0,
+          end: 1,
+        }),
+      ),
+      posture: () => context.entry.posture,
+    };
+  }
   const walked: ReturnType<typeof humanTravelLeafWalkPlan> =
     humanTravelLeafWalkPlan(context, {
       duration: phases.end,
@@ -163,22 +182,26 @@ export function humanTravelLeafOpenDoor(
     });
   if (!walked.success && (walked.value === null || walked.value.end <= 0))
     return withContactWarnings({ ...walked, value: null }, { warnings });
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-    walked.success ? { ...walked, value: walked.value ?? standing } : walked,
-    context,
-  );
-  warnings.push(...(placed.warnings ?? []));
-  if (!placed.success) {
-    if (placed.value === null) return { ...placed, value: null, ...notices() };
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { end: placed.value.end, events: (): [] => [] },
-      base: { ...placed, ...notices(), value: prepareHumanPlan(placed.value) },
-      parts: [],
-    });
+  let preparedBase: IAutoMovieMotionHumanPreparedPart;
+  if (walked.success && walked.value === null && !fromAirborne) {
+    warnings.push(...(walked.warnings ?? []));
+    preparedBase = AutoMovieMotionHumanBase.entered(context, { phases });
+  } else {
+    const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+      walked.success ? { ...walked, value: walked.value ?? standing } : walked,
+      context,
+    );
+    warnings.push(...(placed.warnings ?? []));
+    if (!placed.success) {
+      if (placed.value === null) return { ...placed, value: null, ...notices() };
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases: { end: placed.value.end, events: (): [] => [] },
+        base: { ...placed, ...notices(), value: prepareHumanPlan(placed.value) },
+        parts: [],
+      });
+    }
+    preparedBase = prepareHumanPlan(placed.value);
   }
-  const preparedBase: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
-    placed.value,
-  );
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: defineHumanCuts({
       rows: [

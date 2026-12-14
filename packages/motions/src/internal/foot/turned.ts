@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPreparedPart,
@@ -23,6 +24,7 @@ import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transiti
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import type { ITurning } from "./ITurning";
+import { footCommandContact } from "./footCommandContact";
 import { prepareSplit } from "./prepareSplit";
 
 /**
@@ -141,7 +143,30 @@ export function turned<Instant extends string>(
       },
     ),
   });
+  const part: "leftFoot" | "rightFoot" =
+    props.side === "left" ? "leftFoot" : "rightFoot";
+  const support: IAutoMovieMotionHumanContactWindow.ISupport =
+    context.entry.supports.find(
+      (entry: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+        entry.part === part,
+    )?.support ?? { kind: "ground" };
   return track.success
-    ? { ...track, value: prepareHumanPart({ tracks: [track.value] }) }
+    ? {
+        ...track,
+        value: prepareHumanPart({
+          tracks: [track.value],
+          contacts: [
+            footCommandContact(
+              props.side,
+              support,
+              "plant",
+              props.point,
+              stops[0]!,
+              stops[stops.length - 1]!,
+              props.phases.end,
+            ),
+          ],
+        }),
+      }
     : track;
 }

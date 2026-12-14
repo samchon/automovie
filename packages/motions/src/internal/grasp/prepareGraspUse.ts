@@ -270,19 +270,43 @@ export function prepareGraspUse(
       const miss: number = candidate.judge!(bones) - kept;
       return miss;
     }
-    const roll: number = humanFreedomChoiceChosen({
-      tried: seeds.map((degrees: number): number[] => [degrees]),
-      freedoms: [
-        {
-          kind: "wrapped",
-          step: props.side === "left"
-            ? -GRASP_USE_ROLL_STEP
-            : GRASP_USE_ROLL_STEP,
-          period: 360,
-        },
-      ],
-      judge: (values: readonly number[]): number[] => [missed(values[0]!)],
-    }).values[0]!;
+    // Screen the 8 coarse roll seeds in preference order; stop immediately
+    // when a seed already holds the working point within 0.1 mm (zero miss),
+    // avoiding 15+ redundant 7-DOF swivel-sweep fits per candidate grasp.
+    const seen: Map<number, number> = new Map();
+    const missedOnce = (deg: number): number => {
+      const prior: number | undefined = seen.get(deg);
+      if (prior !== undefined) return prior;
+      const value: number = missed(deg);
+      seen.set(deg, value);
+      return value;
+    };
+    let exactRoll: number | undefined;
+    for (const deg of seeds) {
+      if (missedOnce(deg) <= 1e-4) {
+        exactRoll = deg;
+        break;
+      }
+    }
+    const roll: number =
+      exactRoll !== undefined
+        ? exactRoll
+        : humanFreedomChoiceChosen({
+            tried: seeds.map((degrees: number): number[] => [degrees]),
+            freedoms: [
+              {
+                kind: "wrapped",
+                step:
+                  props.side === "left"
+                    ? -GRASP_USE_ROLL_STEP
+                    : GRASP_USE_ROLL_STEP,
+                period: 360,
+              },
+            ],
+            judge: (values: readonly number[]): number[] => [
+              missedOnce(values[0]!),
+            ],
+          }).values[0]!;
     const selected: IAutoMovieMotionHumanGrasp.IKey = key(roll);
     return selected;
   };

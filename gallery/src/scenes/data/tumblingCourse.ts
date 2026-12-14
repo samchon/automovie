@@ -79,7 +79,9 @@ export function floorTumble(
     ...common,
     kind,
     lead,
-    release: { seconds: 0.16, posture: posture(225, 0, turn, 155) },
+    // Both hands still bear on the floor at release (`yaw = 0`); the 180-degree
+    // round-off turn happens in flight between `release` and `feetDown`.
+    release: { seconds: 0.16, posture: posture(225, 0, 0, 155) },
   };
 
   function mark(left: number, forward: number, yaw: number): IAutoMovieMotionFrameTarget {

@@ -31,6 +31,14 @@ export namespace AutoMovieEngineKinematicsTypes {
     incumbent?: IAutoMovieSwivelSeed;
 
     /**
+     * Optional strict deviation upper bound for a bounded cold sweep when the
+     * caller already holds an external legal solution at `cutoff` and only
+     * needs a legal candidate at or below `cutoff`; returns `null` when no
+     * legal swivel qualifies.
+     */
+    cutoff?: number;
+
+    /**
      * Score one candidate's bone-local root and mid rotations: `overshoot` is
      * the total ROM overshoot in degrees, compared first, and `deviation` the
      * effort tie-break, compared second. The caller owns the decomposition

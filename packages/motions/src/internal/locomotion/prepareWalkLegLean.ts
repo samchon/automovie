@@ -15,10 +15,14 @@ import { prepareWalkLegLeanGeometry as prepareGeometry } from "./prepareWalkLegL
  */
 export function prepareWalkLegLean(
   body: IAutoMovieMotionHumanBody,
+  smooth: boolean = false,
 ): (
   heading: number,
 ) => (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
-  const geometry: ReturnType<typeof prepareGeometry> = prepareGeometry(body);
+  const geometry: ReturnType<typeof prepareGeometry> = prepareGeometry(
+    body,
+    smooth,
+  );
   return (heading: number) => {
     const { at }: IGeometry = geometry(heading);
     return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>

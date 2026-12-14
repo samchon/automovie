@@ -12,6 +12,7 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
+  AutoMovieMotionHumanTrunk,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
@@ -83,28 +84,57 @@ export function carryingCarry(
   return prepareHumanSupportedAction(context, phases, support, (
     base: IAutoMovieMotionHumanPreparedPart,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-    const carried: ReturnType<typeof AutoMovieMotionHumanCustody.share<Instant>> =
-      AutoMovieMotionHumanCustody.share<Instant>(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
+    const shareProps: Parameters<typeof AutoMovieMotionHumanCustody.share<Instant>>[1] = {
+      phases,
+      prop,
+      frame: WORLD,
+      holders: [
+        { side: "left", site: leftSite },
+        { side: "right", site: rightSite },
+      ],
+      path: [
         {
-          phases,
-          prop,
-          frame: WORLD,
-          holders: [
-            { side: "left", site: leftSite },
-            { side: "right", site: rightSite },
-          ],
-          path: [
-            {
-              time: "start",
-              pose: bound.value.frame(context.entry.time),
-            },
-            { time: "end", pose: arrival },
-          ],
-          orientation: type === "tray" ? "upright" : "hand",
-          recourse: [],
+          time: "start",
+          pose: bound.value.frame(context.entry.time),
         },
-      );
+        { time: "end", pose: arrival },
+      ],
+      orientation: type === "tray" ? "upright" : "hand",
+      recourse: [],
+    };
+    const overBase = AutoMovieMotionHumanAuthoring.over(context, [base]);
+    const carried: ReturnType<typeof AutoMovieMotionHumanCustody.share<Instant>> =
+      AutoMovieMotionHumanCustody.share<Instant>(overBase, shareProps);
+    if (
+      !carried.success &&
+      carried.errors.every(({ kind }): boolean => kind === "reach")
+    ) {
+      for (const angle of [8, 14, 20, 26] as const) {
+        const lean = AutoMovieMotionHumanTrunk.lean(overBase, {
+          phases,
+          start: "start",
+          end: "end",
+          rise: phases.end,
+          fall: 0,
+          toward: { type: "target", target: { type: "world", transform: arrival } },
+          angle,
+          share: "spine",
+        });
+        if (!lean.success) continue;
+        const retried = AutoMovieMotionHumanCustody.share<Instant>(
+          AutoMovieMotionHumanAuthoring.over(context, [base, lean.value]),
+          shareProps,
+        );
+        if (retried.success) {
+          return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+            phases,
+            base,
+            parts: [lean, retried],
+            interrupts: INTERRUPTS,
+          });
+        }
+      }
+    }
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,

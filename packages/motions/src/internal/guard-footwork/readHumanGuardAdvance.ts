@@ -77,7 +77,10 @@ export function readHumanGuardAdvance(
     Math.abs(along - root) <= Math.abs(along + root)
       ? along - root
       : along + root;
-  const longest: number = readHumanGuardStance(context).length;
+  const longest: number = Math.max(
+    readHumanGuardStance(context).length,
+    2.4 * context.body.measure.shoulderHalfWidth,
+  );
   const value: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     h,
     Math.max(-longest, Math.min(longest, travel)),

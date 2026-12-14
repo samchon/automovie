@@ -64,18 +64,45 @@ export function factorHumanQuadraticBand(
     let count: number = 0;
     let nonfinite: boolean = false;
     const rowLength: number = row.length;
-    for (let d: number = 1; d < rowLength; ++d) {
-      const value: number = row[d]! / pivot;
-      row[d] = value;
-      forward[forwardStart[i + d + 1]! - d] = value;
-      if (value === 0) continue;
-      offsets[count] = d;
-      terms[count++] = value;
-      // The quotient reads this factorisation's own updates, which can
-      // overflow to an infinity and then, as Infinity - Infinity, to NaN.
-      if (!(Math.abs(value) < Infinity)) nonfinite = true;
+    if (pivot > 1e-150 && pivot < 1e30) {
+      const invPivot: number = 1 / pivot;
+      if (i >= band - 1 && band > 0) {
+        const fwdStride: number = band - 1;
+        let fwdIdx: number = forwardStart[i + 1]! + fwdStride;
+        for (let d: number = 1; d < rowLength; ++d) {
+          const value: number = row[d]! * invPivot;
+          row[d] = value;
+          forward[fwdIdx] = value;
+          fwdIdx += fwdStride;
+          if (value === 0) continue;
+          offsets[count] = d;
+          terms[count++] = value;
+          if (!(value > -Infinity && value < Infinity)) nonfinite = true;
+        }
+      } else {
+        for (let d: number = 1; d < rowLength; ++d) {
+          const value: number = row[d]! * invPivot;
+          row[d] = value;
+          forward[forwardStart[i + d + 1]! - d] = value;
+          if (value === 0) continue;
+          offsets[count] = d;
+          terms[count++] = value;
+          if (!(value > -Infinity && value < Infinity)) nonfinite = true;
+        }
+      }
+    } else {
+      for (let d: number = 1; d < rowLength; ++d) {
+        const value: number = row[d]! / pivot;
+        row[d] = value;
+        forward[forwardStart[i + d + 1]! - d] = value;
+        if (value === 0) continue;
+        offsets[count] = d;
+        terms[count++] = value;
+        if (!(value > -Infinity && value < Infinity)) nonfinite = true;
+      }
     }
 
+    if (count === 0) continue;
     if (nonfinite) {
       // Explicit products retain the former propagation when a factor overflows.
       for (let y: number = 0; y < count; ++y) {
@@ -86,6 +113,11 @@ export function factorHumanQuadraticBand(
           target[to - from] = target[to - from]! - right * row[from]!;
         }
       }
+    } else if (count === 1) {
+      const from: number = offsets[0]!;
+      const left: number = terms[0]!;
+      const target: Float64Array = k[i + from]!;
+      target[0] = target[0]! - left * left;
     } else if (
       count >= CONTIGUOUS_TERMS &&
       offsets[count - 1]! - offsets[0]! + 1 === count
@@ -95,8 +127,18 @@ export function factorHumanQuadraticBand(
       for (let d: number = first; d < end; ++d) {
         const target: Float64Array = k[i + d]!;
         const left: number = row[d]!;
+        target[0] = target[0]! - left * left;
         const span: number = end - d;
-        for (let offset: number = 0; offset < span; ++offset)
+        let offset: number = 1;
+        const limit4: number = span - 3;
+        for (; offset < limit4; offset += 4) {
+          const base: number = d + offset;
+          target[offset] = target[offset]! - row[base]! * left;
+          target[offset + 1] = target[offset + 1]! - row[base + 1]! * left;
+          target[offset + 2] = target[offset + 2]! - row[base + 2]! * left;
+          target[offset + 3] = target[offset + 3]! - row[base + 3]! * left;
+        }
+        for (; offset < span; ++offset)
           target[offset] = target[offset]! - row[d + offset]! * left;
       }
     } else {
@@ -104,7 +146,8 @@ export function factorHumanQuadraticBand(
         const from: number = offsets[x]!;
         const target: Float64Array = k[i + from]!;
         const left: number = terms[x]!;
-        for (let y: number = x; y < count; ++y) {
+        target[0] = target[0]! - left * left;
+        for (let y: number = x + 1; y < count; ++y) {
           const offset: number = offsets[y]! - from;
           target[offset] = target[offset]! - terms[y]! * left;
         }

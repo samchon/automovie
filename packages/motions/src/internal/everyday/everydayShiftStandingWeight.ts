@@ -17,7 +17,8 @@ import { SHIFT_TRANSFER } from "./SHIFT_TRANSFER";
 /**
  * Shift the weight sideways with both feet planted: the hips travel `by`
  * metres toward the performer's left (negative, the right) with the trunk
- * upright, hold, and return when a return time is given.
+ * upright, hold, and return when a return time is given, preserving the
+ * entered standing posture under the lateral shift.
  */
 export function everydayShiftStandingWeight(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
@@ -84,7 +85,7 @@ export function everydayShiftStandingWeight(
       "trunkTurn",
     ],
     phases,
-    base: withContactWarnings(AutoMovieMotionHumanBase.stand(context, { phases }), clock),
+    base: withContactWarnings(AutoMovieMotionHumanBase.enteredStanding(context, { phases }), clock),
     decisive: "shifted",
     parts: [
       AutoMovieMotionHumanTrunk.lean(context, {

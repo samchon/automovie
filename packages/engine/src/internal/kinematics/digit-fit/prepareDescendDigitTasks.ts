@@ -37,14 +37,35 @@ export function prepareDescendDigitTasks(
     project,
     step,
   );
+  let sharedBusy: boolean = false;
+  const sharedActive: Uint8Array = new Uint8Array(n);
+  const sharedStepInput: number[] = new Array<number>(n);
+  const sharedCholeskyLower: Float64Array = new Float64Array(n * n);
+  const sharedSecondaryCholeskyLower: Float64Array = new Float64Array(n * n);
+  const sharedPrimaryGradient: Float64Array = new Float64Array(n);
+  const sharedSecondaryGradient: Float64Array = new Float64Array(n);
+  const sharedPlaces: number[] = new Array<number>(n);
+  const sharedProbe: number[] = new Array<number>(n);
   return (props: IDigitTaskDescentProps): IDigitTaskDescentResult => {
-    const active: Uint8Array = new Uint8Array(n);
-    const stepInput: number[] = new Array<number>(n);
-    const choleskyLower: Float64Array = new Float64Array(n * n);
-    const primaryGradient: Float64Array = new Float64Array(n);
-    const secondaryGradient: Float64Array = new Float64Array(n);
-    const places: number[] = new Array<number>(n);
-    const probe: number[] = new Array<number>(n);
+    const ownShared: boolean = !sharedBusy;
+    if (ownShared) sharedBusy = true;
+    const active: Uint8Array = ownShared ? sharedActive : new Uint8Array(n);
+    const stepInput: number[] = ownShared ? sharedStepInput : new Array<number>(n);
+    const choleskyLower: Float64Array = ownShared
+      ? sharedCholeskyLower
+      : new Float64Array(n * n);
+    const secondaryCholeskyLower: Float64Array = ownShared
+      ? sharedSecondaryCholeskyLower
+      : new Float64Array(n * n);
+    const primaryGradient: Float64Array = ownShared
+      ? sharedPrimaryGradient
+      : new Float64Array(n);
+    const secondaryGradient: Float64Array = ownShared
+      ? sharedSecondaryGradient
+      : new Float64Array(n);
+    const places: number[] = ownShared ? sharedPlaces : new Array<number>(n);
+    const probe: number[] = ownShared ? sharedProbe : new Array<number>(n);
+    try {
     let x: number[] = [...project(props.start)];
     const opening: IAutoMovieFitDigitDescent.IReading = props.read(x);
     let r1: number[] = [...opening.primary];
@@ -175,6 +196,7 @@ export function prepareDescendDigitTasks(
         }
       }
       const free: number[] = [];
+      let probeSeeded: boolean = false;
       for (let i: number = 0; i < n; ++i) {
         if (active[i] === 0) continue;
         const gradient: number =
@@ -190,9 +212,14 @@ export function prepareDescendDigitTasks(
             free.push(i);
           continue;
         }
-        for (let k: number = 0; k < n; ++k) probe[k] = x[k]!;
+        if (!probeSeeded) {
+          for (let k: number = 0; k < n; ++k) probe[k] = x[k]!;
+          probeSeeded = true;
+        }
         probe[i] = value;
-        if (Math.abs(project(probe)[i]! - x[i]!) >= step / 2) free.push(i);
+        const projectedValue: number = project(probe)[i]!;
+        probe[i] = x[i]!;
+        if (Math.abs(projectedValue - x[i]!) >= step / 2) free.push(i);
       }
       if (free.length === 0) return null;
       const freeCount: number = free.length;
@@ -254,65 +281,109 @@ export function prepareDescendDigitTasks(
       // The primary's damped step and its damped null space.
       // G = J^T J is symmetric PSD; when mu > 0, G + mu*I is SPD so Cholesky
       // halves factorization work without copying damped rows.
+      const choleskyPrimary: ((right: readonly number[]) => number[]) | null =
+        mu > 0 ? prepareDenseCholesky(G, mu, choleskyLower) : null;
       const solvePrimary: ((right: readonly number[]) => number[]) | null =
-        (mu > 0 ? prepareDenseCholesky(G, mu, choleskyLower) : null) ??
-        prepareDenseSolver(damped(G, mu));
+        choleskyPrimary ?? prepareDenseSolver(damped(G, mu));
       if (solvePrimary === null) break;
       const h1: number[] = solvePrimary(right);
       let h: number[] = h1;
       if (J2f.length !== 0) {
         const m: number = free.length;
-        const P: number[][] = new Array<number[]>(m);
-        const colBuf: number[] = new Array<number>(m);
-        for (let c: number = 0; c < m; ++c) {
-          for (let r: number = 0; r < m; ++r) colBuf[r] = G[r]![c]!;
-          P[c] = solvePrimary(colBuf);
-        }
-        // N = I - P, P's columns solved above.
-        const N: number[][] = new Array<number[]>(m);
-        for (let a: number = 0; a < m; ++a) {
-          const rowN: number[] = new Array<number>(m);
-          for (let c: number = 0; c < m; ++c)
-            rowN[c] = (a === c ? 1 : 0) - P[c]![a]!;
-          N[a] = rowN;
-        }
         const j2Rows: number = J2f.length;
-        const M: number[][] = new Array<number[]>(j2Rows);
-        const b: number[] = new Array<number>(j2Rows);
-        for (let k: number = 0; k < j2Rows; ++k) {
-          const row: number[] = J2f[k]!;
-          const outM: number[] = new Array<number>(m);
+        // When A = G + mu*I is symmetric SPD (mu > 0, factored by Cholesky),
+        // the damped null projector satisfies N = I - A^{-1} G = mu * A^{-1} = N^T.
+        // Thus row k of M = J2f * N equals mu * (A^{-1} J2f[k]^T)^T and
+        // N * z = mu * A^{-1} z, needing only (j2Rows + 1) solves instead of m
+        // solves plus m x m matrix formation and multiplication.
+        if (choleskyPrimary !== null && j2Rows + 1 < m) {
+          const M: number[][] = new Array<number[]>(j2Rows);
+          const b: number[] = new Array<number>(j2Rows);
+          for (let k: number = 0; k < j2Rows; ++k) {
+            const row: number[] = J2f[k]!;
+            const solved: number[] = choleskyPrimary(row);
+            for (let c: number = 0; c < m; ++c) solved[c] = mu * solved[c]!;
+            M[k] = solved;
+            let s: number = 0;
+            for (let a: number = 0; a < m; ++a) s += row[a]! * h1[a]!;
+            b[k] = r2[k]! + s;
+          }
+          const negGrad: number[] = times(M, local, b);
+          for (let i: number = 0; i < negGrad.length; ++i)
+            negGrad[i] = -negGrad[i]!;
+          const secondaryGram: number[][] = gram(M, local);
+          const solveSecondary:
+            | ((right: readonly number[]) => number[])
+            | null = prepareDenseCholesky(
+            secondaryGram,
+            mu,
+            secondaryCholeskyLower,
+          );
+          const z: number[] | null =
+            solveSecondary !== null
+              ? solveSecondary(negGrad)
+              : solveDenseSystem(damped(secondaryGram, mu), negGrad);
+          if (z !== null) {
+            const nz: number[] = choleskyPrimary(z);
+            const combined: number[] = new Array<number>(m);
+            for (let a: number = 0; a < m; ++a)
+              combined[a] = h1[a]! + mu * nz[a]!;
+            h = combined;
+          }
+        } else {
+          const P: number[][] = new Array<number[]>(m);
+          const colBuf: number[] = new Array<number>(m);
           for (let c: number = 0; c < m; ++c) {
-            let s: number = 0;
-            for (let a: number = 0; a < m; ++a) s += row[a]! * N[a]![c]!;
-            outM[c] = s;
+            for (let r: number = 0; r < m; ++r) colBuf[r] = G[r]![c]!;
+            P[c] = solvePrimary(colBuf);
           }
-          M[k] = outM;
-          let s: number = 0;
-          for (let a: number = 0; a < m; ++a) s += row[a]! * h1[a]!;
-          b[k] = r2[k]! + s;
-        }
-        const negGrad: number[] = times(M, local, b);
-        for (let i: number = 0; i < negGrad.length; ++i)
-          negGrad[i] = -negGrad[i]!;
-        const secondaryGram: number[][] = gram(M, local);
-        const solveSecondary: ((right: readonly number[]) => number[]) | null =
-          mu > 0
-            ? prepareDenseCholesky(secondaryGram, mu, choleskyLower)
-            : null;
-        const z: number[] | null =
-          solveSecondary !== null
-            ? solveSecondary(negGrad)
-            : solveDenseSystem(damped(secondaryGram, mu), negGrad);
-        if (z !== null) {
-          const combined: number[] = new Array<number>(m);
+          // N = I - P, P's columns solved above.
+          const N: number[][] = new Array<number[]>(m);
           for (let a: number = 0; a < m; ++a) {
-            const rowN: number[] = N[a]!;
-            let s: number = 0;
-            for (let c: number = 0; c < m; ++c) s += rowN[c]! * z[c]!;
-            combined[a] = h1[a]! + s;
+            const rowN: number[] = new Array<number>(m);
+            for (let c: number = 0; c < m; ++c)
+              rowN[c] = (a === c ? 1 : 0) - P[c]![a]!;
+            N[a] = rowN;
           }
-          h = combined;
+          const M: number[][] = new Array<number[]>(j2Rows);
+          const b: number[] = new Array<number>(j2Rows);
+          for (let k: number = 0; k < j2Rows; ++k) {
+            const row: number[] = J2f[k]!;
+            const outM: number[] = new Array<number>(m);
+            for (let c: number = 0; c < m; ++c) {
+              let s: number = 0;
+              for (let a: number = 0; a < m; ++a) s += row[a]! * N[a]![c]!;
+              outM[c] = s;
+            }
+            M[k] = outM;
+            let s: number = 0;
+            for (let a: number = 0; a < m; ++a) s += row[a]! * h1[a]!;
+            b[k] = r2[k]! + s;
+          }
+          const negGrad: number[] = times(M, local, b);
+          for (let i: number = 0; i < negGrad.length; ++i)
+            negGrad[i] = -negGrad[i]!;
+          const secondaryGram: number[][] = gram(M, local);
+          const solveSecondary:
+            | ((right: readonly number[]) => number[])
+            | null =
+            mu > 0
+              ? prepareDenseCholesky(secondaryGram, mu, choleskyLower)
+              : null;
+          const z: number[] | null =
+            solveSecondary !== null
+              ? solveSecondary(negGrad)
+              : solveDenseSystem(damped(secondaryGram, mu), negGrad);
+          if (z !== null) {
+            const combined: number[] = new Array<number>(m);
+            for (let a: number = 0; a < m; ++a) {
+              const rowN: number[] = N[a]!;
+              let s: number = 0;
+              for (let c: number = 0; c < m; ++c) s += rowN[c]! * z[c]!;
+              combined[a] = h1[a]! + s;
+            }
+            h = combined;
+          }
         }
       }
       let maximum: number = 0;
@@ -390,5 +461,8 @@ export function prepareDescendDigitTasks(
       }
     }
     return { values: x, primary: r1, primaryJacobian: J1 };
+    } finally {
+      if (ownShared) sharedBusy = false;
+    }
   };
 }

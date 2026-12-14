@@ -1,28 +1,43 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareFrame } from "../../hand-placement/human-hand/prepareFrame";
+import { prepareHumanLimbReference } from "../../mobility-aids/crutches/prepareHumanLimbReference";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareTurnedHandFrame } from "../../rider-placement/riding/prepareTurnedHandFrame";
 import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
+import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
+import { prepareStrikingHeldDeviation } from "../../striking-held/prepareStrikingHeldDeviation";
+import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
 import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
-import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
+import { prepareStrikingAdvanceStance } from "../../striking-travel/prepareStrikingAdvanceStance";
+import { readStrikingAdvanceTravel } from "../../striking-travel/readStrikingAdvanceTravel";
+import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
 import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
 import { HUMAN_SWORD_CONE } from "./HUMAN_SWORD_CONE";
 import { HUMAN_SWORD_FIX } from "./HUMAN_SWORD_FIX";
@@ -82,7 +97,7 @@ export function HumanSwordCutAt(
         back,
       );
       if (!measured.success) return measured;
-      const a: IAutoMovieMotionHumanSword.IAim = measured.value;
+      let a: IAutoMovieMotionHumanSword.IAim = measured.value;
       const [out, up]: readonly [number, number] =
         HUMAN_SWORD_LINES[context.params.from ?? "above"];
       const origin: IAutoMovieVector3 = s.world({ out, up, forward: 0 }, a.yaw);
@@ -93,23 +108,61 @@ export function HumanSwordCutAt(
 
       // The contact pose: the landing part on the target, the edge leading
       // along the travel, the blade's lean and turn as the arm holds them.
-      const chosen: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+      const checkReach: ReturnType<typeof prepareReachableStrikingRoll> =
+        prepareReachableStrikingRoll(context, s.tool, back, HUMAN_SWORD_FIX);
+      const fitLanding = (
+        aim: IAutoMovieMotionHumanSword.IAim,
+      ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
         humanSwordLandingFrame(context, {
           tool: s.tool,
           back,
-          target: a.target,
-          reach: a.reach,
+          target: aim.target,
+          reach: aim.reach,
           travel,
           cone: HUMAN_SWORD_CONE,
-          posture: a.posture,
+          posture: aim.posture,
         });
-      const checked: ReturnType<ReturnType<typeof prepareReachableStrikingRoll>> | undefined =
-        context.params.target === undefined ? undefined : prepareReachableStrikingRoll(
-          context,
-          s.tool,
-          back,
-          HUMAN_SWORD_FIX,
-        )(chosen, a.posture, context.offset);
+      let chosen: IAutoMovieMotionHumanStrikingHeld.IHandFrame = fitLanding(a);
+      let checked: ReturnType<ReturnType<typeof prepareReachableStrikingRoll>> | undefined =
+        context.params.target === undefined
+          ? undefined
+          : checkReach(chosen, a.posture, context.offset);
+      // When `humanSwordAim` bisected a step/lunge to straight-blade reach but
+      // the chosen blade lean pushed the wrist slightly past straight-arm
+      // reach, use the remaining authored advance travel up to its full length.
+      if (checked?.success === false && a.advance !== "none") {
+        const full: number = readStrikingAdvanceTravel(context, a.advance);
+        if (a.travel < full - 1e-4) {
+          const fullReach: IAutoMovieVector3 = prepareStrikingBladeShoulder(
+            context,
+            s.tool.side,
+            a.advance,
+            a.line,
+            full,
+          );
+          const fullPosture: IAutoMovieMotionHumanPosture =
+            prepareStrikingAdvanceStance(context, s.tool.side, a.line)(
+              full,
+              null,
+            );
+          const fuller: IAutoMovieMotionHumanSword.IAim = {
+            ...a,
+            travel: full,
+            reach: fullReach,
+            posture: fullPosture,
+          };
+          const fullerChosen: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+            fitLanding(fuller);
+          const fullerChecked: ReturnType<
+            ReturnType<typeof prepareReachableStrikingRoll>
+          > = checkReach(fullerChosen, fuller.posture, context.offset);
+          if (fullerChecked.success) {
+            a = fuller;
+            chosen = fullerChosen;
+            checked = fullerChecked;
+          }
+        }
+      }
       if (checked?.success === false) return withContactWarnings(checked, measured);
       // The cut states its edge, so only the blade's lean about its travel
       // through the target is free, inside the cone (`leanReach`). The arm
@@ -129,46 +182,129 @@ export function HumanSwordCutAt(
         HUMAN_SWORD_CONE,
       )(AutoMovieEngineQuaternion.rotateVector(chosen.rotation, s.tool.axis));
       // The chamber: the upper arm along the line of attack and the forearm
-      // square to it, raised toward where the cut comes from. The follow-through
-      // mirrors it from the lunge shoulder onto the travel side so the hand
-      // stays within arm's reach past contact instead of overshooting by the
-      // advance displacement.
-      const chamber: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        s.shoulder,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(a.line, context.body.measure.upperArm),
-          AutoMovieEngineVector3.scale(origin, context.body.measure.forearm),
-        ),
-      );
-      const followOutward: IAutoMovieVector3 =
-        out === 0
+      // square to it, raised toward where the cut comes from. Untargeted
+      // vertical lines (`out === 0`, no partner target) clear the hip/thigh on
+      // the sword-hand side at both ends without pulling parried partner cuts
+      // sideways out of the defender's parry reach.
+      const verticalOutward: IAutoMovieVector3 =
+        out === 0 && context.params.target === undefined
           ? s.world(
-              { out: 0.45 * context.body.measure.forearm, up: 0, forward: 0 },
+              { out: 0.7 * context.body.measure.forearm, up: 0, forward: 0 },
               a.yaw,
             )
           : { x: 0, y: 0, z: 0 };
+      // Untargeted cross-body endpoints (`origin` with `out < 0` or `travel`
+      // with `out > 0`) pass in front of the chest instead of cutting through
+      // the trunk collider, and untargeted downward endpoints (`up > 0`) clear
+      // the hip/thigh/scabbard cleanly.
+      const untargeted: boolean = context.params.target === undefined;
+      const chamberCrossClear: IAutoMovieVector3 =
+        untargeted && out < 0
+          ? s.world(
+              {
+                out: 0,
+                up: 0,
+                forward: 0.35 * context.body.measure.forearm,
+              },
+              a.yaw,
+            )
+          : { x: 0, y: 0, z: 0 };
+      const chamber: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        s.shoulder,
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(a.line, context.body.measure.upperArm),
+            AutoMovieEngineVector3.scale(origin, context.body.measure.forearm),
+          ),
+          AutoMovieEngineVector3.add(verticalOutward, chamberCrossClear),
+        ),
+      );
+      const followCrossClear: IAutoMovieVector3 =
+        untargeted && out > 0
+          ? s.world(
+              {
+                out: 0,
+                up: 0,
+                forward: 0.35 * context.body.measure.forearm,
+              },
+              a.yaw,
+            )
+          : { x: 0, y: 0, z: 0 };
+      const lowFollowClear: IAutoMovieVector3 =
+        untargeted && up > 0
+          ? s.world(
+              { out: 0, up: 0, forward: 0.25 * context.body.measure.forearm },
+              a.yaw,
+            )
+          : { x: 0, y: 0, z: 0 };
+      const followReach: number =
+        untargeted && up > 0
+          ? 0.75 * context.body.measure.forearm
+          : context.body.measure.forearm;
       const followThrough: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         a.reach,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(a.line, context.body.measure.upperArm),
-            AutoMovieEngineVector3.scale(travel, context.body.measure.forearm),
+            AutoMovieEngineVector3.scale(travel, followReach),
           ),
-          followOutward,
+          AutoMovieEngineVector3.add(
+            verticalOutward,
+            AutoMovieEngineVector3.add(followCrossClear, lowFollowClear),
+          ),
         ),
       );
       const advanceShift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         a.reach,
         s.shoulder,
       );
-      const miss: ReturnType<typeof prepareStrikingReachMiss> =
+      const left: boolean = s.tool.side === "left";
+      const upperArmIndex: number = left
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm;
+      const lowerArmIndex: number = left
+        ? AutoMovieEngineBoneIndex.leftLowerArm
+        : AutoMovieEngineBoneIndex.rightLowerArm;
+      const handBoneIndex: number = left
+        ? AutoMovieEngineBoneIndex.leftHand
+        : AutoMovieEngineBoneIndex.rightHand;
+      const resolveAt: ReturnType<typeof prepareResolveHumanPosture> =
+        prepareResolveHumanPosture(context.body);
+      const handAt: ReturnType<typeof preparePoseBones> = preparePoseBones(
+        context.body,
+        [left ? "leftHand" : "rightHand"],
+      );
+      const elbowAt: ReturnType<typeof preparePoseBones> = preparePoseBones(
+        context.body,
+        [left ? "leftLowerArm" : "rightLowerArm"],
+      );
+      const trunkAt: ReturnType<typeof prepareResolveHumanTrunk> =
+        prepareResolveHumanTrunk(context.body, [
+          "chest",
+          left ? "leftUpperArm" : "rightUpperArm",
+        ]);
+      const gripAt: ReturnType<typeof prepareFrame> = prepareFrame(
+        context.body,
+        s.tool.side,
+        "grip",
+      );
+      const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+        AutoMovieMotionHumanBend.prepareHang(context.body, s.tool.side);
+      const referenceAt: ReturnType<typeof prepareHumanLimbReference> =
+        prepareHumanLimbReference(left ? "leftArm" : "rightArm");
+      const goalOf: ReturnType<typeof prepareStrikingHeldGoal> =
+        prepareStrikingHeldGoal(context, s.tool, back);
+      const strayed: ReturnType<typeof prepareStrikingHeldDeviation> =
+        prepareStrikingHeldDeviation(s.tool, back);
+      const plainMiss: ReturnType<typeof prepareStrikingReachMiss> =
         prepareStrikingReachMiss(context, s.tool, back);
+      const noBend: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       return withContactWarnings(lay(chosen), measured, checked);
 
       // The cut's path from the chamber through a landing: the blade turned
       // back `SWING` about the cut's own axis at the chamber, and past the
       // target onto the travel side, keeping each endpoint inside what the
-      // wrist physically holds (`STRIKING_ROLL_LIMITS.MISS`).
+      // wrist physically holds on the stroke's anchored elbow branch.
       function aboutOf(
         landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
       ): IAutoMovieVector3 {
@@ -182,6 +318,80 @@ export function HumanSwordCutAt(
           ),
         );
       }
+      function prepareAnchorMiss(
+        landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+      ): (
+        frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+        posture: IAutoMovieMotionHumanPosture,
+      ) => number {
+        const g0: IAutoMovieHumanLimbGoal = goalOf(landed, noBend);
+        const p0: IAutoMoviePose = resolveAt({
+          ...a.posture,
+          limbs: {
+            ...(a.posture.limbs.leftLeg === undefined
+              ? {}
+              : { leftLeg: a.posture.limbs.leftLeg }),
+            ...(a.posture.limbs.rightLeg === undefined
+              ? {}
+              : { rightLeg: a.posture.limbs.rightLeg }),
+            ...(left
+              ? { leftArm: { ...g0, bend: hang(a.posture) } }
+              : { rightArm: { ...g0, bend: hang(a.posture) } }),
+          },
+        }).pose;
+        const elbow: IAutoMovieVector3 =
+          elbowAt(p0)[lowerArmIndex]!.worldPosition;
+        const trunk: IAutoMovieResolvedBones = trunkAt(a.posture);
+        const hint: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(
+            trunk[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+          ),
+          AutoMovieEngineVector3.subtract(
+            elbow,
+            trunk[upperArmIndex]!.worldPosition,
+          ),
+        );
+        const reference: IAutoMovieHumanLimbGoal["reference"] = {
+          ...referenceAt(p0),
+          weight: 1,
+        };
+        return (
+          frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+          posture: IAutoMovieMotionHumanPosture,
+        ): number => {
+          const bones: IAutoMovieResolvedBones = trunkAt(posture);
+          const bend: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            bones[upperArmIndex]!.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(
+              bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+              hint,
+            ),
+          );
+          const goal: IAutoMovieHumanLimbGoal = {
+            ...goalOf(frame, noBend),
+            bend,
+            reference,
+          };
+          const posed: IAutoMoviePose = resolveAt({
+            ...posture,
+            limbs: {
+              ...(posture.limbs.leftLeg === undefined
+                ? {}
+                : { leftLeg: posture.limbs.leftLeg }),
+              ...(posture.limbs.rightLeg === undefined
+                ? {}
+                : { rightLeg: posture.limbs.rightLeg }),
+              ...(left ? { leftArm: goal } : { rightArm: goal }),
+            },
+          }).pose;
+          const handBones: IAutoMovieResolvedBones = handAt(posed);
+          const fitted: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
+            point: gripAt(handBones).point,
+            rotation: handBones[handBoneIndex]!.worldRotation,
+          };
+          return strayed(fitted, frame);
+        };
+      }
       function admitEndpoint(
         landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
         swing: (degrees: number) => IAutoMovieQuaternion,
@@ -189,16 +399,25 @@ export function HumanSwordCutAt(
         fallbackPoint: IAutoMovieVector3,
         posture: typeof a.posture,
         sign: -1 | 1,
+        measureMiss: (
+          frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+          p: IAutoMovieMotionHumanPosture,
+        ) => number,
+        vertical: boolean,
       ): IAutoMovieQuaternion {
-        const holdsPath = (rotation: IAutoMovieQuaternion): boolean => {
-          const chord: (u: number) => IAutoMovieVector3 =
-            AutoMovieEngineVector3.prepareLerp(fallbackPoint, targetPoint);
+        const chord: (u: number) => IAutoMovieVector3 =
+          AutoMovieEngineVector3.prepareLerp(fallbackPoint, targetPoint);
+        const holdsPath = (
+          rotation: IAutoMovieQuaternion,
+          bound: number,
+        ): boolean => {
+          if (measureMiss({ point: targetPoint, rotation }, posture) > bound)
+            return false;
           const turn: (u: number) => IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.prepareSlerp(landed.rotation, rotation);
-          for (const u of [1, 0.5, 0.75, 0.25])
+          for (const u of [0.5, 0.75, 0.25])
             if (
-              miss({ point: chord(u), rotation: turn(u) }, posture) >
-              STRIKING_ROLL_LIMITS.MISS
+              measureMiss({ point: chord(u), rotation: turn(u) }, posture) > bound
             )
               return false;
           return true;
@@ -210,54 +429,42 @@ export function HumanSwordCutAt(
                 swing(sign * angle),
                 landed.rotation,
               );
+        const primaryBound: number = vertical
+          ? STRIKING_ROLL_LIMITS.MISS / 2
+          : STRIKING_ROLL_LIMITS.MISS;
         const direct: IAutoMovieQuaternion = atAngle(HUMAN_SWORD_SWING);
-        if (holdsPath(direct)) return direct;
-        // Prefer staying in `landed.rotation`'s wrist basin when `targetPoint`
-        // admits it, bisecting the maximum feasible swing angle.
-        if (holdsPath(landed.rotation)) {
+        if (holdsPath(direct, primaryBound)) return direct;
+        if (!vertical && holdsPath(landed.rotation, primaryBound)) {
           let lo: number = 0;
           let hi: number = HUMAN_SWORD_SWING;
-          for (let i: number = 0; i < 7; i++) {
+          for (let i: number = 0; i < 6; i++) {
             const mid: number = (lo + hi) / 2;
-            if (holdsPath(atAngle(mid))) lo = mid;
+            if (holdsPath(atAngle(mid), primaryBound)) lo = mid;
             else hi = mid;
           }
           return atAngle(lo);
         }
-        // When `landed.rotation` itself cannot be held at `targetPoint`, choose
-        // a wrist-feasible roll around the swung blade axis whose entire SLERP
-        // chord from `landed.rotation` stays within `STRIKING_ROLL_LIMITS.MISS`.
-        const swungAxis: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(direct, s.tool.axis);
-        const rolled: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-          prepareStrikingRollHand(
-            context,
-            s.tool,
-            s.tool.length,
-            swungAxis,
-            HUMAN_SWORD_CONE,
-          )(targetPoint, posture);
-        if (holdsPath(rolled.rotation)) return rolled.rotation;
-        const landedAxis: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(landed.rotation, s.tool.axis);
-        const rollAboutBlade: (degrees: number) => IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.prepareAxisAngle(landedAxis);
-        for (const swingDeg of [HUMAN_SWORD_SWING, 75, 45, 20, 0]) {
-          const swung: IAutoMovieQuaternion = atAngle(swingDeg);
-          for (const rollDeg of [15, -15, 30, -30, 45, -45, 60, -60, 90, -90, 120, -120]) {
-            const candidate: IAutoMovieQuaternion =
-              AutoMovieEngineQuaternion.multiply(
-                rollAboutBlade(rollDeg),
-                swung,
-              );
-            if (holdsPath(candidate)) return candidate;
+        if (vertical) {
+          for (const deg of [90, 70, 50, 35, 20, 10, 0]) {
+            const candidate: IAutoMovieQuaternion = atAngle(deg);
+            if (holdsPath(candidate, primaryBound)) return candidate;
           }
         }
-        if (
-          miss({ point: targetPoint, rotation: rolled.rotation }, posture) <=
-          STRIKING_ROLL_LIMITS.MISS
-        )
-          return rolled.rotation;
+        // When pure in-plane swing exceeds wrist radial/ulnar deviation, roll
+        // the hand about the swung blade axis so wrist flexion/extension carries
+        // the blade cleanly (dart-thrower plane).
+        for (const deg of [HUMAN_SWORD_SWING, 75, 45, 20, 0]) {
+          const swung: IAutoMovieQuaternion = atAngle(deg);
+          const axis: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(swung, s.tool.axis);
+          const rollAbout: (degrees: number) => IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+          for (const roll of [30, -30, 60, -60, 90, -90, 120, -120]) {
+            const candidate: IAutoMovieQuaternion =
+              AutoMovieEngineQuaternion.multiply(rollAbout(roll), swung);
+            if (holdsPath(candidate, primaryBound)) return candidate;
+          }
+        }
         return landed.rotation;
       }
       function buildPath(
@@ -274,6 +481,17 @@ export function HumanSwordCutAt(
       } {
         const swing: (degrees: number) => IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.prepareAxisAngle(about);
+        const untargeted: boolean = context.params.target === undefined;
+        const vertical: boolean = out === 0 && untargeted;
+        const measureMiss: (
+          frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+          posture: IAutoMovieMotionHumanPosture,
+        ) => number =
+          admitted !== undefined
+            ? plainMiss
+            : untargeted
+              ? prepareAnchorMiss(landed)
+              : plainMiss;
         const backRotation: IAutoMovieQuaternion =
           admitted !== undefined
             ? admitted.backRotation
@@ -284,6 +502,8 @@ export function HumanSwordCutAt(
                 AutoMovieEngineVector3.subtract(landed.point, advanceShift),
                 context.entry.posture,
                 -1,
+                measureMiss,
+                vertical,
               );
         const followRotation: IAutoMovieQuaternion =
           admitted !== undefined
@@ -295,6 +515,8 @@ export function HumanSwordCutAt(
                 landed.point,
                 a.posture,
                 1,
+                measureMiss,
+                vertical,
               );
         const approach: (ratio: number) => IAutoMovieVector3 =
           AutoMovieEngineVector3.prepareLerp(chamber, landed.point);
@@ -392,6 +614,8 @@ export function HumanSwordCutAt(
         );
         if (!followed.success) return withContactWarnings(followed, timed);
         const follow: IHumanSwordFollowFollower = followed.value;
+        const leanSpin: (degrees: number) => IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.prepareAxisAngle(along);
         const planned: ReturnType<typeof planTracedStrikingBlade> = planTracedStrikingBlade(
           context,
           {
@@ -410,17 +634,32 @@ export function HumanSwordCutAt(
                       {
                         from: 0,
                         to: leans,
-                        resolution:
+                        resolution: Math.max(
+                          5,
                           (HUMAN_ARM_TRAJECTORY_TOLERANCE /
                             1000 /
                             (s.tool.length - back)) *
-                          (180 / Math.PI),
+                            (180 / Math.PI),
+                        ),
                         unit: "deg",
                         symmetric: true as const,
                       },
                     ],
-                    path: (values: readonly number[]) =>
-                      buildPath(turned(landed, values[0]!), undefined, built).path,
+                    path: (values: readonly number[]) => {
+                      const angle: number = values[0]!;
+                      if (angle === 0) return path;
+                      const spin: IAutoMovieQuaternion = leanSpin(angle);
+                      return buildPath(turned(landed, angle), undefined, {
+                        backRotation: AutoMovieEngineQuaternion.multiply(
+                          spin,
+                          built.backRotation,
+                        ),
+                        followRotation: AutoMovieEngineQuaternion.multiply(
+                          spin,
+                          built.followRotation,
+                        ),
+                      }).path;
+                    },
                   },
                 }
               : {}),

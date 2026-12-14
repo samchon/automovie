@@ -10,6 +10,7 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../authoring";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
@@ -56,5 +57,15 @@ export function prepareHumanPercussionStroke(
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: arm.success ? [arm, custody] : [custody, arm],
     decisive: "contact1",
+    interrupts: {
+      any: [
+        {
+          window: { start: "recover", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("smooth"),
+        },
+      ],
+    },
   });
 }

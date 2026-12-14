@@ -1,14 +1,21 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetBetween,
   IAutoMovieMotionFrameTargetOffset,
-  IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanRacket,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-const ROOT: IAutoMovieMotionFrameTargetRoot = { type: "root" };
+/** The floor midpoint between the performer's soles, turned by the floor heading. */
+const FLOOR: IAutoMovieMotionFrameTargetBetween = {
+  type: "between",
+  a: { type: "site", site: "soleLeft" },
+  b: { type: "site", site: "soleRight" },
+  axes: "root",
+};
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** A low two-foot gather and wider landing for the court demonstrations. */
@@ -59,9 +66,9 @@ export function racketReady(
           address: {
             ...base,
             tool: {
-              frame: ROOT,
+              frame: FLOOR,
               pose: {
-                position: { x: -0.14, y: 0.86, z: 0.35 },
+                position: { x: -0.14, y: 0.96, z: 0.28 },
                 rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-24),
               },
               support: "throat",
@@ -77,19 +84,24 @@ export function golfAddress(
   implement: string,
   hold: number,
 ): IAutoMovieMotionHumanRacket.IParams {
+  const putter: boolean = implement === "putter";
   const face = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
-  const shaft = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-22);
+  const shaft = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    putter ? -6 : -22,
+  );
   return {
     kind: "golfAddress",
     implement,
     hold,
     address: {
       ...stance(0.21),
-      lean: 30,
+      lean: putter ? 46 : 30,
       tool: {
-        frame: ROOT,
+        frame: FLOOR,
         pose: {
-          position: { x: 0.08, y: 0.02, z: 0.53 },
+          position: putter
+            ? { x: 0.02, y: 0.06, z: 0.22 }
+            : { x: 0.08, y: 0.02, z: 0.53 },
           rotation: AutoMovieEngineQuaternion.multiply(shaft, face),
         },
         support: "supportGrip",
@@ -108,7 +120,7 @@ export function battingAddress(bat: string): IAutoMovieMotionHumanBaseball.IPara
     address: {
       ...stance(0.23),
       tool: {
-        frame: ROOT,
+        frame: FLOOR,
         pose: {
           position: { x: -0.1, y: 1.26, z: 0.23 },
           rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(20),
@@ -128,10 +140,10 @@ function stance(halfWidth: number): IAutoMovieMotionHumanRacket.IStance {
   };
 }
 
-function at(x: number, y: number, z: number): IAutoMovieMotionFrameTargetOffset {
+function at(x: number, y: number, z: number): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTarget> {
   return {
     type: "offset",
-    of: ROOT,
+    of: FLOOR,
     transform: { position: { x, y, z }, rotation: IDENTITY },
   };
 }

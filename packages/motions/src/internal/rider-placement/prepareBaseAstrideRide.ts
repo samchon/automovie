@@ -72,8 +72,7 @@ export function prepareBaseAstrideRide(
   const material: IHumanPerformancePropMaterialReader[typeof HUMAN_PERFORMANCE_PROP_MATERIAL] =
     reader[HUMAN_PERFORMANCE_PROP_MATERIAL];
   if (prop.point !== undefined || prop.poseAt !== undefined || prop.articulate !== undefined ||
-      (reader.prepareSite !== undefined &&
-        !(material?.fixed === true && reader.prepareSite === material.prepareSite)))
+      (reader.prepareSite !== undefined && material?.fixed !== true))
     return noRigidSite("site", props.site, context.offset);
 
   const frame: IAutoMovieRigidTransform = reader.frame(context.offset);

@@ -634,7 +634,10 @@ export namespace IAutoMovieMotionHumanFlight {
      * action ends at the last admitted track or at release when none remain.
      */
     compose(
-      props: Pick<IAutoMovieMotionHumanAuthoring.IPrepareResult, "phases" | "parts" | "decisive" | "family">,
+      props: Pick<
+        IAutoMovieMotionHumanAuthoring.IPrepareResult,
+        "phases" | "parts" | "decisive" | "family" | "interrupts"
+      >,
     ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>;
   }
 

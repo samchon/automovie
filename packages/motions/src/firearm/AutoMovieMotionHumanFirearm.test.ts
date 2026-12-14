@@ -50,13 +50,16 @@ async function shooter<P extends object>(
     requireArchetypeFixture(AutoMovieArchetypeHandgun.create({ frame: "compact" })),
     { at: { x: 0.25, y: 0.9, z: 0.2 }, yaw: 0, fixed: false },
   );
+  // Align the compact handgun in the right hand as a draw leaves it: bore
+  // along the forearm (-X_hand), top of slide toward the thumb (+Z_hand),
+  // palm on the left side of the grip (-Y_hand).
   return motionActionContext(body, params, {
     props: [gun],
     holds: { right: gun.subject },
     carried: {
       right: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        position: { x: -0.06, y: -0.02, z: 0 },
+        rotation: { x: 0.5, y: -0.5, z: -0.5, w: 0.5 },
       },
     },
   });

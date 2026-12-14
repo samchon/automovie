@@ -84,7 +84,7 @@ export const SCENES_UPPER: readonly IScene[] = [
     [
       person("lee", "f1", 0, 0, 0, [
         act("wipe", {
-          on: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
+          on: point(-0.18, SceneBuild.COUNTER_TOP, 0.35, UP),
           hand: "right",
         }),
         act("touch", {
@@ -178,7 +178,7 @@ export const SCENES_UPPER: readonly IScene[] = [
     },
     "upper-hammer",
     [
-      person("pat", "f1", 0, 0.12, 0, [
+      person("pat", "f1", 0, 0, 0, [
         act("pickUp", {
           prop: "hammer",
           handle: "grip",

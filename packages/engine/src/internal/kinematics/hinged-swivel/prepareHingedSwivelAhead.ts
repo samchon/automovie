@@ -44,10 +44,15 @@ export function prepareHingedSwivelAhead(
     // A legal candidate is ahead of an illegal one whatever their deviations,
     // and two legal ones tie at zero: legality alone, which a candidate may
     // know more cheaply than its overshoot (`positive`), decides these.
+    // Test `b` first so an already-legal incumbent spares `a`'s legality probe
+    // whenever `a`'s deviation does not beat `b`.
     if (a.positive !== undefined || b.positive !== undefined) {
-      const legal: boolean = isHingedSwivelLegal(a);
-      if (legal !== isHingedSwivelLegal(b)) return legal;
-      if (legal) return tied(a, b);
+      const bLegal: boolean = isHingedSwivelLegal(b);
+      if (bLegal) {
+        if (!tied(a, b)) return false;
+        return isHingedSwivelLegal(a);
+      }
+      if (isHingedSwivelLegal(a)) return true;
     }
     if (a.floor !== undefined && a.floor >= b.overshoot && !tied(a, b))
       return false;

@@ -234,13 +234,14 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "dance-arch" },
         ),
+        act("stand", { hold: 2.3 }),
         act(
           "walk",
           { to: to(0, 2.2), pace: "slow" },
           { anchor: "dance-walk" },
         ),
         act("handOnHeart"),
-        act("gesture", { kind: "nod" }),
+        act("gesture", { kind: "nod" }, { anchor: "dance-nod" }),
       ]),
       person("fol", "f1", 0, 0.45, 180, [
         act("workout", { kind: "closedHold", hold: 0.4 }),
@@ -259,21 +260,30 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("step", { direction: "left", steps: 1 }),
         act(
           "walk",
-          { to: to(-0.5, 2), face: 0 },
+          { to: to(-0.5, 2), face: 0, pace: "slow" },
           { sync: { of: "dance-walk", event: "start" } },
         ),
-        act("approach", {
-          target: at("lea", "upperArmRight"),
-          from: "right",
-          at: 0.2,
-        }),
-        act("touch", {
-          target: at("lea", "shoulderRight"),
-          effector: "palm",
-          kind: "hold",
-          hold: 1.5,
-          hand: "left",
-        }),
+        act(
+          "approach",
+          {
+            target: at("lea", "upperArmRight"),
+            from: "right",
+            at: 0.38,
+          },
+          { sync: { of: "dance-walk", event: "end" } },
+        ),
+        act(
+          "touch",
+          {
+            target: at("lea", "shoulderRight"),
+            site: { up: 0.025, out: -0.02 },
+            effector: "palm",
+            kind: "hold",
+            hold: 1.5,
+            hand: "left",
+          },
+          { sync: { of: "dance-nod", event: "end" } },
+        ),
       ]),
     ],
   ),
@@ -374,11 +384,12 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "faint-seen" },
         ),
-        // Stop 0.55 m from her, so the comforting arm clears her body; the
+        // Stop beside her left side, so the comforting arm clears her body; the
         // carry then lifts her from where she stands.
-        act("hurry", { to: to(0, -0.2) }),
+        act("hurry", { to: to(-0.22, -0.2), face: 0 }),
         // A hand on the outside of her upper arm, the forearm down her side.
-        act("comfort", { target: at("gst", "upperArmLeft") }),
+        act("comfort", { hand: "right", target: at("gst", "upperArmLeft") }),
+        act("stand", { hold: 1 }),
         act(
           "walk",
           { to: to(0, -5.5) },
@@ -391,7 +402,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("gst", "f1", 0, 0.35, 180, [
-        act("gesture", { kind: "wave", count: 6 }),
+        act("gesture", { kind: "wave", count: 4 }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
         act("flinch", { intensity: 0.4 }),
         act(
@@ -732,6 +743,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("openDoor", {
           door: "car",
           handle: "passengerDoorHandle",
+          hand: "left",
           duration: 0.9,
         }),
         act("walk", { to: to(-0.75, -0.2), face: 270 }),
@@ -784,7 +796,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
         }),
       ]),
-      person("w2", "f1", -0.05, 0.12, 0, [
+      person("w2", "f1", -0.05, 0, 0, [
         taken("hammerB", "hammer"),
         act("useTool", { tool: "hammer", prop: "hammerB", on: work(-0.15) }),
         act("putDown", {

@@ -75,10 +75,10 @@ export function prepareFastSupportMerit(
     let minLow: number = Infinity;
     for (let s: number = 0; s < seedEvaluation.r.lows.length; ++s)
       if (seedEvaluation.r.lows[s]! < minLow) minLow = seedEvaluation.r.lows[s]!;
-    const threshold: number = Math.max(
-      0.25,
-      (Number.isFinite(minLow) ? minLow : 0) + 0.3,
-    );
+    const threshold: number =
+      Number.isFinite(minLow) && minLow <= 0.05
+        ? 0.15
+        : Math.max(0.25, (Number.isFinite(minLow) ? minLow : 0) + 0.3);
     for (let s: number = 0; s < seedEvaluation.r.lows.length; ++s)
       if (seedEvaluation.r.lows[s]! <= threshold)
         activeBones.add(seedEvaluation.r.owners[s]!);
@@ -94,6 +94,7 @@ export function prepareFastSupportMerit(
       index: number;
       sphere: boolean;
       transform: (typeof allSegments)[number]["shapes"][number]["transform"];
+      hullCoords: Float64Array | undefined;
       bounds: (typeof allSegments)[number]["shapes"][number]["bounds"];
       candidates: (typeof allSegments)[number]["shapes"][number]["candidates"];
     }>;
@@ -174,24 +175,22 @@ export function prepareFastSupportMerit(
   const gapsAt = pairs.map((pair: IHumanFitPairsPair) =>
     prepareHumanFitPairGap(pair),
   );
+  // Filter self-collision pairs at the seed to those within 15 cm of contact;
+  // `runFastDescent` validates the converged pose once against the full merit
+  // (checking every pair) before admitting it.
+  const clearGap: IHumanFitPairsGap | undefined =
+    seedEvaluation?.gaps[0] === undefined
+      ? undefined
+      : { ...seedEvaluation.gaps[0], distance: 1 };
+  const activePairs: readonly boolean[] | undefined =
+    seedEvaluation === undefined || clearGap === undefined
+      ? undefined
+      : seedEvaluation.gaps.map(
+          (gap: IHumanFitPairsGap): boolean => gap.distance <= 0.15,
+        );
 
   const scratchRotated: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const scratchCentre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  let hullCx: number = 0;
-  let hullCy: number = 0;
-  let hullCz: number = 0;
-  let hullIndex: number = 0;
-  let hullHeights: number[] | undefined;
-  let hullSpots: IAutoMovieVector3[] | undefined;
-  let hullOf: number[] | undefined;
-  function collectHullPoint(point: IAutoMovieVector3): void {
-    point.x = hullCx + point.x;
-    point.y = hullCy + point.y;
-    point.z = hullCz + point.z;
-    hullHeights!.push(point.y);
-    hullSpots!.push(point);
-    hullOf!.push(hullIndex);
-  }
 
   function floorAt(p: IAutoMovieMotionHumanPosture): IHumanFloorReadingReading {
     const bones: IAutoMovieResolvedBones = posing(resolve(p).pose);
@@ -200,28 +199,110 @@ export function prepareFastSupportMerit(
     const spots: IAutoMovieVector3[] = [];
     const of: number[] = [];
     const parts: number[] = new Array<number>(memberCount).fill(Infinity);
-    hullHeights = heights;
-    hullSpots = spots;
-    hullOf = of;
-    try {
-      for (let s: number = 0; s < activeSegments.length; ++s) {
-        const seg = activeSegments[s]!;
-        const bone = bones[seg.boneIndex]!;
-        const posePos: IAutoMovieVector3 = bone.worldPosition;
-        const poseRot: IAutoMovieQuaternion = bone.worldRotation;
-        const bears: readonly number[] = seg.bears;
-        const bearCount: number = bears.length;
-        const shapes = seg.shapes;
-        for (let j: number = 0; j < shapes.length; ++j) {
-          const { index, sphere, transform, bounds, candidates } = shapes[j]!;
-          AutoMovieEngineQuaternion.rotateVectorInto(
-            poseRot,
-            transform.position,
-            scratchRotated,
-          );
-          const cx: number = posePos.x + scratchRotated.x;
-          const cy: number = posePos.y + scratchRotated.y;
-          const cz: number = posePos.z + scratchRotated.z;
+    for (let s: number = 0; s < activeSegments.length; ++s) {
+      const seg = activeSegments[s]!;
+      const bone = bones[seg.boneIndex]!;
+      const posePos: IAutoMovieVector3 = bone.worldPosition;
+      const poseRot: IAutoMovieQuaternion = bone.worldRotation;
+      const bears: readonly number[] = seg.bears;
+      const bearCount: number = bears.length;
+      const shapes = seg.shapes;
+      for (let j: number = 0; j < shapes.length; ++j) {
+        const { index, sphere, transform, hullCoords, bounds, candidates } = shapes[j]!;
+        AutoMovieEngineQuaternion.rotateVectorInto(
+          poseRot,
+          transform.position,
+          scratchRotated,
+        );
+        const cx: number = posePos.x + scratchRotated.x;
+        const cy: number = posePos.y + scratchRotated.y;
+        const cz: number = posePos.z + scratchRotated.z;
+        let minY: number;
+        if (candidates === undefined && hullCoords !== undefined) {
+          // Compose quaternion scalars directly and project only Y across
+          // flat packed hull vertices; materialize full 3D spots solely for
+          // near-floor/penetrating vertices or the lowest bearing witness.
+          const ax: number = poseRot.x;
+          const ay: number = poseRot.y;
+          const az: number = poseRot.z;
+          const aw: number = poseRot.w;
+          const tRot: IAutoMovieQuaternion = transform.rotation;
+          const bx: number = tRot.x;
+          const by: number = tRot.y;
+          const bz: number = tRot.z;
+          const bw: number = tRot.w;
+          const qx: number = aw * bx + ax * bw + ay * bz - az * by;
+          const qy: number = aw * by - ax * bz + ay * bw + az * bx;
+          const qz: number = aw * bz + ax * by - ay * bx + az * bw;
+          const qw: number = aw * bw - ax * bx - ay * by - az * bz;
+          const m10: number = 2 * (qx * qy + qw * qz);
+          const m11: number = 1 - 2 * (qx * qx + qz * qz);
+          const m12: number = 2 * (qy * qz - qw * qx);
+          const len: number = hullCoords.length;
+          minY = Infinity;
+          let minO: number = -1;
+          let negCount: number = 0;
+          for (let o: number = 0; o < len; o += 3) {
+            const y: number =
+              cy +
+              m10 * hullCoords[o]! +
+              m11 * hullCoords[o + 1]! +
+              m12 * hullCoords[o + 2]!;
+            if (y < minY) {
+              minY = y;
+              minO = o;
+            }
+            if (y < 0) ++negCount;
+          }
+          // Emit only penetrating vertices (`y < 0`) plus the single lowest
+          // witness of each bearing shape; non-penetrating, non-lowest hull
+          // vertices have zero violation and are inactive in the LM Jacobian.
+          if (negCount > 0 || (bearCount > 0 && minO >= 0)) {
+            const xx: number = 2 * qx * qx;
+            const yy: number = 2 * qy * qy;
+            const zz: number = 2 * qz * qz;
+            const xy: number = 2 * qx * qy;
+            const xz: number = 2 * qx * qz;
+            const yz: number = 2 * qy * qz;
+            const wx: number = 2 * qw * qx;
+            const wy: number = 2 * qw * qy;
+            const wz: number = 2 * qw * qz;
+            const m00: number = 1 - yy - zz;
+            const m01: number = xy - wz;
+            const m02: number = xz + wy;
+            const m20: number = xz - wy;
+            const m21: number = yz + wx;
+            const m22: number = 1 - xx - yy;
+            if (negCount > 0) {
+              for (let o: number = 0; o < len; o += 3) {
+                const px: number = hullCoords[o]!;
+                const py: number = hullCoords[o + 1]!;
+                const pz: number = hullCoords[o + 2]!;
+                const y: number = cy + m10 * px + m11 * py + m12 * pz;
+                if (y < 0) {
+                  heights.push(y);
+                  spots.push({
+                    x: cx + m00 * px + m01 * py + m02 * pz,
+                    y,
+                    z: cz + m20 * px + m21 * py + m22 * pz,
+                  });
+                  of.push(index);
+                }
+              }
+            } else {
+              const px: number = hullCoords[minO]!;
+              const py: number = hullCoords[minO + 1]!;
+              const pz: number = hullCoords[minO + 2]!;
+              heights.push(minY);
+              spots.push({
+                x: cx + m00 * px + m01 * py + m02 * pz,
+                y: minY,
+                z: cz + m20 * px + m21 * py + m22 * pz,
+              });
+              of.push(index);
+            }
+          }
+        } else {
           let centre: IAutoMovieVector3;
           if (sphere) {
             centre = { x: cx, y: cy, z: cz };
@@ -233,38 +314,25 @@ export function prepareFastSupportMerit(
           }
           const rotation: IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.multiply(poseRot, transform.rotation);
-          let box: IOfBox;
-          if (candidates !== undefined) {
-            box = bounds(centre, rotation, undefined);
-            const supports: readonly ICandidate[] = candidates(
-              centre,
-              rotation,
-            );
-            for (let c: number = 0; c < supports.length; ++c) {
-              const cand: ICandidate = supports[c]!;
-              heights.push(cand.point.y - cand.lift);
-              spots.push(cand.point);
-              of.push(index);
-            }
-          } else {
-            hullCx = cx;
-            hullCy = cy;
-            hullCz = cz;
-            hullIndex = index;
-            box = bounds(centre, rotation, collectHullPoint);
+          const box: IOfBox = bounds(centre, rotation, undefined);
+          const supports: readonly ICandidate[] = candidates!(
+            centre,
+            rotation,
+          );
+          for (let c: number = 0; c < supports.length; ++c) {
+            const cand: ICandidate = supports[c]!;
+            heights.push(cand.point.y - cand.lift);
+            spots.push(cand.point);
+            of.push(index);
           }
-          const minY: number = box.min.y;
-          lows[index] = minY;
-          for (let b: number = 0; b < bearCount; ++b) {
-            const k: number = bears[b]!;
-            parts[k] = Math.min(parts[k]!, minY);
-          }
+          minY = box.min.y;
+        }
+        lows[index] = minY;
+        for (let b: number = 0; b < bearCount; ++b) {
+          const k: number = bears[b]!;
+          parts[k] = Math.min(parts[k]!, minY);
         }
       }
-    } finally {
-      hullHeights = undefined;
-      hullSpots = undefined;
-      hullOf = undefined;
     }
     const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(readCount);
     const turns: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(
@@ -328,8 +396,12 @@ export function prepareFastSupportMerit(
       const r: IHumanFloorReadingReading = floorAt(write(x));
       const residual: number[] = [];
       for (const goal of goals) residual.push(...goal.misses(r));
-      for (const gap of gapsAt)
-        residual.push(Math.min(0, gap(r.bones).distance));
+      for (let i: number = 0; i < gapsAt.length; ++i)
+        residual.push(
+          activePairs === undefined || activePairs[i]
+            ? Math.min(0, gapsAt[i]!(r.bones).distance)
+            : 0,
+        );
       const offset: number = residual.length;
       for (const h of r.heights) residual.push(Math.min(0, h));
       for (const i of lowestAt(r)) residual[offset + i] = r.heights[i]!;
@@ -344,17 +416,26 @@ export function prepareFastSupportMerit(
         written,
       };
       const touching: number[] = lowestAt(r);
-      const gaps: readonly IHumanFitPairsGap[] = gapsAt.map(
-        (gap): IHumanFitPairsGap => gap(r.bones),
+      const gaps: IHumanFitPairsGap[] = new Array<IHumanFitPairsGap>(
+        gapsAt.length,
       );
+      for (let i: number = 0; i < gapsAt.length; ++i)
+        gaps[i] =
+          activePairs === undefined || activePairs[i]
+            ? gapsAt[i]!(r.bones)
+            : clearGap!;
       const floor: number[] = new Array<number>(r.heights.length);
       for (let i: number = 0; i < r.heights.length; ++i) floor[i] = -r.heights[i]!;
       for (let i: number = 0; i < touching.length; ++i) {
         const c: number = touching[i]!;
         floor[c] = Math.abs(r.heights[c]!);
       }
-      const goalMisses: number[][] = goals.map((g) => g.misses(r));
-      const pairMisses: number[] = gaps.map((gap) => -gap.distance);
+      const goalMisses: number[][] = new Array<number[]>(goals.length);
+      for (let k: number = 0; k < goals.length; ++k)
+        goalMisses[k] = goals[k]!.misses(r);
+      const pairMisses: number[] = new Array<number>(gaps.length);
+      for (let i: number = 0; i < gaps.length; ++i)
+        pairMisses[i] = -gaps[i]!.distance;
       const m: IHumanBodyFitMeritMisses = {
         floor,
         balance: [],

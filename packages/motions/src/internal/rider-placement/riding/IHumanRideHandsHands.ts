@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { prepareFixedSeatWorkingPostures } from "../equestrian/prepareFixedSeatWorkingPostures";
@@ -29,6 +30,7 @@ export interface IHumanRideHandsHands {
     grips: Grips,
     frame: IAutoMovieRigidTransform,
     taken: number,
+    seatOffset?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanPosture;
 
   /**

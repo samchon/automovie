@@ -211,6 +211,7 @@ export const SCENES_BLADES: readonly IScene[] = [
     [
       person("fil", "m2", 0, 0.12, 0, [
         act("draw", { prop: "gun" }),
+        act("present", { gun: "gun", carriage: "lowReady", target: DOWNRANGE }),
         act("touch", {
           target: { kind: "prop", subject: "gun", point: "magazine" },
           kind: "press",

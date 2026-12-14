@@ -50,14 +50,53 @@ export function narrowHumanBody(
     skeleton,
     source.poseResolution,
   );
-  return {
-    ...source,
+  // Copy fields explicitly instead of spreading `source` so lazy properties
+  // (`tangle`, `hanging`, `flatThumb`) stay deferred until actually read.
+  const out: IAutoMovieMotionHumanBody = {
     source,
     skeleton,
-    bones,
+    profile: source.profile,
+    ...(source.sex === undefined ? {} : { sex: source.sex }),
+    measure: source.measure,
+    surfaces: source.surfaces,
+    topology: source.topology,
+    poseResolution: source.poseResolution,
     chains,
     projection: AutoMovieEngineKinematics.prepareClampPose(skeleton),
     settled: humanSettledJoints(skeleton),
     reads: humanLimbReads(skeleton, source.poseResolution, chains),
+    tangle: undefined as unknown as IAutoMovieMotionHumanBody["tangle"],
+    colliderBones: source.colliderBones,
+    colliders: source.colliders,
+    massModel: source.massModel,
+    upright: source.upright,
+    relaxed: source.relaxed,
+    rest: source.rest,
+    bones,
+    hanging: source.hanging,
+    flatThumb: source.flatThumb,
   };
+  Object.defineProperty(out, "tangle", {
+    enumerable: true,
+    configurable: true,
+    get(): IAutoMovieMotionHumanBody["tangle"] {
+      const value: IAutoMovieMotionHumanBody["tangle"] = source.tangle;
+      Object.defineProperty(out, "tangle", {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+      return value;
+    },
+    set(value: IAutoMovieMotionHumanBody["tangle"]): void {
+      Object.defineProperty(out, "tangle", {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    },
+  });
+  return out;
 }

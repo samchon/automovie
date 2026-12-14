@@ -1,7 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { cross } from "../../vectors/vector3/cross";
-import { normalize } from "../../vectors/vector3/normalize";
 import { prepareSortedPlanarHull } from "../prepareSortedPlanarHull";
 import type { IPhysicalHullPlanarPoint as IPlanarPoint } from "./IPhysicalHullPlanarPoint";
 import { comparePhysicalHullPlanarPoints } from "./comparePhysicalHullPlanarPoints";
@@ -23,21 +21,92 @@ export function preparePhysicalHullLoop(
   const walk: (sorted: readonly IPlanarPoint[]) => IPlanarPoint[] =
     prepareSortedPlanarHull("x", "y");
   return (member, normal, indices): number[] => {
-    const seed: IAutoMovieVector3 =
-      Math.abs(normal.x) <= Math.abs(normal.y) &&
-      Math.abs(normal.x) <= Math.abs(normal.z)
-        ? { x: 1, y: 0, z: 0 }
-        : Math.abs(normal.y) <= Math.abs(normal.z)
-          ? { x: 0, y: 1, z: 0 }
-          : { x: 0, y: 0, z: 1 };
-    const u: IAutoMovieVector3 = normalize(cross(normal, seed));
-    const v: IAutoMovieVector3 = cross(normal, u);
-    const ux: number = u.x;
-    const uy: number = u.y;
-    const uz: number = u.z;
-    const vx: number = v.x;
-    const vy: number = v.y;
-    const vz: number = v.z;
+    const nx: number = normal.x;
+    const ny: number = normal.y;
+    const nz: number = normal.z;
+    const anx: number = Math.abs(nx);
+    const any: number = Math.abs(ny);
+    const anz: number = Math.abs(nz);
+    let ux: number;
+    let uy: number;
+    let uz: number;
+    if (anx <= any && anx <= anz) {
+      // normal x (1, 0, 0) = (0, nz, -ny)
+      ux = 0;
+      uy = nz;
+      uz = -ny;
+    } else if (any <= anz) {
+      // normal x (0, 1, 0) = (-nz, 0, nx)
+      ux = -nz;
+      uy = 0;
+      uz = nx;
+    } else {
+      // normal x (0, 0, 1) = (ny, -nx, 0)
+      ux = ny;
+      uy = -nx;
+      uz = 0;
+    }
+    const uLenSq: number = ux * ux + uy * uy + uz * uz;
+    const uLen: number =
+      uLenSq > 1e-290 && uLenSq < 1e290
+        ? Math.sqrt(uLenSq)
+        : Math.hypot(ux, uy, uz);
+    if (uLen > 0) {
+      const inv: number = 1 / uLen;
+      ux *= inv;
+      uy *= inv;
+      uz *= inv;
+    } else {
+      ux = 0;
+      uy = 0;
+      uz = 0;
+    }
+    const vx: number = ny * uz - nz * uy;
+    const vy: number = nz * ux - nx * uz;
+    const vz: number = nx * uy - ny * ux;
+
+    // Fast path for non-collinear 3-vertex faces: match Andrew's monotone
+    // chain starting at the minimum (u, v) vertex in O(1) with zero scratch.
+    if (indices !== undefined && indices.length === 3) {
+      let i0: number = indices[0]!;
+      let i1: number = indices[1]!;
+      let i2: number = indices[2]!;
+      const p0: IAutoMovieVector3 = points[i0]!;
+      const p1: IAutoMovieVector3 = points[i1]!;
+      const p2: IAutoMovieVector3 = points[i2]!;
+      let x0: number = p0.x * ux + p0.y * uy + p0.z * uz;
+      let y0: number = p0.x * vx + p0.y * vy + p0.z * vz;
+      let x1: number = p1.x * ux + p1.y * uy + p1.z * uz;
+      let y1: number = p1.x * vx + p1.y * vy + p1.z * vz;
+      let x2: number = p2.x * ux + p2.y * uy + p2.z * uz;
+      let y2: number = p2.x * vx + p2.y * vy + p2.z * vz;
+      if (x1 < x0 || (x1 === x0 && y1 < y0)) {
+        const ti: number = i0;
+        const tx: number = x0;
+        const ty: number = y0;
+        i0 = i1;
+        x0 = x1;
+        y0 = y1;
+        i1 = ti;
+        x1 = tx;
+        y1 = ty;
+      }
+      if (x2 < x0 || (x2 === x0 && y2 < y0)) {
+        const ti: number = i0;
+        const tx: number = x0;
+        const ty: number = y0;
+        i0 = i2;
+        x0 = x2;
+        y0 = y2;
+        i2 = ti;
+        x2 = tx;
+        y2 = ty;
+      }
+      const cross2d: number = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+      if (cross2d > 0) return [i0, i1, i2];
+      if (cross2d < 0) return [i0, i2, i1];
+    }
+
     const flat: IPlanarPoint[] = [];
     if (indices !== undefined) {
       for (let i: number = 0; i < indices.length; ++i) {

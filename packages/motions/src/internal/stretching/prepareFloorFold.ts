@@ -14,6 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
@@ -121,19 +122,44 @@ export function prepareFloorFold(
     const straight: AutoMovieHumanSide = context.params.side;
     const other: AutoMovieHumanSide = straight === "left" ? "right" : "left";
     const [open, turn, knee] = context.params.bent;
-    foldedJoints[`${other}UpperLeg`] = [90 + bend[0], open, turn];
-    foldedJoints[`${other}LowerLeg`] = [knee, 0, 0];
+    // In a seated hurdler stretch (Janu Sirsasana), the pelvis turns slightly
+    // toward the bent-knee side so the extended thigh abducts cleanly (~20 deg)
+    // while the seat and heel stay grounded, arms reach forward clear of the
+    // floor, and the bent sole presses against the distal inner thigh (~78% of
+    // femur length, matching the flexed-knee ankle-to-sole arc).
+    fold.yaw = straight === "right" ? 15 : -15;
+    foldedJoints.leftUpperArm = [50, 10, 0];
+    foldedJoints.leftLowerArm = [15, 0, 0];
+    foldedJoints.rightUpperArm = [50, 10, 0];
+    foldedJoints.rightLowerArm = [15, 0, 0];
+    foldedJoints[`${other}UpperLeg`] = [
+      90 + bend[0],
+      Math.max(open, 52),
+      Math.max(turn, 70),
+    ];
+    foldedJoints[`${other}LowerLeg`] = [Math.max(knee, 138), 0, 0];
+    foldedJoints[`${other}Foot`] = [-25, -10, 0];
     const { bone, point, normal } = context.body.surfaces.regions[straight === "left"
       ? "thighInnerLeft"
       : "thighInnerRight"];
     bendLeg = {
       effector: { type: "foot", side: other, point: "sole" },
-      on: { bone, point, normal },
+      on: {
+        bone,
+        point: {
+          x: point.x,
+          y: -0.78 * context.body.measure.thigh,
+          z: point.z,
+        },
+        normal,
+      },
       start: "reached", end: "release",
     };
   }
   for (const side of sides) {
-    foldedJoints[`${side}UpperLeg`] = [90 + bend[0], 0, 0];
+    foldedJoints[`${side}UpperLeg`] = "side" in context.params
+      ? [93, 20, 0]
+      : [90 + bend[0], 0, 0];
     foldedJoints[`${side}LowerLeg`] = [0, 0, 0];
   }
   return withContactWarnings(
@@ -158,6 +184,16 @@ export function prepareFloorFold(
           base: base,
           parts: [],
           decisive: "reached",
+          interrupts: {
+            any: [
+              {
+                window: { start: "release", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                blend: AutoMovieMotionHumanCut.blend("smooth"),
+              },
+            ],
+          },
         }),
     ),
     { warnings },

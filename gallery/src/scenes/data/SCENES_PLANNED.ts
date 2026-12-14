@@ -99,7 +99,7 @@ function fleeing(
       {
         sync: { of: "street", event: "threat", latency: "reaction" },
         over: [
-          act("look", { target: THREAT_POINT, cue: "seen", duration: 0.8 }),
+          act("look", { target: THREAT_POINT, cue: "seen", duration: 0.55 }),
         ],
       },
     ),
@@ -212,10 +212,10 @@ function armoured(knight: string): IPlaygroundComposition.IObject[] {
 }
 
 /**
- * The knights' feet apart at the start, metres: the sabre bout's distance,
- * out of reach until a step closes it.
+ * The knights' feet apart at the start, metres: wide enough for two longswords
+ * (0.96 m blades) after ser's armoured step and cutting advance.
  */
-const KNIGHT_GAP: number = 1.55;
+const KNIGHT_GAP: number = 1.65;
 
 /** The armoured step ser closes by before his cut, metres. */
 const KNIGHT_STEP: number = 0.35;
@@ -298,7 +298,7 @@ const CASE_STANCE: number = 0.7;
  * How far each rear door is swung out, degrees: the scene's choice, wide
  * enough to carry a case between the two leaves.
  */
-const REAR_DOOR_SWING: number = 60;
+const REAR_DOOR_SWING: number = 45;
 
 /** Center the working arm on the actual hinge arc's chord from the clear side. */
 const VAN_OPEN: Car = ArchetypeRegistry.requireValue(VAN.articulate({
@@ -320,8 +320,13 @@ function vanDoorStance(
   const sign = side === "left" ? 1 : -1;
   const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
   const middle = AutoMovieEngineVector3.addScaled(closed, AutoMovieEngineVector3.subtract(open, closed), 0.5);
-  // Author a quarter metre of clearance and put the working shoulder on the chord's middle.
-  const mark = AutoMovieEngineVector3.addScaled(AutoMovieEngineVector3.addScaled(middle, inward, 0.25), along, -0.18);
+  // Author 0.40 m of clearance on the clear side of the outward-bulging hinge arc
+  // and put the working shoulder on the chord's middle.
+  const mark = AutoMovieEngineVector3.addScaled(
+    AutoMovieEngineVector3.addScaled(middle, inward, 0.4),
+    along,
+    -0.18,
+  );
   return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieEngineQuaternion.DEG2RAD };
 }
 
@@ -370,7 +375,7 @@ const TAILGATE_TOP: number =
  * the scene's choice, a body's half-depth and a little room, so the tailgate
  * comes down clear of the opener.
  */
-const TAILGATE_CLEAR: number = 0.125;
+const TAILGATE_CLEAR: number = 0.155;
 
 /** The tailgate opener's stance behind the pickup, world metres along Z. */
 const TAILGATE_STANCE: number =
@@ -626,6 +631,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
           },
           { anchor: "kn-head" },
         ),
+        act("stageBladeFootwork", {
+          style: "armoured",
+          direction: "back",
+          distance: KNIGHT_STEP,
+        }),
         act("enGarde", { blade: "swordS", duration: 0.6 }),
         act(
           "parry",
@@ -694,16 +704,16 @@ export const SCENES_PLANNED: readonly IScene[] = [
           over: [act("leadAnimal", { on: "dog", hand: "right", duration: 2.2, transition: 0.24 })],
         }),
       ]),
-      person("driver", "m1", 2.9, 0.62, 0, [
-        act("walk", { to: to(2.9, 3.3), pace: "slow" }),
+      person("driver", "m1", 2.9, -0.3, 0, [
+        act("walk", { to: to(2.9, 1.15), pace: "slow" }),
         act("look", { target: { kind: "prop", subject: "ox", point: "head" }, duration: 1 }),
       ]),
     ],
     [
       {
-        ...object("dog", "createDog", undefined, -1, -0.25, 0, 0, {
+        ...object("dog", "createDog", undefined, -0.92, -0.32, 0, 0, {
           mass: 22,
-          collar: { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 },
+          collar: { width: 0.02, thickness: 0.003, leadLength: 1, leadRadius: 0.004 },
         }),
         trajectory: {
           cruise: 0.78, startSpeed: 0.78, endSpeed: 0.78,
@@ -909,7 +919,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("ugo", "m2", DIVE_POOL.x - 2 * DIVE_POOL.lane - 1, DIVE_POOL.z, 90, [
         act("stand", { hold: 0.6 }),
         act("salto", {
-          apex: 0.9,
+          apex: 0.78,
           push: 0.5,
           depth: 90,
           somersaults: -1,
@@ -940,7 +950,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           [
             act("stand", { hold: 1.2 }),
             act("dive", {
-              support: { kind: "prop", subject: "block" },
+              support: { kind: "prop", subject: "block", point: "platform" },
               water: DIVE_POOL.water,
               to: {
                 type: "world",
@@ -963,7 +973,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 },
               },
               lineup: 0.15,
-              stop: 0.8,
+              stop: 0.9,
             }),
           ],
         ),
@@ -1039,7 +1049,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
     ],
     [
-      { ...object("vault", "createTable", "coffee", -1.5, 0.65), fixed: true },
+      { ...object("vault", "createTable", "coffee", -1.5, 0.72), fixed: true },
       { ...object("ledge", "createTable", "coffee", -1.5, 2.95, 180), fixed: true },
       {
         ...object("rails", "createLadder", "fixed", 1.5, 2.6, 180, 0, {

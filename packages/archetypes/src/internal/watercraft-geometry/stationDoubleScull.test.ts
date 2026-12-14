@@ -55,6 +55,7 @@ describe("stationDoubleScull", (): void => {
     nearVector(seat.frame.translation, 0, 0.16, 0.71);
     nearVector(AutoMovieArchetypeFrame.axis(seat.frame, "z"), 0, 0, -1);
     assert.equal(seat.rides, "bowSlide");
+    assert.equal(seat.workingSeat, true);
     for (const side of [-1, 1]) nearVector(centre(scull, `bow-rail-${side}`), side * 0.105, 0.115, 1.07);
   });
 

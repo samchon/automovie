@@ -205,11 +205,14 @@ export function prepareMountTread(
       ? placement(ball, [x, x], 0)
       : [];
 
-  // A cell below the tread's plane, as a heels-down foot's heel behind it,
-  // meets the plate itself only where it overlaps the plate; there the plate
-  // is one more obstruction across the tread.
+  // A cell genuinely below the tread's plane, as a heels-down foot's heel
+  // behind it, meets the plate itself only where it overlaps the plate; there
+  // the plate is one more obstruction across the tread. A level sole whose
+  // collider sits within sub-millimetre surface-fit noise (nanometres) of y=0
+  // is resting on the plate, not penetrating it.
+  const plateSlop: number = Math.max(precision, 1e-5);
   const below: boolean = actors.some(
-    (actor: IMountTreadCell): boolean => actor.bounds.min.y < -precision,
+    (actor: IMountTreadCell): boolean => actor.bounds.min.y < -plateSlop,
   );
   let open: Span[] = [[bounds.min.x, bounds.max.x]];
   for (const hardware of below ? [plate, ...iron] : iron) {
@@ -225,7 +228,7 @@ export function prepareMountTread(
           );
     for (const actor of actors) {
       if (
-        (hardware === plate && actor.bounds.min.y >= -precision) ||
+        (hardware === plate && actor.bounds.min.y >= -plateSlop) ||
         actor.bounds.max.y <= limits.min.y ||
         actor.bounds.min.y >= limits.max.y ||
         actor.bounds.max.z <= limits.min.z ||

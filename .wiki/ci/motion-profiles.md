@@ -1,6 +1,251 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified CI run on `544f579587` below alongside `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2`, `93802c6318`, `544f579587` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `da56f387a5` below alongside `6e5df8b59b`, `e91a538aea`, `c609104e24`, `2fb3c99b9d`, `ba78e6fff8`, `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+
+## Verified CI run on `da56f387a5` (`motion-profile` 49254408226: `921 completing` [85.5%], `869 measured`, `timeout = 2`, Draft PR `#5136` Wave 9)
+
+[Motion profile 49254408226](https://github.com/samchon/automovie/actions/runs/49254408226) ran on pushed head `da56f387a5` (Draft PR `#5136` Wave 9) in 12.0 min. Companion `test-build` [49254408162](https://github.com/samchon/automovie/actions/runs/49254408162) (1.9 min), `build` [49254408249](https://github.com/samchon/automovie/actions/runs/49254408249) (2.9 min), `e2e` [49254408362](https://github.com/samchon/automovie/actions/runs/49254408362) (6.1 min) and `Run the integration scenarios` all passed. Companion [test-run 49254408126](https://github.com/samchon/automovie/actions/runs/49254408126) reached 13/14 packages 100% green (`25,362 / 25,365` = 99.988% repo-wide): `archetypes` 3,569/3,569, `engine` 10,500/10,500, `gallery` 92/92 (`SCENES_EVERYDAY` PASS), plus `StageFight` (`#5128`), `Grappling`, `Base`, `Hostage`, `Fencing`, `Sport`, `Ritual` and `Throwing:274` ALL PASS in CI (zero pre-existing failures remaining!). Only 3 Wave 9 `limbs` `arm-trajectory` (`cd9f074328`/`4c4446bb44`) regressions remain in `packages/motions` (`solve.test.ts`, `AutoMovieMotionHumanFace.test.ts`, `AutoMovieMotionHumanNonContactCuts.test.ts` `cry admits sit`, routed P0 to `limbs` for Wave 10 14/14 all-green).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 8 `6e5df8b59b` (49245939856) | Wave 9 `da56f387a5` (49254408226) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 855 | 869 |
+| Slow | 32 | 23 | 48 | 58 | 52 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 913 | 921 |
+| Refused | 385 | 394 | 337 | 154 | 154 |
+| Timeout | 26 | 25 | 9 | 10 | 2 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | 81 / 243 | 88 / 245 |
+
+Matched CI aggregates on `da56f387a5`:
+- vs `6e5eef9ea8` (Prod -> Wave 9, n = 465): prep `1,610.30 -> 593.08 s` (2.72x), sample `71.50 -> 59.93 s` (1.19x), elapsed `1,684.52 -> 655.23 s` (2.57x).
+- vs `6e5df8b59b` (Wave 8 -> Wave 9, n = 898): prep `2,528.00 -> 2,231.36 s` (1.13x), sample `160.20 -> 164.65 s` (0.97x), elapsed `2,693.03 -> 2,400.99 s` (1.12x).
+
+Key outcomes on `da56f387a5`:
+- All-time records: `921 / 1,077` completing (85.5%, `869 measured` + `52 slow`, +8 net vs Wave 8 / +450 vs prod), `timeout` slashed to `2` (`kitchen-and-yard:1,2`, -8 vs Wave 8 / -24 vs prod = -92%), `refused = 154` (-231 vs prod), `error = 0`, `missing = 0`, record `<10 ms` / `<100 ms` prep = `88 / 245`.
+- 23 newly completing: all 6 Wave 8 `LOST` recovered (`fixture:signOfCross`, `human:hostageHold`, `scene:gymnastics-floor:2`, `scene:load-the-washer:0`, `scene:meeting:2`, `scene:reload-drill:2`) plus `a-motorcycle-ride:2,3` (now 4/4, `:0` `119.11 -> 9.89 s`, `human:rideMotorcycle` 2.24 s), `drop-test:0..3` (4/4), `partner-dance:0..3` (4/4), `rowing:0..3` (4/4), `shoulder-greeting:2`, `sparring:3`.
+- 11 `slow -> measured`: `a-motorcycle-ride:0` (`119.11 -> 9.89 s`), `line-volley:0` (`10.95 -> 7.54 s`), `line-volley:3` (`10.71 -> 7.08 s`), `chariot:2` (`10.98 -> 2.78 s`), `cavalry-charge:0` (`52.35 -> 35.47 s`), `cloth-and-rope:2,3`, `driving-a-screw:2`, `park-a-cart:1`, `volleyball:1`, `human:taken`.
+- 15 `LOST` regressions (routed to `timing` and `limbs`): `collect-and-shoot:0..3` (4), `boxing-class:2,3`, `boxing-counters:2`, `sparring:0,2`, `longsword-duel:2`, `load-the-washer:1`, `mounted-archery:0,1`, `farewell:1` (10.3 mm), `stage-brawl:1`.
+- `bar-fight:0..3`: 0 timeouts (`:0` `timeout -> refused`), all 4 refused on `joe.grab#1` arm/finger overlap.
+
+## Verified CI run on `6e5df8b59b` (`motion-profile` 49245939856: `913 completing` [84.8%], `855 measured`, `refused = 154`, Draft PR `#5136` Wave 8)
+
+[Motion profile 49245939856](https://github.com/samchon/automovie/actions/runs/49245939856) ran on pushed head `6e5df8b59b` (Draft PR `#5136` Wave 8) in 14.1 min. Companion `build` [49245939860](https://github.com/samchon/automovie/actions/runs/49245939860) (3.2 min), `test-build` [49245939771](https://github.com/samchon/automovie/actions/runs/49245939771) (2.0 min), `e2e` [49245939780](https://github.com/samchon/automovie/actions/runs/49245939780) (6.0 min) and `Run the integration scenarios` all passed. Companion [test-run 49245940639](https://github.com/samchon/automovie/actions/runs/49245940639) completed in 33.4 min: `AutoMovieMotionHumanCourt.test.ts` (`#5130`, `390bad87d8`) and `AutoMovieMotionHumanThrowing.test.ts:274` (`1c57778109`) flipped `FAIL -> PASS` in CI, verifying closure of `#5130` (`comment #7693472830`); `#5134` remains OPEN pending Wave 9 CI verification of `5c38311fd5` on `SCENES_EVERYDAY.test.ts`. Across 14 packages, 11/14 were 100% green (`engine` 3,363/3,363, `cli` 108/108, `render` 525/525) with 3 packages reporting mapped/routed failures for Wave 9 cleanup: `packages/archetypes` (2 files / 5 tests from `62736e779b`: `layerCanineAttentionArchetype.test.ts` 1, `prepareQuadrupedRidePose.test.ts` 4 -> `engine`), `gallery` (`91/92`, `SCENES_EVERYDAY.test.ts:16` `meeting`, already fixed locally in `5c38311fd5`) and `packages/motions` (`7,465/7,472` = 99.91%, 7 fails across 6/2,592 files: `StageFight` 2 pre-existing `#5128` fixed locally in `cd9f074328`, `Ritual` 1 fixed locally in `7ae9b4b31f`, `Base` 1 -> `brace`, `Hostage` 1 & `Fencing` 1 -> `timing`, `Sport` `relay pass` 1 -> `timing`/`engine`).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 7 `e91a538aea` (49231797462) | Wave 8 `6e5df8b59b` (49245939856) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 807 | 855 |
+| Slow | 32 | 23 | 48 | 52 | 58 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 859 | 913 |
+| Refused | 385 | 394 | 337 | 210 | 154 |
+| Timeout | 26 | 25 | 9 | 8 | 10 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | 86 / 242 | 81 / 243 |
+
+Matched CI aggregates on `6e5df8b59b`:
+- vs `6e5eef9ea8` (Prod -> Wave 8, n = 462): prep `1,592.36 -> 579.04 s` (2.75x), sample `70.06 -> 57.42 s` (1.22x), elapsed `1,665.11 -> 638.53 s` (2.61x).
+- vs `e91a538aea` (Wave 7 -> Wave 8, n = 853): prep `2,201.02 -> 2,284.29 s` (0.96x), sample `141.55 -> 145.61 s` (0.97x), elapsed `2,346.90 -> 2,434.36 s` (0.96x) (runner variance).
+
+Key outcomes on `6e5df8b59b`:
+- All-time records: `913 / 1,077` completing (84.8%, `855 measured` + `58 slow`, +54 net vs Wave 7 / +442 vs prod), `refused` slashed to `154` (-56 vs Wave 7 / -231 vs prod), `timeout = 10` (+2 vs Wave 7 / -16 vs prod), `error = 0`, `missing = 0`, `<10 ms` / `<100 ms` prep = `81 / 243`.
+- 60 newly completing: `bar-work:0..3` (4/4), `boxing-class:0..3` (4/4), `boxing-counters:2`, `collect-and-shoot:0..3` (4/4), `cool-down:0,1,3` (4/4), `court-drills:0..3` (4/4), `dog-and-ox:0..3` (4/4), `doorway:2` (4/4), `gymnastics-floor:0,1,3`, `high-jump:0..3` (4/4), `human:swing` (0.01 s), `left-luggage:2` (4/4), `load-the-washer:1`, `low-table-scramble:0..3` (4/4), `penalty:0..3` (4/4), `pursuit:2` (4/4), `sparring:0,2`, `stage-brawl:1`, `tennis-rally:0,1,3`, `trial:slidingTackle` (0.21 s), `trial:splitStep` (0.16 s), `upper-bench-break:2` (4/4), `victory-lap:0..3` (4/4), `walking-with-cane:0..2` (3/3).
+- 10 `slow -> measured`: `fixture:fireRifle` (`1.75 -> 0.90 s`), `cardio-corner:1` (`26.02 -> 17.65 s`), `cannon-crew:0` (`11.40 -> 7.29 s`), `sabre-bout:0,1` (`16.14/14.09 -> 12.35/12.85 s`), `farmers-carry:2` (`8.51 -> 5.63 s`), `quiverDraw`, `mantle`, `cloth-and-rope:1`, `driving-a-screw:3`.
+- 6 `LOST` regressions (routed to owners): `fixture:signOfCross`, `human:hostageHold`, `scene:gymnastics-floor:2` (1 mm leg reach), `scene:load-the-washer:0`, `scene:meeting:2`, `scene:reload-drill:2` (3 mm arm reach).
+- 10 timeouts: `kitchen-and-yard:1..3` (3), `chokehold:0,1,3` (3), `bar-fight:0` (1), `stage-slap:0` (1), `a-motorcycle-ride:3` (1), `fixture:rideMotorcycle` (1).
+
+## Verified CI run on `e91a538aea` (`motion-profile` 49231797462: `859 completing`, `807 measured`, `refused = 210`, `LOST = 0`, Draft PR `#5136` Wave 7)
+
+[Motion profile 49231797462](https://github.com/samchon/automovie/actions/runs/49231797462) ran on pushed head `e91a538aea` (Draft PR `#5136` Wave 7) in 25.2 min. Companion `build` [49231797485](https://github.com/samchon/automovie/actions/runs/49231797485), `test-build` [49231797584](https://github.com/samchon/automovie/actions/runs/49231797584), `e2e` [49231797566](https://github.com/samchon/automovie/actions/runs/49231797566) and `Run the integration scenarios` all passed. Companion [test-run 49231797478](https://github.com/samchon/automovie/actions/runs/49231797478) completed in 30.1 min with 13/14 packages 100% green (`engine` 3,363/3,363, `gallery` 18/18 = 92/92 in 494.73 s, `render` 525/525) and `packages/motions` 7,466/7,470 (99.95%): `placeSockSolids.test.ts` (`b223c987ff`) flipped PASS, leaving ZERO functional PR `#5136` regressions: only 3 pre-existing functional failures in the entire monorepo (`AutoMovieMotionHumanCourt.test.ts` 1 `#5130`, `AutoMovieMotionHumanStageFight.test.ts` 2 `#5128`, 99.96% functional) plus 1 slow-runner 120 s `TestTimeoutError` (`AutoMovieMotionHumanThrowing.test.ts:274`).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 6 `c609104e24` (49228221853) | Wave 7 `e91a538aea` (49231797462) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 783 | 807 |
+| Slow | 32 | 23 | 48 | 38 | 52 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 821 | 859 |
+| Refused | 385 | 394 | 337 | 247 | 210 |
+| Timeout | 26 | 25 | 9 | 9 | 8 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | 85 / 238 | 86 / 242 |
+
+Matched CI aggregates on `e91a538aea`:
+- vs `6e5eef9ea8` (Prod -> Wave 7, n = 465): prep `1,610.30 -> 584.77 s` (2.75x), sample `71.50 -> 56.39 s` (1.27x), elapsed `1,684.52 -> 643.35 s` (2.62x).
+- vs `c609104e24` (Wave 6 -> Wave 7, n = 821): prep `1,829.25 -> 1,815.61 s` (1.01x), sample `139.90 -> 131.88 s` (1.06x), elapsed `1,973.50 -> 1,951.65 s` (1.01x).
+
+Key outcomes on `e91a538aea`:
+- All-time records with zero regressions (`LOST = 0`): `859 / 1,077` completing (+38 vs Wave 6, +388 vs prod), `807` measured (+24 vs Wave 6), `refused` down to `210` (-37 vs Wave 6, -175 vs prod), `timeout = 8` (-1 vs Wave 6, -18 vs prod), `<10 ms` / `<100 ms` prep = `86 / 242`.
+- 38 newly completing: `barbell-platform:0,1,3` (4/4), `leg-day:0..3` (4/4), `crescentKick` (0.10 s), `meiaLuaDeFrente` (0.08 s), `crossAnkleOverKnee` (1.00 s), `cloth-and-rope:0..3`, `knights:0..3`, `partner-stretch:0..3`, `van-and-pickup:0..3`, `left-luggage:0,1,3`, `upper-hammer:0..2`, `doorway:0,1`, `into-a-car:0,1`, `a-motorcycle-ride:0,1` (`timeout -> slow`); 4 `slow -> measured` (`cavalry-charge:0` `58.79 -> 35.16 s`, `driving-a-screw:1`, `goodnight:0`, `volleyball:0`).
+- Timeout delta (net -1): -2 `a-motorcycle-ride:0,1` (`-> slow`), -1 `bar-fight:0` (`-> refused`), +2 `chokehold:1` and `stage-slap:3` (`refused -> timeout`).
+
+## Verified CI run on `c609104e24` (`motion-profile` 49228221853: `821 completing`, `783 measured`, `refused = 247`, 2.81x prep vs prod, Draft PR `#5136` Wave 6)
+
+[Motion profile 49228221853](https://github.com/samchon/automovie/actions/runs/49228221853) ran on pushed head `c609104e24` (Draft PR `#5136` Wave 6) in 10.8 min and produced [combined artifact 16724143056](https://github.com/samchon/automovie/actions/runs/49228221853/artifacts/16724143056) (189,954 B). Companion `build` [49228221830](https://github.com/samchon/automovie/actions/runs/49228221830), `test-build` [49228221834](https://github.com/samchon/automovie/actions/runs/49228221834), `e2e` [49228221852](https://github.com/samchon/automovie/actions/runs/49228221852) and `Run the integration scenarios` all passed. Companion [test-run 49228221855](https://github.com/samchon/automovie/actions/runs/49228221855) completed in 20.2 min with 13/14 packages 100% green (`engine` 3,363/3,363, `gallery` 18/18 = 92/92 in 334.04 s, `render` 525/525) and `packages/motions` 7,463/7,467 (99.95%): only 4 failures across 3/2,591 files (`65 -> 64 -> 42 -> 40 -> 31 -> 16 -> 11 -> 10 -> 7 -> 5 -> 4`). Flipped `FAIL -> PASS`: `AutoMovieMotionHumanMatCircuit.test.ts` (`43f84580e7`) and `AutoMovieMotionHumanGaitTransitions.test.ts` (`76ee1585be`). Remaining 4 fails: 3 pre-existing (`AutoMovieMotionHumanCourt.test.ts` 1 `#5130`, `AutoMovieMotionHumanStageFight.test.ts` 2 `#5128`) plus 1 Wave 6 regression (`placeSockSolids.test.ts:49-52` `assert.deepStrictEqual` vs `PackedGjkSolid` class instance from `d8ca5b7ad0`, routed to `engine`).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 5 `2fb3c99b9d` (49224613933) | Wave 6 `c609104e24` (49228221853) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 753 | 783 |
+| Slow | 32 | 23 | 48 | 37 | 38 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 790 | 821 |
+| Refused | 385 | 394 | 337 | 275 | 247 |
+| Timeout | 26 | 25 | 9 | 12 | 9 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | - | 85 / 238 |
+
+Matched CI aggregates on `c609104e24`:
+- vs `6e5eef9ea8` (Prod -> Wave 6, n = 465): prep `1,610.30 -> 573.46 s` (2.81x), sample 1.23x, elapsed 2.66x.
+- vs `2fb3c99b9d` (Wave 5 -> Wave 6, n = 788): prep 1.15x, sample 1.05x, elapsed 1.14x (`1,669.23 -> 1,453.38 s`).
+
+Key outcomes on `c609104e24`:
+- All-time records: `821 / 1,077` completing (+31 vs Wave 5, +350 vs prod), `783` measured (+30 vs Wave 5), `refused` down to `247` (-28 vs Wave 5, -138 vs prod), `timeout = 9` (-3: `bar-fight:1`, `chokehold:1,3`, `kitchen-and-yard:0` exited timeout), `<10 ms` / `<100 ms` prep = `85 / 238`.
+- 33 newly completing: `longsword-duel:0..3` 4/4 (`:0` 13.13 s = 3.29x), `sabre-bout:0..2` 3/3 `measured` (9.29-11.75 s), `cavalry-charge:0..3` 4/4, `ride-out:2` (4/4 `measured`), plus 100% recovery of `cafe`/`night-out`/`upper-hat`/`throwing-circle`/`smoking-break`/`letting-go` (24 takes); 9 `slow -> measured` (`a-bicycle-ride`, `driving-a-screw`, `cardio-corner`, `park-a-cart` all 4/4 `measured`); `mat-work:0..3` 2.31-2.92 s.
+- Caught 2 regressions: `victory-lap:0,3` (`w2.thumbsUp#1` 2.2 mm inside hips).
+
+## Verified CI run on `2fb3c99b9d` (`motion-profile` 49224613933: `790 completing`, `753 measured`, `refused = 275`, 2.63x prep vs prod, Draft PR `#5136` Wave 5)
+
+[Motion profile 49224613933](https://github.com/samchon/automovie/actions/runs/49224613933) ran on pushed head `2fb3c99b9d` (Draft PR `#5136` Wave 5) and produced [combined artifact 16723670080](https://github.com/samchon/automovie/actions/runs/49224613933/artifacts/16723670080) (190,077 B). Companion `build`, `test-build`, `e2e` and `Run the integration scenarios` all passed. Companion [test-run 49224614283](https://github.com/samchon/automovie/actions/runs/49224614283) completed in 19.0 min with 13/14 packages 100% green (`gallery` 18/18 = 92/92 in 310.9 s, `engine` 3,363/3,363) and `packages/motions` 7,462/7,467 (99.93%): only 5 failures across 4/2,591 files (`AutoMovieMotionHumanGrappling.test.ts` 12/12 flipped PASS in CI; repo failure progression `65 -> 64 -> 42 -> 40 -> 31 -> 16 -> 11 -> 10 -> 7 -> 5`).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 4 `ba78e6fff8` (49221543581) | Wave 5 `2fb3c99b9d` (49224613933) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 723 | 753 |
+| Slow | 32 | 23 | 48 | 57 | 37 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 780 | 790 |
+| Refused | 385 | 394 | 337 | 294 | 275 |
+| Timeout | 26 | 25 | 9 | 3 | 12 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+
+Matched CI aggregates on `2fb3c99b9d`:
+- vs `6e5eef9ea8` (Prod -> Wave 5, n = 449): prep 2.63x, sample 1.26x, elapsed 2.51x.
+- vs `ba78e6fff8` (Wave 4 -> Wave 5, n = 765): prep 1.24x, sample 1.12x, elapsed 1.23x (`1,844.00 -> 1,491.68 s`).
+
+Key outcomes on `2fb3c99b9d`:
+- All-time records: `790 / 1,077` completing (+319 vs prod), `753` measured (+30 vs Wave 4), `slow` cut 57 -> 37 (-20), and `refused` down to `275` (-19 vs Wave 4, -110 vs prod).
+- 25 newly completing (`a-bicycle-ride` 4/4, `goodnight` 4/4, `cardio-corner` 4/4, `mob` 4/4, `reload-drill` 4/4, `walking-with-crutch` 3/3, `pursuit:0,1,3`, `victory-lap:0,3`, `doorway:3`, `trial:hammerTurn`) plus 22 `slow -> measured` (`cannon-crew` 4/4, `mounted-archery` 3/3, `firing-range` 4/4, `chariot` 4/4, `standoff` 4/4, `driving-a-screw:0..2` 4x faster).
+- Caught regressions: 15 `measured -> refused` from `5443697d5b` (`prepareStroke`: `cafe:0..3`, `night-out:0..3`, `throwing-circle:0,1,3`, `upper-hat:0..3`) plus 9 `refused -> timeout` (`rideMotorcycle`, `a-motorcycle-ride:0,1,3`, `bar-fight:0,1`, `chokehold:0,1,3`).
+
+## Verified CI run on `ba78e6fff8` (`motion-profile` 49221543581: `780 completing`, `refused = 294`, `timeout = 3`, Draft PR `#5136` Wave 4)
+
+[Motion profile 49221543581](https://github.com/samchon/automovie/actions/runs/49221543581) ran on pushed head `ba78e6fff8` (Draft PR `#5136` Wave 4) and produced [combined artifact 16721253759](https://github.com/samchon/automovie/actions/runs/49221543581/artifacts/16721253759) (195,065 B). Companion `build` [49221543543](https://github.com/samchon/automovie/actions/runs/49221543543), `test-build` [49221543514](https://github.com/samchon/automovie/actions/runs/49221543514), `e2e` [49221543570](https://github.com/samchon/automovie/actions/runs/49221543570) and `Run the integration scenarios` all passed. Companion [test-run 49221543576](https://github.com/samchon/automovie/actions/runs/49221543576) completed in 22.1 min with 13/14 packages 100% green (`engine` 3,363/3,363, `gallery` 18/18 = 92/92) and `packages/motions` 7,459/7,466 (99.91%): only 7 failures across 5/2,591 files across the entire repo (`65 -> 64 -> 42 -> 40 -> 31 -> 16 -> 11 -> 10 -> 7`). Four suites flipped `FAIL -> PASS`: `AutoMovieMotionHumanFirearm.test.ts` (`#5129`, `93817f9c06`), `AutoMovieMotionHumanGrip.test.ts` (`7f0a78954b`), `AutoMovieMotionHumanHandling.test.ts` (`7f0a78954b`) and `prepareStagger.test.ts` (`9208b3cf89`). Remaining 7 fails: `StageFight` 2, `Grappling` 2, `Court` 1, `MatCircuit:62` 1, plus 1 Wave 4 regression `AutoMovieMotionHumanGaitTransitions.test.ts` (`walk to pickUp` `check: 'jump' > 0.005`, routed to `engine`/`limbs`).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 3 `23603862c7` (49216790484) | Wave 4 `ba78e6fff8` (49221543581) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 696 | 723 |
+| Slow | 32 | 23 | 48 | 48 | 57 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 744 | 780 |
+| Refused | 385 | 394 | 337 | 323 | 294 |
+| Timeout | 26 | 25 | 9 | 10 | 3 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms | 33 | 67 | 78 | 82 | 85 |
+
+Key outcomes on `ba78e6fff8`:
+- All-time record completion (`780 / 1,077`, +36 vs Wave 3, +309 vs prod), first sub-300 refusal count (`294`, -29 vs Wave 3, -91 vs prod), timeouts slashed 10 -> 3 (0 blade timeouts remaining; only `kitchen-and-yard:0,1,3`), and record `<10 ms` prep count (`85`).
+- 46 newly completing takes: full 4/4 flips on `diving`, `firing-range`, `gymnastics-hall`, `relay`, `stairs-and-ladder`, `stretching-circle`, `tug-of-war`, `vault-hall`, `volleyball`, plus `parkour:2` (now 4/4), `range-counter:0,1,3`, `throwing-circle:0,1,3`, `sabre-bout:2`, `longsword-duel:0,1` (`timeout -> slow` 35.3-35.8 s); `sword-drill:0..3` and `knife-drill:0` exited timeout.
+- Caught 10-take regression routed to `engine`/`limbs`: `smoking-break:0..3`, `letting-go:0..3`, `goodnight:1,3` (`measured -> refused` initial arm/thumb-inside-body on `gesture`/`dontKnow`/`flickOff`).
+
+## Verified CI run on `23603862c7` (`motion-profile` 49216790484: `744 completing`, `refused = 323`, Draft PR `#5136` Wave 3)
+
+[Motion profile 49216790484](https://github.com/samchon/automovie/actions/runs/49216790484) ran on pushed head `23603862c7` (Draft PR `#5136` Wave 3) and produced [combined artifact 16720335118](https://github.com/samchon/automovie/actions/runs/49216790484/artifacts/16720335118) (202,393 B). Companion `build` [49216790495](https://github.com/samchon/automovie/actions/runs/49216790495), `test-build` [49216790557](https://github.com/samchon/automovie/actions/runs/49216790557), `e2e` [49216790615](https://github.com/samchon/automovie/actions/runs/49216790615) and `Run the integration scenarios` all passed. Companion [test-run 49216790507](https://github.com/samchon/automovie/actions/runs/49216790507) completed in 20.2 min with 13/14 packages 100% green (`engine` 3,363/3,363 restored, `gallery` 92/92) and `packages/motions` 7,453/7,463 (99.87%) with `AutoMovieMotionHumanWeaponStageBlade.test.ts` 11/11 flipping PASS in CI (7 pre-existing fails left: `StageFight` 2, `Grappling` 2, `MatCircuit` 1, `Firearm` 1, `Court` 1; plus 3 Wave 3 regressions routed to owners: `Grip.test.ts:1269` and `Handling.test.ts:1863` -> `limbs`, `prepareStagger.test.ts:69` -> `timing`).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 2 `7158595b65` (49213223663) | Wave 3 `23603862c7` (49216790484) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 681 | 696 |
+| Slow | 32 | 23 | 48 | 49 | 48 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 730 | 744 |
+| Refused | 385 | 394 | 337 | 339 | 323 |
+| Timeout | 26 | 25 | 9 | 8 | 10 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+
+Matched CI aggregates on `23603862c7`:
+- vs `7158595b65` (Wave 2 -> Wave 3, n = 728): prep 1.09x, sample 1.30x, elapsed 1.10x.
+
+Key outcomes on `23603862c7`:
+- All-time record completion (`744 / 1,077`, +14 vs Wave 2, +273 vs prod) and lowest refusals (`323`, -16 vs Wave 2, -62 vs prod).
+- 16 `refused -> measured` flips: `core-class:0..3`, `yoga-class:0..3` (Wave 2 regression fully cleared), `push-up-ladder:0,1,3` (now 4/4), `warm-up:2` (now 4/4), `cool-down:2`, `gymnastics-floor:2`, `trial:stretch`, `trial:tumble`.
+- `scene:cannon-crew:0..3` sampling sped up 14x-25x (`6.78-9.24 -> 0.36-0.62 s`) and prep 3x-7.9x (`5.62-13.27 s`), with `fixture:ram/prime/sponge` flipping `slow -> measured`.
+
+## Verified CI run on `7158595b65` (`motion-profile` 49213223663: `timeout = 8`, `clap` 30.36x, Draft PR `#5136` Wave 2)
+
+[Motion profile 49213223663](https://github.com/samchon/automovie/actions/runs/49213223663) ran on pushed head `7158595b65` (Draft PR `#5136` Wave 2) and produced [combined artifact 16718029248](https://github.com/samchon/automovie/actions/runs/49213223663/artifacts/16718029248) (205,448 B). Companion [test-run 49213223732](https://github.com/samchon/automovie/actions/runs/49213223732) completed in 19.1 min (down from 27.5 min): `packages/motions` 7,451/7,461 (99.87%, 10 fails across 6/2,591 files; `AutoMovieMotionHumanFloorStretch.test.ts` `#5131` flipped PASS in CI; remaining 10: `WeaponStageBlade` 3, `StageFight` 2, `Grappling` 2, `MatCircuit` 1, `Firearm` 1, `Court` 1), `gallery` 18/18 files / 92/92 PASS (320.8 s), `Run the integration scenarios` PASS, 11 other packages 100% green, and 1 Wave 2 regression in `packages/engine` (3,362/3,363: `preparePhysicalGeometryPairSweep.test.ts`, routed to `engine`).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 1 `c5ba8d2a2a` (49209680086) | Wave 2 `7158595b65` (49213223663) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 684 | 681 |
+| Slow | 32 | 23 | 48 | 49 | 49 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 733 | 730 |
+| Refused | 385 | 394 | 337 | 334 | 339 |
+| Timeout | 26 | 25 | 9 | 10 | 8 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | 82 / 237 | 82 / 238 |
+
+Matched CI aggregates on `7158595b65`:
+- vs `6e5eef9ea8` (n = 465): prep `1,610.30 -> 704.28 s` (2.29x), sample `71.50 -> 58.57 s` (1.22x), elapsed 2.20x.
+
+Key outcomes on `7158595b65`:
+- Timeouts dropped 10 -> 8 (`kitchen-and-yard:2,3` exited timeout); `<100 ms` prep/elapsed rose to `238 / 230` (+1 prep, +7 elapsed).
+- Headline speedups and recoveries: `trial:gestureClap` 30.36x (`1.58 -> 0.05 s`), `trial:gestureRubHands` 22.09x (`1.24 -> 0.06 s`), `trial:palmsTogether` 4.00x (`0.29 -> 0.07 s`), `fixture:hurdlerStretch` and `trial:hurdlerStretch` `refused -> measured` (336-338 ms), `scene:floor-circuit:3/2` 3.62x / 3.30x, `scene:rehearsing-reactions:0,1,3` 2.20-2.65x (`1.17-1.20 s`).
+- Caught 5-take regression (routed to `brace` and `limbs`): `scene:yoga-class:0..3` (`measured -> refused` on `s1.stretch#4 selfContacts[2].on: fitted wrist misses by 0.0 mm`) and `scene:cardio-corner:2` (`uli.sitCarried#2 rightUpperLeg 76.2 mm inside rightLowerArm`).
+
+## Verified CI run on `c5ba8d2a2a` (`motion-profile` 49209680086: `733 completing`, `refused = 334`, Draft PR `#5136`)
+
+[Motion profile 49209680086](https://github.com/samchon/automovie/actions/runs/49209680086) ran on pushed head `c5ba8d2a2a` (Draft PR `#5136`) and produced [combined artifact 16717255521](https://github.com/samchon/automovie/actions/runs/49209680086/artifacts/16717255521) (204,763 B). Companion [test-run 49209679905](https://github.com/samchon/automovie/actions/runs/49209679905) completed in 27.5 min with 13/14 packages 100% green (`gallery` flipped 100% green at 18/18 files and 92/92 tests with `SCENES_EVERYDAY.test.ts` 4 -> 0) plus `Run the integration scenarios` PASS, and `packages/motions` 7,447/7,458 (99.85%) with repo-wide failures down 16 -> 11 (`65 -> 64 -> 42 -> 40 -> 31 -> 16 -> 11`, `StageFight` 3 -> 2 confirming `stageHeadbutt` PASS; remaining 11 across 7 files: `WeaponStageBlade` 3, `StageFight` 2, `Grappling` 2, `FloorStretch` 1, `Firearm` 1, `Court` 1, `MatCircuit:62` 1).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Prev `544f579587` (49195899926) | Open `a1d45d6ff0` (49203782725) | Head `c5ba8d2a2a` (49209680086) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,076 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 679 | 683 | 684 |
+| Slow | 32 | 23 | 49 | 48 | 49 |
+| Completing (`measured + slow`) | 471 | 594 | 728 | 731 | 733 |
+| Refused | 385 | 394 | 340 | 337 | 334 |
+| Timeout | 26 | 25 | 8 | 9 | 10 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | 78 / 229 | 82 / 237 |
+
+Matched CI aggregates on `c5ba8d2a2a`:
+- vs `6e5eef9ea8` (n = 465): prep 2.18x, sample 1.13x, elapsed 2.10x.
+- vs `a1d45d6ff0` (n = 729): prep `1,571.30 -> 1,549.43 s` (1.01x), sample `120.33 -> 127.71 s` (0.94x).
+
+Key outcomes on `c5ba8d2a2a`:
+- New peak completion (`733 / 1,077`, +2 vs `a1d45d6ff0`, +262 vs prod), lowest refusals (`334`, -3 vs `a1d45d6ff0`, -51 vs prod), `<10 ms` prep/elapsed `82 / 66` (+4 prep) and `<100 ms` prep/elapsed `237 / 223` (+8 prep).
+- Recoveries: `scene:mounted-archery:0..2` 3/3 (`refused -> slow`, 20.49-29.67 s prep), `scene:meeting:0..3` 4/4 `measured`, `scene:sabre-bout:2` `slow -> measured` (8.69 s), `longsword-duel:2` `refused -> slow` (34.34 s).
+- Remaining 10 timeouts: `kitchen-and-yard:1..3`, `knife-drill:0,1,3`, `sword-drill:0..3`.
+- Caught regression: `longsword-duel:0,1` (`slow -> refused` on `blu.riposte#1`: `leftRingProximal` 10.9 mm inside `rightHand`).
+
+## Verified CI run on `a1d45d6ff0` (`motion-profile` 49203782725: `731 completing`, `refused = 337`, Campaign `#5135` opening baseline)
+
+[Motion profile 49203782725](https://github.com/samchon/automovie/actions/runs/49203782725) ran on pushed head `a1d45d6ff0` and produced [combined artifact 16714376519](https://github.com/samchon/automovie/actions/runs/49203782725/artifacts/16714376519) (205,854 B).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Conquest `e23c112407` (49165603395) | Prev `544f579587` (49195899926) | Head `a1d45d6ff0` (49203782725) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,033 | 1,076 | 1,077 |
+| Measured (within budget) | 439 | 571 | 644 | 679 | 683 |
+| Slow | 32 | 23 | 21 | 49 | 48 |
+| Completing (`measured + slow`) | 471 | 594 | 665 | 728 | 731 |
+| Refused | 385 | 394 | 350 | 340 | 337 |
+| Timeout | 26 | 25 | 9 | 8 | 9 |
+| Error | 2 | 0 | 3 | 0 | 0 |
+| Missing | 154 | 17 | 6 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 74 / 215 | 78 / 229 | 78 / 229 |
+
+Matched CI aggregates on `a1d45d6ff0`:
+- vs `6e5eef9ea8` (n = 465): prep `1,610.30 → 691.48 s` (2.33×), sample `71.50 → 60.51 s` (1.18×), elapsed `1,684.52 → 754.47 s` (2.23×).
+
+Key outcomes on `a1d45d6ff0`:
+- New peak completion (`731 / 1,077`, +260 vs prod, +3 vs `544f579587`) and lowest refusals (`337`, -48 vs prod), with `fixture:ready` entering as `measured` (30.8 ms prep / 37.4 ms total), `car-trip:0,1,3` (3 takes), `into-a-car:2,3` (2 takes) and `barbell-platform:2` flipping `refused → measured`, and `park-a-cart:0` and `chariot:0` flipping `slow → measured`.
+- Campaign `#5135` opening targets: remaining 9 timeouts (`sword-drill:0..3`, `knife-drill:0,1,3`, `kitchen-and-yard:0,3`), Day-1 `mounted-archery:0..2` (`quiverDraw` leg channel conflict with `rideSeated`), and the top 15 refusal dominoes covering 213/337 (63.2%) of all refusals (top 19 cover 239/337 = 70.9%).
 
 ## Verified CI run on `544f579587` (`motion-profile` 49195899926: `728 completing`, `refused = 340`, `missing = 0`, `error = 0`)
 

@@ -321,6 +321,11 @@ export function HumanRideHands(
     );
   }
 
+  const rowerForward: IAutoMovieVector3 = {
+    x: Math.sin((riding.yaw * Math.PI) / 180),
+    y: 0,
+    z: Math.cos((riding.yaw * Math.PI) / 180),
+  };
   let pelvicReach:
     | ((
         points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
@@ -330,13 +335,54 @@ export function HumanRideHands(
     grips: Grips,
     frame: IAutoMovieRigidTransform,
     taken: number,
+    seatOffset?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanPosture {
     if (holding.length === 0 || taken === 0) return riding;
     if (station !== undefined) {
-      const degrees: number = station.tilt * taken;
+      // On a sliding rowing seat, pitch the trunk back into finish layback
+      // when the oar handles draw toward or behind the hips (Agius et al. 2023),
+      // while keeping the pelvis rolled for hip flexion at the catch.
+      const points: WristPoints = wristPoints(grips, frame);
+      const seatLocal: IAutoMovieVector3 =
+        seatOffset === undefined
+          ? { x: 0, y: 0, z: 0 }
+          : AutoMovieEngineQuaternion.rotateVector(
+              entryRotation(frame),
+              seatOffset,
+            );
+      const seatNow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.addScaled(bearing, station.shift, taken),
+        seatLocal,
+      );
+      let aheadSum: number = 0;
+      let aheadCount: number = 0;
+      for (const side of holding) {
+        const pt: IAutoMovieVector3 | undefined = points[side];
+        if (pt === undefined) continue;
+        aheadSum += AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(pt, seatNow),
+          rowerForward,
+        );
+        ++aheadCount;
+      }
+      const ahead: number = aheadCount > 0 ? aheadSum / aheadCount : 1;
+      const chestClear: number = 0.24;
+      const layback: number =
+        ahead < chestClear
+          ? Math.min(
+              35,
+              Math.max(
+                0,
+                (Math.asin(Math.min(0.85, (chestClear - ahead) / 0.42)) * 180) /
+                  Math.PI,
+              ),
+            ) * taken
+          : 0;
+      const catchShare: number = Math.max(0, 1 - layback / 35);
+      const degrees: number = station.tilt * taken * catchShare;
       const tilted: IAutoMovieMotionHumanPosture = pitchAboutSeat(
-        addHumanSpineFlexion(riding, degrees),
-        -degrees,
+        degrees > 0 ? addHumanSpineFlexion(riding, degrees) : riding,
+        -degrees - layback,
       );
       return {
         ...tilted,
@@ -578,13 +624,15 @@ export function HumanRideHands(
     grips: Grips,
     frame: IAutoMovieRigidTransform,
     taken: number,
+    seatOffset?: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanPosture =
     worked === undefined
       ? (
           grips: Grips,
           frame: IAutoMovieRigidTransform,
           taken: number,
-        ): IAutoMovieMotionHumanPosture => leaned(grips, frame, taken)
+          seatOffset?: IAutoMovieVector3,
+        ): IAutoMovieMotionHumanPosture => leaned(grips, frame, taken, seatOffset)
       : (
           grips: Grips,
           frame: IAutoMovieRigidTransform,

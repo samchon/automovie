@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { PHYSICAL_HULL_COORDS } from "../convex-hull/physical-hull/PHYSICAL_HULL_COORDS";
 import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
 
 /**
@@ -48,6 +49,34 @@ export function prepareLowestFromShapeFrame(
     };
   }
   if (shape.kind === "hull") {
+    const prepacked: Float64Array | undefined = (
+      shape.hull as
+        | (NonNullable<typeof shape.hull> & {
+            readonly [PHYSICAL_HULL_COORDS]?: Float64Array;
+          })
+        | undefined
+    )?.[PHYSICAL_HULL_COORDS];
+    if (prepacked !== undefined && prepacked.length > 0) {
+      const coordLength: number = prepacked.length;
+      return (centerY, rotation) => {
+        const qx: number = rotation.x;
+        const qy: number = rotation.y;
+        const qz: number = rotation.z;
+        const qw: number = rotation.w;
+        const r10: number = 2 * (qx * qy + qw * qz);
+        const r11: number = 1 - 2 * (qx * qx + qz * qz);
+        const r12: number = 2 * (qy * qz - qw * qx);
+        let minimum: number = Infinity;
+        for (let o: number = 0; o < coordLength; o += 3) {
+          const y: number =
+            r10 * prepacked[o]! +
+            r11 * prepacked[o + 1]! +
+            r12 * prepacked[o + 2]!;
+          if (y < minimum) minimum = y;
+        }
+        return centerY + minimum;
+      };
+    }
     const source: readonly IAutoMovieVector3[] =
       shape.hull !== undefined && shape.hull.vertices.length > 0
         ? shape.hull.vertices

@@ -23,6 +23,7 @@ import { prepareShankTilt } from "../foot-support/prepareShankTilt";
 import type { ISupportStepKey } from "../locomotion/ISupportStepKey";
 import type { ISupportStepped } from "../locomotion/ISupportStepped";
 import { SUPPORT_STEP_DORSAL_MARGIN } from "../locomotion/SUPPORT_STEP_DORSAL_MARGIN";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import type { ICrossing } from "./ICrossing";
 import type { IFoot } from "./IFoot";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
@@ -73,9 +74,19 @@ export function prepareSupportStep(
   const leftFoot: IFoot = footOf(body, "left");
   const rightFoot: IFoot = footOf(body, "right");
   const tilt: ReturnType<typeof prepareShankTilt> = prepareShankTilt(body);
-  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
+  const legBones = prepareStrikingTrunkBones(body, [
+    "hips",
+    "leftUpperLeg",
+    "leftLowerLeg",
+    "leftFoot",
+    "leftToes",
+    "rightUpperLeg",
+    "rightLowerLeg",
+    "rightFoot",
+    "rightToes",
+  ]);
+  let fullBones: ReturnType<typeof preparePoseBones> | undefined;
+  let fullResolve: ReturnType<typeof prepareResolveHumanPosture> | undefined;
   return (props: ISupportStepProps): IStepResult => {
     const { kept, added, stance } = props;
     // The floor places so far, which the places of the key before and of the
@@ -335,10 +346,22 @@ export function prepareSupportStep(
           cleared.map(({ contact }: ICrossing): ISupportContactPoint => ({ contact, at: null })),
         )(set.value).map(up);
       }
-      const edge: IAutoMovieResolvedBones | undefined =
+      const edgePosture: IAutoMovieMotionHumanPosture | undefined =
         cleared.length === 0 || (l !== 0 && landed === undefined)
           ? undefined
-          : bonesOf(resolve(l === 0 ? start : landed!).pose);
+          : l === 0
+            ? start
+            : landed!;
+      const edge: IAutoMovieResolvedBones | undefined =
+        edgePosture === undefined
+          ? undefined
+          : edgePosture.limbs.leftLeg === undefined &&
+              edgePosture.limbs.rightLeg === undefined
+            ? legBones(edgePosture)
+            : (fullBones ??= preparePoseBones(body))(
+                (fullResolve ??= prepareResolveHumanPosture(body))(edgePosture)
+                  .pose,
+              );
       let n: number = 0;
       const swings: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
       for (let p: number = 0; p < crossings.length; ++p) {
@@ -387,20 +410,42 @@ export function prepareSupportStep(
               : foot.level(toeGoal.goal),
         );
       }
-      // Lifting straight up from a deep crouch hits the hip ROM ceiling if
-      // `liftFeet` tries to lift with pelvis locked; hand `boundary` directly
-      // to the reduced-DOF swing closure so we skip a discarded 2-bone IK pass.
+      const liftKey: string | undefined =
+        boundary === undefined
+          ? undefined
+          : `${Math.round(boundary.yaw)}:${Math.round(boundary.pitch)}:${Math.round(boundary.roll)}|${kept
+              .map((c: ISupportContactPlaced): string => {
+                const pt = oldPlace(c);
+                return pt === null
+                  ? c.part
+                  : `${c.part}:${Math.round(pt.x * 200)},${Math.round(pt.z * 200)}`;
+              })
+              .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0))
+              .join(",")}|${swings
+              .map(
+                (s: IAutoMovieMotionHumanBodyFitTypes.ITarget): string =>
+                  `${s.bone}:${Math.round(s.goal.x * 200)},${Math.round(s.goal.y * 200)},${Math.round(s.goal.z * 200)}`,
+              )
+              .join(";")}`;
+      const repeatedLift: IAutoMovieMotionHumanPosture | undefined =
+        liftKey === undefined ? undefined : props.solvedLifts?.get(liftKey);
+      // Lifting straight up from or into a deep crouch / tucked half-plank hits
+      // the hip ROM ceiling if `liftFeet` tries to lift with pelvis locked; hand
+      // `boundary` directly to reduced-DOF swing closure to skip a jammed seed.
       const deepCrouchLift: boolean =
         boundary !== undefined &&
-        l === 0 &&
-        (boundary.joints.leftLowerLeg?.[0] ?? 0) >= 35 &&
-        (boundary.joints.rightLowerLeg?.[0] ?? 0) >= 35;
+        (((boundary.joints.leftLowerLeg?.[0] ?? 0) >= 35 &&
+          (boundary.joints.rightLowerLeg?.[0] ?? 0) >= 35) ||
+          (boundary.joints.leftUpperLeg?.[0] ?? 0) >= 100 ||
+          (boundary.joints.rightUpperLeg?.[0] ?? 0) >= 100);
       const fitted: ReturnType<SupportKeySolve> = solve(
-        boundary === undefined
-          ? preferred
-          : deepCrouchLift
-            ? boundary
-            : liftFeet(boundary, edge!, cleared, swings),
+        repeatedLift !== undefined
+          ? boundary!
+          : boundary === undefined
+            ? preferred
+            : deepCrouchLift
+              ? boundary
+              : liftFeet(boundary, edge!, cleared, swings),
         start,
         kept,
         oldPlace,
@@ -410,10 +455,14 @@ export function prepareSupportStep(
         false,
         undefined,
         time,
+        repeatedLift,
       );
       warnings.push(...(fitted.warnings ?? []));
       if (!fitted.success) return { ...fitted, ...(warnings.length === 0 ? {} : { warnings }) };
       const posture: IAutoMovieMotionHumanPosture = fitted.value;
+      if (liftKey !== undefined && repeatedLift === undefined) {
+        props.solvedLifts?.set(liftKey, posture);
+      }
       keys.push({
         posture,
         time,

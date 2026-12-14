@@ -181,21 +181,34 @@ function createPackedSolid(
   radius: number,
   valid: boolean,
 ): AutoMovieEnginePhysicsGjkTypes.ISolid {
+  // Plain object with enumerable `points` getter and `radius` preserves
+  // structural equality (`deepStrictEqual`) while keeping `{x,y,z}`
+  // materialization lazy; the non-enumerable symbol carries the pre-validated
+  // flat coordinates directly into `admit`.
   const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = {
     get points(): readonly IAutoMovieVector3[] {
-      const len: number = worldCoords.length;
-      const out: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(len / 3);
-      for (let i: number = 0, o: number = 0; o < len; ++i, o += 3)
-        out[i] = {
-          x: worldCoords[o]!,
-          y: worldCoords[o + 1]!,
-          z: worldCoords[o + 2]!,
-        };
-      return out;
+      return materializePoints(worldCoords);
     },
     radius,
   };
   if (valid)
-    Object.defineProperty(solid, GJK_ADMITTED_COORDS, { value: worldCoords });
+    Object.defineProperty(solid, GJK_ADMITTED_COORDS, {
+      value: worldCoords,
+      enumerable: false,
+    });
   return solid;
+}
+
+function materializePoints(
+  worldCoords: Float64Array,
+): readonly IAutoMovieVector3[] {
+  const len: number = worldCoords.length;
+  const out: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(len / 3);
+  for (let i: number = 0, o: number = 0; o < len; ++i, o += 3)
+    out[i] = {
+      x: worldCoords[o]!,
+      y: worldCoords[o + 1]!,
+      z: worldCoords[o + 2]!,
+    };
+  return out;
 }
