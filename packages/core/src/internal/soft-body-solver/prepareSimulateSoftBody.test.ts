@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
@@ -5,6 +6,8 @@ import type {
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
+import { validateSoftBodyDomain } from "../soft-body-validation/validateSoftBodyDomain";
+import { softPanel } from "../test/engine/softPanel";
 import { prepareSimulateSoftBody } from "./prepareSimulateSoftBody";
 
 /** Two free particles one metre apart, falling under gravity. */
@@ -50,6 +53,30 @@ test("free-falls the pair one explicit step without moving boundaries", () => {
   );
   assert.equal(state.positions[1], fall);
   assert.equal(state.positions[4], fall);
+});
+
+test("drives a translating sheet by its start-of-step air speed and replays on a reverse seek", () => {
+  // A weightless, unconstrained 1 m square of two triangles at y = 2 whose
+  // mass is proportional to incidence, so every corner moves alike.
+  const panel: IAutoMovieSoftBodyDomain = softPanel({ columns: 2, rows: 2, origin: { x: 0, y: 2, z: 0 }, spacing: { u: 1, v: 1 } });
+  const domain: IAutoMovieSoftBodyDomain = {
+    ...panel,
+    solver: { ...panel.solver, gravity: { x: 0, y: 0, z: 0 }, stiffness: { structural: 0, shear: 0, bend: 0 } },
+    mass: [1, 2, 2, 1],
+    aerodynamics: { wind: { mean: { x: 0, y: 0, z: -2 } }, drag: 1, lift: 0, twoSided: false },
+  };
+  assert.ok(validateSoftBodyDomain({ domain }).success);
+  const dt: number = domain.solver.fixedStepDuration;
+  const rho: number = 1.225;
+  const first: number = (rho * dt) / 3;
+  const second: number = first + (rho * (2 - first) ** 2 * dt) / 12;
+  const translate = prepareSimulateSoftBody(domain);
+  const displaced = (state: IAutoMovieSoftBodyState, z: number): void =>
+    state.positions.forEach((coordinate: number, i: number): void =>
+      assert.ok(nclose(coordinate, domain.rest[i]! + (i % 3 === 2 ? z : 0), 1e-12), `coordinate ${i}`),
+    );
+  displaced(translate(2), -(first + second) * dt);
+  displaced(translate(1), -first * dt);
 });
 
 test("refuses body capsules when the replay is read, not when it is prepared", () => {
