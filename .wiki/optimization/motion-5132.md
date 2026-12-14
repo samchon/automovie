@@ -46,6 +46,46 @@ Wardrobe-change reported a grip miss in three takes and a hand collision in the 
 
 Moving the withdrawal ahead of the shoulder exposed a 31.1 mm sweep into the thigh on the first body. Picking up the shoe after sitting left a 42.3 mm sweep on that body and put the grip 0.6 mm beyond the other body's reach. Turning the shoe outward on the desk left a 24.5 mm sweep on one body and a 9.88° hand orientation error on the other. None of those experiments passed. Retain the original scene and the 10 mm path tolerance. A route must clear the entire attached shoe before crossing the thigh and return the free wrist within reach after release.
 
+## Combined profile before the reach changes
+
+The [combined run](https://github.com/samchon/automovie/actions/runs/49350451597)
+at `546d5aa0c1` produced artifact `16789362985`, whose rows identify revision
+`83fbbb1132`. All 16 shards ran. The report job failed. Of 1,093 rows, 934
+measured, 56 completed slowly and 103 refused. None timed out. The first
+refusals comprise 89 reach, seven participant, five parameter and two
+affordance errors. The fewer-than-100 target remains open.
+
+| Original refusal inventory | Measured | Slow | Refused | Absent |
+| --- | ---: | ---: | ---: | ---: |
+| Same composition digest | 64 | 8 | 85 | 0 |
+| Changed composition digest | 145 | 20 | 17 | 0 |
+| No matching ID | 0 | 0 | 0 | 1 |
+
+The remaining refusal outside that inventory is `scene:farewell:1`.
+Compared with [49342522051](https://github.com/samchon/automovie/actions/runs/49342522051),
+the only four changes in refusal status were all four `kitchen-and-yard`
+takes completing. Their composition digests changed when the receiving hand
+declared its catch. They retain the original apple, right hand and 0.5 s
+intercept. The four `wardrobe-change` takes still refuse at the same
+withdrawal and shoe clearance checks.
+
+Preparation in milliseconds for completed rows, with the same quantile rule
+as above. The separate archive walk is outside these five inventories.
+
+| Inventory | Completed | Below 100 ms | Median | 90th percentile | Maximum | Slowest |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Scene | 596 | 48 | 2,487 | 11,545 | 82,917 | rowing 3 |
+| Trial | 147 | 56 | 175 | 639 | 2,912 | blowNose |
+| Fixture | 121 | 59 | 101 | 1,084 | 3,554 | cry |
+| Human | 81 | 36 | 154 | 1,181 | 4,651 | sweep |
+| Entity | 44 | 41 | 1 | 15 | 279 | AutoMovieMotionProp.goals |
+
+The trials for gestureClap, sidePlank, pushUp, plank and crawl took 77,
+91, 158, 182 and 228 ms respectively. The push fixture took 298 ms including
+approachCart. These rows include setup. They cannot establish the isolated
+action target. This run predates `53f21e7085` (aimed wrist roll, displayed
+grasp basis and kneeling reach) and `e9260c2b60` (fixed joint projections).
+
 ## Original refusals
 
 Each row groups only takes with the same first reported action and field and the same later outcome. The owner column is a triage hypothesis. Input marks a documented base mismatch. Staging covers authored positions, prop states and synchronization. Motion covers the fit, path or contact implementation. Mixed means the first reported error varies across takes or includes downstream failures. A dependency error can mask the initiating refusal. A timeout provides no admission result.
