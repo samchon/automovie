@@ -391,7 +391,104 @@ function axesError(
 }
 
 describe("extractHumanNativeSkeleton", () => {
-  test("matches nativeFrom + real eye-chamber shift on all frames including eye, leftEye, rightEye and head OC-C2 pivot within 1e-6 m", () => {
+  test("reproduces the native path's chain-composed rest frames bit-identically", () => {
+    const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
+    const baseRest = extractHumanNativeSkeleton(base);
+    const originalTrunk: IAutoMovieHumanConicLoft.IFamily =
+      createSyntheticTrunkFamily(baseRest.frames, base.lengths.headHeight);
+    const eyeParams: IHumanEyeConstructionParams = createSyntheticEyeParams();
+    const prepared: IAutoMovieHumanF1NativeLaw.IPrepared =
+      createNativeEyeOraclePrepared(
+        base,
+        baseRest.frames,
+        originalTrunk,
+        eyeParams,
+      );
+
+    const variants: IAutoMovieHumanF1NativeLaw.IFields[] = [
+      base,
+      {
+        ...base,
+        lengths: { ...base.lengths, thigh: 410, shank: 375 },
+      },
+      {
+        ...base,
+        lengths: { ...base.lengths, pelvisToThorax: 440, thoraxToHead: 205 },
+      },
+      {
+        ...base,
+        hipJointCentreBreadth: 168,
+      },
+      {
+        ...base,
+        wall: {
+          ...base.wall,
+          bustWall: { depth: 220, breadth: 290 },
+          hipSkin: { depth: 208, breadth: 330 },
+        },
+      },
+      {
+        ...base,
+        hipJointCentreBreadth: 186,
+        breastProjection: 44,
+        wall: { ...base.wall, neckSkin: { depth: 104, breadth: 108 } },
+        arm: { ...base.arm, upperArm: { depth: 88, breadth: 83 } },
+        lengths: {
+          ...base.lengths,
+          thigh: 404,
+          upperArm: 284,
+          forearm: 236,
+          headHeight: 229,
+        },
+      },
+    ];
+
+    const MICRON_IN_MM: number = 1e-3;
+    let worstOrigin: number = 0;
+    let worstAxes: number = 0;
+    for (const fields of variants) {
+      const extraction = extractHumanNativeSkeleton(fields);
+      const assembly: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(
+        fields,
+        prepared,
+      );
+
+      assert.deepEqual(
+        [...extraction.frames.keys()].sort((a: string, b: string): number =>
+          a.localeCompare(b),
+        ),
+        [...assembly.frames.keys()].sort((a: string, b: string): number =>
+          a.localeCompare(b),
+        ),
+      );
+
+      for (const [name, frame] of extraction.frames) {
+        if (name === "eye") continue;
+        const other: IAutoMovieHumanSegmentFrame | undefined =
+          assembly.frames.get(name);
+        assert.ok(other !== undefined, `missing frame ${name}`);
+        worstOrigin = Math.max(worstOrigin, originErrorMm(frame, other));
+        worstAxes = Math.max(worstAxes, axesError(frame, other));
+        assert.ok(
+          originErrorMm(frame, other) < MICRON_IN_MM,
+          `joint centre ${name} diverged by ${originErrorMm(frame, other)} mm`,
+        );
+        assert.ok(
+          axesError(frame, other) < 1e-9,
+          `frame axes ${name} diverged by ${axesError(frame, other)}`,
+        );
+      }
+    }
+    // Both compositions execute the exact same chain/placement arithmetic in
+    // the same order; worst error over unchanged chain frames is strictly zero.
+    assert.ok(
+      worstOrigin === 0,
+      `expected bit-identical origins, got ${worstOrigin}`,
+    );
+    assert.ok(worstAxes === 0, `expected bit-identical axes, got ${worstAxes}`);
+  });
+
+  test("matches real eye-chamber shift bit-identically and synchronizes leftEye, rightEye and head OC-C2 pivot within 1e-6 m", () => {
     const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
     const baseRest = extractHumanNativeSkeleton(base);
     const originalTrunk: IAutoMovieHumanConicLoft.IFamily =
@@ -417,19 +514,6 @@ describe("extractHumanNativeSkeleton", () => {
 
     const variants: IAutoMovieHumanF1NativeLaw.IFields[] = [
       base,
-      // Pure skeletal length changes
-      {
-        ...base,
-        lengths: { ...base.lengths, thigh: 410, shank: 375 },
-      },
-      {
-        ...base,
-        lengths: { ...base.lengths, pelvisToThorax: 440, thoraxToHead: 205 },
-      },
-      {
-        ...base,
-        hipJointCentreBreadth: 168,
-      },
       // Cranial wall expansion (anchors eye chamber to deeper lens shift)
       {
         ...base,
@@ -494,6 +578,8 @@ describe("extractHumanNativeSkeleton", () => {
       channels: [],
     };
 
+    let worstOrigin: number = 0;
+    let worstAxes: number = 0;
     let sawNonZeroEyeShift: boolean = false;
     let sawNonZeroHeadPivotShift: boolean = false;
     const baseDerived = deriveHumanSkinSkeleton(baseRest.frames, syntheticJaw);
@@ -524,6 +610,8 @@ describe("extractHumanNativeSkeleton", () => {
         assert.ok(other !== undefined, `missing frame ${name}`);
         const oErr: number = originErrorMm(frame, other);
         const aErr: number = axesError(frame, other);
+        worstOrigin = Math.max(worstOrigin, oErr);
+        worstAxes = Math.max(worstAxes, aErr);
         assert.ok(
           oErr < MICRON_IN_MM,
           `joint centre ${name} diverged by ${oErr} mm`,
@@ -577,6 +665,14 @@ describe("extractHumanNativeSkeleton", () => {
         }
       }
     }
+    assert.ok(
+      worstOrigin === 0,
+      `expected bit-identical origins including eye-chamber shift, got ${worstOrigin}`,
+    );
+    assert.ok(
+      worstAxes === 0,
+      `expected bit-identical axes including eye-chamber shift, got ${worstAxes}`,
+    );
     assert.equal(sawNonZeroEyeShift, true);
     assert.equal(sawNonZeroHeadPivotShift, true);
   });
