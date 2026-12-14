@@ -384,11 +384,12 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "faint-seen" },
         ),
-        // Stop 0.55 m from her, so the comforting arm clears her body; the
+        // Stop beside her left side, so the comforting arm clears her body; the
         // carry then lifts her from where she stands.
-        act("hurry", { to: to(0, -0.2) }),
+        act("hurry", { to: to(-0.22, -0.2), face: 0 }),
         // A hand on the outside of her upper arm, the forearm down her side.
-        act("comfort", { target: at("gst", "upperArmLeft") }),
+        act("comfort", { hand: "right", target: at("gst", "upperArmLeft") }),
+        act("stand", { hold: 1 }),
         act(
           "walk",
           { to: to(0, -5.5) },
@@ -401,7 +402,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("gst", "f1", 0, 0.35, 180, [
-        act("gesture", { kind: "wave", count: 6 }),
+        act("gesture", { kind: "wave", count: 4 }),
         act("gesture", { kind: "touchFace", region: "forehead" }),
         act("flinch", { intensity: 0.4 }),
         act(

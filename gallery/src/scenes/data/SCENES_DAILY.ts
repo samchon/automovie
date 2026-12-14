@@ -600,7 +600,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         }),
         act("handOnHeart", {}, { anchor: "farewell-heart" }),
       ]),
-      person("uli", "m1", 0.02, 1.08, 180, [
+      person("uli", "m1", 0.03, 1.11, 180, [
         act("stand", { hold: 18.9, sway: 0 }),
         // Val's right hand crosses the left shoulder area on its way down.
         // Approach after it clears, on the upper part of the same shoulder.
@@ -613,7 +613,11 @@ export const SCENES_DAILY: readonly IScene[] = [
           },
           { sync: { of: "farewell-heart", event: "end", offset: 0.1 } },
         ),
-        act("comfort", { hand: "right", target: at("val", "shoulderRight") }),
+        act("comfort", {
+          hand: "right",
+          target: at("val", "shoulderRight"),
+          site: { up: 0.016, out: 0.026 },
+        }),
       ]),
     ],
   ),
