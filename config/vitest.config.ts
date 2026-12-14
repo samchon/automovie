@@ -1,5 +1,4 @@
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import { defineConfig } from "vitest/config";
 import type { Vite } from "vitest/node";
@@ -155,32 +154,33 @@ const ssr: Vite.DepOptimizationOptions & { enabled: boolean } = {
 
 // A forced run removes the bundle in its cache folder before writing its
 // own, so concurrent runs of one package sharing that folder would delete
-// the modules each other's workers import. Each resolved config gets a
-// folder this run creates, and the run removes exactly those folders once
-// its workers have stopped.
-const owned: string[] = [];
+// the modules each other's workers import. Each resolved config gets a new
+// folder under Vite's cache root, and the Vitest instance whose project
+// uses that folder removes it once its own workers have stopped.
+const created: Set<string> = new Set();
 
 export default defineConfig({
   plugins: [
     {
       name: "automovie:run-cache",
       config(): Vite.UserConfig {
-        const cacheDir: string = fs.mkdtempSync(
-          path.join(fs.realpathSync.native(os.tmpdir()), "automovie-vitest-"),
-        );
-        owned.push(cacheDir);
+        const root: string = path.join(process.cwd(), "node_modules", ".vite");
+        fs.mkdirSync(root, { recursive: true });
+        const cacheDir: string = fs.mkdtempSync(path.join(root, "run-"));
+        created.add(cacheDir);
         return { cacheDir };
       },
-      configureVitest({ vitest }): void {
-        vitest.onClose(async (): Promise<void> => {
-          await Promise.all(
-            owned
-              .splice(0)
-              .map((folder: string): Promise<void> =>
-                fs.promises.rm(folder, { recursive: true, force: true, maxRetries: 3 }),
-              ),
+      configureVitest({ vitest, project }): void {
+        const used: string = path.resolve(project.vite.config.cacheDir);
+        for (const folder of created) {
+          const relative: string = path.relative(folder, used);
+          if (relative.startsWith("..") || path.isAbsolute(relative)) continue;
+          created.delete(folder);
+          vitest.onClose(
+            (): Promise<void> =>
+              fs.promises.rm(folder, { recursive: true, force: true, maxRetries: 3 }),
           );
-        });
+        }
       },
     },
   ],
