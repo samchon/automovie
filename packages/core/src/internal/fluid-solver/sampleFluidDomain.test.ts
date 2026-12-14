@@ -3,6 +3,7 @@ import { test } from "vitest";
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
 import { sampleFluidDomain } from "./sampleFluidDomain";
+import { simulateFluidDomain } from "./simulateFluidDomain";
 
 const lake: IAutoMovieFluidDomain = {
   version: 1,
@@ -35,6 +36,18 @@ test("reads the step floor(time / dt + 1e-9)", () => {
 
 test("reads step zero before the clock's origin", () => {
   assert.equal(sampleFluidDomain(lake, -5).step, 0);
+});
+
+test("returns the simulated state of the step a moving domain's second snaps down to", () => {
+  const domain: IAutoMovieFluidDomain = {
+    ...lake,
+    grid: { ...lake.grid, columns: 2 },
+    bed: [0, 0],
+    depth: [1, 0.5],
+    solid: [false, false],
+  };
+  assert.deepEqual(sampleFluidDomain(domain, 0.1 * 4.75), simulateFluidDomain(domain, 4));
+  assert.notDeepEqual(simulateFluidDomain(domain, 4), simulateFluidDomain(domain, 5));
 });
 
 test("refuses a second past the declared budget", () => {

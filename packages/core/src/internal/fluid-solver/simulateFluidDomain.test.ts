@@ -5,6 +5,11 @@ import type {
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
+import { fluidStateDigest } from "../fluid-digest/fluidStateDigest";
+import { FOUNTAIN_LEDGER_DRAIN as DRAIN } from "../test/engine/FOUNTAIN_LEDGER_DRAIN";
+import { FOUNTAIN_LEDGER_SOURCE as SOURCE } from "../test/engine/FOUNTAIN_LEDGER_SOURCE";
+import { createFountainLedgerDomain as fountain } from "../test/engine/createFountainLedgerDomain";
+import { flatBasin } from "../test/motions/flatBasin";
 import { simulateFluidDomain } from "./simulateFluidDomain";
 
 /** Unit cells in one row at dt = 0.1, g = 10, walled, over a level bed. */
@@ -118,6 +123,86 @@ test("refuses a fractional, negative or over-budget step", () => {
   assert.throws(() => simulateFluidDomain(row([1]), 11), {
     message: 'fluid domain "pond" cannot be seeked to step 11: the declared budget stops at 10',
   });
+});
+
+const STEPS: number = 400;
+const DT: number = fountain({}).solver.fixedStepDuration;
+const ONE_SECOND: number = Math.round(1 / DT);
+const near = (actual: number, expected: number, tolerance: number): void => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`);
+
+test("closes a 6 x 6 circulation's volume with its source and drain and books no walled outflow", () => {
+  const state: IAutoMovieFluidState = simulateFluidDomain(fountain({ sources: [SOURCE], drains: [DRAIN] }), STEPS);
+  // 36 half-metre cells (0.25 m^2 each) at 0.25 m depth.
+  near(state.volume, 36 * 0.25 * 0.25 + state.sourceVolume - state.drainVolume, 1e-9);
+  assert.ok(Object.is(state.outflowVolume, 0));
+  near(state.sourceVolume, SOURCE.flowRate * DT * STEPS, 1e-12);
+  assert.ok(state.drainVolume > 0);
+});
+
+test("books no drain over a sill above the water while the source still delivers", () => {
+  const state: IAutoMovieFluidState = simulateFluidDomain(fountain({ sources: [SOURCE], drains: [{ ...DRAIN, sillLevel: 0.5 }] }), STEPS);
+  assert.ok(Object.is(state.drainVolume, 0));
+  assert.ok(state.sourceVolume > 0);
+});
+
+test("books nothing from a source or drain after its window closes or before it opens", () => {
+  const source = fountain({ sources: [{ ...SOURCE, end: 1 }] });
+  const sourceAtClose: IAutoMovieFluidState = simulateFluidDomain(source, ONE_SECOND);
+  assert.ok(sourceAtClose.sourceVolume > 0);
+  assert.ok(Object.is(simulateFluidDomain(source, STEPS).sourceVolume, sourceAtClose.sourceVolume));
+  assert.ok(Object.is(simulateFluidDomain(fountain({ sources: [{ ...SOURCE, start: 1_000 }] }), STEPS).sourceVolume, 0));
+  const drain = fountain({ drains: [{ ...DRAIN, end: 1 }] });
+  const drainAtClose: IAutoMovieFluidState = simulateFluidDomain(drain, ONE_SECOND);
+  assert.ok(drainAtClose.drainVolume > 0);
+  assert.ok(Object.is(simulateFluidDomain(drain, STEPS).drainVolume, drainAtClose.drainVolume));
+  assert.ok(Object.is(simulateFluidDomain(fountain({ drains: [{ ...DRAIN, start: 1_000 }] }), STEPS).drainVolume, 0));
+});
+
+test("keeps an over-eager drain's one-cell sump exactly empty after it is drained", () => {
+  // 0.5 m^3 in a 1 m x 1 m cell against a 64 m^3/s drain.
+  const sump = flatBasin({
+    columns: 1,
+    rows: 1,
+    depth: 0.5,
+    overrides: {
+      id: "sump",
+      grid: { columns: 1, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
+      drains: [{ id: "sump-drain", column: 0, row: 0, flowRate: 64, sillLevel: 0, start: 0, end: null }],
+    },
+  });
+  for (const step of [1, 200]) {
+    const state: IAutoMovieFluidState = simulateFluidDomain(sump, step);
+    assert.ok(Object.is(state.depth[0], 0), `step ${step} depth`);
+    assert.ok(Object.is(state.drainVolume, 0.5), `step ${step} drain`);
+  }
+});
+
+/** A disturbed 6 x 4 basin with a live jet, return and drag, capped at step 64. */
+function seekable(): IAutoMovieFluidDomain {
+  const depth: number[] = new Array<number>(24).fill(0.25);
+  depth[9] = 0.5;
+  return flatBasin({
+    columns: 6,
+    rows: 4,
+    depth: 0.25,
+    overrides: {
+      id: "seekable",
+      depth,
+      solver: { fixedStepDuration: 0.015625, gravity: 8, drag: 0.5, dryDepth: 0, referenceDepth: 0.5, maxSteps: 64 },
+      sources: [{ id: "jet", column: 1, row: 1, flowRate: 0.05, start: 0, end: null }],
+      drains: [{ id: "return", column: 4, row: 2, flowRate: 0.02, sillLevel: 0.1, start: 0, end: null }],
+    },
+  });
+}
+
+test("returns the same state for a step regardless of earlier requests and repeats bit-exactly", () => {
+  const domain: IAutoMovieFluidDomain = seekable();
+  const digestAt = (step: number): string => fluidStateDigest(simulateFluidDomain(domain, step));
+  const ascending: string[] = Array.from({ length: 17 }, (_: unknown, step: number): string => digestAt(step));
+  assert.equal(new Set(ascending).size, ascending.length, "every step moves the state");
+  for (const step of [13, 0, 7, 16, 2, 11, 4, 9, 15, 1, 6, 12, 3, 10, 5, 8, 14]) assert.equal(digestAt(step), ascending[step]);
+  assert.deepEqual(simulateFluidDomain(domain, 40), simulateFluidDomain(domain, 40));
+  assert.equal(simulateFluidDomain(domain, 64).step, 64);
 });
 
 test("refuses the first step whose face velocity overflows", () => {
