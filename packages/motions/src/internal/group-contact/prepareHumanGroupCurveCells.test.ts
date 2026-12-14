@@ -20,6 +20,17 @@ const CURVE: IAutoMovieMotionHumanPreparedCurve = {
   ],
 };
 
+/** Two cubic cells on keys 1, 3 and 4, four coefficients per axis. */
+const CUBIC: IAutoMovieMotionHumanPreparedCurve = {
+  times: [1, 3, 4],
+  width: 3,
+  degree: 3,
+  coefficients: [
+    1, 2, 1, 0, 4, -2, 0, 0, 0, 0, 0, 0,
+    9, 6, 0, 0, 0, -2, 0, 0, 0, 1, 0, 0,
+  ],
+};
+
 describe("prepareHumanGroupCurveCells", () => {
   test("hands out each cell's origin and per-axis coefficients", () => {
     const { keys, cell } = prepareHumanGroupCurveCells(CURVE);
@@ -38,5 +49,28 @@ describe("prepareHumanGroupCurveCells", () => {
     assert.equal(cell(-0.25), HUMAN_GROUP_FIXED_TRANSLATION_CELL);
     assert.equal(cell(2), HUMAN_GROUP_FIXED_TRANSLATION_CELL);
     assert.equal(cell(3), HUMAN_GROUP_FIXED_TRANSLATION_CELL);
+  });
+
+  test("owns interior keys on the opening cell and holds outside the sampled window", () => {
+    const prepared = prepareHumanGroupCurveCells(CUBIC);
+    assert.deepEqual(prepared.keys, [1, 3, 4]);
+    assert.deepEqual(prepared.cell(3), {
+      origin: 3,
+      axes: [
+        [9, 6, 0, 0],
+        [0, -2, 0, 0],
+        [0, 1, 0, 0],
+      ],
+    });
+    assert.deepEqual(prepared.cell(1), {
+      origin: 1,
+      axes: [
+        [1, 2, 1, 0],
+        [4, -2, 0, 0],
+        [0, 0, 0, 0],
+      ],
+    });
+    assert.deepEqual(prepared.cell(0.5).axes, [[], [], []]);
+    assert.deepEqual(prepared.cell(4).axes, [[], [], []]);
   });
 });

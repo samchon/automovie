@@ -18,4 +18,19 @@ describe("findVehicleStretchesAbove", () => {
     assert.deepEqual(findVehicleStretchesAbove((): number => 1, [0, 2, 4]), [{ start: 0, end: 4 }]);
     assert.deepEqual(findVehicleStretchesAbove((): number => -1, [0, 2, 4]), []);
   });
+
+  test("returns the interval on the positive side of both crossings", () => {
+    const signal = (seconds: number): number =>
+      (seconds - 1.5) * (4.5 - seconds);
+    const edges = [0, 2, 4, 6];
+    const stretches = findVehicleStretchesAbove(signal, edges);
+    assert.equal(stretches.length, 1);
+    assert.equal(stretches[0]!.start, 1.5);
+    // The falling crossing is bracketed within a binary64 step of 4.5 s.
+    assert.ok(Math.abs(stretches[0]!.end - 4.5) <= 1e-15);
+    assert.deepEqual(findVehicleStretchesAbove(() => -1, edges), []);
+    assert.deepEqual(findVehicleStretchesAbove(() => 0, edges), [
+      { start: 0, end: 6 },
+    ]);
+  });
 });

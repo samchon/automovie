@@ -6,6 +6,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISurface } from "./ISurface";
 import { fit } from "./fit";
+import { StepPlantsFixture } from "../../test/motions/StepPlantsFixture";
 
 const SURFACE: ISurface = {
   origin: { x: 0.5, y: 0.3, z: -1 },
@@ -51,5 +52,30 @@ describe("fit", () => {
 
   test("cannot contain a sole wider than the face", () => {
     assert.equal(fit(SURFACE, sole([-0.3, 0.3], [0, 0.1])), null);
+  });
+});
+
+describe("fit on a quarter-turned deck", () => {
+  const { QUARTER, TREAD, near } = StepPlantsFixture;
+  /** A 0.2 m wide deck at the tread's place. */
+  const deck: ISurface = { ...TREAD, width: 0.2, depth: 0.5 };
+  /** A 0.1 m wide, 0.2 m long sole centred 0.07 m off the deck's centre across it. */
+  const sole: IAutoMovieVector3[] = [0.02, 0.12].flatMap((x) =>
+    [-0.1, 0.1].map((z) =>
+      AutoMovieCoreVector3.add(deck.origin, AutoMovieCoreQuaternion.rotateVector(deck.rotation, { x, y: 0, z })),
+    ),
+  );
+
+  test("moves an overhanging sole inward by its overhang in the face's frame", () => {
+    // The sole's outer edge at 0.12 m passes the 0.1 m half width by 0.02 m.
+    assert.ok(near(fit(deck, sole)!, AutoMovieCoreQuaternion.rotateVector(QUARTER, { x: -0.02, y: 0, z: 0 })));
+  });
+
+  test("leaves a contained sole in place", () => {
+    assert.ok(near(fit({ ...deck, width: 0.3 }, sole)!, { x: 0, y: 0, z: 0 }));
+  });
+
+  test("refuses a sole wider than its face", () => {
+    assert.equal(fit({ ...deck, width: 0.09 }, sole), null);
   });
 });

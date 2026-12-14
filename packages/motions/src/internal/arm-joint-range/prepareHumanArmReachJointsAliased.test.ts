@@ -33,4 +33,18 @@ describe("prepareHumanArmReachJointsAliased", () => {
       { bone: "rightHand", flexion: -1, abduction: -1, twist: 0 },
     );
   });
+
+  test("reads each joint angle at the equivalent turn nearest its own range", () => {
+    const alias = prepareHumanArmReachJointsAliased({
+      flexion: { min: -20, max: 20 },
+      abduction: { min: 10, max: 20 },
+      twist: null,
+    });
+    assert.deepEqual(
+      alias({
+        bone: "rightUpperArm", flexion: 350, abduction: -350, twist: null,
+      }),
+      { bone: "rightUpperArm", flexion: -10, abduction: 10, twist: 0 },
+    );
+  });
 });

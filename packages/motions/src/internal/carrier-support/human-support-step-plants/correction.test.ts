@@ -29,4 +29,15 @@ describe("correction", () => {
     assert.ok(Math.abs(correction(0, 1, 1)! - -0.5) < 1e-12);
     assert.equal(correction(0, 1.01, 1), null);
   });
+
+  test("moves an interval inside its extent by the least distance", () => {
+    assert.ok(Math.abs(correction(-0.1, 0.1, 0.4)! - 0) <= 1e-12);
+    assert.ok(Math.abs(correction(-0.3, -0.1, 0.4)! - 0.1) <= 1e-12);
+    assert.ok(Math.abs(correction(0.1, 0.3, 0.4)! - -0.1) <= 1e-12);
+    assert.ok(Math.abs(correction(0, 0.4, 0.4)! - -0.2) <= 1e-12);
+  });
+
+  test("refuses an interval longer than its extent", () => {
+    assert.equal(correction(0, 0.5, 0.4), null);
+  });
 });

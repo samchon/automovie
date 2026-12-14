@@ -36,4 +36,13 @@ describe("bearing", () => {
     assert.ok(bearing(0, FROM, { x: FROM.x + 1, y: 0, z: FROM.z + 1 }) > 0);
     assert.ok(bearing(0, FROM, { x: FROM.x - 1, y: 0, z: FROM.z + 1 }) < 0);
   });
+
+  test("measures a target's bearing off a floor heading, positive to the left", () => {
+    const from: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    assert.equal(bearing(0, from, { x: 0, y: 5, z: 2 }), 0);
+    // Facing +z, +x is to the performer's left.
+    assert.equal(bearing(0, from, { x: 2, y: 0, z: 0 }), 90);
+    // Facing +x after a quarter turn, +z is to the right.
+    assert.ok(Math.abs(bearing(90, from, { x: 0, y: 0, z: 2 }) + 90) <= 1e-9);
+  });
 });
