@@ -76,7 +76,7 @@ export function prepareAffordance<Instant extends string>(
     }], t);
   const support: ReturnType<typeof prepareSupportingGrip> | undefined = take
     ? undefined
-    : prepareSupportingGrip(context, props.side, reader, declared);
+    : prepareSupportingGrip(context, props.side, reader, declared, props.phases.end);
   if (support?.success === false) return support;
   const supporting: IPreparedSupportingGrip | undefined = support?.value;
   // The grasp the arm reaches best among those the affordance's shape (and

@@ -25,6 +25,7 @@ export function prepareSupportingGrip(
   hand: AutoMovieHumanSide,
   reader: IAutoMovieMotionHumanPropReader,
   site: IAutoMovieAffordance,
+  end: number = Infinity,
 ): IAutoMovieResult<IPreparedSupportingGrip | undefined, IAutoMovieMotionError, null> {
   const lead: AutoMovieHumanSide = hand === "left" ? "right" : "left";
   const { prop }: IAutoMovieMotionHumanPropReader = reader;
@@ -45,7 +46,7 @@ export function prepareSupportingGrip(
     position: site.frame.translation,
     rotation: site.frame.rotation,
   };
-  const before: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(context);
+  const before: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(context, end);
   const frameAt: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(context, held.value);
   const value: IPreparedSupportingGrip = {
     target: { type: "offset", of: held.value, transform: local },
