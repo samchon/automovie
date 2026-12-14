@@ -398,9 +398,11 @@ function prepareFamily(
     const central: AutoMovieSkinJoint | undefined = CENTRAL.get(source);
     if (central !== undefined) bones.push(central);
     else {
-      bones.push(`${side}${source}` as AutoMovieSkinJoint);
-      if (ROLLED.has(source))
-        bones.push(`${side}${source}Twist` as AutoMovieSkinJoint);
+      for (const s of law.mirrored ? SIDES : [side]) {
+        bones.push(`${s}${source}` as AutoMovieSkinJoint);
+        if (ROLLED.has(source))
+          bones.push(`${s}${source}Twist` as AutoMovieSkinJoint);
+      }
     }
   }
   interface ISection {

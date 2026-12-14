@@ -11,9 +11,16 @@ import type { IHumanBodyWeightLaw } from "./IHumanBodyWeightLaw";
  * twist joints.
  *
  * The source note gives the fit's inputs and the residuals of these rounded
- * coefficients. The largest absolute joint weight error before truncation is
- * 0.1918 on the coupled shoulder-and-upper-arm family (mean per-joint error
- * 0.0115 across 3,641 vertices). Within a family with little weight the share
+ * coefficients. The upper-torso-to-arm girdle boundary (Torso vs Shoulder vs
+ * UpperArm, fitted in the inter-shoulder `upperChest` frame by MAP multinomial
+ * logistic regression anchored to a Friedman 1989 Regularized Discriminant
+ * Analysis covariance prior, `alpha = 0.10`, `lambda = 3.0`) runs first,
+ * followed by the within-family quadratic-logit laws (`Shoulder + UpperArm` in
+ * the `upperArm` frame, `UpperChest + Chest` in the `upperChest` frame) by the
+ * probability chain rule. The largest absolute joint weight error before
+ * truncation is 0.1918 on the coupled shoulder-and-upper-arm family (mean
+ * per-joint error 0.0115 across 3,641 vertices; girdle boundary weighted mean
+ * 0.0225 across 8,790 vertices). Within a family with little weight the share
  * error can approach one.
  *
  * Basis: Measured. Epic Games, Unreal Engine 5.8 MetaHuman plugin, the body
@@ -25,6 +32,56 @@ import type { IHumanBodyWeightLaw } from "./IHumanBodyWeightLaw";
  * rig, the archetype's body at one Human's proportions.
  */
 export const HUMAN_BODY_WEIGHTS_METAHUMAN: readonly IHumanBodyWeightLaw[] = [
+  {
+    family: "UpperChest",
+    companions: ["Chest", "Shoulder", "UpperArm"],
+    segment: "upperChest",
+    mirrored: true,
+    members: [
+      {
+        member: "bone",
+        metahuman: "spine_05 + spine_04 + spine_03 + clavicle_pec + spine_04_latissimus",
+        bias: 0,
+        along: 0,
+        anterior: 0,
+        outward: 0,
+        alongAlong: 0,
+        alongAnterior: 0,
+        alongOutward: 0,
+        anteriorAnterior: 0,
+        anteriorOutward: 0,
+        outwardOutward: 0,
+      },
+      {
+        member: "Shoulder",
+        metahuman: "clavicle_l + clavicle_out_l + clavicle_scap_l",
+        bias: -2.984,
+        along: 4.186,
+        anterior: -3.714,
+        outward: 12.88,
+        alongAlong: -6.775,
+        alongAnterior: 5.408,
+        alongOutward: -4.844,
+        anteriorAnterior: -2.534,
+        anteriorOutward: 6.504,
+        outwardOutward: -9.709,
+      },
+      {
+        member: "UpperArm",
+        metahuman: "upperarm_*_l",
+        bias: -6.907,
+        along: 9.075,
+        anterior: -0.6066,
+        outward: 23.96,
+        alongAlong: -11.57,
+        alongAnterior: 1.028,
+        alongOutward: -21.49,
+        anteriorAnterior: -16.04,
+        anteriorOutward: 0.1325,
+        outwardOutward: -12.9,
+      },
+    ],
+  },
   {
     family: "Shoulder",
     companions: ["UpperArm"],
@@ -595,58 +652,44 @@ export const HUMAN_BODY_WEIGHTS_METAHUMAN: readonly IHumanBodyWeightLaw[] = [
       {
         member: "chest",
         metahuman: "spine_03",
-        bias: -6.539,
-        along: -13.39,
-        anterior: -4.032,
+        bias: -6.416,
+        along: -13.79,
+        anterior: -4.309,
         outward: 0,
-        alongAlong: -3.525,
-        alongAnterior: -7.656,
+        alongAlong: -4.057,
+        alongAnterior: -8.653,
         alongOutward: 0,
-        anteriorAnterior: -6.568,
+        anteriorAnterior: -8.315,
         anteriorOutward: 0,
-        outwardOutward: 0.6072,
+        outwardOutward: 0.2713,
       },
       {
         member: "Pectoral",
         metahuman: "clavicle_pec_l",
-        bias: -24.36,
-        along: 1.81,
-        anterior: 96.26,
-        outward: 77.86,
-        alongAlong: -25.96,
-        alongAnterior: -41.68,
-        alongOutward: -6.38,
-        anteriorAnterior: -120.9,
-        anteriorOutward: -119.5,
-        outwardOutward: -71.22,
+        bias: -23.13,
+        along: 0.4576,
+        anterior: 89.65,
+        outward: 73.28,
+        alongAlong: -24.65,
+        alongAnterior: -35.76,
+        alongOutward: -6.163,
+        anteriorAnterior: -110.4,
+        anteriorOutward: -111.2,
+        outwardOutward: -67.52,
       },
       {
         member: "Latissimus",
         metahuman: "spine_04_latissimus_l",
-        bias: -12.35,
-        along: -7.07,
-        anterior: -0.8047,
-        outward: 51.04,
-        alongAlong: -14.25,
-        alongAnterior: -1.781,
-        alongOutward: -5.313,
-        anteriorAnterior: -18.99,
-        anteriorOutward: 7.867,
-        outwardOutward: -56.26,
-      },
-      {
-        member: "Shoulder",
-        metahuman: "clavicle_l",
-        bias: -5.322,
-        along: 0.4094,
-        anterior: 3.445,
-        outward: 21.57,
-        alongAlong: -4.607,
-        alongAnterior: 6.299,
-        alongOutward: 2.547,
-        anteriorAnterior: -5.894,
-        anteriorOutward: -5.184,
-        outwardOutward: -16.67,
+        bias: -10.25,
+        along: -6.944,
+        anterior: -0.1008,
+        outward: 43.1,
+        alongAlong: -15.14,
+        alongAnterior: -1.739,
+        alongOutward: -7.355,
+        anteriorAnterior: -23.31,
+        anteriorOutward: 6.69,
+        outwardOutward: -49.11,
       },
     ],
   },

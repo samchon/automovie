@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
+import { HUMAN_BODY_HELPERS_METAHUMAN } from "./HUMAN_BODY_HELPERS_METAHUMAN";
 import { HUMAN_BODY_WEIGHTS_METAHUMAN } from "./HUMAN_BODY_WEIGHTS_METAHUMAN";
 import type { IHumanBodyRig } from "./IHumanBodyRig";
 import type { IHumanBodySegment } from "./IHumanBodySegment";
@@ -30,24 +31,48 @@ export function deriveHumanBodyStrain(
   const families: Map<AutoMovieSkinJoint, number> = new Map();
   const origins: AutoMovieVector3Tuple[] = [];
   const axes: AutoMovieVector3Tuple[] = [];
+  function ensureSegmentFamily(segment: IHumanBodySegment): number {
+    const existing: number | undefined = families.get(segment.bone);
+    if (existing !== undefined) return existing;
+    const family: number = origins.length;
+    families.set(segment.bone, family);
+    origins[family] = segment.origin;
+    axes[family] = segment.along;
+    return family;
+  }
+  // Assign each helper and shoulder bone to its own anatomical segment cylinder
+  // first so cross-girdle weight laws (e.g. UpperChest + Shoulder + UpperArm)
+  // keep arm helpers on the arm's radius rather than the torso's.
+  for (const side of ["left", "right"] as const) {
+    const armFamily: number = ensureSegmentFamily(body.segments[side].upperArm);
+    families.set(`${side}Shoulder` as AutoMovieSkinJoint, armFamily);
+    for (const helper of HUMAN_BODY_HELPERS_METAHUMAN) {
+      const segment: IHumanBodySegment =
+        body.segments[side][
+          helper.segment === "shoulder" ? "upperArm" : helper.segment
+        ];
+      families.set(
+        `${side}${helper.name}` as AutoMovieSkinJoint,
+        ensureSegmentFamily(segment),
+      );
+    }
+  }
   for (const side of ["left", "right"] as const)
     for (const law of HUMAN_BODY_WEIGHTS_METAHUMAN) {
       const segment: IHumanBodySegment = body.segments[side][law.segment];
-      const family: number = families.get(segment.bone) ?? origins.length;
-      families.set(segment.bone, family);
-      for (const source of [law.family, ...(law.companions ?? [])])
-        families.set(
-          (source === "UpperChest"
+      const family: number = ensureSegmentFamily(segment);
+      for (const source of [law.family, ...(law.companions ?? [])]) {
+        const joint: AutoMovieSkinJoint = (
+          source === "UpperChest"
             ? "upperChest"
             : source === "Chest"
               ? "chest"
               : source === "Hips"
                 ? "hips"
-                : `${side}${source}`) as AutoMovieSkinJoint,
-          family,
-        );
-      origins[family] = segment.origin;
-      axes[family] = segment.along;
+                : `${side}${source}`
+        ) as AutoMovieSkinJoint;
+        if (!families.has(joint)) families.set(joint, family);
+      }
       for (const { member } of law.members)
         if (member !== "bone") {
           const joint: AutoMovieSkinJoint = (
