@@ -172,7 +172,7 @@ function prepareContacted(
   // crept a step a pass with the fixed point never reached (measured on a
   // coat's sleeve: 116 of 16,148 re-aims ran all 16 passes, the swivel 30
   // degrees from its seed and the contact still millimetres off).
-    const seed: IAutoMovieSwivelNear | undefined =
+    let seed: IAutoMovieSwivelNear | undefined =
     fitted.seed === null
       ? undefined
       : {
@@ -188,12 +188,13 @@ function prepareContacted(
 
     // A current orientation changes the offset point; keep its best actual contact if mixing does not close.
     for (let i: number = 0; i < PASSES; ++i) {
-      if (i > 0 && fitted.seed === null && seed !== undefined) {
-        const cold: ICaptured = captured(fit, point, undefined);
-        if (cold.fitted.seed !== null) ({ fitted, frame } = cold);
-      }
       const valid: boolean = fitted.seed !== null;
       if (!valid && nearest.seed !== null) break;
+      if (valid && seed === undefined)
+        seed = {
+          ...fitted.seed!,
+          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        };
       const reached: IAutoMovieQuaternion =
       frame?.rotation ?? fitter.rotation(fitted.pose);
       const aim: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -215,7 +216,7 @@ function prepareContacted(
         nearestMiss = missSize;
         if (leg) nearestRotation = reached;
       }
-      if (!valid || missSize < TOLERANCE || i === PASSES - 1) break;
+      if ((valid && missSize < TOLERANCE) || i === PASSES - 1) break;
       const next: IAutoMovieVector3 = mixed(aim, miss, history);
       history.unshift({ image: aim, miss });
       if (history.length > REAIM_DEPTH) history.pop();
@@ -232,12 +233,7 @@ function prepareContacted(
         kept,
         (at): ICaptured => {
           const next: ICaptured = captured(fit, at, seed);
-          if (next.fitted.seed !== null) return next;
-          if (seed !== undefined) {
-            const cold: ICaptured = captured(fit, at, undefined);
-            if (cold.fitted.seed !== null) return cold;
-          }
-          return kept;
+          return next.fitted.seed !== null ? next : kept;
         },
         ({ fitted, frame }) => {
           if (frame !== undefined)

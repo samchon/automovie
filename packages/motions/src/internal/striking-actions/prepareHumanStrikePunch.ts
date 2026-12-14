@@ -212,6 +212,7 @@ export function prepareHumanStrikePunch(
   );
   function buildBody(
     stepTravel: IAutoMovieVector3,
+    dragEnd: "impact" | "return" = "return",
   ): readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
     const steps: boolean = stepTravel.x !== 0 || stepTravel.z !== 0;
     return [
@@ -223,7 +224,7 @@ export function prepareHumanStrikePunch(
               ...(airborne ? {} : { first: stance.lead }),
               start: "start",
               end: "impact",
-              follow: { type: "drag", start: "drive", end: "return" },
+              follow: { type: "drag", start: "drive", end: dragEnd },
             }),
           ]
         : airborne
@@ -279,6 +280,7 @@ export function prepareHumanStrikePunch(
   }
   function prepareBodyContext(
     stepTravel: IAutoMovieVector3,
+    dragEnd: "impact" | "return" = "return",
   ):
     | {
         ok: true;
@@ -290,7 +292,7 @@ export function prepareHumanStrikePunch(
         body: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[];
       } {
     const built: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] =
-      buildBody(stepTravel);
+      buildBody(stepTravel, dragEnd);
     const preparedParts: IAutoMovieMotionHumanPreparedPart[] = [base];
     for (const part of built) {
       if (!("success" in part)) preparedParts.push(part);
@@ -303,8 +305,10 @@ export function prepareHumanStrikePunch(
       over: AutoMovieMotionHumanAuthoring.over(context, preparedParts),
     };
   }
+  let dragEnd: "impact" | "return" = "return";
   let bodyState: ReturnType<typeof prepareBodyContext> = prepareBodyContext(
     travel,
+    dragEnd,
   );
   if (!bodyState.ok)
     return withContactWarnings(
@@ -322,7 +326,9 @@ export function prepareHumanStrikePunch(
   // When a shuffle step or trunk turn lowers or shifts the shoulder at impact
   // (or the dragging rear foot leaves the pelvis behind the lead step at
   // impact), close the remaining horizontal shortfall within the guard's
-  // advance cap.
+  // advance cap; if the split-stance drag still leaves a shortfall or exceeds
+  // leg split reach, close the rear foot drag by `impact` so the pelvis carries
+  // the full advance without over-splitting the legs.
   if (p.feint === undefined && p.at.kind !== "none") {
     const impactTime: number = phases.time("impact");
     const segments: number =
@@ -331,7 +337,7 @@ export function prepareHumanStrikePunch(
       stance.length,
       2.4 * context.body.measure.shoulderHalfWidth,
     );
-    for (let attempt: number = 0; attempt < 2; attempt++) {
+    for (let attempt: number = 0; attempt < 3; attempt++) {
       const check = prepareHumanReachMeasuredTarget(bodyState.over, {
         limb: `${side}Arm`,
         side,
@@ -345,33 +351,67 @@ export function prepareHumanStrikePunch(
       )
         break;
       const currentLength: number = AutoMovieEngineVector3.length(travel);
-      const room: number = longest - currentLength;
-      if (room <= 1e-4) break;
-      // The dragging rear foot completes after `impact`, so the pelvis carries
-      // roughly 65% of an added shuffle step by `impact`.
+      const factor: number = dragEnd === "impact" ? 1 : 0.65;
       const shortfall: number =
-        (check.value.measured.distance - segments + 0.015) / 0.65;
-      const dir: IAutoMovieVector3 =
+        (check.value.measured.distance - segments + 0.015) / factor;
+      const toTarget: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+        AutoMovieEngineVector3.subtract(check.value.end, check.value.root),
+      );
+      const toLen: number = AutoMovieEngineVector3.length(toTarget);
+      if (toLen <= 1e-6) break;
+      const toDir: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        toTarget,
+        1 / toLen,
+      );
+      const travelDir: IAutoMovieVector3 | undefined =
         currentLength > 1e-6
           ? AutoMovieEngineVector3.scale(travel, 1 / currentLength)
-          : AutoMovieEngineVector3.normalize(
-              AutoMovieEngineVector3.horizontal(
-                AutoMovieEngineVector3.subtract(
-                  check.value.frame.position,
-                  context.entry.posture.root,
-                ),
-              ),
-            );
-      const extra: number = Math.min(room, shortfall);
-      if (AutoMovieEngineVector3.length(dir) <= 0 || extra <= 0) break;
-      const updated: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+          : undefined;
+      const dir: IAutoMovieVector3 =
+        travelDir !== undefined &&
+        AutoMovieEngineVector3.dot(travelDir, toDir) >= 0.85
+          ? travelDir
+          : toDir;
+      const rawUpdated: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         travel,
         dir,
-        extra,
+        shortfall,
       );
+      const rawLen: number = AutoMovieEngineVector3.length(rawUpdated);
+      const updated: IAutoMovieVector3 =
+        rawLen > longest
+          ? AutoMovieEngineVector3.scale(rawUpdated, longest / rawLen)
+          : rawUpdated;
+      if (AutoMovieEngineVector3.distance(updated, travel) <= 1e-4) {
+        // Already at the advance cap with a split drag; close the rear-foot
+        // drag by `impact` so the pelvis carries 100% of the step without
+        // extending past the stance cap.
+        if (dragEnd === "return" && currentLength > 1e-6) {
+          const closed: ReturnType<typeof prepareBodyContext> =
+            prepareBodyContext(travel, "impact");
+          if (closed.ok) {
+            dragEnd = "impact";
+            bodyState = closed;
+            continue;
+          }
+        }
+        break;
+      }
       const retried: ReturnType<typeof prepareBodyContext> =
-        prepareBodyContext(updated);
-      if (!retried.ok) break;
+        prepareBodyContext(updated, dragEnd);
+      if (!retried.ok) {
+        if (dragEnd === "return") {
+          const closed: ReturnType<typeof prepareBodyContext> =
+            prepareBodyContext(updated, "impact");
+          if (closed.ok) {
+            dragEnd = "impact";
+            travel = updated;
+            bodyState = closed;
+            continue;
+          }
+        }
+        break;
+      }
       travel = updated;
       bodyState = retried;
     }
