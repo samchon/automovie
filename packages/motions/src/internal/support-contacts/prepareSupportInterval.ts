@@ -1,4 +1,9 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -6,14 +11,15 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
-import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
@@ -116,55 +122,90 @@ export function prepareSupportInterval(
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
   const form: SupportContactForm = prepareSupportContactForm(body, false);
-  const minima: (bones: IAutoMovieResolvedBones) => number[] =
-    prepareHumanColliderMinima(body);
+  const floorShapes: ReturnType<typeof prepareBodyFloorShapes> =
+    prepareBodyFloorShapes(body);
+  const segBoneIndices: readonly number[] = floorShapes.segments.map(
+    ({ bone }): number => AutoMovieEngineBoneIndex[bone],
+  );
+  function segmentMinY(segIdx: number, bones: IAutoMovieResolvedBones): number {
+    const bone: IAutoMovieResolvedBone | undefined = bones[segBoneIndices[segIdx]!];
+    if (bone === undefined) return Infinity;
+    const py: number = bone.worldPosition.y;
+    const { x: rx, y: ry, z: rz, w: rw } = bone.worldRotation;
+    const rm10: number = 2 * (rx * ry + rw * rz);
+    const rm11: number = 1 - 2 * (rx * rx + rz * rz);
+    const rm12: number = 2 * (ry * rz - rw * rx);
+    let minY: number = Infinity;
+    const shapes = floorShapes.segments[segIdx]!.shapes;
+    for (let s: number = 0; s < shapes.length; ++s) {
+      const shape = shapes[s]!;
+      const coords: Float64Array | undefined = shape.hullCoords;
+      const t = shape.transform.position;
+      const sr = shape.transform.rotation;
+      if (coords !== undefined) {
+        const cy: number = py + rm10 * t.x + rm11 * t.y + rm12 * t.z;
+        const qx: number = rw * sr.x + rx * sr.w + ry * sr.z - rz * sr.y;
+        const qy: number = rw * sr.y - rx * sr.z + ry * sr.w + rz * sr.x;
+        const qz: number = rw * sr.z + rx * sr.y - ry * sr.x + rz * sr.w;
+        const qw: number = rw * sr.w - rx * sr.x - ry * sr.y - rz * sr.z;
+        const m10: number = 2 * (qx * qy + qw * qz);
+        const m11: number = 1 - 2 * (qx * qx + qz * qz);
+        const m12: number = 2 * (qy * qz - qw * qx);
+        for (let k: number = 0; k < coords.length; k += 3) {
+          const y: number = cy + m10 * coords[k]! + m11 * coords[k + 1]! + m12 * coords[k + 2]!;
+          if (y < minY) minY = y;
+        }
+      } else {
+        const centre = AutoMovieEngineVector3.add(
+          bone.worldPosition,
+          AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, t),
+        );
+        const rotation = AutoMovieEngineQuaternion.multiply(bone.worldRotation, sr);
+        const y: number = shape.bounds(centre, rotation).min.y;
+        if (y < minY) minY = y;
+      }
+    }
+    return minY;
+  }
+  const minima = (bones: IAutoMovieResolvedBones): number[] => {
+    let minY: number = Infinity;
+    for (let i: number = 0; i < segBoneIndices.length; ++i) {
+      const y: number = segmentMinY(i, bones);
+      if (y < minY) minY = y;
+    }
+    return [minY];
+  };
   const allColliderBones: readonly AutoMovieHumanoidBone[] = body.colliders.bones;
-  const perBoneMinima: (bones: IAutoMovieResolvedBones) => number[] =
-    prepareHumanColliderMinima(
-      body,
-      allColliderBones.map(
-        (bone: AutoMovieHumanoidBone): readonly AutoMovieHumanoidBone[] => [
-          bone,
-        ],
-      ),
-    );
   const allBonesReader = prepareStrikingTrunkBones(body, allColliderBones);
-  const lowBonesByPosture: Map<IAutoMovieMotionHumanPosture, readonly AutoMovieHumanoidBone[]> = new Map();
-  const subsetMinimaCache: Map<string, (bones: IAutoMovieResolvedBones) => number[]> = new Map();
-  function lowBonesOf(posture: IAutoMovieMotionHumanPosture): readonly AutoMovieHumanoidBone[] {
-    let cached: readonly AutoMovieHumanoidBone[] | undefined = lowBonesByPosture.get(
-      posture,
-    );
+  const lowSegsByPosture: Map<IAutoMovieMotionHumanPosture, readonly number[]> = new Map();
+  function lowSegsOf(posture: IAutoMovieMotionHumanPosture): readonly number[] {
+    let cached: readonly number[] | undefined = lowSegsByPosture.get(posture);
     if (cached !== undefined) return cached;
     const bones: IAutoMovieResolvedBones = allBonesReader(posture, project);
-    const lows: number[] = perBoneMinima(bones);
-    const low: AutoMovieHumanoidBone[] = [];
-    for (let i: number = 0; i < allColliderBones.length; ++i)
-      if (lows[i]! < 0.3) low.push(allColliderBones[i]!);
+    const low: number[] = [];
+    for (let i: number = 0; i < segBoneIndices.length; ++i)
+      if (segmentMinY(i, bones) < 0.3) low.push(i);
     cached = low;
-    lowBonesByPosture.set(posture, cached);
+    lowSegsByPosture.set(posture, cached);
     return cached;
   }
   function intervalMinima(
     aPosture: IAutoMovieMotionHumanPosture,
     bPosture: IAutoMovieMotionHumanPosture,
   ): (bones: IAutoMovieResolvedBones) => number[] {
-    const set: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
-    for (const bone of lowBonesOf(aPosture)) set.add(bone);
-    for (const bone of lowBonesOf(bPosture)) set.add(bone);
-    if (set.size === 0 || set.size >= allColliderBones.length) return minima;
-    const ordered: AutoMovieHumanoidBone[] = [...set].sort(
-      (x: AutoMovieHumanoidBone, y: AutoMovieHumanoidBone): number =>
-        x < y ? -1 : x > y ? 1 : 0,
-    );
-    const key: string = ordered.join(",");
-    let cached: ((bones: IAutoMovieResolvedBones) => number[]) | undefined =
-      subsetMinimaCache.get(key);
-    if (cached === undefined) {
-      cached = prepareHumanColliderMinima(body, [ordered]);
-      subsetMinimaCache.set(key, cached);
-    }
-    return cached;
+    const set: Set<number> = new Set<number>();
+    for (const idx of lowSegsOf(aPosture)) set.add(idx);
+    for (const idx of lowSegsOf(bPosture)) set.add(idx);
+    if (set.size === 0 || set.size >= segBoneIndices.length) return minima;
+    const ordered: number[] = [...set];
+    return (bones: IAutoMovieResolvedBones): number[] => {
+      let minY: number = Infinity;
+      for (let i: number = 0; i < ordered.length; ++i) {
+        const y: number = segmentMinY(ordered[i]!, bones);
+        if (y < minY) minY = y;
+      }
+      return [minY];
+    };
   }
   const posedByBone: Map<
     AutoMovieHumanoidBone,

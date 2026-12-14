@@ -127,15 +127,20 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const angular: number = AutoMovieEngineVector3.length(
     context.entry.velocity.angular,
   );
-  const turn: number =
-    (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180 / (end - start);
+  const angularLimit: number = feet === "both"
+    ? AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE
+    : AutoMovieEngineFilmTolerance.SITE_ATTITUDE / 2;
+  const turn: number = feet === "both"
+    ? (angularLimit * Math.PI) / 180 / (end - start)
+    : (angularLimit * Math.PI) / 180 /
+      (AutoMovieEngineMotionSampling.carriedRatePeak() * (end - start));
   if (angular > turn)
     return refuseHumanMotion({
       kind: "base",
       axis: "entry.velocity.angular",
       value: angular,
       feasible: { kind: "range", minimum: 0, maximum: turn, unit: "rad/s" },
-      reason: `the prepared ${pushKind} push turns no body, but the entry turns the root at ${angular.toFixed(4)} rad/s, past the ${turn.toFixed(4)} rad/s that stays within ${AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE} degrees over the push`,
+      reason: `the prepared ${pushKind} push turns no body, but the entry turns the root at ${angular.toFixed(4)} rad/s, past the ${turn.toFixed(4)} rad/s that stays within ${angularLimit} degrees over the push`,
       fix: "enter the push from a stance that has stopped turning",
     });
 
