@@ -5,6 +5,8 @@ import type {
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderGeometryBytesProps } from "./IMeasureRenderGeometryBytesProps";
+import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
 /**
  * The render inventory's geometry memory phase: the resident buffer bytes of
@@ -33,12 +35,20 @@ export function measureRenderGeometryBytes(
       const coloredComponents: number = byId
         .get(id)!
         .parts.reduce(
-          (sum: number, part: IAutoMovieModelPart): number =>
-            sum +
-            (part.geometry.type === "mesh" &&
-            part.geometry.mesh.colors !== undefined
-              ? part.geometry.mesh.positions.length
-              : 0),
+          (sum: number, part: IAutoMovieModelPart): number => {
+            if (part.geometry.type !== "mesh") return sum;
+            const buffers: IPreparedMeshBuffers | undefined =
+              readPreparedMeshBuffers(part.geometry.mesh);
+            const hasColors: boolean =
+              buffers?.colors !== undefined ||
+              part.geometry.mesh.colors !== undefined;
+            return (
+              sum +
+              (hasColors
+                ? (buffers?.positions ?? part.geometry.mesh.positions).length
+                : 0)
+            );
+          },
           0,
         );
       if (coloredComponents !== 0)
@@ -50,12 +60,20 @@ export function measureRenderGeometryBytes(
       const weightedVertices: number = byId
         .get(id)!
         .parts.reduce(
-          (sum: number, part: IAutoMovieModelPart): number =>
-            sum +
-            (part.geometry.type === "mesh" &&
-            part.geometry.mesh.reliefWeights !== undefined
-              ? part.geometry.mesh.positions.length / 3
-              : 0),
+          (sum: number, part: IAutoMovieModelPart): number => {
+            if (part.geometry.type !== "mesh") return sum;
+            const buffers: IPreparedMeshBuffers | undefined =
+              readPreparedMeshBuffers(part.geometry.mesh);
+            const hasReliefWeights: boolean =
+              buffers?.reliefWeights !== undefined ||
+              part.geometry.mesh.reliefWeights !== undefined;
+            return (
+              sum +
+              (hasReliefWeights
+                ? (buffers?.positions ?? part.geometry.mesh.positions).length / 3
+                : 0)
+            );
+          },
           0,
         );
       if (weightedVertices !== 0)

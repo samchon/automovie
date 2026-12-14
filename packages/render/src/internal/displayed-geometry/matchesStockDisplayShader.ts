@@ -12,20 +12,19 @@ const EIGHT_SLOT_LINEAR_SHADER_KEY: string =
   "automovie-eight-slot-linear-skinning";
 
 /**
- * A skinned surface must use the same admitted method in its draw path and
- * pose owner.
+ * A displayed surface must use the same admitted vertex method in its draw
+ * path and CPU reader, covering both skinned meshes and unskinned meshes with
+ * CSR sparse morph targets.
  */
 export function matchesStockDisplayShader(
   mesh: THREE.Mesh,
   material: THREE.Material,
 ): boolean {
-  if (!isAutoMovieSkinnedMesh(mesh))
-    return (
-      material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
-    );
-  const dual: boolean = mesh.method === "dual-quaternion";
+  const dual: boolean =
+    isAutoMovieSkinnedMesh(mesh) && mesh.method === "dual-quaternion";
   const eightSlot: boolean =
-    readEightSlotSkinning(mesh) || mesh.geometry.hasAttribute("skinIndex1");
+    isAutoMovieSkinnedMesh(mesh) &&
+    (readEightSlotSkinning(mesh) || mesh.geometry.hasAttribute("skinIndex1"));
   const sparseMorph: boolean = readSparseMorphMesh(mesh);
   const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
     readMaterialShaderPatches(material);

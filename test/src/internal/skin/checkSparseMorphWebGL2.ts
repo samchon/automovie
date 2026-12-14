@@ -1,0 +1,688 @@
+import { AutoMovieCoreRenderMeasure } from "@automovie/core";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMoviePose,
+  IAutoMovieRenderSubject,
+  IAutoMovieSemanticMask,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+import {
+  AutoMovieRenderPreparedModel,
+  AutoMovieRenderSceneLayout,
+  AutoMovieRenderSceneRenderMode,
+  AutoMovieRenderSkinReadback,
+  type IAutoMovieRenderModelInstance,
+  type IAutoMovieRenderPreparedModel,
+  type IAutoMovieRenderShapeMorphDelta,
+  type IAutoMovieRenderSkinReadback,
+} from "@automovie/render";
+import * as THREE from "three";
+
+import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
+
+/**
+ * Exercise real WebGL2 rendering, shadow passes, multi-region CSR sparse morph
+ * switching (`useProgram(null)`), RGBA16F normal deltas, worn + unskinned +
+ * outline morph paths, post-`applyShape` (`positions` + `morphDeltas` +
+ * `restTransforms` and `morphDeltas`-only) GPU readback parity, 1,000-step
+ * `renderer.info.memory` leak invariance, and `measureAutoMovieRenderInventory`
+ * VRAM agreement up to a 60k-vertex F1-LOD workload (#5149, #5154, #5151 B7).
+ */
+export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
+  const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
+    antialias: false,
+  });
+  renderer.setSize(64, 64, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const gl: WebGLRenderingContext | WebGL2RenderingContext =
+    renderer.getContext();
+  const colorTarget: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(
+    64,
+    64,
+  );
+  const rest: IAutoMovieTransform = {
+    translation: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+
+  let glErrorCount: number = 0;
+  function drainGlErrors(): number {
+    let count: number = 0;
+    while (gl.getError() !== gl.NO_ERROR) ++count;
+    glErrorCount += count;
+    return count;
+  }
+
+  function createMultiRegionFixture(
+    scalePositions: number,
+    scaleDeltas: number,
+    spineY: number,
+  ): IAutoMovieModel {
+    const basePos: number[] = [
+      -1.2, 0.2, 0, -0.8, 0.2, 0, -1.0, 0.6, 0,
+      -0.2, 0.8, 0, 0.2, 0.8, 0, 0.0, 1.2, 0,
+      0.8, 1.2, 0, 1.2, 1.2, 0, 1.0, 1.6, 0,
+    ];
+    const positions: number[] = basePos.map(
+      (v: number): number => v * scalePositions,
+    );
+    const normals: number[] = [
+      0, 0, 1, 0, 0, 1, 0, 0, 1,
+      0, 0, 1, 0, 0, 1, 0, 0, 1,
+      0, 0, 1, 0, 0, 1, 0, 0, 1,
+    ];
+    const mesh: IAutoMovieMesh = {
+      positions,
+      normals,
+      uvs: null,
+      indices: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      targets: [
+        {
+          name: "regionA_lift",
+          indices: new Uint32Array([3, 5]),
+          positions: Float32Array.from(
+            [0, 0.12, 0.04, 0, 0.08, -0.02],
+            (x: number): number => x * scaleDeltas,
+          ),
+          normals: null,
+        },
+        {
+          name: "regionA_wide",
+          indices: new Uint32Array([4, 5]),
+          positions: Float32Array.from(
+            [0.09, 0, 0, -0.03, 0.05, 0.02],
+            (x: number): number => x * scaleDeltas,
+          ),
+          normals: null,
+        },
+        {
+          name: "regionB_brow",
+          indices: new Uint32Array([6, 7, 8]),
+          positions: Float32Array.from(
+            [0.02, 0.06, 0.05, -0.02, 0.04, 0.05, 0, 0.1, 0.03],
+            (x: number): number => x * scaleDeltas,
+          ),
+          normals: new Float32Array([0.125, 0, 0, -0.125, 0, 0, 0, 0.25, 0]),
+        },
+        {
+          name: "regionB_cheek",
+          indices: new Uint32Array([6, 8]),
+          positions: Float32Array.from(
+            [0.05, -0.03, 0.08, 0.01, 0.04, 0.04],
+            (x: number): number => x * scaleDeltas,
+          ),
+          normals: new Float32Array([0, -0.125, 0, 0.25, 0, 0]),
+        },
+        {
+          name: "regionB_jaw",
+          indices: new Uint32Array([7, 8]),
+          positions: Float32Array.from(
+            [0, -0.07, 0.06, -0.04, -0.05, 0.02],
+            (x: number): number => x * scaleDeltas,
+          ),
+          normals: null,
+        },
+      ],
+      skin: {
+        method: "dual-quaternion",
+        joints: ["hips", "spine"],
+        boneIndices: [
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
+          1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+        ],
+        weights: [
+          1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+          0.5, 0.5, 0, 0, 0.25, 0.75, 0, 0, 1, 0, 0, 0,
+          1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+        ],
+      },
+    };
+    return {
+      id: "multi-region-actor",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [
+        {
+          id: "skin-mat",
+          name: "skin-mat",
+          baseColor: { r: 0.8, g: 0.7, b: 0.65, a: 1, hex: null },
+          metallic: 0,
+          roughness: 0.5,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+        },
+      ],
+      body: null,
+      parts: [
+        {
+          id: "body",
+          name: null,
+          geometry: { type: "mesh", mesh },
+          attachedBone: null,
+          material: "skin-mat",
+          transform: null,
+        },
+      ],
+      skeleton: {
+        id: "rig",
+        bones: [
+          { bone: "hips", parent: null, rest, constraint: null },
+          {
+            bone: "spine",
+            parent: "hips",
+            rest: {
+              ...rest,
+              translation: { x: 0, y: spineY, z: 0 },
+            },
+            constraint: null,
+          },
+        ],
+      },
+    };
+  }
+
+  function setMultiRegionWeights(instance: IAutoMovieRenderModelInstance): void {
+    const rootPart: THREE.Object3D = instance.model.parts.get("body")!;
+    rootPart.traverse((obj: THREE.Object3D): void => {
+      if (!(obj instanceof THREE.SkinnedMesh)) return;
+      const dict = obj.morphTargetDictionary;
+      const inf = obj.morphTargetInfluences;
+      if (dict === undefined || inf === undefined) return;
+      if (dict.regionA_lift !== undefined) inf[dict.regionA_lift] = 0.65;
+      if (dict.regionA_wide !== undefined) inf[dict.regionA_wide] = 0.4;
+      if (dict.regionB_brow !== undefined) inf[dict.regionB_brow] = 0.75;
+      if (dict.regionB_cheek !== undefined) inf[dict.regionB_cheek] = 0.5;
+      if (dict.regionB_jaw !== undefined) inf[dict.regionB_jaw] = 0.35;
+    });
+  }
+
+  function measureInventoryMorphBytes(model: IAutoMovieModel): number {
+    const subject: IAutoMovieRenderSubject = {
+      scene: {
+        id: "sparse-morph-scene",
+        name: null,
+        nodes: [
+          {
+            id: "actor-node",
+            model: model.id,
+            transform: rest,
+            pose: null,
+            motion: null,
+          },
+        ],
+        cameras: [],
+        lights: [],
+      },
+      models: [model],
+    };
+    const mask: IAutoMovieSemanticMask = {
+      version: 2,
+      protocol: "automovie.semantic-mask.v2",
+      background: "#000000",
+      entries: [],
+      unaddressed: [],
+      digest: "test",
+    };
+    const measured = AutoMovieCoreRenderMeasure.measureAutoMovieRenderInventory(
+      {
+        subject,
+        mask,
+      },
+    );
+    if (!measured.success || measured.value === null)
+      throw new Error(
+        "Failed to measure render inventory for sparse morph model.",
+      );
+    const row = measured.value.owners.find(
+      (o): boolean =>
+        o.owner === `model:${model.id}` &&
+        o.source === `models["${model.id}"].morphs` &&
+        o.metric === "textureBytes",
+    );
+    return row?.cost ?? 0;
+  }
+
+  const baseModel: IAutoMovieModel = createMultiRegionFixture(1.0, 1.0, 0.8);
+  const prepared: IAutoMovieRenderPreparedModel =
+    AutoMovieRenderPreparedModel.prepare(baseModel);
+  const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+  const reader: IAutoMovieRenderSkinReadback =
+    AutoMovieRenderSkinReadback.prepare(instance.model);
+
+  const reshapedModel: IAutoMovieModel = createMultiRegionFixture(
+    1.25,
+    1.5,
+    1.05,
+  );
+  const freshPrepared: IAutoMovieRenderPreparedModel =
+    AutoMovieRenderPreparedModel.prepare(reshapedModel);
+  const freshInstance: IAutoMovieRenderModelInstance =
+    freshPrepared.instantiate();
+
+  try {
+    drainGlErrors();
+    const bentPose: IAutoMoviePose = {
+      skeleton: "rig",
+      root: null,
+      joints: [{ bone: "spine", flexion: 35, abduction: 15, twist: -20 }],
+    };
+
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(instance.model.object);
+    instance.model.object.traverse((obj: THREE.Object3D): void => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    const light: THREE.DirectionalLight = new THREE.DirectionalLight(
+      0xffffff,
+      2.0,
+    );
+    light.position.set(1, 2, 3);
+    light.castShadow = true;
+    scene.add(light);
+    scene.add(new THREE.AmbientLight(0x404040));
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+      45,
+      1,
+      0.1,
+      20,
+    );
+    camera.position.set(0, 1.0, 4.0);
+    camera.lookAt(0, 1.0, 0);
+
+    instance.applyPose(bentPose);
+    setMultiRegionWeights(instance);
+    renderer.setRenderTarget(colorTarget);
+    renderer.setClearColor(0x000000, 1);
+    renderer.clear();
+    renderer.render(scene, camera);
+    drainGlErrors();
+    const pixels: Uint8Array = new Uint8Array(64 * 64 * 4);
+    renderer.readRenderTargetPixels(colorTarget, 0, 0, 64, 64, pixels);
+    let litNonEmptyPixels: number = 0;
+    for (let i: number = 0; i < pixels.length; i += 4)
+      if (pixels[i]! > 0 || pixels[i + 1]! > 0 || pixels[i + 2]! > 0)
+        ++litNonEmptyPixels;
+
+    let pieceCount: number = 0;
+    let maxInitialGpuError: number = 0;
+    reader.read(
+      renderer,
+      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
+        ++pieceCount;
+        for (let i: number = 0; i < xyz.length / 3; ++i) {
+          const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
+          const cpu: THREE.Vector3 = piece.getVertexPosition(
+            i,
+            new THREE.Vector3(),
+          );
+          maxInitialGpuError = Math.max(
+            maxInitialGpuError,
+            gpu.distanceTo(cpu),
+          );
+        }
+      },
+    );
+    drainGlErrors();
+
+    const reshapedMesh: IAutoMovieMesh =
+      reshapedModel.parts[0]!.geometry.type === "mesh"
+        ? reshapedModel.parts[0]!.geometry.mesh
+        : (() => {
+            throw new Error("Expected mesh geometry");
+          })();
+    const shapeDeltas: IAutoMovieRenderShapeMorphDelta[] =
+      reshapedMesh.targets!.map(
+        (t): IAutoMovieRenderShapeMorphDelta => ({
+          name: t.name,
+          indices: t.indices ?? null,
+          positions: t.positions,
+          normals: t.normals,
+        }),
+      );
+    const edgeHandle = AutoMovieRenderSceneRenderMode.apply(scene, "outline", {
+      edgeWidth: 0.01,
+    });
+    let outlineGlError: number = 0;
+    try {
+      instance.applyShape({
+        positions: new Map([["body", reshapedMesh.positions]]),
+        normals: new Map([["body", reshapedMesh.normals!]]),
+        morphDeltas: new Map([["body", shapeDeltas]]),
+        restTransforms: {
+          spine: {
+            ...rest,
+            translation: { x: 0, y: 1.05, z: 0 },
+          },
+        },
+      });
+      instance.applyPose(bentPose);
+      setMultiRegionWeights(instance);
+      // Verify `followEdgeShell` syncs the newly detached geometry onto outline shells on WebGL2.
+      edgeHandle.update?.();
+      renderer.setRenderTarget(colorTarget);
+      renderer.render(scene, camera);
+      outlineGlError = drainGlErrors();
+    } finally {
+      edgeHandle.restore();
+    }
+    freshInstance.applyPose(bentPose);
+    setMultiRegionWeights(freshInstance);
+    freshInstance.model.object.updateMatrixWorld(true);
+
+    const freshPieces: THREE.SkinnedMesh[] = [];
+    freshInstance.model.parts
+      .get("body")!
+      .traverse((obj: THREE.Object3D): void => {
+        if (obj instanceof THREE.SkinnedMesh) freshPieces.push(obj);
+      });
+    let maxPostApplyShapeGpuError: number = 0;
+    let maxPostApplyShapeVsFreshError: number = 0;
+    let pieceIdx: number = 0;
+    reader.read(
+      renderer,
+      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
+        const freshPiece: THREE.SkinnedMesh = freshPieces[pieceIdx++]!;
+        for (let i: number = 0; i < xyz.length / 3; ++i) {
+          const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
+          const cpu: THREE.Vector3 = piece.getVertexPosition(
+            i,
+            new THREE.Vector3(),
+          );
+          const ref: THREE.Vector3 = freshPiece.getVertexPosition(
+            i,
+            new THREE.Vector3(),
+          );
+          maxPostApplyShapeGpuError = Math.max(
+            maxPostApplyShapeGpuError,
+            gpu.distanceTo(cpu),
+          );
+          maxPostApplyShapeVsFreshError = Math.max(
+            maxPostApplyShapeVsFreshError,
+            gpu.distanceTo(ref),
+          );
+        }
+      },
+    );
+    drainGlErrors();
+
+    const scaledOnlyDeltas: IAutoMovieRenderShapeMorphDelta[] =
+      reshapedMesh.targets!.map(
+        (t): IAutoMovieRenderShapeMorphDelta => ({
+          name: t.name,
+          indices: t.indices ?? null,
+          positions: Float32Array.from(
+            t.positions,
+            (x: number): number => x * 1.3,
+          ),
+          normals: t.normals,
+        }),
+      );
+    instance.applyShape({
+      morphDeltas: new Map([["body", scaledOnlyDeltas]]),
+    });
+    let maxMorphDeltasOnlyGpuError: number = 0;
+    reader.read(
+      renderer,
+      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
+        for (let i: number = 0; i < xyz.length / 3; ++i) {
+          const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
+          const cpu: THREE.Vector3 = piece.getVertexPosition(
+            i,
+            new THREE.Vector3(),
+          );
+          maxMorphDeltasOnlyGpuError = Math.max(
+            maxMorphDeltasOnlyGpuError,
+            gpu.distanceTo(cpu),
+          );
+        }
+      },
+    );
+    drainGlErrors();
+
+    const posScratch: Float32Array = Float32Array.from(reshapedMesh.positions);
+    const deltaBuffers: Float32Array[] = reshapedMesh.targets!.map((t) =>
+      Float32Array.from(t.positions),
+    );
+    const stepDeltas: IAutoMovieRenderShapeMorphDelta[] =
+      reshapedMesh.targets!.map(
+        (t, idx): IAutoMovieRenderShapeMorphDelta => ({
+          name: t.name,
+          indices: t.indices ?? null,
+          positions: deltaBuffers[idx]!,
+          normals: t.normals,
+        }),
+      );
+    let memoryGeometriesStep0: number = 0;
+    let memoryTexturesStep0: number = 0;
+    let memoryGeometriesStep999: number = 0;
+    let memoryTexturesStep999: number = 0;
+    let applyShapeTotalMs: number = 0;
+    for (let step: number = 0; step < 1000; ++step) {
+      const s: number = 0.9 + 0.2 * ((step % 20) / 19);
+      for (let i: number = 0; i < posScratch.length; ++i)
+        posScratch[i] = reshapedMesh.positions[i]! * s;
+      for (let t: number = 0; t < deltaBuffers.length; ++t) {
+        const src: ArrayLike<number> = reshapedMesh.targets![t]!.positions;
+        const dst: Float32Array = deltaBuffers[t]!;
+        for (let i: number = 0; i < src.length; ++i) dst[i] = src[i]! * s;
+      }
+      const stepStart: number = performance.now();
+      instance.applyShape({
+        positions: new Map([["body", posScratch]]),
+        morphDeltas: new Map([["body", stepDeltas]]),
+        restTransforms: {
+          spine: {
+            ...rest,
+            translation: { x: 0, y: 0.95 + 0.1 * ((step % 10) / 9), z: 0 },
+          },
+        },
+      });
+      applyShapeTotalMs += performance.now() - stepStart;
+      if (step === 0 || step === 999) {
+        renderer.setRenderTarget(colorTarget);
+        renderer.render(scene, camera);
+        drainGlErrors();
+        if (step === 0) {
+          memoryGeometriesStep0 = renderer.info.memory.geometries;
+          memoryTexturesStep0 = renderer.info.memory.textures;
+        } else {
+          memoryGeometriesStep999 = renderer.info.memory.geometries;
+          memoryTexturesStep999 = renderer.info.memory.textures;
+        }
+      }
+    }
+    const applyShapeAvgMs: number = applyShapeTotalMs / 1000;
+
+    const wornModel: IAutoMovieModel = {
+      id: "worn-webgl2",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [
+        {
+          id: "worn-mat",
+          name: "worn-mat",
+          baseColor: { r: 0.7, g: 0.7, b: 0.7, a: 1, hex: null },
+          metallic: 0.1,
+          roughness: 0.5,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+          wear: {
+            seed: 5,
+            edge: {
+              color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
+              roughness: 0.8,
+              width: 0.05,
+              amount: 0.5,
+            },
+          },
+        },
+      ],
+      body: null,
+      parts: [
+        {
+          id: "panel",
+          name: null,
+          geometry: {
+            type: "mesh",
+            mesh: {
+              positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0],
+              normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+              uvs: null,
+              indices: [0, 1, 2, 0, 3, 1],
+              skin: null,
+              targets: [
+                {
+                  name: "shift",
+                  indices: [0, 2],
+                  positions: [0, 0, 0.2, 0, 0.1, 0],
+                  normals: [0.125, 0, 0, 0, 0.125, 0],
+                },
+              ],
+            },
+          },
+          attachedBone: null,
+          material: "worn-mat",
+          transform: null,
+        },
+      ],
+      skeleton: null,
+    };
+    const wornBuilt = AutoMovieRenderSceneLayout.buildModel(wornModel);
+    const wornScene: THREE.Scene = new THREE.Scene();
+    wornScene.add(wornBuilt.object);
+    wornScene.add(new THREE.DirectionalLight(0xffffff, 1));
+    const wornMesh: THREE.Mesh = wornBuilt.parts.get("panel") as THREE.Mesh;
+    wornMesh.morphTargetInfluences![0] = 0.5;
+    renderer.setRenderTarget(colorTarget);
+    renderer.render(wornScene, camera);
+    const wornGlError: number = drainGlErrors();
+    wornMesh.geometry.dispose();
+    (wornMesh.material as THREE.Material).dispose();
+    wornMesh.customDepthMaterial?.dispose();
+    wornMesh.customDistanceMaterial?.dispose();
+
+    const unskinnedModel: IAutoMovieModel = {
+      ...wornModel,
+      id: "unskinned-webgl2",
+      materials: [],
+      parts: [{ ...wornModel.parts[0]!, material: null }],
+    };
+    const unskinnedPrep = AutoMovieRenderPreparedModel.prepare(unskinnedModel);
+    const unskinnedInst = unskinnedPrep.instantiate();
+    const unskinnedScene: THREE.Scene = new THREE.Scene();
+    unskinnedScene.add(unskinnedInst.model.object);
+    unskinnedScene.add(new THREE.DirectionalLight(0xffffff, 1));
+    (
+      unskinnedInst.model.parts.get("panel") as THREE.Mesh
+    ).morphTargetInfluences![0] = 0.75;
+    renderer.setRenderTarget(colorTarget);
+    renderer.render(unskinnedScene, camera);
+    const unskinnedGlError: number = drainGlErrors();
+    unskinnedInst.dispose();
+    unskinnedPrep.dispose();
+
+    const preparedMorphBytes: number = prepared.morphBytes ?? -1;
+    const groupMorphBytes: number = Number(
+      instance.model.object.userData.automovieMorphBytes ?? -1,
+    );
+    const inventoryMorphBytes: number = measureInventoryMorphBytes(baseModel);
+
+    const lodVerts: number = 60000;
+    const lodPositions: Float32Array = new Float32Array(lodVerts * 3);
+    const lodTargets: IAutoMovieMesh["targets"] = [];
+    for (let t: number = 0; t < 93; ++t) {
+      const idx: Uint32Array = new Uint32Array(500);
+      const pos: Float32Array = new Float32Array(500 * 3);
+      for (let k: number = 0; k < 500; ++k) {
+        idx[k] = (t * 41 + k) % 12000;
+        pos[3 * k + 1] = 0.002;
+      }
+      lodTargets.push({
+        name: `face_${t}`,
+        indices: idx,
+        positions: pos,
+        normals: t < 12 ? pos : null,
+      });
+    }
+    const lodMesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      targets: lodTargets,
+      skin: null,
+    };
+    Object.defineProperty(lodMesh, Symbol.for("automovie.preparedMeshBuffers"), {
+      value: { positions: lodPositions },
+      enumerable: false,
+      configurable: true,
+    });
+    const lodModel: IAutoMovieModel = {
+      id: "lod60k",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [],
+      body: null,
+      parts: [
+        {
+          id: "body",
+          name: null,
+          geometry: { type: "mesh", mesh: lodMesh },
+          attachedBone: null,
+          material: null,
+          transform: null,
+        },
+      ],
+      skeleton: null,
+    };
+    const lodPrepared: IAutoMovieRenderPreparedModel =
+      AutoMovieRenderPreparedModel.prepare(lodModel);
+    const lod60kMorphBytes: number = lodPrepared.morphBytes ?? -1;
+    const lod60kInventoryMorphBytes: number = measureInventoryMorphBytes(lodModel);
+    lodPrepared.dispose();
+
+    return {
+      pieceCount,
+      maxInitialGpuError,
+      maxPostApplyShapeGpuError,
+      maxPostApplyShapeVsFreshError,
+      maxMorphDeltasOnlyGpuError,
+      glErrorCount,
+      litNonEmptyPixels,
+      wornGlError,
+      unskinnedGlError,
+      outlineGlError,
+      memoryGeometriesStep0,
+      memoryGeometriesStep999,
+      memoryTexturesStep0,
+      memoryTexturesStep999,
+      preparedMorphBytes,
+      groupMorphBytes,
+      inventoryMorphBytes,
+      lod60kMorphBytes,
+      lod60kInventoryMorphBytes,
+      applyShapeAvgMs,
+    };
+  } finally {
+    reader.dispose();
+    instance.dispose();
+    prepared.dispose();
+    freshInstance.dispose();
+    freshPrepared.dispose();
+    renderer.setRenderTarget(null);
+    colorTarget.dispose();
+    renderer.dispose();
+  }
+}

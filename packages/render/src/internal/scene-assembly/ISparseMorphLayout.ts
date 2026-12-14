@@ -72,6 +72,13 @@ export interface ISparseMorphLayout {
   /** Exact declared uncompressed resident GPU texture bytes. */
   readonly bytes: number;
 
+  /**
+   * Monotonic entry-content revision incremented whenever in-place
+   * `applyShape` morph-delta writes mutate `posEntries` or `normEntries`, so
+   * CPU pose caches invalidate without forcing a full rest-position VBO upload.
+   */
+  version: number;
+
   /** Dispose all GPU textures owned by this layout (idempotent). */
   readonly dispose: () => void;
 }

@@ -12,6 +12,8 @@ import { AutoMovieCoreSkinBytes } from "../../render/AutoMovieCoreSkinBytes";
 import { AutoMovieCoreUvBytes } from "../../render/AutoMovieCoreUvBytes";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
 /**
  * Exact geometry cost of one model at one citation tier.
@@ -46,20 +48,36 @@ export function measureRenderModel(
         recipeDiagnostics.push(`${part.id}: ${message}`);
     }
     const mesh: IAutoMovieMesh = realized.mesh;
-    const count: number = mesh.positions.length / 3;
+    const buffers: IPreparedMeshBuffers | undefined =
+      readPreparedMeshBuffers(mesh);
+    const positions: Float32Array | readonly number[] =
+      buffers?.positions ?? mesh.positions;
+    const normals: Float32Array | readonly number[] | null =
+      buffers?.normals !== undefined ? buffers.normals : mesh.normals;
+    const uvs: Float32Array | readonly number[] | null =
+      buffers?.uvs !== undefined ? buffers.uvs : mesh.uvs;
+    const colors: Float32Array | readonly number[] | undefined =
+      buffers?.colors !== undefined ? buffers.colors : mesh.colors;
+    const reliefWeights: Float32Array | readonly number[] | undefined =
+      buffers?.reliefWeights !== undefined
+        ? buffers.reliefWeights
+        : mesh.reliefWeights;
+    const indices: Uint16Array | Uint32Array | readonly number[] | null =
+      buffers?.indices !== undefined ? buffers.indices : mesh.indices;
+    const count: number = positions.length / 3;
     vertices += count;
-    triangles += mesh.indices === null ? count / 3 : mesh.indices.length / 3;
+    triangles += indices === null ? count / 3 : indices.length / 3;
     geometryBytes +=
       count *
         (AutoMovieCorePositionBytes +
-          (mesh.normals === null ? 0 : AutoMovieCoreNormalBytes) +
-          (mesh.uvs === null ? 0 : AutoMovieCoreUvBytes) +
-          (mesh.colors === undefined ? 0 : 3 * Float32Array.BYTES_PER_ELEMENT) +
-          (mesh.reliefWeights === undefined
+          (normals === null ? 0 : AutoMovieCoreNormalBytes) +
+          (uvs === null ? 0 : AutoMovieCoreUvBytes) +
+          (colors === undefined ? 0 : 3 * Float32Array.BYTES_PER_ELEMENT) +
+          (reliefWeights === undefined
             ? 0
             : Float32Array.BYTES_PER_ELEMENT) +
           (mesh.skin === null ? 0 : AutoMovieCoreSkinBytes)) +
-      (mesh.indices === null ? 0 : mesh.indices.length) * AutoMovieCoreIndexBytes;
+      (indices === null ? 0 : indices.length) * AutoMovieCoreIndexBytes;
   }
   return {
     model: model.id,

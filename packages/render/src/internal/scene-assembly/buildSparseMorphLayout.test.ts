@@ -453,12 +453,107 @@ describe("buildSparseMorphLayout", (): void => {
     try {
       assert.equal(built.object.userData.automovieMorphBytes, layout.bytes);
       assert.ok(layout.bytes > 0);
+      assert.equal(matchesStockDisplayShader(mesh, mesh.material as THREE.Material), true);
+      assert.equal(supportsStockDisplayedMaterial(mesh), true);
       assert.equal(applySparseMorphVertex("#include <morphtarget_pars_vertex>\n#include <morphtarget_vertex>").includes("automovieMorphHasPos"), true);
     } finally {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
       mesh.customDepthMaterial?.dispose();
       mesh.customDistanceMaterial?.dispose();
+    }
+  });
+
+  test("preserves expanded CSR sparse morph layouts on worn materials in buildSceneModel and prepareSceneModel", (): void => {
+    const model: IAutoMovieModel = {
+      id: "worn-morph-model",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [
+        {
+          id: "metal-wear",
+          name: "metal-wear",
+          baseColor: { r: 0.7, g: 0.7, b: 0.7, a: 1, hex: null },
+          metallic: 0.2,
+          roughness: 0.5,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+          wear: {
+            seed: 7,
+            edge: {
+              color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
+              roughness: 0.85,
+              width: 0.05,
+              amount: 0.5,
+            },
+          },
+        },
+      ],
+      body: null,
+      parts: [
+        {
+          id: "panel",
+          name: null,
+          geometry: {
+            type: "mesh",
+            mesh: {
+              positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0],
+              normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+              uvs: null,
+              indices: [0, 1, 2, 0, 3, 1],
+              skin: null,
+              targets: [
+                {
+                  name: "shift",
+                  indices: [0, 2],
+                  positions: [0, 0, 0.25, 0, 0.5, 0],
+                  normals: null,
+                },
+              ],
+            },
+          },
+          attachedBone: null,
+          material: "metal-wear",
+          transform: null,
+        },
+      ],
+      skeleton: null,
+    };
+
+    const built = buildSceneModel(model);
+    const prepared = prepareSceneModel(model);
+    const inst = prepared.instantiate();
+    try {
+      const builtMesh: THREE.Mesh = built.parts.get("panel") as THREE.Mesh;
+      const instMesh: THREE.Mesh = inst.model.parts.get("panel") as THREE.Mesh;
+      const builtLayout: ISparseMorphLayout | undefined = readSparseMorphLayout(builtMesh.geometry);
+      const instLayout: ISparseMorphLayout | undefined = readSparseMorphLayout(instMesh.geometry);
+      assert.ok(builtLayout !== undefined);
+      assert.ok(instLayout !== undefined);
+      // 6 non-indexed corners -> 36 B offsets + 64 B pos entries = 100 B (exact match with measureRenderMorphs).
+      assert.equal(builtLayout.vertexCount, 6);
+      assert.equal(builtLayout.bytes, 100);
+      assert.equal(instLayout.vertexCount, 6);
+      assert.equal(instLayout.bytes, 100);
+      assert.equal(built.object.userData.automovieMorphBytes, 100);
+      assert.equal(prepared.morphBytes, 100);
+      assert.ok(builtMesh.geometry.hasAttribute("wearList"));
+      assert.ok(instMesh.geometry.hasAttribute("wearList"));
+      assert.equal(builtMesh.morphTargetDictionary?.shift, 0);
+      assert.equal(instMesh.morphTargetDictionary?.shift, 0);
+      instMesh.morphTargetInfluences![0] = 1;
+      const moved: THREE.Vector3 = instMesh.getVertexPosition(3, new THREE.Vector3());
+      assert.ok(nclose(moved.z, 0.25, 1e-6));
+    } finally {
+      inst.dispose();
+      prepared.dispose();
+      const builtMesh: THREE.Mesh = built.parts.get("panel") as THREE.Mesh;
+      builtMesh.geometry.dispose();
+      (builtMesh.material as THREE.Material).dispose();
+      builtMesh.customDepthMaterial?.dispose();
+      builtMesh.customDistanceMaterial?.dispose();
     }
   });
 });

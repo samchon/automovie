@@ -7,7 +7,10 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
+import { expandSparseMorphLayout } from "../scene-assembly/expandSparseMorphLayout";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
+import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { WEAR_EDGE_TEXTURE_ROW } from "./WEAR_EDGE_TEXTURE_ROW";
@@ -54,6 +57,20 @@ export function applyWearShading(
   );
   const worn: THREE.BufferGeometry =
     geometry.index === null ? geometry.clone() : geometry.toNonIndexed();
+  worn.userData = { ...geometry.userData };
+  const sourceLayout: ISparseMorphLayout | undefined =
+    readSparseMorphLayout(geometry);
+  if (sourceLayout !== undefined) {
+    // Expand or clone the CSR sparse morph layout onto the non-indexed worn
+    // geometry with independent texture ownership so disposing the source
+    // geometry leaves the worn layout live.
+    const expanded: ISparseMorphLayout = expandSparseMorphLayout(
+      sourceLayout,
+      geometry.index?.array ?? null,
+    );
+    worn.userData.automovieMorphLayout = expanded;
+    worn.addEventListener("dispose", expanded.dispose);
+  }
   const list: Float32Array = new Float32Array(
     worn.getAttribute("position").count * 2,
   );

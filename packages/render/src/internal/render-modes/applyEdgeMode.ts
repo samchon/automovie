@@ -34,12 +34,13 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  * is a section of its outline.
  *
  * A shell is a shallow copy of its mesh, so it shares the geometry and the
- * skeleton and follows a skinned pose by itself. What the copy took by value is
- * brought up to date by the handle's `update()`: the local transform, the
- * visibility flag, the morph target influences, an instanced mesh's count and
- * instance matrices, and the culling volumes a skinned or instanced mesh
- * carries. A mesh attached, detached or moved to another parent after
- * application is not followed.
+ * skeleton and follows a skinned pose by itself. What the copy took by value
+ * (and any detached geometry after `applyShape` or contact) is brought up to
+ * date by the handle's `update()`: the geometry reference, the local
+ * transform, the visibility flag, the morph target influences, an instanced
+ * mesh's count and instance matrices, and the culling volumes a skinned or
+ * instanced mesh carries. A mesh attached, detached or moved to another parent
+ * after application is not followed.
  *
  * Active or failed scene retirement refuses before setup. Failed restore keeps
  * its shell/fill population and cause, while nested fill cleanup still runs.

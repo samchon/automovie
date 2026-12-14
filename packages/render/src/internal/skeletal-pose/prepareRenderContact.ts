@@ -14,6 +14,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IPreparedMeshBuffers } from "../scene-assembly/IPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "../scene-assembly/readPreparedMeshBuffers";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactBinding } from "./IContactBinding";
 import type { IContactMesh } from "./IContactMesh";
@@ -21,6 +23,8 @@ import type { IContactRestUpdate } from "./IContactRestUpdate";
 import type { IPreparedRenderContact } from "./IPreparedRenderContact";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { createContactGeometry } from "./createContactGeometry";
+
+const EMPTY_INT32: Int32Array = new Int32Array(0);
 
 /**
  * Bind one field projector to the original mesh and index each occurrence
@@ -37,9 +41,35 @@ export function prepareRenderContact(
       root: null,
       joints: [],
     });
+  const buffers: IPreparedMeshBuffers | undefined =
+    readPreparedMeshBuffers(source);
+  const sourcePositions: Float32Array | readonly number[] =
+    buffers?.positions ?? source.positions;
+  const sourceNormals: Float32Array | readonly number[] | null =
+    buffers?.normals !== undefined ? buffers.normals : source.normals;
+  const sourceIndices: Uint16Array | Uint32Array | readonly number[] | null =
+    buffers?.indices !== undefined ? buffers.indices : source.indices;
+  // Pass an explicit shallow typed-array view to core contact preparation so
+  // decoded human skins never fire lazy `number[]` boxing getters (#5148).
+  const contactSource: IAutoMovieMesh =
+    buffers === undefined
+      ? source
+      : ({
+          positions: sourcePositions,
+          normals: sourceNormals,
+          uvs: null,
+          indices: sourceIndices,
+          skin: source.skin,
+          ...(source.partSkin === undefined ? {} : { partSkin: source.partSkin }),
+          ...(source.targets === undefined ? {} : { targets: source.targets }),
+          ...(source.contact === undefined ? {} : { contact: source.contact }),
+          ...(source.physicalVertices === undefined
+            ? {}
+            : { physicalVertices: source.physicalVertices }),
+        } as unknown as IAutoMovieMesh);
   const factory: AutoMovieCoreImplicitSkinning.IMeshContact =
     AutoMovieCoreImplicitSkinning.prepareMeshContact(
-      source,
+      contactSource,
       rest,
       skeleton.helpers,
     );
@@ -50,7 +80,7 @@ export function prepareRenderContact(
     starts.push(count);
     count += geometry.getAttribute("position").count;
   }
-  const first: Int32Array = new Int32Array(source.positions.length / 3).fill(
+  const first: Int32Array = new Int32Array(sourcePositions.length / 3).fill(
     -1,
   );
   const next: Int32Array = new Int32Array(count);
@@ -104,17 +134,20 @@ export function prepareRenderContact(
       }
       if (local.length !== 0) slots.push([weights, local, full]);
     }
-    let previous: Int32Array = new Int32Array(0);
+    let previous: Int32Array = EMPTY_INT32;
     let shaded: Int32Array | undefined;
     const normals: Float64Array | undefined =
-      source.skin?.strain !== undefined && source.normals !== null
-        ? new Float64Array(source.positions.length)
+      source.skin?.strain !== undefined && sourceNormals !== null
+        ? new Float64Array(sourcePositions.length)
         : undefined;
-    // Rest write bases start at the authored shape; a rest-shape update
-    // rebases them while the prepared factory keeps measuring the bake it
-    // was built from, the drag-time bone-local approximation of #5154.
-    let restPositions: ArrayLike<number> = source.positions;
-    let restNormals: ArrayLike<number> | null = source.normals;
+    // Rest write bases start at the authored shape; a rest-shape update copies
+    // into instance-owned reusable buffers so mutating caller scratch arrays
+    // never corrupts future contact restores, while the prepared factory keeps
+    // measuring the bake it was built from (#5154).
+    let restPositions: ArrayLike<number> = sourcePositions;
+    let restNormals: ArrayLike<number> | null = sourceNormals;
+    let ownedRestPositions: Float64Array | null = null;
+    let ownedRestNormals: Float64Array | null = null;
     const dirty: Set<THREE.BufferAttribute> = new Set();
     (meshes[0]! as IContactMesh)[CONTACT_BINDING] = instantiate;
 
@@ -167,9 +200,30 @@ export function prepareRenderContact(
       };
     }
 
-    return (positions: ArrayLike<number>, normalsUpdate: ArrayLike<number> | null): void => {
-      restPositions = positions;
-      if (normalsUpdate !== null) restNormals = normalsUpdate;
+    return (
+      positions: ArrayLike<number>,
+      normalsUpdate: ArrayLike<number> | null,
+    ): void => {
+      if (
+        ownedRestPositions === null ||
+        ownedRestPositions.length !== positions.length
+      )
+        ownedRestPositions = new Float64Array(positions.length);
+      ownedRestPositions.set(positions);
+      restPositions = ownedRestPositions;
+      if (normalsUpdate !== null) {
+        if (
+          ownedRestNormals === null ||
+          ownedRestNormals.length !== normalsUpdate.length
+        )
+          ownedRestNormals = new Float64Array(normalsUpdate.length);
+        ownedRestNormals.set(normalsUpdate);
+        restNormals = ownedRestNormals;
+      }
+      // `writeRestShapeGeometry` overwrote every vertex with the new rest
+      // positions and normals, clearing any active contact offsets in place.
+      previous = EMPTY_INT32;
+      shaded = undefined;
     };
 
     function write(

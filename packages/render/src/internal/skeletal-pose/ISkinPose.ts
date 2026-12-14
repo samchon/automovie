@@ -81,6 +81,9 @@ export interface ISkinPose {
   /** The active sparse morph layout the posed cache was computed with, or null. */
   poseSparseMorphLayout: ISparseMorphLayout | null;
 
+  /** The `ISparseMorphLayout.version` the posed cache was computed with, or `-1`. */
+  poseSparseMorphVersion: number;
+
   /** The live sparse morph weights the posed cache was computed with. */
   poseSparseMorphWeights: number[];
 

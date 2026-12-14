@@ -45,6 +45,7 @@ import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
@@ -278,7 +279,6 @@ export function buildSceneModel(
           THREE.NormalBufferAttributes,
           THREE.BufferGeometryEventMap
         > = own(built.value);
-        morphBytes += readSparseMorphLayout(geo)?.bytes ?? 0;
         const colored: boolean = geo.hasAttribute("color");
         // a mesh with relief weights takes its own variant, whose normal map's
         // slopes they scale; one without keeps the material as authored
@@ -308,22 +308,32 @@ export function buildSceneModel(
           if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
           else if (dualQuaternion) applyDualQuaternionSkinning(mat);
           if (sparseMorph) applySparseMorphMaterial(mat);
+          const sourceGeo: THREE.BufferGeometry<
+            THREE.NormalBufferAttributes,
+            THREE.BufferGeometryEventMap
+          > = geo;
           const worn: IApplyMaterialWearResult = applyWearShading(
-            geo,
+            sourceGeo,
             mat,
             definition.wear,
           );
           geo = own(worn.geometry);
-          if (
-            part.geometry.type === "mesh" &&
-            (part.geometry.mesh.contact !== undefined ||
-              part.geometry.mesh.skin?.strain !== undefined) &&
-            part.geometry.mesh.indices !== null
-          )
-            geo.userData.automovieSourceVertices = Int32Array.from(
-              part.geometry.mesh.indices,
-            );
           own(worn.texture);
+          // Release the replaced intermediate indexed geometry and its pre-wear
+          // sparse morph textures immediately now that `worn.geometry` owns its
+          // expanded layout.
+          sourceGeo.dispose();
+          if (part.geometry.type === "mesh") {
+            const rawIndices:
+              | Uint16Array
+              | Uint32Array
+              | readonly number[]
+              | null =
+              readPreparedMeshBuffers(part.geometry.mesh)?.indices ??
+              part.geometry.mesh.indices;
+            if (rawIndices !== null)
+              geo.userData.automovieSourceVertices = Int32Array.from(rawIndices);
+          }
 
           // Only the material's compiled program reads the edge texture, so
           // whoever disposes the part's material releases it too.
@@ -349,6 +359,7 @@ export function buildSceneModel(
             variants.set(key, mat);
           } else mat = cached;
         }
+        morphBytes += readSparseMorphLayout(geo)?.bytes ?? 0;
         // A supplied tangent also changes normal-map projection. Keep mapped
         // and deforming meshes on their prior derivative frame, rather than
         // replacing transformed UVs or a moving morph with UV0 rest tangents.

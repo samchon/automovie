@@ -9,12 +9,16 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
 import type { IAutoMovieRenderShapeUpdate } from "../../scene/IAutoMovieRenderShapeUpdate";
+import type { IRestBoneInversesWorkspace } from "../skeletal-pose/IRestBoneInversesWorkspace";
 import { invalidateSkinnedPose } from "../skeletal-pose/invalidateSkinnedPose";
 import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
 import { writeRestBoneInverses } from "../skeletal-pose/writeRestBoneInverses";
+import type { IPartMorphSupport } from "./IPartMorphSupport";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapeRig } from "./IPreparedShapeRig";
+import type { IShapeMorphDeltaWorkspace } from "./IShapeMorphDeltaWorkspace";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
+import { buildPartMorphSupport } from "./buildPartMorphSupport";
 import { writeRestShapeGeometry } from "./writeRestShapeGeometry";
 import { writeShapeMorphDeltas } from "./writeShapeMorphDeltas";
 
@@ -53,20 +57,36 @@ export function prepareApplyShape(
   ownedMorphLayouts: ISparseMorphLayout[],
   rig: IPreparedShapeRig | null,
 ): (shape: IAutoMovieRenderShapeUpdate) => void {
-  const restByBone: Map<AutoMovieHumanoidBone, IAutoMovieTransform> | null =
+  const boneIndexByName: Map<AutoMovieHumanoidBone, number> | null =
     rig === null
       ? null
       : new Map(
           rig.skeleton.bones.map(
             (
               b: IAutoMovieBone,
-            ): [AutoMovieHumanoidBone, IAutoMovieTransform] => [b.bone, b.rest],
+              index: number,
+            ): [AutoMovieHumanoidBone, number] => [b.bone, index],
           ),
         );
-  let activeRestFrames:
-    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
-    | undefined;
+  const patchedBones: IAutoMovieBone[] | null =
+    rig === null ? null : [...rig.skeleton.bones];
+  const patchedSkeleton: IAutoMovieSkeleton | null =
+    rig === null ? null : { ...rig.skeleton, bones: patchedBones! };
+  const restLocals: Map<THREE.Object3D, IAutoMovieTransform> | null =
+    rig === null ? null : buildInitialRestLocals(rig);
+  const restBoneInversesWorkspace: IRestBoneInversesWorkspace = {
+    stamp: 0,
+    entries: new Map(),
+  };
   const normalScratchByPart: Map<string, Float64Array> = new Map();
+  const morphDeltaWorkspace: IShapeMorphDeltaWorkspace = {
+    pieceCaches: new Map(),
+    vertexSlotScratchByPart: new Map(),
+  };
+  const morphSupportByPart: Map<
+    IPreparedShapePart,
+    Map<string, IPartMorphSupport>
+  > = new Map();
 
   return (shape: IAutoMovieRenderShapeUpdate): void => {
     // Refuse every malformed update before anything rewrites, so a rejected
@@ -87,10 +107,19 @@ export function prepareApplyShape(
             `rest-shape update references missing bone "${bone}"`,
           );
     }
-    if (shape.restFrames !== undefined && rig === null)
-      throw new Error(
-        "rest-shape update carries clinical rest frames, but the model has no skeleton",
-      );
+    if (shape.restFrames !== undefined) {
+      if (rig === null)
+        throw new Error(
+          "rest-shape update carries clinical rest frames, but the model has no skeleton",
+        );
+      for (const bone of Object.keys(
+        shape.restFrames,
+      ) as AutoMovieHumanoidBone[])
+        if (shape.restFrames[bone] !== undefined && !rig.bones.has(bone))
+          throw new Error(
+            `rest-shape update restFrames references missing bone "${bone}"`,
+          );
+    }
     if (shape.normals !== undefined)
       for (const id of shape.normals.keys())
         if (shape.positions === undefined || !shape.positions.has(id))
@@ -123,19 +152,19 @@ export function prepareApplyShape(
           throw new Error(
             `rest-shape update morphDeltas references missing part "${id}"`,
           );
-        validateMorphDeltas(id, part, deltas);
+        let support: Map<string, IPartMorphSupport> | undefined =
+          morphSupportByPart.get(part);
+        if (support === undefined) {
+          support = buildPartMorphSupport(part);
+          morphSupportByPart.set(part, support);
+        }
+        validateMorphDeltas(id, part, deltas, support);
       }
     }
 
     let rewritten: boolean = false;
     if (shape.restTransforms !== undefined || shape.restFrames !== undefined) {
-      if (shape.restFrames !== undefined) activeRestFrames = shape.restFrames;
-      rewriteRig(
-        rig!,
-        restByBone!,
-        shape.restTransforms ?? {},
-        activeRestFrames,
-      );
+      rewriteRig(rig!, shape.restTransforms, shape.restFrames);
       rewritten = true;
     }
     if (shape.positions !== undefined)
@@ -164,7 +193,13 @@ export function prepareApplyShape(
     if (shape.morphDeltas !== undefined)
       for (const [id, deltas] of shape.morphDeltas) {
         const part: IPreparedShapePart = parts.get(id)!;
-        writeShapeMorphDeltas(part, deltas, owned, ownedMorphLayouts);
+        writeShapeMorphDeltas(
+          part,
+          deltas,
+          owned,
+          ownedMorphLayouts,
+          morphDeltaWorkspace,
+        );
         rewritten = true;
       }
     if (rewritten) invalidateSkinnedPose(root);
@@ -172,82 +207,148 @@ export function prepareApplyShape(
 
   function rewriteRig(
     target: IPreparedShapeRig,
-    rests: Map<AutoMovieHumanoidBone, IAutoMovieTransform>,
-    restTransforms: Partial<
-      Record<AutoMovieHumanoidBone, IAutoMovieTransform>
-    >,
+    restTransforms:
+      | Partial<Record<AutoMovieHumanoidBone, IAutoMovieTransform>>
+      | undefined,
     restFrames?: Readonly<
       Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     >,
   ): void {
     // The rest translation is the bone's persistent local position; poses
     // never rewrite it. Rotations stay with the live pose until `applyPose`.
-    for (const bone of Object.keys(
-      restTransforms,
-    ) as AutoMovieHumanoidBone[]) {
-      const rest: IAutoMovieTransform | undefined = restTransforms[bone];
-      if (rest === undefined) continue;
-      const object: THREE.Bone = target.bones.get(bone)!;
-      object.position.set(
-        rest.translation.x,
-        rest.translation.y,
-        rest.translation.z,
+    let restsChanged: boolean = false;
+    if (restTransforms !== undefined) {
+      for (const bone of Object.keys(
+        restTransforms,
+      ) as AutoMovieHumanoidBone[]) {
+        const rest: IAutoMovieTransform | undefined = restTransforms[bone];
+        if (rest === undefined) continue;
+        const object: THREE.Bone = target.bones.get(bone)!;
+        object.position.set(
+          rest.translation.x,
+          rest.translation.y,
+          rest.translation.z,
+        );
+        restLocals!.set(object, rest);
+        const index: number | undefined = boneIndexByName!.get(bone);
+        if (index !== undefined) {
+          const original: IAutoMovieBone = target.skeleton.bones[index]!;
+          patchedBones![index] =
+            rest === original.rest ? original : { ...original, rest };
+        }
+        restsChanged = true;
+      }
+    }
+    if (restsChanged)
+      writeRestBoneInverses(
+        root,
+        restLocals!,
+        target.skeletons,
+        restBoneInversesWorkspace,
       );
-      rests.set(bone, rest);
-    }
-    const restLocals: Map<THREE.Object3D, IAutoMovieTransform> = new Map();
-    for (const [bone, object] of target.bones) {
-      const rest: IAutoMovieTransform | undefined = rests.get(bone);
-      if (rest !== undefined) restLocals.set(object, rest);
-    }
-    for (const helper of target.skeleton.helpers ?? []) {
-      const frame: THREE.Object3D | undefined = target.frames.get(helper.bone);
-      if (frame === undefined) continue;
-      restLocals.set(frame, helper.rest);
-      const stretch: THREE.Object3D | undefined = readHelperSkinBone(frame);
-      if (stretch !== undefined) restLocals.set(stretch, IDENTITY_REST);
-    }
-    for (const { bone, helper } of target.rollHelpers)
-      restLocals.set(bone, helper.rest);
-    writeRestBoneInverses(root, restLocals, target.skeletons);
-    // Patch from the accumulated rests, so bones an earlier update moved keep
-    // their new frames when a later update moves others.
-    const patched: IAutoMovieSkeleton = {
-      ...target.skeleton,
-      bones: target.skeleton.bones.map((b: IAutoMovieBone): IAutoMovieBone => {
-        const rest: IAutoMovieTransform = rests.get(b.bone) ?? b.rest;
-        return rest === b.rest ? b : { ...b, rest };
-      }),
-    };
-    target.rebind(patched, restFrames);
+    target.rebind(patchedSkeleton!, restFrames);
   }
+}
+
+function buildInitialRestLocals(
+  target: IPreparedShapeRig,
+): Map<THREE.Object3D, IAutoMovieTransform> {
+  const restLocals: Map<THREE.Object3D, IAutoMovieTransform> = new Map();
+  for (const b of target.skeleton.bones) {
+    const object: THREE.Bone | undefined = target.bones.get(b.bone);
+    if (object !== undefined) restLocals.set(object, b.rest);
+  }
+  for (const helper of target.skeleton.helpers ?? []) {
+    const frame: THREE.Object3D | undefined = target.frames.get(helper.bone);
+    if (frame === undefined) continue;
+    restLocals.set(frame, helper.rest);
+    const stretch: THREE.Object3D | undefined = readHelperSkinBone(frame);
+    if (stretch !== undefined) restLocals.set(stretch, IDENTITY_REST);
+  }
+  for (const { bone, helper } of target.rollHelpers)
+    restLocals.set(bone, helper.rest);
+  return restLocals;
 }
 
 function validateMorphDeltas(
   partId: string,
   part: IPreparedShapePart,
   deltas: readonly IAutoMovieRenderShapeMorphDelta[],
+  supportByTarget: ReadonlyMap<string, IPartMorphSupport>,
 ): void {
   for (const delta of deltas) {
     if (!part.targetNames.has(delta.name))
       throw new Error(
         `rest-shape update part "${partId}" references missing morph target "${delta.name}"`,
       );
+    const indices: ArrayLike<number> | null = delta.indices ?? null;
     const expected: number =
-      delta.indices === undefined || delta.indices === null
-        ? 3 * part.vertices
-        : 3 * delta.indices.length;
+      indices === null ? 3 * part.vertices : 3 * indices.length;
     if (delta.positions.length !== expected)
       throw new Error(
         `rest-shape update part "${partId}" morph target "${delta.name}" carries ${delta.positions.length} position delta components, expected ${expected}`,
       );
-    if (
-      delta.normals !== undefined &&
-      delta.normals !== null &&
-      delta.normals.length !== expected
-    )
+    const normals: ArrayLike<number> | null = delta.normals ?? null;
+    if (normals !== null && normals.length !== expected)
       throw new Error(
-        `rest-shape update part "${partId}" morph target "${delta.name}" carries ${delta.normals.length} normal delta components, expected ${expected}`,
+        `rest-shape update part "${partId}" morph target "${delta.name}" carries ${normals.length} normal delta components, expected ${expected}`,
       );
+    const support: IPartMorphSupport | undefined = supportByTarget.get(
+      delta.name,
+    );
+    const posBits: Uint32Array | null = support?.posBits ?? null;
+    const normBits: Uint32Array | null = support?.normBits ?? null;
+    const positions: ArrayLike<number> = delta.positions;
+    if (indices !== null) {
+      for (let k: number = 0; k < indices.length; ++k) {
+        const v: number = indices[k]!;
+        if (v < 0 || v >= part.vertices)
+          throw new Error(
+            `rest-shape update part "${partId}" morph target "${delta.name}" index ${v} is out of range [0, ${part.vertices})`,
+          );
+        const o: number = 3 * k;
+        if (hasNonzeroTriple(positions, o)) {
+          if (posBits === null || ((posBits[v >>> 5]! >>> (v & 31)) & 1) === 0)
+            throw new Error(
+              `rest-shape update part "${partId}" morph target "${delta.name}" carries nonzero position delta at vertex ${v} outside the template CSR sparse morph support`,
+            );
+        }
+        if (normals !== null && hasNonzeroTriple(normals, o)) {
+          if (
+            normBits === null ||
+            ((normBits[v >>> 5]! >>> (v & 31)) & 1) === 0
+          )
+            throw new Error(
+              `rest-shape update part "${partId}" morph target "${delta.name}" carries nonzero normal delta at vertex ${v} outside the template CSR sparse morph support`,
+            );
+        }
+      }
+    } else {
+      for (let v: number = 0; v < part.vertices; ++v) {
+        const o: number = 3 * v;
+        if (hasNonzeroTriple(positions, o)) {
+          if (posBits === null || ((posBits[v >>> 5]! >>> (v & 31)) & 1) === 0)
+            throw new Error(
+              `rest-shape update part "${partId}" morph target "${delta.name}" carries nonzero position delta at vertex ${v} outside the template CSR sparse morph support`,
+            );
+        }
+        if (normals !== null && hasNonzeroTriple(normals, o)) {
+          if (
+            normBits === null ||
+            ((normBits[v >>> 5]! >>> (v & 31)) & 1) === 0
+          )
+            throw new Error(
+              `rest-shape update part "${partId}" morph target "${delta.name}" carries nonzero normal delta at vertex ${v} outside the template CSR sparse morph support`,
+            );
+        }
+      }
+    }
   }
+}
+
+function hasNonzeroTriple(values: ArrayLike<number>, offset: number): boolean {
+  const x: number = values[offset]!;
+  const y: number = values[offset + 1]!;
+  const z: number = values[offset + 2]!;
+  return x !== 0 || y !== 0 || z !== 0;
 }

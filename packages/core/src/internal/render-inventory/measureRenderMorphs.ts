@@ -8,8 +8,11 @@ import type {
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderMorphsProps } from "./IMeasureRenderMorphsProps";
 import type { IMeasureRenderMorphsResult } from "./IMeasureRenderMorphsResult";
+import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
 const MAX_MORPH_TEXTURE_WIDTH: number = 16384;
+const MAX_SPARSE_MORPH_TARGETS: number = 256;
 
 /**
  * Measure the runtime GPU texture count and uncompressed resident bytes of
@@ -45,14 +48,24 @@ export function measureRenderMorphs(
       if (targets.length === 0) continue;
       const material: IAutoMovieMaterial | undefined =
         part.material === null ? undefined : materials.get(part.material);
+      const buffers: IPreparedMeshBuffers | undefined =
+        readPreparedMeshBuffers(mesh);
+      const rawPositions: Float32Array | readonly number[] =
+        buffers?.positions ?? mesh.positions;
+      const rawIndices: Uint16Array | Uint32Array | readonly number[] | null =
+        buffers?.indices !== undefined ? buffers.indices : mesh.indices;
+      const vertexCount: number = rawPositions.length / 3;
+      const worn: boolean = material?.wear !== undefined;
       const split: boolean =
         part.attachedBone === null &&
         mesh.skin !== null &&
-        mesh.indices !== null &&
-        material?.wear === undefined;
+        rawIndices !== null &&
+        !worn;
       const measured: IMeasureRenderMorphsResult = split
-        ? measureSplitMesh(mesh, targets)
-        : measureWholeMesh(mesh.positions.length / 3, targets);
+        ? measureSplitMesh(mesh, vertexCount, rawIndices!, targets)
+        : worn && rawIndices !== null
+          ? measureExpandedMesh(vertexCount, rawIndices, targets)
+          : measureWholeMesh(vertexCount, targets);
       modelTextures += measured.textures;
       modelBytes += measured.bytes;
     }
@@ -84,6 +97,10 @@ function measureWholeMesh(
   vertexCount: number,
   targets: readonly IAutoMovieMeshMorphTarget[],
 ): IMeasureRenderMorphsResult {
+  if (targets.length > MAX_SPARSE_MORPH_TARGETS)
+    throw new Error(
+      `Sparse morph layout supports at most ${MAX_SPARSE_MORPH_TARGETS} targets per region, received ${targets.length}.`,
+    );
   let posEntries: number = 0;
   let normEntries: number = 0;
   for (let t: number = 0; t < targets.length; ++t) {
@@ -101,12 +118,47 @@ function measureWholeMesh(
   return layoutCost(vertexCount, posEntries, normEntries);
 }
 
-function measureSplitMesh(
-  mesh: IAutoMovieMesh,
+function measureExpandedMesh(
+  vertexCount: number,
+  meshIndices: ArrayLike<number>,
   targets: readonly IAutoMovieMeshMorphTarget[],
 ): IMeasureRenderMorphsResult {
-  const indices: ArrayLike<number> = mesh.indices!;
-  const vertexCount: number = mesh.positions.length / 3;
+  if (targets.length > MAX_SPARSE_MORPH_TARGETS)
+    throw new Error(
+      `Sparse morph layout supports at most ${MAX_SPARSE_MORPH_TARGETS} targets per region, received ${targets.length}.`,
+    );
+  const useCount: Uint32Array = new Uint32Array(vertexCount);
+  for (let c: number = 0; c < meshIndices.length; ++c) {
+    const v: number = meshIndices[c]!;
+    useCount[v] = useCount[v]! + 1;
+  }
+  let posEntries: number = 0;
+  let normEntries: number = 0;
+  for (let t: number = 0; t < targets.length; ++t) {
+    const target: IAutoMovieMeshMorphTarget = targets[t]!;
+    const indices: ArrayLike<number> | null = target.indices ?? null;
+    const positions: ArrayLike<number> = target.positions;
+    const normals: ArrayLike<number> | null = target.normals;
+    const count: number = indices === null ? vertexCount : indices.length;
+    for (let k: number = 0; k < count; ++k) {
+      const v: number = indices === null ? k : indices[k]!;
+      const copies: number = useCount[v]!;
+      if (copies === 0) continue;
+      const o: number = 3 * k;
+      if (hasNonzeroTriple(positions, o)) posEntries += copies;
+      if (normals !== null && hasNonzeroTriple(normals, o))
+        normEntries += copies;
+    }
+  }
+  return layoutCost(meshIndices.length, posEntries, normEntries);
+}
+
+function measureSplitMesh(
+  mesh: IAutoMovieMesh,
+  vertexCount: number,
+  indices: ArrayLike<number>,
+  targets: readonly IAutoMovieMeshMorphTarget[],
+): IMeasureRenderMorphsResult {
   const triangleCount: number = indices.length / 3;
 
   const parent: Int32Array = Int32Array.from(
@@ -251,6 +303,10 @@ function measureSplitMesh(
       }
     }
     if (pieceTargetCount > 0) {
+      if (pieceTargetCount > MAX_SPARSE_MORPH_TARGETS)
+        throw new Error(
+          `Sparse morph layout supports at most ${MAX_SPARSE_MORPH_TARGETS} targets per region, received ${pieceTargetCount}.`,
+        );
       const pieceCost: IMeasureRenderMorphsResult = layoutCost(
         touched.length,
         posEntries,

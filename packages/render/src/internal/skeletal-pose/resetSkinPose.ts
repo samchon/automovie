@@ -11,6 +11,7 @@ export function resetSkinPose(pose: ISkinPose): void {
   pose.posePosition = null;
   pose.poseMorphs = [];
   pose.poseSparseMorphLayout = null;
+  pose.poseSparseMorphVersion = -1;
   pose.poseSparseMorphWeights = [];
   pose.paletteSkeleton = null;
   pose.palettePending = true;

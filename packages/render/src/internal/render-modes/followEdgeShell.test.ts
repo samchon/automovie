@@ -44,3 +44,16 @@ test("copies an instanced mesh's count, instance matrices and bounds", () => {
   followEdgeShell(mesh, smaller);
   assert.deepEqual([...smaller.instanceMatrix.array], [...mesh.instanceMatrix.array]);
 });
+
+test("syncs detached geometry onto the outline shell after applyShape", () => {
+  const initial: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const detached: THREE.BufferGeometry = new THREE.BoxGeometry(2, 2, 2);
+  const mesh: THREE.Mesh = new THREE.Mesh(initial);
+  const shell: THREE.Mesh = mesh.clone(false);
+  assert.strictEqual(shell.geometry, initial);
+  mesh.geometry = detached;
+  followEdgeShell(mesh, shell);
+  assert.strictEqual(shell.geometry, detached);
+  initial.dispose();
+  detached.dispose();
+});

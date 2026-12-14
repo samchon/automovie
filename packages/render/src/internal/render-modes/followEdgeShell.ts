@@ -5,16 +5,19 @@ import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { RenderModeMesh } from "./RenderModeMesh";
 
 /**
- * Bring a shell to its mesh as the mesh stands now, by rewriting every value
- * the shallow clone took by value: the local transform, the visibility flag,
- * the morph target influences, an instanced mesh's count and instance matrices,
- * and the culling volumes a skinned or instanced mesh carries on itself, which
- * a plain mesh does not have.
+ * Bring a shell to its mesh as the mesh stands now, by syncing the current
+ * geometry (in case `applyShape` or contact detached it from the prepared
+ * template) and rewriting every value the shallow clone took by value: the
+ * local transform, the visibility flag, the morph target influences, an
+ * instanced mesh's count and instance matrices, and the culling volumes a
+ * skinned or instanced mesh carries on itself, which a plain mesh does not
+ * have.
  */
 export function followEdgeShell(
   mesh: RenderModeMesh,
   shell: RenderModeMesh,
 ): void {
+  if (shell.geometry !== mesh.geometry) shell.geometry = mesh.geometry;
   shell.position.copy(mesh.position);
   shell.quaternion.copy(mesh.quaternion);
   shell.scale.copy(mesh.scale);

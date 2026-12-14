@@ -7,6 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { measureRenderGeometryBytes } from "./measureRenderGeometryBytes";
+import { measureRenderModel } from "./measureRenderModel";
 import { measureRenderMorphs } from "./measureRenderMorphs";
 
 const IDENTITY: IAutoMovieTransform = {
@@ -153,5 +155,296 @@ describe("measureRenderMorphs", (): void => {
         kind: "runtime",
       },
     ]);
+  });
+
+  test("reads prepared typed mesh buffers without firing lazy number[] boxing getters (#5148)", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0, 1, 0, 0, 0, 1, 0,
+      2, 0, 0, 3, 0, 0, 2, 1, 0,
+    ]);
+    const normals: Float32Array = new Float32Array([
+      0, 0, 1, 0, 0, 1, 0, 0, 1,
+      0, 0, 1, 0, 0, 1, 0, 0, 1,
+    ]);
+    const uvs: Float32Array = new Float32Array([
+      0, 0, 1, 0, 0, 1,
+      0, 0, 1, 0, 0, 1,
+    ]);
+    const colors: Float32Array = new Float32Array(18).fill(1);
+    const reliefWeights: Float32Array = new Float32Array(6).fill(0.5);
+    const indices: Uint16Array = new Uint16Array([0, 1, 2, 3, 4, 5]);
+    const mesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      targets: [
+        {
+          name: "lift",
+          indices: new Uint32Array([0]),
+          positions: new Float32Array([0, 0, 0.25]),
+          normals: null,
+        },
+      ],
+      skin: {
+        method: "linear",
+        joints: ["hips"],
+        boneIndices: new Uint16Array(6 * 4),
+        weights: Float32Array.from({ length: 6 * 4 }, (_: unknown, i: number): number =>
+          i % 4 === 0 ? 1 : 0,
+        ),
+      },
+    };
+    let getterCalls: number = 0;
+    for (const key of [
+      "positions",
+      "normals",
+      "uvs",
+      "colors",
+      "reliefWeights",
+      "indices",
+    ] as const) {
+      Object.defineProperty(mesh, key, {
+        enumerable: true,
+        configurable: true,
+        get(): never {
+          ++getterCalls;
+          throw new Error(`Lazy getter "${key}" must not fire when prepared typed buffers exist.`);
+        },
+      });
+    }
+    Object.defineProperty(mesh, Symbol.for("automovie.preparedMeshBuffers"), {
+      value: { positions, normals, uvs, colors, reliefWeights, indices },
+      enumerable: false,
+      configurable: true,
+    });
+    const model: IAutoMovieModel = {
+      id: "typed-actor",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [],
+      body: null,
+      parts: [
+        {
+          id: "skin",
+          name: null,
+          geometry: { type: "mesh", mesh },
+          attachedBone: null,
+          material: null,
+          transform: null,
+        },
+      ],
+      skeleton: {
+        id: "rig",
+        bones: [{ bone: "hips", parent: null, rest: IDENTITY, constraint: null }],
+      },
+    };
+
+    const morphResult = measureRenderMorphs({
+      byId: new Map([[model.id, model]]),
+      drawnModels: new Set([model.id]),
+      add: (): void => {},
+    });
+    const modelCost = measureRenderModel(model, "hero");
+    const geometryBytes: number = measureRenderGeometryBytes({
+      base: 0,
+      byId: new Map([[model.id, model]]),
+      drawnModels: new Set([model.id]),
+      flattenedModels: new Set([model.id]),
+      costs: new Map([[model.id, modelCost]]),
+      add: (): void => {},
+    });
+
+    assert.equal(getterCalls, 0);
+    assert.equal(morphResult.textures, 2);
+    assert.equal(morphResult.bytes, 32);
+    assert.equal(modelCost.vertices, 6);
+    assert.equal(modelCost.triangles, 2);
+    assert.ok(geometryBytes > 0);
+  });
+
+  test("accounts non-indexed CSR expansion on worn morphed meshes and guards the 256-target cap", (): void => {
+    // Two triangles sharing vertices 0 and 1 (4 unique verts -> 6 non-indexed corners).
+    // Vertex 0 appears twice in indices -> its target entry expands to 2 CSR entries.
+    const mesh: IAutoMovieMesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0],
+      normals: null,
+      uvs: null,
+      indices: [0, 1, 2, 0, 3, 1],
+      targets: [
+        {
+          name: "shift",
+          indices: new Uint32Array([0, 2]),
+          positions: new Float32Array([0, 0, 0.1, 0, 0, 0.2]),
+          normals: null,
+        },
+      ],
+      skin: null,
+    };
+    const model: IAutoMovieModel = {
+      id: "worn-morphed",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [
+        {
+          id: "worn-mat",
+          name: "worn-mat",
+          baseColor: { r: 0.6, g: 0.6, b: 0.6, a: 1, hex: null },
+          metallic: 0.1,
+          roughness: 0.5,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+          wear: {
+            seed: 1,
+            edge: {
+              color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
+              roughness: 0.8,
+              width: 0.05,
+              amount: 0.4,
+            },
+          },
+        },
+      ],
+      body: null,
+      parts: [
+        {
+          id: "panel",
+          name: null,
+          geometry: { type: "mesh", mesh },
+          attachedBone: null,
+          material: "worn-mat",
+          transform: null,
+        },
+      ],
+      skeleton: null,
+    };
+
+    const result = measureRenderMorphs({
+      byId: new Map([[model.id, model]]),
+      drawnModels: new Set([model.id]),
+      add: (): void => {},
+    });
+    // Non-indexed corners = 6 -> offsetTexels = 7 -> 3x3 = 9 texels * 4 B = 36 B.
+    // Vertex 0 used 2 times + vertex 2 used 1 time = 3 posEntries -> 2x2 = 4 texels * 16 B = 64 B.
+    assert.deepEqual(result, { textures: 2, bytes: 100 });
+
+    // Exceeding 256 targets on one region is refused in lockstep with buildSparseMorphLayout.
+    const overCapMesh: IAutoMovieMesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      normals: null,
+      uvs: null,
+      indices: [0, 1, 2],
+      targets: Array.from({ length: 257 }, (_: unknown, t: number) => ({
+        name: `t${t}`,
+        indices: [0],
+        positions: [0, 0.001, 0],
+        normals: null,
+      })),
+      skin: null,
+    };
+    const overCapModel: IAutoMovieModel = {
+      ...model,
+      id: "over-cap",
+      materials: [],
+      parts: [
+        {
+          id: "panel",
+          name: null,
+          geometry: { type: "mesh", mesh: overCapMesh },
+          attachedBone: null,
+          material: null,
+          transform: null,
+        },
+      ],
+    };
+    assert.throws(
+      (): void => {
+        measureRenderMorphs({
+          byId: new Map([[overCapModel.id, overCapModel]]),
+          drawnModels: new Set([overCapModel.id]),
+          add: (): void => {},
+        });
+      },
+      /at most 256 targets/,
+    );
+  });
+
+  test("keeps a 60k-vertex sparse-morph F1-LOD workload well below the 15 MiB VRAM budget", (): void => {
+    const vertexCount: number = 60000;
+    const positions: Float32Array = new Float32Array(vertexCount * 3);
+    // 93 sparse facial targets (~500 verts each, 12 with normal deltas) + 20 body correctives (~800 verts each).
+    const targets: IAutoMovieMesh["targets"] = [];
+    for (let t: number = 0; t < 93; ++t) {
+      const indices: Uint32Array = new Uint32Array(500);
+      const pos: Float32Array = new Float32Array(500 * 3);
+      for (let k: number = 0; k < 500; ++k) {
+        indices[k] = (t * 41 + k) % 12000;
+        pos[3 * k + 1] = 0.002;
+      }
+      targets.push({
+        name: `face_${t}`,
+        indices,
+        positions: pos,
+        normals: t < 12 ? pos : null,
+      });
+    }
+    for (let t: number = 0; t < 20; ++t) {
+      const indices: Uint32Array = new Uint32Array(800);
+      const pos: Float32Array = new Float32Array(800 * 3);
+      for (let k: number = 0; k < 800; ++k) {
+        indices[k] = 15000 + t * 2000 + k;
+        pos[3 * k] = 0.003;
+      }
+      targets.push({
+        name: `corr_${t}`,
+        indices,
+        positions: pos,
+        normals: null,
+      });
+    }
+    const mesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      targets,
+      skin: null,
+    };
+    Object.defineProperty(mesh, Symbol.for("automovie.preparedMeshBuffers"), {
+      value: { positions },
+      enumerable: false,
+      configurable: true,
+    });
+    const model: IAutoMovieModel = {
+      id: "lod-f1",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [],
+      body: null,
+      parts: [
+        {
+          id: "body",
+          name: null,
+          geometry: { type: "mesh", mesh },
+          attachedBone: null,
+          material: null,
+          transform: null,
+        },
+      ],
+      skeleton: null,
+    };
+    const result = measureRenderMorphs({
+      byId: new Map([[model.id, model]]),
+      drawnModels: new Set([model.id]),
+      add: (): void => {},
+    });
+    assert.ok(
+      result.bytes <= 15 * 1024 * 1024,
+      `expected sparse morph VRAM <= 15 MiB, got ${result.bytes} bytes`,
+    );
   });
 });

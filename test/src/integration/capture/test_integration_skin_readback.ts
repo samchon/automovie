@@ -3,28 +3,52 @@ import assert from "node:assert/strict";
 import * as path from "node:path";
 import { chromium, type Browser, type Page } from "playwright";
 
+import type { ISparseMorphWebGL2Report } from "../../internal/skin/ISparseMorphWebGL2Report";
+
 /**
- * Read the WebGL2 skinning shader's float output for both blend methods.
+ * Read the WebGL2 skinning shader's float output for both blend methods and
+ * verify multi-region CSR sparse morphs, normal deltas, shadow/wear/outline
+ * passes, post-`applyShape` live parity (`<= 1e-6 m`), 1,000-step GPU memory
+ * invariance, and `<= 15 MiB` VRAM accounting parity.
  * Run with Playwright Chromium installed.
  */
 export async function test_integration_skin_readback(): Promise<void> {
-  const script: string = (await build({
-    entryPoints: [
-      path.resolve(__dirname, "../../internal/skin/checkSkinReadback.ts"),
-    ],
-    platform: "browser",
-    format: "iife",
-    globalName: "SkinFixture",
-    bundle: true,
-    write: false,
-    define: { "process.env.NODE_ENV": '"production"' },
-  })).outputFiles[0]!.text;
+  const skinScript: string = (
+    await build({
+      entryPoints: [
+        path.resolve(__dirname, "../../internal/skin/checkSkinReadback.ts"),
+      ],
+      platform: "browser",
+      format: "iife",
+      globalName: "SkinFixture",
+      bundle: true,
+      write: false,
+      define: { "process.env.NODE_ENV": '"production"' },
+    })
+  ).outputFiles[0]!.text;
+  const sparseScript: string = (
+    await build({
+      entryPoints: [
+        path.resolve(
+          __dirname,
+          "../../internal/skin/checkSparseMorphWebGL2.ts",
+        ),
+      ],
+      platform: "browser",
+      format: "iife",
+      globalName: "SparseMorphFixture",
+      bundle: true,
+      write: false,
+      define: { "process.env.NODE_ENV": '"production"' },
+    })
+  ).outputFiles[0]!.text;
   const browser: Browser = await chromium.launch({
     args: ["--enable-unsafe-swiftshader"],
   });
   try {
     const page: Page = await browser.newPage();
-    await page.addScriptTag({ content: script });
+    await page.addScriptTag({ content: skinScript });
+    await page.addScriptTag({ content: sparseScript });
     const errors: number[] = await page.evaluate<number[]>(
       "SkinFixture.checkSkinReadback()",
     );
@@ -34,6 +58,49 @@ export async function test_integration_skin_readback(): Promise<void> {
       0,
     );
     assert.ok(maximum <= 1e-6, `GPU discrepancy reached ${maximum} metres`);
+
+    const sparse: ISparseMorphWebGL2Report =
+      await page.evaluate<ISparseMorphWebGL2Report>(
+        "SparseMorphFixture.checkSparseMorphWebGL2()",
+      );
+    assert.equal(sparse.pieceCount, 3);
+    assert.equal(sparse.glErrorCount, 0);
+    assert.equal(sparse.wornGlError, 0);
+    assert.equal(sparse.unskinnedGlError, 0);
+    assert.equal(sparse.outlineGlError, 0);
+    assert.ok(
+      sparse.litNonEmptyPixels > 0,
+      "Expected non-empty shaded pixels on multi-region sparse morph draw",
+    );
+    assert.ok(
+      sparse.maxInitialGpuError <= 1e-6,
+      `Multi-region initial GPU error reached ${sparse.maxInitialGpuError} m`,
+    );
+    assert.ok(
+      sparse.maxPostApplyShapeGpuError <= 1e-6,
+      `Post-applyShape GPU vs CPU error reached ${sparse.maxPostApplyShapeGpuError} m`,
+    );
+    assert.ok(
+      sparse.maxPostApplyShapeVsFreshError <= 1e-6,
+      `Post-applyShape GPU vs fresh model error reached ${sparse.maxPostApplyShapeVsFreshError} m`,
+    );
+    assert.ok(
+      sparse.maxMorphDeltasOnlyGpuError <= 1e-6,
+      `morphDeltas-only GPU parity error reached ${sparse.maxMorphDeltasOnlyGpuError} m`,
+    );
+    assert.equal(sparse.memoryGeometriesStep999, sparse.memoryGeometriesStep0);
+    assert.equal(sparse.memoryTexturesStep999, sparse.memoryTexturesStep0);
+    assert.equal(sparse.preparedMorphBytes, sparse.inventoryMorphBytes);
+    assert.equal(sparse.groupMorphBytes, sparse.inventoryMorphBytes);
+    assert.equal(sparse.lod60kMorphBytes, sparse.lod60kInventoryMorphBytes);
+    assert.ok(
+      sparse.lod60kMorphBytes <= 15 * 1024 * 1024,
+      `60k-vertex sparse morph VRAM ${sparse.lod60kMorphBytes} B exceeded 15 MiB`,
+    );
+    assert.ok(
+      sparse.applyShapeAvgMs <= 16.6,
+      `1,000-step applyShape average ${sparse.applyShapeAvgMs.toFixed(3)} ms exceeded 16.6 ms`,
+    );
   } finally {
     await browser.close();
   }

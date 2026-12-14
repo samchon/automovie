@@ -219,6 +219,7 @@ export function buildSparseMorphLayout(
       : null,
     textureCount: hasNormals ? 4 : 2,
     bytes,
+    version: 0,
     dispose: (): void => {
       if (disposed) return;
       disposed = true;

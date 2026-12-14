@@ -73,6 +73,7 @@ export function evaluateSkinPose(
     pose.posePosition.version === version &&
     (sparseMorphing
       ? pose.poseSparseMorphLayout === sparseLayout &&
+        pose.poseSparseMorphVersion === sparseLayout.version &&
         sameSparseMorphWeights(
           pose.poseSparseMorphWeights,
           sparseLayout.targetCount,
@@ -90,6 +91,7 @@ export function evaluateSkinPose(
   pose.posePosition = { attribute: position, version };
   if (sparseMorphing) {
     pose.poseSparseMorphLayout = sparseLayout!;
+    pose.poseSparseMorphVersion = sparseLayout!.version;
     pose.poseSparseMorphWeights = Array.from(
       { length: sparseLayout!.targetCount },
       (_: unknown, i: number): number => influences[i] ?? 0,
@@ -98,6 +100,7 @@ export function evaluateSkinPose(
     pose.poseMorphs = [];
   } else {
     pose.poseSparseMorphLayout = null;
+    pose.poseSparseMorphVersion = -1;
     pose.poseSparseMorphWeights = [];
     pose.poseMorphsRelative = relative;
     pose.poseMorphs = stockMorphing

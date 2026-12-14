@@ -11,6 +11,11 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
+import { applyEdgeMode } from "../render-modes/applyEdgeMode";
+import { EDGE_SHELL_NAME } from "../render-modes/EDGE_SHELL_NAME";
+import { CONTACT_BINDING } from "../skeletal-pose/CONTACT_BINDING";
+import type { IContactBinding } from "../skeletal-pose/IContactBinding";
+import type { IContactMesh } from "../skeletal-pose/IContactMesh";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { createSparseMorphUniforms } from "../skeletal-pose/createSparseMorphUniforms";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
@@ -18,6 +23,7 @@ import { syncSparseMorphUniforms } from "../skeletal-pose/syncSparseMorphUniform
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
+import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
@@ -603,10 +609,24 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
           readSparseMorphLayout(p.geometry) !== undefined,
       )!;
       const targetVertex: number = 0;
+      const posAttrBefore = morphedPiece.geometry.getAttribute(
+        "position",
+      ) as THREE.BufferAttribute;
+      const posVersionBefore: number = posAttrBefore.version;
+      const layoutBefore: ISparseMorphLayout = readSparseMorphLayout(
+        morphedPiece.geometry,
+      )!;
+      const layoutVersionBefore: number = layoutBefore.version;
+      const entryTexVersionBefore: number = layoutBefore.posEntryTexture.version;
       morphedPiece.getVertexPosition(targetVertex, beforeOnlyDelta);
       live.applyShape({
         morphDeltas: new Map([["tube", doubleTargets]]),
       });
+      // `morphDeltas`-only updates bump `layout.version` + `posEntryTexture.version`
+      // without forcing a redundant rest-position VBO re-upload.
+      assert.equal(posAttrBefore.version, posVersionBefore);
+      assert.equal(layoutBefore.version, layoutVersionBefore + 1);
+      assert.equal(layoutBefore.posEntryTexture.version, entryTexVersionBefore + 1);
       morphedPiece.getVertexPosition(targetVertex, afterOnlyDelta);
       assert.ok(
         beforeOnlyDelta.distanceTo(afterOnlyDelta) > 1e-4,
@@ -753,6 +773,33 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.throws(
         () =>
           a.applyShape({
+            restFrames: {
+              leftUpperArm: { abduction: { sign: 1, neutral: 10 } },
+            },
+          }),
+        /restFrames references missing bone "leftUpperArm"/,
+      );
+      assert.throws(
+        () =>
+          a.applyShape({
+            morphDeltas: new Map([
+              [
+                "tube",
+                [
+                  {
+                    name: "lower",
+                    indices: [mesh.positions.length / 3],
+                    positions: new Float32Array(3),
+                  },
+                ],
+              ],
+            ]),
+          }),
+        /out of range/,
+      );
+      assert.throws(
+        () =>
+          a.applyShape({
             morphDeltas: new Map([
               [
                 "tube",
@@ -854,6 +901,358 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     } finally {
       rigid.dispose();
       rigidTemplate.dispose(true);
+    }
+  });
+
+  test("rejects nonzero out-of-support dense and sparse morphDeltas (position and normal) before mutation with sibling isolation", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry = model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    // Target 0 ("lower") moves rings 0..4 (vertices 0..79) and has `normals: null`.
+    // Vertex 200 sits strictly outside "lower"'s template CSR support.
+    const vertexCount: number = mesh.positions.length / 3;
+    const outOfSupportVertex: number = vertexCount - 1;
+    const inSupportVertex: number = 0;
+
+    // Add a normal-bearing target on vertex 0 only so we can also test normal out-of-support.
+    mesh.targets!.push({
+      name: "normalPin",
+      indices: [inSupportVertex],
+      positions: [0.01, 0, 0],
+      normals: [0.25, 0, 0],
+    });
+
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const sibling: IAutoMovieRenderModelInstance = template.instantiate();
+    const widened: number[] = widenedPositions(mesh);
+    const movedRest: IAutoMovieTransform = {
+      translation: { x: 0, y: 1.25, z: 0 },
+      rotation: IDENTITY_ROTATION,
+      scale: UNIT_SCALE,
+    };
+
+    try {
+      const initialGeometries: THREE.BufferGeometry[] = piecesOf(live).map(
+        (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
+      );
+      const initialSpineY: number = live.model.bones.get("spine")!.position.y;
+
+      // 1. Sparse out-of-support nonzero position delta (paired with valid positions/restTransforms).
+      assert.throws(
+        () =>
+          live.applyShape({
+            positions: new Map([["tube", widened]]),
+            restTransforms: { spine: movedRest },
+            morphDeltas: new Map([
+              [
+                "tube",
+                [
+                  {
+                    name: "lower",
+                    indices: [inSupportVertex, outOfSupportVertex],
+                    positions: new Float32Array([0.02, 0, 0, 0.05, 0, 0]),
+                    normals: null,
+                  },
+                ],
+              ],
+            ]),
+          }),
+        /outside the template CSR sparse morph support/,
+      );
+
+      // 2. Dense out-of-support nonzero position delta.
+      const denseBadPos: Float32Array = new Float32Array(mesh.positions.length);
+      denseBadPos[3 * outOfSupportVertex] = 0.03;
+      assert.throws(
+        () =>
+          live.applyShape({
+            positions: new Map([["tube", widened]]),
+            morphDeltas: new Map([
+              [
+                "tube",
+                [
+                  {
+                    name: "lower",
+                    indices: null,
+                    positions: denseBadPos,
+                    normals: null,
+                  },
+                ],
+              ],
+            ]),
+          }),
+        /outside the template CSR sparse morph support/,
+      );
+
+      // 3. Sparse out-of-support nonzero normal delta on a target whose template has no normal CSR entries.
+      assert.throws(
+        () =>
+          live.applyShape({
+            morphDeltas: new Map([
+              [
+                "tube",
+                [
+                  {
+                    name: "lower",
+                    indices: [inSupportVertex],
+                    positions: new Float32Array([0.01, 0, 0]),
+                    normals: new Float32Array([0.1, 0, 0]),
+                  },
+                ],
+              ],
+            ]),
+          }),
+        /nonzero normal delta.*outside the template CSR sparse morph support/,
+      );
+
+      // 4. Dense out-of-support nonzero normal delta on a target that DOES have normal CSR on vertex 0 only.
+      const denseBadNormPos: Float32Array = new Float32Array(mesh.positions.length);
+      denseBadNormPos[3 * inSupportVertex] = 0.02;
+      const denseBadNorm: Float32Array = new Float32Array(mesh.positions.length);
+      denseBadNorm[3 * inSupportVertex] = 0.25;
+      denseBadNorm[3 * outOfSupportVertex] = 0.1;
+      assert.throws(
+        () =>
+          live.applyShape({
+            morphDeltas: new Map([
+              [
+                "tube",
+                [
+                  {
+                    name: "normalPin",
+                    indices: null,
+                    positions: denseBadNormPos,
+                    normals: denseBadNorm,
+                  },
+                ],
+              ],
+            ]),
+          }),
+        /nonzero normal delta.*outside the template CSR sparse morph support/,
+      );
+
+      // Every rejected update left geometry un-detached, rest transforms untouched, and sibling isolated.
+      piecesOf(live).forEach((piece: PosedSkinnedMesh, k: number): void => {
+        assert.strictEqual(piece.geometry, initialGeometries[k]);
+      });
+      assert.equal(live.model.bones.get("spine")!.position.y, initialSpineY);
+      compareRest(live, mesh.positions);
+      compareRest(sibling, mesh.positions);
+
+      // 5. Dense update with zeros outside support and nonzeros strictly inside support succeeds cleanly.
+      const denseValidPos: Float32Array = new Float32Array(mesh.positions.length);
+      denseValidPos[3 * inSupportVertex] = 0.04;
+      const denseValidNorm: Float32Array = new Float32Array(mesh.positions.length);
+      denseValidNorm[3 * inSupportVertex] = 0.5;
+      live.applyShape({
+        morphDeltas: new Map([
+          [
+            "tube",
+            [
+              {
+                name: "normalPin",
+                indices: null,
+                positions: denseValidPos,
+                normals: denseValidNorm,
+              },
+            ],
+          ],
+        ]),
+      });
+      compareRest(sibling, mesh.positions);
+    } finally {
+      live.dispose();
+      sibling.dispose();
+      template.dispose(true);
+    }
+  });
+
+  test("isolates contact write bases from mutated caller scratch buffers and skips contact re-instantiation across rig drags", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry = model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const neutral: IAutoMoviePose = {
+      skeleton: "tube-rig",
+      root: null,
+      joints: [],
+    };
+    const bent: IAutoMoviePose = {
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    };
+
+    try {
+      // Count any re-invocation of CONTACT_BINDING during rig drags (must remain 0).
+      let contactBindCalls: number = 0;
+      const partMesh: IContactMesh = live.model.parts.get("tube") as IContactMesh;
+      const origBind: IContactBinding | null | undefined =
+        partMesh[CONTACT_BINDING];
+      assert.ok(typeof origBind === "function");
+      partMesh[CONTACT_BINDING] = (axes) => {
+        ++contactBindCalls;
+        return origBind(axes);
+      };
+
+      // First enter a bent pose with active strain offsets.
+      live.applyPose(bent);
+
+      // Reshape with reusable caller scratch buffers, then immediately clobber them!
+      const posScratch: Float32Array = Float32Array.from(widenedPositions(mesh));
+      const normScratch: Float32Array = Float32Array.from(
+        radialNormals(Array.from(posScratch)),
+      );
+      const expectedPositions: Float32Array = posScratch.slice();
+      const expectedNormals: Float32Array = normScratch.slice();
+
+      live.applyShape({
+        positions: new Map([["tube", posScratch]]),
+        normals: new Map([["tube", normScratch]]),
+        restTransforms: {
+          spine: {
+            translation: { x: 0, y: 1.15, z: 0 },
+            rotation: IDENTITY_ROTATION,
+            scale: UNIT_SCALE,
+          },
+        },
+        restFrames: {
+          spine: { flexion: { sign: 1, neutral: 2 } },
+        },
+      });
+
+      // Clobber caller scratch arrays right after applyShape.
+      posScratch.fill(999);
+      normScratch.fill(-999);
+
+      // Repeated rig-only slider drags never re-instantiate contact projectors.
+      for (let step: number = 0; step < 5; ++step) {
+        live.applyShape({
+          restTransforms: {
+            spine: {
+              translation: { x: 0, y: 1.15 + step * 0.01, z: 0 },
+              rotation: IDENTITY_ROTATION,
+              scale: UNIT_SCALE,
+            },
+          },
+        });
+      }
+      assert.equal(contactBindCalls, 0);
+
+      // Re-enter bent pose and return to neutral: restore must read copied rest bases, never 999.
+      live.applyPose(bent);
+      live.applyPose(neutral);
+      comparePosed(live, expectedPositions);
+      for (const piece of piecesOf(live)) {
+        const normalAttr = piece.geometry.getAttribute("normal");
+        const map: Int32Array | undefined =
+          piece.geometry.userData.automovieSourceVertices;
+        for (let local: number = 0; local < normalAttr.count; ++local) {
+          const source: number = map?.[local] ?? local;
+          assert.ok(
+            Math.abs(normalAttr.getX(local) - expectedNormals[3 * source]!) < 1e-5 &&
+              Math.abs(normalAttr.getY(local) - expectedNormals[3 * source + 1]!) < 1e-5 &&
+              Math.abs(normalAttr.getZ(local) - expectedNormals[3 * source + 2]!) < 1e-5,
+            `contact restored normal ${source} must not alias mutated caller scratch`,
+          );
+        }
+      }
+    } finally {
+      live.dispose();
+      template.dispose(true);
+    }
+  });
+
+  test("preserves zero lazy boxing across prepareSceneModel, instantiate and prepareRenderContact (#5148)", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry = model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+
+    const typedPositions: Float32Array = Float32Array.from(mesh.positions);
+    const typedNormals: Float32Array = Float32Array.from(mesh.normals!);
+    const typedIndices: Uint16Array = Uint16Array.from(mesh.indices!);
+    attachPreparedMeshBuffers(mesh, {
+      positions: typedPositions,
+      normals: typedNormals,
+      indices: typedIndices,
+    });
+
+    // Replace lazy getters with counting spies to assert zero boxing during prepare + instantiate + pose.
+    let boxingCalls: number = 0;
+    for (const key of ["positions", "normals", "indices"] as const) {
+      const desc = Object.getOwnPropertyDescriptor(mesh, key)!;
+      Object.defineProperty(mesh, key, {
+        enumerable: true,
+        configurable: true,
+        get(): unknown {
+          ++boxingCalls;
+          return desc.get!.call(mesh);
+        },
+        set: desc.set,
+      });
+    }
+
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    try {
+      assert.equal(boxingCalls, 0);
+      live.applyPose({
+        skeleton: "tube-rig",
+        root: null,
+        joints: [{ bone: "spine", flexion: 90, abduction: null, twist: null }],
+      });
+      assert.equal(boxingCalls, 0);
+    } finally {
+      live.dispose();
+      template.dispose(true);
+    }
+  });
+
+  test("outline pass shells follow detached geometries after applyShape (#5149 + #5154)", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry = model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(live.model.object);
+    const edge = applyEdgeMode(scene, 0.01);
+    try {
+      const shells: THREE.Mesh[] = [];
+      scene.traverse((obj: THREE.Object3D): void => {
+        if (obj.name === EDGE_SHELL_NAME && obj instanceof THREE.Mesh)
+          shells.push(obj);
+      });
+      const beforeGeos: THREE.BufferGeometry[] = piecesOf(live).map(
+        (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
+      );
+      assert.equal(shells.length, beforeGeos.length);
+
+      live.applyShape({
+        positions: new Map([["tube", widenedPositions(mesh)]]),
+      });
+      assert.ok(edge.update !== undefined);
+      edge.update();
+
+      const afterGeos: THREE.BufferGeometry[] = piecesOf(live).map(
+        (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
+      );
+      afterGeos.forEach((geo: THREE.BufferGeometry, k: number): void => {
+        assert.notStrictEqual(geo, beforeGeos[k]);
+        assert.strictEqual(shells[k]!.geometry, geo);
+      });
+    } finally {
+      edge.restore();
+      live.dispose();
+      template.dispose(true);
     }
   });
 });
