@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftFurnishing,
@@ -146,6 +146,56 @@ test("runs the fold contact in a furnished sheet's first step, which a sheet wit
   // Two half-thicknesses above the held face.
   assert.ok(nclose(frame.state!.positions[11]!, 0.1, 1e-9));
   assert.ok(nclose(prepareSimulateSoftBody({ ...domain, selfCollision: false })(1).positions[11]!, -1, 1e-9));
+});
+
+describe("a 3 x 3 window curtain on its hook", () => {
+  /** A 3 x 3 curtain hung from a hook at 1/64 s steps over 1,000 steps, with an "open" state. */
+  const hung = (overrides: Partial<IAutoMovieSoftBodyDomain> = {}): IAutoMovieSoftBodyDomain =>
+    softPanel({
+      columns: 3,
+      rows: 3,
+      overrides: {
+        anchors: [{ id: "hook", particle: 0, position: null }],
+        states: [{ id: "open", anchors: [{ anchor: "hook", position: { x: 0.5, y: 0, z: 0 } }] }],
+        ...overrides,
+      },
+    });
+  const frame = (furnishing: IAutoMovieSoftFurnishing, domain: IAutoMovieSoftBodyDomain): IAutoMovieSoftFurnishingFrame =>
+    prepareLowerSoftFurnishing({ furnishing, domain })(0.5);
+
+  test("names the soft body it was not given", () => {
+    const mismatched: IAutoMovieSoftFurnishingFrame = frame(softFurnishing({ domain: "other" }), hung());
+    assert.deepEqual([mismatched.analysis.status, mismatched.state, mismatched.surface], ["not-run", null, null]);
+    assert.ok((mismatched.analysis.reason ?? "").includes('soft body "other"'));
+  });
+
+  test("surfaces the rest configuration for unsupported self-contact and for rest mode", () => {
+    const unsupported: IAutoMovieSoftFurnishingFrame = frame(softFurnishing(), hung({ selfCollision: true }));
+    assert.equal(unsupported.analysis.status, "unsupported");
+    assert.ok(unsupported.analysis.unsupported.includes("self-collision"));
+    assert.equal(unsupported.state?.step, 0);
+    assert.notEqual(unsupported.surface, null);
+
+    const resting: IAutoMovieSoftFurnishingFrame = frame(softFurnishing({ mode: "rest" }), hung());
+    assert.deepEqual([resting.analysis.status, resting.state?.step, resting.analysis.reason], ["rest", 0, null]);
+  });
+
+  test("solves a named-state furnishing to the step of its second with its surface", () => {
+    const solved: IAutoMovieSoftFurnishingFrame = frame(softFurnishing({ state: "open" }), hung());
+    assert.deepEqual([solved.analysis.kind, solved.analysis.status, solved.analysis.unsupported, solved.furnishing], ["soft-body", "solved", [], "window-curtain"]);
+    // 0.5 s at 1/64 s.
+    assert.deepEqual([solved.state?.step, solved.state?.state, solved.surface?.step], [32, "open", 32]);
+  });
+
+  test("solves the budget's last step and reports the first second past it without throwing", () => {
+    // 1000 steps of 1/64 s reach 15.625 s and no further; 16 s is step 1024.
+    const lowerAt = prepareLowerSoftFurnishing({ furnishing: softFurnishing(), domain: hung() });
+    const late: IAutoMovieSoftFurnishingFrame = lowerAt(16);
+    assert.deepEqual([late.analysis.status, late.state, late.surface], ["not-run", null, null]);
+    assert.ok((late.analysis.reason ?? "").includes("step 1024"));
+    assert.equal(lowerAt(15.625).state?.step, 1_000);
+    assert.equal(lowerAt(-4).state?.step, 0);
+  });
 });
 
 test("computes nothing for a mismatched pairing, an invalid domain or an undeclared state", () => {
