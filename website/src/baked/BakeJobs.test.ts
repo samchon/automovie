@@ -23,14 +23,29 @@ function job(name: string): IBakeJob {
 
 void test("a seated act's trial from the opening stand plays in its scene", () => {
   const shift: IBakeJob = job("shift");
+  // The public trial seats the performer first, so it plays alone.
+  const seated: ReturnType<typeof TakeCompute.take> = TakeCompute.take(shift.composition, SCENE_FPS);
+  assert.ok("track" in seated, "the seated shift trial plays alone");
+  // Without its seat entry and chair, the shift starts standing and refuses.
+  const { objects: _chair, ...rest } = shift.composition;
+  const standing: IBakeJob = {
+    ...shift,
+    composition: {
+      ...rest,
+      performers: rest.performers.map((performer) => ({
+        ...performer,
+        actions: performer.actions.filter(({ name }): boolean => name !== "seatedTransitionsSit"),
+      })),
+    },
+  };
   const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-    shift.composition,
+    standing.composition,
     SCENE_FPS,
   );
   assert.ok(!("track" in made) && made.kind === "base", "shift refuses a standing entry");
   assert.equal(made.act, "shift");
   assert.ok(made.fix.length > 0, "the refusal tells the author how to stage the seat");
-  assert.equal(BakeJobs.needsScene(shift, made.kind), true);
+  assert.equal(BakeJobs.needsScene(standing, made.kind), true);
   const waitingRoom: IBakeJob | undefined = BakeJobs.list().find(
     ({ kind, id }): boolean => kind === "scene" && id === "waiting-room",
   );
