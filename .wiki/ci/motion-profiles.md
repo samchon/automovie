@@ -4,7 +4,7 @@ The [December 14 handover](../optimization/handover.md) tracks PR #5016 revision
 
 ## Verified CI run on `7158595b65` (`motion-profile` 49213223663: `timeout = 8`, `clap` 30.36x, Draft PR `#5136` Wave 2)
 
-[Motion profile 49213223663](https://github.com/samchon/automovie/actions/runs/49213223663) ran on pushed head `7158595b65` (Draft PR `#5136` Wave 2) and produced [combined artifact 16718029248](https://github.com/samchon/automovie/actions/runs/49213223663/artifacts/16718029248) (205,448 B). Companion `test-run` [49213223732](https://github.com/samchon/automovie/actions/runs/49213223732) is running.
+[Motion profile 49213223663](https://github.com/samchon/automovie/actions/runs/49213223663) ran on pushed head `7158595b65` (Draft PR `#5136` Wave 2) and produced [combined artifact 16718029248](https://github.com/samchon/automovie/actions/runs/49213223663/artifacts/16718029248) (205,448 B). Companion [test-run 49213223732](https://github.com/samchon/automovie/actions/runs/49213223732) completed in 19.1 min (down from 27.5 min): `packages/motions` 7,451/7,461 (99.87%, 10 fails across 6/2,591 files; `AutoMovieMotionHumanFloorStretch.test.ts` `#5131` flipped PASS in CI; remaining 10: `WeaponStageBlade` 3, `StageFight` 2, `Grappling` 2, `MatCircuit` 1, `Firearm` 1, `Court` 1), `gallery` 18/18 files / 92/92 PASS (320.8 s), `Run the integration scenarios` PASS, 11 other packages 100% green, and 1 Wave 2 regression in `packages/engine` (3,362/3,363: `preparePhysicalGeometryPairSweep.test.ts`, routed to `engine`).
 
 | Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 1 `c5ba8d2a2a` (49209680086) | Wave 2 `7158595b65` (49213223663) |
 | --- | ---: | ---: | ---: | ---: | ---: |
