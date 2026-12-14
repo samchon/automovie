@@ -3,6 +3,17 @@ import { describe, test } from "vitest";
 import { cubicHermiteValue } from "./cubicHermiteValue";
 
 describe("cubicHermiteValue", () => {
+  test("keeps the keys at both ends of a two-second segment", () => {
+    assert.ok(Math.abs(cubicHermiteValue(3, 5, 9, 7, 2, 0) - 3) <= 1e-12);
+    assert.ok(Math.abs(cubicHermiteValue(3, 5, 9, 7, 2, 1) - 9) <= 1e-12);
+  });
+
+  test("passes the mean of flat keys at the middle and weighs the outgoing tangent by 1/8 of the span", () => {
+    assert.ok(Math.abs(cubicHermiteValue(2, 0, 6, 0, 1, 0.5) - 4) <= 1e-12);
+    // h10(1/2) = 1/8, times a tangent of 1 over a two-second span.
+    assert.ok(Math.abs(cubicHermiteValue(0, 1, 0, 0, 2, 0.5) - 0.25) <= 1e-12);
+  });
+
   test("reproduces s^3 between keys two seconds apart", () => {
     // f(0) = 0, f'(0) = 0, f(2) = 8, f'(2) = 12; f(1) = 1 at u = 1/2.
     assert.equal(cubicHermiteValue(0, 0, 8, 12, 2, 0.5), 1);

@@ -5,6 +5,22 @@ import type { IAutoMovieRootSearch } from "@automovie/interface";
 import { bracketedRootSearch } from "./bracketedRootSearch";
 
 describe("bracketedRootSearch", () => {
+  const square = (x: number): number => x * x - 2;
+
+  test("refuses at the first interior sample without a reading, after the two ends", () => {
+    const visited: number[] = [];
+    const evaluation = bracketedRootSearch((x: number): number | null => (visited.push(x), x !== 0 && x !== 2 ? null : square(x)), 0, 2, 1e-12);
+    assert.ok(!evaluation.success);
+    assert.deepEqual(evaluation.value, { type: "evaluation", at: 1 });
+    assert.deepEqual(visited, [0, 2, 1]);
+  });
+
+  test("reports the exact surviving bracket after a one-step limit", () => {
+    const limited = bracketedRootSearch(square, 2, 0, 1e-12, 1);
+    assert.ok(!limited.success);
+    assert.deepEqual(limited.value, { type: "limit", at: 1, low: 1, high: 2 });
+  });
+
   test("refuses at the first argument without a reading", () => {
     const unread = bracketedRootSearch((x: number): number | null => (x === 0 ? null : x - 1), 0, 2, 1e-9);
     assert.ok(!unread.success);
