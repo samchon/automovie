@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { defineConfig } from "vitest/config";
 import type { Vite } from "vitest/node";
@@ -152,7 +153,37 @@ const ssr: Vite.DepOptimizationOptions & { enabled: boolean } = {
   esbuildOptions: { jsx: "automatic" },
 };
 
+// A forced run removes the bundle in its cache folder before writing its
+// own, so concurrent runs of one package sharing that folder would delete
+// the modules each other's workers import. Each resolved config gets a
+// folder this run creates, and the run removes exactly those folders once
+// its workers have stopped.
+const owned: string[] = [];
+
 export default defineConfig({
+  plugins: [
+    {
+      name: "automovie:run-cache",
+      config(): Vite.UserConfig {
+        const cacheDir: string = fs.mkdtempSync(
+          path.join(fs.realpathSync.native(os.tmpdir()), "automovie-vitest-"),
+        );
+        owned.push(cacheDir);
+        return { cacheDir };
+      },
+      configureVitest({ vitest }): void {
+        vitest.onClose(async (): Promise<void> => {
+          await Promise.all(
+            owned
+              .splice(0)
+              .map((folder: string): Promise<void> =>
+                fs.promises.rm(folder, { recursive: true, force: true, maxRetries: 3 }),
+              ),
+          );
+        });
+      },
+    },
+  ],
   esbuild: {
     jsx: "automatic",
   },
