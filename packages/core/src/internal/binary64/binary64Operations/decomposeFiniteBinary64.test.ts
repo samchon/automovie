@@ -13,6 +13,7 @@ describe("decomposeFiniteBinary64", () => {
     assert.deepEqual(decomposeFiniteBinary64(Number.MIN_VALUE), { significand: 1n, exponent: -1074 });
     assert.deepEqual(decomposeFiniteBinary64(0), { significand: 0n, exponent: -1074 });
     assert.deepEqual(decomposeFiniteBinary64(-0), { significand: 0n, exponent: -1074 });
+    assert.deepEqual(decomposeFiniteBinary64(-Number.MIN_VALUE), { significand: -1n, exponent: -1074 });
   });
 
   test("round-trips through significand times a power of two", () => {
