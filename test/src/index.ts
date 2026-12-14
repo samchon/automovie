@@ -57,12 +57,20 @@ async function main(): Promise<void> {
   if (missing.size === 0)
     throw new Error("No integration scenarios matched the selection");
 
+  console.log(`Loading ${missing.size} integration modules`);
   const report: DynamicExecutor.IReport = await DynamicExecutor.validate({
     prefix: "test_",
     location,
-    parameters: (): [] => [],
+    parameters: (name: string): [] => {
+      console.log(`Running ${name}`);
+      return [];
+    },
     extension: extension.slice(1),
-    filter: (file: string): boolean => selected.has(file),
+    filter: (file: string): boolean => {
+      if (!selected.has(file)) return false;
+      console.log(`Loading ${file}`);
+      return true;
+    },
     onComplete: (exec: DynamicExecutor.IExecution): void => {
       // An export in another workflow cannot account for a missing scenario.
       if (missing.get(exec.location) === exec.name) missing.delete(exec.location);

@@ -53,7 +53,7 @@ export async function test_integration_human_skin_store(): Promise<void> {
       "Sec-Fetch-Site": "same-origin",
       Origin: new URL(page.url).origin,
     };
-    const url: string = `${page.url}__automovie/human-skin/v1/${key}`;
+    const url: string = new URL(`/__automovie/human-skin/v1/${key}`, page.url).href;
     assert.equal((await fetch(url, { headers })).status, 204);
     const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(randomBytes(128));
     const put: RequestInit = { method: "PUT", headers, body: bytes };
