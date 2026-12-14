@@ -423,7 +423,7 @@ describe("exercise mat template plan variants", () => {
 
   test("A side plank entered from a stayed Russian twist shifts hands forward onto the mat", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-average");
-    const twistCtx = motionActionContext<AutoMovieMotionHumanMat.IRussianTwist>(
+    const twistCtx = motionActionContext<AutoMovieMotionHumanMat.ISet>(
       body,
       { count: 1, stay: true },
     );
