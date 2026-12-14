@@ -7,6 +7,9 @@ import type {
   IAutoMoviePlantingInstallation,
 } from "@automovie/interface";
 
+import { plantingCluster } from "../test/render/plantingCluster";
+import { plantingInstallation } from "../test/render/plantingInstallation";
+import { plantingRecipe } from "../test/render/plantingRecipe";
 import { lowerPlantingInstallation } from "./lowerPlantingInstallation";
 
 const stem: IAutoMoviePlantingDomain = {
@@ -109,6 +112,22 @@ test("runs nothing for an invalid cluster", () => {
     lowerPlantingInstallation({ installation: pot, cluster: { ...bed, count: 0 }, domain: stem }),
     notRun('planting cluster "bed" did not validate, so nothing was arranged'),
   );
+});
+
+test("derives one branching structure that every lobby member instances", () => {
+  const frame: IAutoMoviePlantingFrame = lowerPlantingInstallation({ installation: plantingInstallation(), cluster: plantingCluster(), domain: plantingRecipe() });
+  assert.deepEqual([frame.installation, frame.analysis.kind, frame.analysis.status, frame.analysis.reason], ["lobby-planting", "planting", "derived", null]);
+  assert.deepEqual([frame.plant?.branches.length, frame.arrangement?.placements.length], [7, 6]);
+});
+
+test("grows nothing for foliage that outgrows its leaf cap instead of throwing", () => {
+  const frame: IAutoMoviePlantingFrame = lowerPlantingInstallation({
+    installation: plantingInstallation(),
+    cluster: plantingCluster(),
+    domain: plantingRecipe({ foliage: { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }, budget: { maxBranches: 64, maxLeaves: 2 } }),
+  });
+  assert.deepEqual([frame.analysis.status, frame.plant], ["not-run", null]);
+  assert.notEqual(frame.analysis.reason, null);
 });
 
 test("runs nothing for a cluster of another recipe or an installation of another cluster", () => {
