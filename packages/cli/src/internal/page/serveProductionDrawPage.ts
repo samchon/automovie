@@ -4,6 +4,7 @@ import type { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
 import type { IFrameTransport } from "./IFrameTransport";
 import { createFrameTransport } from "./createFrameTransport";
 import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
+import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
 import { settleProductionPageDependencies } from "./settleProductionPageDependencies";
@@ -45,6 +46,7 @@ export async function serveProductionDrawPage(
       ...planProductionPageViteConfig(page),
       plugins: [
         createHumanSkinCachePlugin(props.root, port),
+        createMotionTrackPlugin(props.root, port),
         {
           name: "automovie-frame-transport",
           configureServer(devServer: IViteServerMiddlewareHost): void {

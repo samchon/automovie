@@ -10,6 +10,7 @@ export const RENDER_OPTIONS: readonly string[] = [
   "out",
   "backend",
   "timeout-ms",
+  "supersample",
   "background",
   "checkpoint-dir",
   "checkpoint-identity",

@@ -26,6 +26,9 @@ export function readCliArguments(
   if (command === "inspect") return { command: "inspect", args: [...rest] };
   if (command === "render") return { command: "render", args: [...rest] };
   if (command === "review") return { command: "review", args: [...rest] };
+  if (command === "doctor") return { command, args: rest };
+  if (command === "check" && rest[0] === "--preflight")
+    return { command: "doctor", args: rest.slice(1) };
   if (command === "check") return { command: "check", args: [...rest] };
   if (command === "physics") return { command: "physics", args: [...rest] };
   if (command === "candidate") return { command: "candidate", args: [...rest] };
@@ -49,6 +52,7 @@ const COMMANDS: ReadonlySet<string> = new Set([
   "render",
   "review",
   "check",
+  "doctor",
   "physics",
   "candidate",
   "test",

@@ -5,10 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import type { IBlockingGroup } from "./IBlockingGroup";
 
 /**
- * Selects the first usable cursor in each audit while retaining complete
- * details in the report.
+ * Rank up to five blocking inspection codes by episode count. Each cursor
+ * identifies the earliest recorded blocking observation for that code.
  *
  * A content finding whose detector `skip` names does not block; a transparent
  * render skips `black`, which reads a transparent frame as black.
@@ -21,24 +22,32 @@ export function listReleaseFindings(
 ): string[] {
   const details: string[] = [];
   if (diagnostics?.hasBlockingFinding) {
-    const blocking: IAutoMovieInspectionDiagnostics.IEpisode | undefined =
-      diagnostics.episodes.find(
-        ({
-          worst: { finding },
-        }: IAutoMovieInspectionDiagnostics.IEpisode): boolean =>
-          gate.isBlockingInspectionFinding(finding),
+    const groups: Map<string, IBlockingGroup> = new Map();
+    for (const { first, worst } of diagnostics.episodes) {
+      if (!gate.isBlockingInspectionFinding(worst.finding)) continue;
+      const sample: IAutoMovieInspectionDiagnostics.IObservation =
+        gate.isBlockingInspectionFinding(first.finding) ? first : worst;
+      const code: string = sample.finding.code;
+      const group: IBlockingGroup = groups.get(code) ??
+        { count: 0, earliest: sample, paths: new Set<string>() };
+      if (group.count++ === 0) groups.set(code, group);
+      if (sample.time.filmTime < group.earliest.time.filmTime) group.earliest = sample;
+      for (const path of sample.finding.paths) group.paths.add(path);
+      for (const path of worst.finding.paths) group.paths.add(path);
+    }
+    if (groups.size === 0) details.push("Scene inspection failed");
+    for (const { count, earliest, paths: affected } of [...groups.values()]
+      .sort((a: IBlockingGroup, b: IBlockingGroup): number =>
+        b.count - a.count || a.earliest.time.filmTime - b.earliest.time.filmTime)
+      .slice(0, 5)) {
+      const { finding, time }: IAutoMovieInspectionDiagnostics.IObservation = earliest;
+      const paths: string = [...affected].join(", ");
+      details.push(
+        finding.code + cursor(time.filmTime, time.outputFrame) +
+          (count === 1 && paths === "" ? "" :
+            ` [${count} episode${count === 1 ? "" : "s"}${paths === "" ? "" : ": " + paths}]`),
       );
-    const first: IAutoMovieInspectionDiagnostics.IObservation | undefined =
-      blocking !== undefined &&
-      gate.isBlockingInspectionFinding(blocking.first.finding)
-        ? blocking.first
-        : blocking?.worst;
-    details.push(
-      first === undefined
-        ? "Scene inspection failed"
-        : first.finding.code +
-            cursor(first.time.filmTime, first.time.outputFrame),
-    );
+    }
   }
   if (diagnostics?.unresolvedRequiredCoverage) {
     const unresolved:

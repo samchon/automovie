@@ -1,3 +1,4 @@
+import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import type { AutoMovieRenderDrawSession } from "@automovie/render";
 
 import type { IAutoMovieCliCaptureSessionInput } from "../../capture/IAutoMovieCliCaptureSessionInput";
@@ -9,7 +10,7 @@ import { beginCaptureStage } from "./beginCaptureStage";
 export async function openCaptureSession(
   host: Pick<
     IOpenedCaptureHost,
-    "backend" | "browser" | "observe" | "page" | "timeout"
+    "backend" | "browser" | "observe" | "page" | "timeout" | "supersample"
   > & {
     render: Pick<IOpenedCaptureHost["render"], "AutoMovieRenderDrawSession">;
   },
@@ -58,11 +59,25 @@ export async function openCaptureSession(
   );
   try {
     openedPage?.();
+    if (page.exposeFunction !== undefined)
+      await Promise.race([failed, page.exposeFunction(
+        "__automovieMotionProgress",
+        (event: IAutoMoviePreparationHost.IEvent): void => {
+          if (event.type === "stage")
+            console.error(`mount: ${event.subject} ${event.stage}`);
+          else if (event.type === "action" && event.milliseconds === undefined)
+            console.error(`mount: ${event.performer} ${event.act}`);
+        },
+      )]);
     return await Promise.race([
       host.render.AutoMovieRenderDrawSession.open({
         page,
         url: host.page.url,
-        props: { subject: props.subject, props: props.props },
+        props: {
+          subject: props.subject,
+          props: props.props,
+          ...(host.supersample === undefined ? {} : { supersample: host.supersample }),
+        },
         backend: host.backend,
         timeout: host.timeout,
         ...(observe === undefined ? {} : { observe }),

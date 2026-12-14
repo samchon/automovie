@@ -19,6 +19,7 @@ import type {
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalSimulationError,
   IAutoMoviePose,
+  IAutoMoviePreparationHost,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -182,6 +183,11 @@ export class AutoMovieMotionHumanPerformance
       (finding: IAutoMovieMotionError): boolean => finding.severity === "warning",
     );
     HUMAN_PERFORMANCE_INSTANCES.add(this);
+    if (this.errors.length !== 0)
+      (globalThis as IAutoMoviePreparationHost).__automovieMotionProgress?.({
+        type: "findings",
+        errors: this.errors,
+      });
   }
 
   /**

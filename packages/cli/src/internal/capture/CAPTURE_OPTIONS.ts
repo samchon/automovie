@@ -13,6 +13,7 @@ export const CAPTURE_OPTIONS: readonly string[] = [
   "out",
   "backend",
   "timeout-ms",
+  "supersample",
   "world-root",
   "retained",
   "record-sha256",

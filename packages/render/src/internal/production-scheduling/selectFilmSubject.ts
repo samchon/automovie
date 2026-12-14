@@ -99,6 +99,12 @@ export function selectFilmSubject<VerdictSource>(
       }
       const readPerformance: (() => VerdictSource) | undefined =
         production.humanPerformance?.bind(production);
+      if (readPerformance !== undefined && readVerdicts === undefined)
+        refuseFilmMount(
+          production,
+          new Error(`Film ${name} supplies humanPerformance. Pass AutoMovieMotionHumanVerdictInspection.read to AutoMovieRenderFilm.subject or subjects.`),
+          "Missing verdict reader and film disposal both failed",
+        );
       // Retain one source per mount, even if a host reads both review packets.
       let mountedPerformance: { source: VerdictSource } | undefined;
       function source(read: () => VerdictSource): VerdictSource {
@@ -268,6 +274,15 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): void => beforeDraw(renderer, clamp(seconds)),
             }),
+        ...(readPerformance === undefined ? {} : {
+          prepareInspection(mode: "preflight" | "draw"): void {
+            source(readPerformance);
+            if (mode === "draw") {
+              verdicts?.();
+              attentionDiagnostics?.(0);
+            }
+          },
+        }),
         inspectPlaced,
         marks: (seconds: number): readonly IAutoMovieMark[] =>
           (allMarks ??= prepareMarks((): boolean => true))(seconds),

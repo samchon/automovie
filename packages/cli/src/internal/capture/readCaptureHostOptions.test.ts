@@ -6,6 +6,12 @@ import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCapture
 import { readCaptureHostOptions } from "./readCaptureHostOptions";
 
 describe("readCaptureHostOptions", () => {
+  test("accepts supersampling only for drawn subjects", (): void => {
+    assert.equal(readCaptureHostOptions(new Map([["module", "subjects.ts"], ["supersample", "1"]])).supersample, 1);
+    assert.throws(() => readCaptureHostOptions(new Map([["file", "movie.mp4"], ["supersample", "1"]])), /supersample/u);
+    assert.throws(() => readCaptureHostOptions(new Map([["module", "subjects.ts"], ["supersample", "4"]])), /supersample/u);
+  });
+
   const digest: string = "a".repeat(64);
 
   test("assigns distinct view defaults to drawn and decoded retained frames", () => {

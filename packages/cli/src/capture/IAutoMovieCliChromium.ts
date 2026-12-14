@@ -1,3 +1,4 @@
+import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import type { IAutoMovieRenderDrawPage } from "@automovie/render";
 
 import type { IAutoMovieCliChromiumLaunchOptions } from "./IAutoMovieCliChromiumLaunchOptions";
@@ -31,6 +32,12 @@ export namespace IAutoMovieCliChromium {
 
   /** A page's optional browser event subscription. */
   export interface IPageDiagnostics {
+    /** Bind the host's preparation observer before the production loads. */
+    exposeFunction?(
+      name: string,
+      callback: NonNullable<IAutoMoviePreparationHost["__automovieMotionProgress"]>,
+    ): Promise<unknown>;
+
     /** Portable draw-only drivers may omit browser diagnostics. */
     on?: IAutoMovieCliChromium.IPageEvents;
   }

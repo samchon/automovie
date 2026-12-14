@@ -100,6 +100,11 @@ export async function runCliCommand(
         commandDirectory,
       );
     }
+    if (command.command === "doctor") {
+      const { runDoctorCommand }: typeof import("../doctor/runDoctorCommand") =
+        await import("../doctor/runDoctorCommand");
+      return await runDoctorCommand(cwd, command.args);
+    }
     if (command.command === "check") {
       const { check }: typeof import("../production/check/check") =
         await import("../production/check/check");

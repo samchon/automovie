@@ -5,6 +5,13 @@ import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
 import { readCliArguments } from "./readCliArguments";
 
 describe("readCliArguments", () => {
+  test("routes doctor and the preflight alias without invoking normal production checks", () => {
+    const expected: AutoMovieCommand = { command: "doctor", args: ["--subject", "demo"] };
+    assert.deepEqual(readCliArguments(["doctor", "--subject", "demo"]), expected);
+    assert.deepEqual(readCliArguments(["check", "--preflight", "--subject", "demo"]), expected);
+    assert.deepEqual(readCliArguments(["doctor", "--help"]), { command: "help" });
+  });
+
   test("admits standalone help and version aliases", () => {
     const cases: readonly [readonly string[], AutoMovieCommand][] = [
       [[], { command: "help" }],
