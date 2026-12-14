@@ -16,7 +16,7 @@ function material(
   return {
     id,
     name: null,
-    baseColor: { r: 1, g: 1, b: 1 },
+    baseColor: { r: 1, g: 1, b: 1, a: null, hex: null },
     metallic: 0,
     roughness: 1,
     emissive: null,
