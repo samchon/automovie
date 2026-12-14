@@ -12,8 +12,10 @@ describe("boundProjectionSeparation", () => {
     const separated: number = boundProjectionSeparation([origin], [above], axis);
     assert.ok(separated > 1 - 1e-13 && separated <= 1);
     assert.equal(boundProjectionSeparation([origin, above], [above], axis), 0);
-    // A zero direction proves nothing.
+    // A zero direction proves nothing, nor does an axis along which the
+    // projections overlap.
     assert.equal(boundProjectionSeparation([origin], [above], origin), 0);
+    assert.equal(boundProjectionSeparation([origin, { x: 2, y: 0, z: 0 }], [{ x: 0, y: 0, z: 1 }, { x: 2, y: 0, z: 1 }], { x: 1, y: 0, z: 0 }), 0);
   });
 
   test("refuses an empty side, an unrepresentable projection and an overflowing enclosure", () => {

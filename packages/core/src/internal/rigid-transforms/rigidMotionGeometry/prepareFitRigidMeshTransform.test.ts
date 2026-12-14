@@ -1,20 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import {
-  AutoMovieCoreMath as MathEngine,
-  AutoMovieCoreQuaternion as Quaternion,
-} from "../index";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
+import { prepareFitRigidMeshTransform } from "./prepareFitRigidMeshTransform";
 
 const tetrahedron = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3];
 const corners = [0, 1, 2, 3];
 const rounding = 8 * 24 * 6 * 32 * Number.EPSILON;
 
-describe("rigid mesh fit", () => {
+describe("prepareFitRigidMeshTransform", () => {
   test("fits proper rotations and translations without mutating correspondences", () => {
     const reference = [...tetrahedron];
-    const fit = MathEngine.prepareFitRigidMeshTransform(reference, corners);
+    const fit = prepareFitRigidMeshTransform(reference, corners);
     for (const [target, expected] of [
       [[4, 5, 6, 4, 6, 6, 2, 5, 6, 4, 5, 9], { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 }],
       [[4, 5, 6, 5, 5, 6, 4, 3, 6, 4, 5, 3], { x: 1, y: 0, z: 0, w: 0 }],
@@ -32,11 +30,11 @@ describe("rigid mesh fit", () => {
     const quarter = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
     const target = [0, 0, 0, 0, 1, 0, -2, 0, 0, 0, 0, 3];
     for (const scale of [1e-150, 1e150]) {
-      const fit = MathEngine.prepareFitRigidMeshTransform(tetrahedron.map((value) => value * scale), corners);
+      const fit = prepareFitRigidMeshTransform(tetrahedron.map((value) => value * scale), corners);
       rotationNear(fit(target.map((value) => value * scale)).rotation, quarter);
     }
     const offset = 2 ** 49;
-    const distant = MathEngine.prepareFitRigidMeshTransform(tetrahedron, corners)(
+    const distant = prepareFitRigidMeshTransform(tetrahedron, corners)(
       target.map((value) => value + offset),
     );
     rotationNear(distant.rotation, quarter);
@@ -68,10 +66,10 @@ describe("rigid mesh fit", () => {
       [reference, target, [-1]], [reference, target, [2]],
       [[-Number.MAX_VALUE, 0, 0, Number.MAX_VALUE, 0, 0, Number.MAX_VALUE, 0, 0], [0, 0, 0, 1, 0, 0, 2, 0, 0], [0, 1, 2]],
     ] satisfies [number[], number[], number[]][])
-      assert.throws(() => MathEngine.prepareFitRigidMeshTransform(before, vertices)(after), /Rigid fitting/);
-    assert.deepEqual(MathEngine.prepareFitRigidMeshTransform(reference, [0, 1])(target).targetCenter, { x: 0.5, y: 1, z: 0 });
+      assert.throws(() => prepareFitRigidMeshTransform(before, vertices)(after), /Rigid fitting/);
+    assert.deepEqual(prepareFitRigidMeshTransform(reference, [0, 1])(target).targetCenter, { x: 0.5, y: 1, z: 0 });
     assert.deepEqual(
-      MathEngine.prepareFitRigidMeshTransform([1, 2, 3, 100, 200, 300], [0])(
+      prepareFitRigidMeshTransform([1, 2, 3, 100, 200, 300], [0])(
         [4, 5, 6, 400, 500, 600],
       ).targetCenter,
       { x: 4, y: 5, z: 6 },
@@ -81,11 +79,11 @@ describe("rigid mesh fit", () => {
 
 function transformed(reference: number[], target: number[]): number[] {
   const vertices = Array.from({ length: reference.length / 3 }, (_, index) => index);
-  const fit = MathEngine.prepareFitRigidMeshTransform(reference, vertices)(target);
+  const fit = prepareFitRigidMeshTransform(reference, vertices)(target);
   const { referenceCenter: from, targetCenter: to } = fit;
   return vertices.flatMap((index) => {
     const at = 3 * index;
-    const turned = Quaternion.rotateVector(fit.rotation, {
+    const turned = rotateVector(fit.rotation, {
       x: reference[at]! - from.x, y: reference[at + 1]! - from.y, z: reference[at + 2]! - from.z,
     });
     return [turned.x + to.x, turned.y + to.y, turned.z + to.z];

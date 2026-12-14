@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreMath as MathEngine } from "../index";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+import { rigidTransformVelocity as velocity } from "./rigidTransformVelocity";
 
 type Frame = Pick<IAutoMovieTransform, "translation" | "rotation">;
 const zero = { x: 0, y: 0, z: 0 };
+const identity: Frame = { translation: zero, rotation: { ...zero, w: 1 } };
 
-describe("rigid transform velocity", () => {
-  const velocity = MathEngine.rigidTransformVelocity;
-
+describe("rigidTransformVelocity", () => {
   test("reports world angular velocity independent of quaternion sign and reverses endpoints", () => {
     const earlier = turned(0.35);
     const later = turned(0.55);
@@ -45,7 +44,6 @@ describe("rigid transform velocity", () => {
   });
 
   test("admits subnormal steps and a rotation strictly shorter than a half turn", () => {
-    const identity: Frame = { translation: zero, rotation: { ...zero, w: 1 } };
     const stationary = velocity(identity, identity, Number.MIN_VALUE);
     vectorNear(stationary.linear, zero);
     vectorNear(stationary.angular, zero);
@@ -56,7 +54,6 @@ describe("rigid transform velocity", () => {
   });
 
   test("refuses ambiguous, nonunit, invalid-duration and overflow inputs", () => {
-    const identity: Frame = { translation: zero, rotation: { ...zero, w: 1 } };
     for (const seconds of [-1, 0])
       assert.throws(() => velocity(identity, identity, seconds), /positive seconds/);
     for (const x of [-1, 1])

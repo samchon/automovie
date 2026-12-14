@@ -39,6 +39,28 @@ describe("createMeshWindingQuery", () => {
     near(query([0.5, 0.5, 0.5]).winding, 1);
   });
 
+  test("reads an open cube by the solid angle its faces still cover, and sums overlapping components", () => {
+    // Five faces of six hold the centre at 5/6; past the missing top face the
+    // remaining five subtend 1/6 of the sphere.
+    const open = createMeshWindingQuery(mesh(CUBE, CUBE_INDICES.filter((_: number, at: number): boolean => Math.floor(at / 6) !== 3)));
+    const held = open([0.5, 0.5, 0.5]);
+    near(held.winding, 5 / 6);
+    assert.equal(held.inside, true);
+    const above = open([0.5, 1.5, 0.5]);
+    near(Math.abs(above.winding), 1 / 6);
+    assert.equal(above.inside, false);
+    // A second cube shifted half a unit along x overlaps the first.
+    const pair = createMeshWindingQuery(mesh(
+      [...CUBE, ...CUBE.map((value: number, at: number): number => at % 3 === 0 ? value + 0.5 : value)],
+      [...CUBE_INDICES, ...CUBE_INDICES.map((index: number): number => index + 8)],
+    ));
+    assert.deepEqual(
+      [pair([0.75, 0.5, 0.5]).winding, pair([0.25, 0.5, 0.5]).winding, pair([2, 0.5, 0.5]).winding]
+        .map((w: number): number => Math.round(w * 1e9) / 1e9),
+      [2, 1, 0],
+    );
+  });
+
   test("refuses an empty mesh and a point without three coordinates", () => {
     assert.throws(() => createMeshWindingQuery(mesh(CUBE, [])), /at least one triangle/);
     assert.throws(() => createMeshWindingQuery(mesh(CUBE, CUBE_INDICES))([0, 0]), /XYZ coordinates/);
