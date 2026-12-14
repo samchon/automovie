@@ -34,6 +34,14 @@ import { AutoMovieMotionHumanStrike } from "./AutoMovieMotionHumanStrike";
  * read at the performer's path skill and spread by `manner.variation`, as a
  * punch aims; an authored `tangent` on the target is the point it spreads
  * around. Absent a manner variation the hand lands on the authored point.
+ *
+ * Stage choreography chaining:
+ * - Pair stage beats directly with `AutoMovieMotionHumanReaction` responses
+ *   (`slapped`, `leanBack`, `shoved`, `flinch`) synced to `ready` or `impact`,
+ *   and return to an active guard (`AutoMovieMotionHumanStrike.guard` or
+ *   `AutoMovieMotionHumanFencing.guard`) rather than quiet standing between
+ *   exchanges. Use {@link propCue} as an upper-body overlay when cueing a
+ *   held weapon or stage marker without disturbing footwork or stance.
  */
 export namespace AutoMovieMotionHumanStageFight {
   /**

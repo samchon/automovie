@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { AutoMovieArchetypeSword } from "@automovie/archetypes";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { describe, test } from "vitest";
@@ -19,9 +21,12 @@ import type {
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanDefaults,
+  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanFencing,
   AutoMovieMotionHumanFloor,
   AutoMovieMotionHumanGrappling,
+  AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanReaction,
   AutoMovieMotionHumanStrike,
@@ -33,6 +38,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
 import { formatHumanRefusal } from "../internal/human-refusal-diagnostics/formatHumanRefusal";
 
@@ -522,6 +528,98 @@ describe("AutoMovieMotionHumanReaction.stagger", () => {
         params: { ...pushed.params, speed: fastest },
       })).events.some((event: IAutoMovieMotionHumanPrepared["events"][number]): boolean => event.name === "caught"),
       "a push at the reported bound is caught",
+    );
+  });
+});
+
+describe("combat guard preservation across reactions", () => {
+  test("guard -> balanceRecovery and guard -> perturb absorb keep raised weapon arms without attention-pose regression", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const sword: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "sword",
+      requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "armingSword" })),
+      { at: { x: -0.25, y: 0.9, z: 0.2 }, yaw: 0, fixed: false },
+    );
+    const display = motionActionContext.prepareDisplay(body);
+    const guardCtx = motionActionContext(body, { blade: "sword", guard: "high" as const, duration: 0.8 }, {
+      props: [sword],
+      holds: { right: sword.subject },
+      carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    });
+    const guardPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.guard(guardCtx));
+    const guardRead = AutoMovieMotionHumanEvaluator.prepareRead(body, guardPlan);
+    const guardPosture = guardRead(guardPlan.end, [], undefined, guardCtx.entry.posture);
+    const guardPose = display(guardPosture).pose;
+
+    // 1. Reaction.balanceRecovery from raised guard retains sword hand height and allows counter cuts from disturbed.
+    const balanceCtx = motionActionContext(
+      body,
+      { impulse: { x: 0, y: 0, z: 5 }, wait: 0.15, recover: 0.6 },
+      {
+        posture: guardPosture,
+        pose: guardPose,
+        props: [sword],
+        holds: { right: sword.subject },
+        carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      },
+    );
+    const balanced: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.balanceRecovery(balanceCtx));
+    assert.ok(balanced.interrupts.any !== undefined, "balanceRecovery permits counter-attack cuts after disturbed");
+    const readBalance = AutoMovieMotionHumanEvaluator.prepareRead(body, balanced);
+    for (const t of [0, 0.25, balanced.end]) {
+      const bones = display(readBalance(t, [], undefined, guardPosture)).bones;
+      const handY: number = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
+      const shoulderY: number = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y;
+      assert.ok(
+        handY > shoulderY + 0.1,
+        `balanceRecovery at t=${t.toFixed(2)} s kept guard hand raised (${handY.toFixed(3)} m vs shoulder ${shoulderY.toFixed(3)} m)`,
+      );
+    }
+
+    // 2. Reaction.perturb (absorb) from raised guard keeps displayed arm angles instead of dropping to neutral.
+    const push: IAutoMovieMotionHumanImpulse = {
+      kind: "impulse",
+      subject: "a",
+      at: { type: "region", region: "sternum" },
+      time: -0.01,
+      impulse: { x: 0, y: 0, z: 5 },
+    };
+    const perturbCtx = {
+      ...motionActionContext(body, {}, {
+        posture: guardPosture,
+        pose: guardPose,
+        props: [sword],
+        holds: { right: sword.subject },
+        carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      }),
+      forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
+        start <= push.time && push.time < end ? [push] : [],
+    };
+    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.perturb(perturbCtx));
+    const readAbsorb = AutoMovieMotionHumanEvaluator.prepareRead(body, absorbed);
+    for (const t of [0, absorbed.end * 0.5, absorbed.end]) {
+      const bones = display(readAbsorb(t, [], undefined, guardPosture)).bones;
+      const handY: number = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
+      const shoulderY: number = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y;
+      assert.ok(
+        handY > shoulderY + 0.1,
+        `perturb absorb at t=${t.toFixed(2)} s kept guard hand raised (${handY.toFixed(3)} m vs shoulder ${shoulderY.toFixed(3)} m)`,
+      );
+    }
+
+    // 3. Reaction.flinch exposes counter-attack cut window from stroke while keeping grip.
+    const flinched: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanReaction.flinch(motionActionContext(body, { intensity: 0.7 }, {
+        posture: guardPosture,
+        pose: guardPose,
+        props: [sword],
+        holds: { right: sword.subject },
+        carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      })),
+    );
+    assert.ok(
+      flinched.interrupts.any?.some((rule) => rule.keep?.includes("grip")),
+      "flinch allows counter-actions from stroke while keeping weapon grip",
     );
   });
 });

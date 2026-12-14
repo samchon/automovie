@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanStep } from "../../../authoring/AutoMovieMotionHuma
 import type {
   AutoMovieMotionHumanReaction,
 } from "../../../reaction/AutoMovieMotionHumanReaction";
+import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
@@ -55,6 +56,16 @@ export function balanceRecovery(
   });
   if (capture.success) {
     const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      interrupts: defineHumanCuts({
+        rows: [
+          {
+            target: "any",
+            window: { start: "disturbed", end: 1 },
+            blend: "smooth",
+            keep: ["grip"],
+          },
+        ],
+      }),
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [capture.value],

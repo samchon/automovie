@@ -113,6 +113,101 @@ export function prepareHumanCloseStrike(
     CLOSE_TURN[p.technique][p.arm === "lead" ? "lead" : "rear"],
     stance.rear,
   );
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> =
+    AutoMovieMotionHumanBase.entered(context, { phases });
+  // A headbutt aimed at a face slightly past stationary hip-hinge reach takes a
+  // short shuffle step in over `take -> drive` so the forehead reaches cleanly.
+  let headBase: IAutoMovieMotionHumanActionContext = context;
+  let headStep: ReturnType<typeof AutoMovieMotionHumanStep.shuffle> | undefined;
+  let headStrike: ReturnType<typeof AutoMovieMotionHumanWeapon.strike> | undefined;
+  if (p.technique === "headbutt") {
+    const strikeParams = {
+      phases,
+      effector: { type: "head" as const, point: "forehead" as const },
+      target,
+      outcome:
+        p.feint !== undefined
+          ? ({ type: "feint", share: p.feint } as const)
+          : ({ type: "land" } as const),
+      start: "drive" as const,
+      time: "impact" as const,
+      end: "end" as const,
+    };
+    const direct = AutoMovieMotionHumanWeapon.strike(context, strikeParams);
+    if (direct.success) {
+      headStrike = direct;
+    } else {
+      const shortfall: number | undefined = direct.errors.find(
+        (error) =>
+          error.kind === "reach" &&
+          error.feasible?.kind === "range" &&
+          typeof error.feasible.maximum === "number" &&
+          error.feasible.maximum < 0,
+      )?.feasible?.kind === "range"
+        ? Math.abs(
+            (
+              direct.errors.find(
+                (error) =>
+                  error.kind === "reach" && error.feasible?.kind === "range",
+              )!.feasible as { maximum: number }
+            ).maximum,
+          )
+        : undefined;
+      const targetAt = AutoMovieMotionHumanFrame.prepareAt(context, {
+        target,
+      })(phases.time("impact"));
+      if (
+        shortfall !== undefined &&
+        shortfall > 0 &&
+        shortfall <= 0.25 &&
+        targetAt.success
+      ) {
+        const dx: number =
+          targetAt.value.position.x - context.entry.posture.root.x;
+        const dz: number =
+          targetAt.value.position.z - context.entry.posture.root.z;
+        const horiz: number = Math.hypot(dx, dz);
+        if (horiz > 1e-6) {
+          // A headbutt goal outside the hip-hinge circle may be either slightly
+          // too close (inside the forehead's arc) or slightly too far; take the
+          // smallest backward or forward shuffle that brings the forehead onto
+          // the goal without lowering the pelvis.
+          const stepDist: number = Math.min(0.25, shortfall + 0.03);
+          for (const sign of [-1, 1] as const) {
+            const travel = {
+              x: (sign * dx / horiz) * stepDist,
+              y: 0,
+              z: (sign * dz / horiz) * stepDist,
+            };
+            const shuffled = AutoMovieMotionHumanStep.shuffle(context, {
+              phases,
+              travel,
+              first: sign < 0 ? stance.rear : stance.lead,
+              start: "start",
+              end: "drive",
+              follow: { type: "drag", start: "take", end: "drive" },
+            });
+            if (!shuffled.success) continue;
+            const candidateBase = AutoMovieMotionHumanAuthoring.over(context, [
+              base,
+              shuffled.value,
+            ]);
+            const candidateStrike = AutoMovieMotionHumanWeapon.strike(
+              candidateBase,
+              strikeParams,
+            );
+            if (candidateStrike.success) {
+              headStep = shuffled;
+              headBase = candidateBase;
+              headStrike = candidateStrike;
+              break;
+            }
+          }
+        }
+      }
+      headStrike ??= direct;
+    }
+  }
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: defineHumanCuts({
       rows: [
@@ -123,23 +218,15 @@ export function prepareHumanCloseStrike(
     }),
     family: "closeStrike",
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
       ...(p.technique === "headbutt"
         ? [
-            AutoMovieMotionHumanWeapon.strike(context, {
-              phases,
-              effector: { type: "head", point: "forehead" },
-              target,
-              outcome:
-                p.feint !== undefined ? { type: "feint", share: p.feint } : { type: "land" },
-              start: "drive",
-              time: "impact",
-              end: "end",
-            }),
+            ...(headStep === undefined ? [] : [headStep]),
+            headStrike!,
             ...(p.at.kind === "person"
               ? [
-                  AutoMovieMotionHumanReach.arm(context, {
+                  AutoMovieMotionHumanReach.arm(headBase, {
                     phases,
                     side: "left",
                     stages: [
@@ -158,7 +245,7 @@ export function prepareHumanCloseStrike(
                     start: "start",
                     back: "end",
                   }),
-                  AutoMovieMotionHumanReach.arm(context, {
+                  AutoMovieMotionHumanReach.arm(headBase, {
                     phases,
                     side: "right",
                     stages: [

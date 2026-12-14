@@ -27,6 +27,17 @@ import { AutoMovieMotionHumanStrike } from "../striking/AutoMovieMotionHumanStri
  * The reaction templates: what a body does when struck, pushed, grabbed,
  * threatened or brought down, and how it gets out of a threat's way. Each
  * returns its prepared motion.
+ *
+ * Preserving combat guard and grip across reactions:
+ * - {@link balanceRecovery}, {@link perturb} (absorb and step outcomes),
+ *   {@link stagger}, and {@link give} preserve the combatant's entered arm
+ *   guard and held weapon grip rather than resetting arms to neutral attention.
+ * - {@link flinch} and {@link startle} keep every weapon-holding hand in its
+ *   entered grip and cover only with free hands.
+ * - To flow straight from a reaction into a counter-attack or guard reset
+ *   without waiting through passive recovery, cut from the reaction's decisive
+ *   event (`stroke` on `flinch`/`give`/`stagger`, `disturbed` on
+ *   `balanceRecovery`) while keeping the grip intact.
  */
 export namespace AutoMovieMotionHumanReaction {
   /** A startle's inputs: the threat; the startle is always at full size. */

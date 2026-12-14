@@ -16,6 +16,19 @@ import { AutoMovieMotionHumanWeapon } from "../authoring/AutoMovieMotionHumanWea
  * on any of the eight lines and a thrust, each a beat of the staged blade
  * ({@link AutoMovieMotionHumanWeapon.stageBlade}). Footwork, parries, binds
  * and ripostes are `AutoMovieMotionHumanStrike`'s.
+ *
+ * Chaining combat without attention-pose resets:
+ * - Enter exchanges through {@link guard} (`stay: true`), which holds its
+ *   authored guard continuously to `end` and lets any follow-up cut in from
+ *   `stroke` while preserving the grip (`keep: ["grip"]`).
+ * - Chain `guard -> Strike.parry -> thrust -> guard` or `guard -> cut -> guard`
+ *   using event cuts (`until({ type: "event", event: "stroke" })` on guards,
+ *   parries and thrusts, or `"strokeEnd"` on cuts) so combatants flow directly
+ *   between active guards and attacks without dropping the weapon arm to rest.
+ * - Both one-handed and two-handed attacks recover along their on-guard line
+ *   rather than returning to a lowered carry hold; layer head looks or
+ *   reactions over the guard rather than resetting to quiet standing between
+ *   phrases.
  */
 export namespace AutoMovieMotionHumanFencing {
   /**

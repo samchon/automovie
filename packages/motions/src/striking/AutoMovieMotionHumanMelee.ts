@@ -19,6 +19,16 @@ import { toHumanMotionError } from "../internal/human-refusal-diagnostics/toHuma
  * its `strike` affordance, which serves as the stroke's tip and, absent an
  * authored `edge`, as its edge. Absent a held prop (`blade`), the bare hand
  * mimes the stroke.
+ *
+ * Chaining melee phrases:
+ * - Open from an active guard (`AutoMovieMotionHumanFencing.guard` or
+ *   `AutoMovieMotionHumanStrike.guard`) and cut between slashes, stabs,
+ *   parries and guard resets at `strokeEnd` or `stroke` so the weapon hand
+ *   recovers along its guard line instead of dropping to a neutral standing
+ *   pose between beats.
+ * - At clinch or pommel distance where a swing lacks room, chain directly into
+ *   `AutoMovieMotionHumanStrike.closeStrike` or `AutoMovieMotionHumanStrike.knee`
+ *   while keeping the grip intact.
  */
 export namespace AutoMovieMotionHumanMelee {
   /**

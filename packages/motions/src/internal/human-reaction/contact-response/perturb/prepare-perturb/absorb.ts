@@ -19,6 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanArmAnglesAngles } from "../../../../arm-placement/prepareHumanArmAnglesAngles";
+import { writeHumanArms } from "../../../../arm-targeting/writeHumanArms";
 import { noHumanMotionValue } from "../../../../human-refusal-diagnostics/noHumanMotionValue";
 import {
   composeMotionHumanAction,
@@ -79,15 +81,23 @@ export function absorb(
   > = readStrikingEntryFeet(context.entry);
   const legsAt: ReturnType<typeof prepareStrikingLegGoals> =
     prepareStrikingLegGoals(body, feet);
-  const composed = composeMotionHumanAction({
-    base: humanBaseStill(duration, {
+  // Preserve both displayed arm angles from the entered pose so an absorbed
+  // disturbance keeps an active guard or held weapon instead of dropping arms
+  // to neutral when entry arm goals are stripped.
+  const heldBase: IAutoMovieMotionHumanPosture = writeHumanArms(
+    {
       root: entry.root,
       yaw: entry.yaw,
       pitch: entry.pitch,
       roll: entry.roll,
       joints: entry.joints,
       limbs: {},
-    }),
+    },
+    prepareHumanArmAnglesAngles("left")(context.entry.pose),
+    prepareHumanArmAnglesAngles("right")(context.entry.pose),
+  );
+  const composed = composeMotionHumanAction({
+    base: humanBaseStill(duration, heldBase),
     clock,
     primitives: [
       humanTrunkPoseSway({

@@ -33,6 +33,22 @@ import { prepareHumanStrikeStep } from "../internal/striking-actions/prepareHuma
 /**
  * The striking templates: the fighting stance and the strikes thrown from it.
  * Each returns its prepared motion.
+ *
+ * Real-world combat chaining:
+ * - Establish the fighting posture with {@link guard} (or {@link enGarde} /
+ *   `AutoMovieMotionHumanFencing.guard` for armed exchanges) and chain strikes,
+ *   defences, footwork ({@link step} / {@link stageBladeFootwork}), and
+ *   parries directly from each beat's decisive contact (`impact`, `stroke`,
+ *   `strokeEnd`, or `contact`) so the fighter stays continuously in live guard
+ *   instead of relaxing to neutral attention between phrases.
+ * - For blade exchanges, {@link parry} meets incoming steel from forte to
+ *   foible as reach demands and {@link bind} maintains blade contact until the
+ *   riposte ({@link riposte}) cuts in from `stroke`.
+ * - At close quarters inside arm/blade range, transition into
+ *   {@link closeStrike} (elbow, spinning backfist, clinch headbutt) or
+ *   {@link knee} rather than forcing full-extension cuts or thrusts; layer
+ *   opponent tracking looks or `AutoMovieMotionHumanReaction` responses cleanly
+ *   without breaking stance or grip.
  */
 export namespace AutoMovieMotionHumanStrike {
   /**

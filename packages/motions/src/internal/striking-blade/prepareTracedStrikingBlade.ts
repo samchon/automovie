@@ -22,7 +22,10 @@ export function prepareTracedStrikingBlade(
   stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
   travel: number,
 ): ReturnType<StrikingBladePlan> {
-  if (stroke.support !== null) return plan(context, stroke);
+  // Recover two-handed strokes along their on-guard line just like one-handed
+  // strokes so chained polearm/longsword actions stay on guard rather than
+  // dropping back to the raw entry hold.
+  if (stroke.support !== null) return plan(context, stroke, !stroke.stay);
   const prepared: ReturnType<StrikingBladePlan> = plan(
     context,
     stroke,

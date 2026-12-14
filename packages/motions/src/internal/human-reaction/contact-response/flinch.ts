@@ -165,6 +165,7 @@ export function flinch(
       rows: [
         { target: "guard", window: "fromStroke", blend: "smooth" },
         { target: "defend", window: "fromStroke", blend: "quick" },
+        { target: "any", window: "fromStroke", blend: "smooth", keep: ["grip"] },
         { target: "stagger", window: "anytime", blend: "reflex" },
         { target: "knockdown", window: "anytime", blend: "reflex" },
         { target: "borne", window: "anytime", blend: "reflex" },
