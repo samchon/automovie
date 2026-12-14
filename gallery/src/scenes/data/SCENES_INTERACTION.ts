@@ -182,7 +182,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act("stand", { hold: 0.6 }),
       ]),
     ],
-    [object("sled", "createSled", undefined, 0, -0.08, 180, 0, { model: "Slice", spacing: 0.45 })],
+    [object("sled", "createSled", undefined, 0, -0.22, 180, 0, { model: "Slice", spacing: 0.45 })],
   ),
   scene(
     {

@@ -44,9 +44,13 @@ export function prepareHumanFrameLimbPlace(
   // forearm runs through the waist.
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
+  // A hanging load can swing another half hand inward (carryHang's
+  // position tolerance). Keep that range outside the thigh as well.
+  const clearance: number =
+    context.entry.holds[side] === undefined ? m.handBreadth / 2 : m.handBreadth;
   const out: number =
     name === "hang" && limb === "arm"
-      ? m.hipHalfWidth + m.thighRadius + m.handBreadth / 2 - m.shoulderHalfWidth
+      ? m.hipHalfWidth + m.thighRadius + clearance - m.shoulderHalfWidth
       : 0;
   const abduction: number =
     name === "hang"

@@ -190,6 +190,7 @@ export function measureCustodyPush(
     value: {
       reader,
       entry,
+      height,
       effort: {
         newtons,
         lean: props.direction === "pull" ? -tilt : tilt,
