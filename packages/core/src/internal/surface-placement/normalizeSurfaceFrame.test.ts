@@ -47,15 +47,19 @@ describe("normalizeSurfaceFrame", () => {
   });
 
   test("neither aliases its input nor remembers an earlier reading", () => {
-    const request: IAutoMovieSurfaceFrame = { origin: v(3, -2, 5), forward: v(4, 6, 8), normal: v(0, 3, 4) };
+    // The caller owns these vectors and may change them between readings.
+    const origin = v(3, -2, 5);
+    const forward = v(4, 6, 8);
+    const normal = v(0, 3, 4);
+    const request: IAutoMovieSurfaceFrame = { origin, forward, normal };
     const first: IAutoMovieSweepFrame = normalizeSurfaceFrame(request);
     first.origin.x = 999;
     first.x.y = 999;
     first.normal.x = 999;
-    assert.deepEqual([request.origin, request.forward, request.normal], [v(3, -2, 5), v(4, 6, 8), v(0, 3, 4)]);
+    assert.deepEqual([origin, forward, normal], [v(3, -2, 5), v(4, 6, 8), v(0, 3, 4)]);
     const retained: IAutoMovieSweepFrame = normalizeSurfaceFrame(request);
-    request.origin.y = 7;
-    request.forward.x = -4;
+    origin.y = 7;
+    forward.x = -4;
     assert.deepEqual(retained.origin, v(3, -2, 5));
     basis(retained, [1, 0, 0], [0, 0.8, -0.6], [0, 0.6, 0.8]);
     const changed: IAutoMovieSweepFrame = normalizeSurfaceFrame(request);
