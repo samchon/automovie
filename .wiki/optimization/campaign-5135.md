@@ -13,7 +13,7 @@ Tracks verified commits, tests and CI runs on `campaign/post-5016-convergence` (
 - `#5131` (`hurdlerStretch`): CLOSED (`6762f73a1a` + `b58a16cdf5`, 2/2 test PASS, 4/4 archetypes PASS).
 - `#5132` (`BODY_SETUP`, `cannon-crew` sampling and QP interior-point): locally verified (`c5ba8d2a2a` + `2dbf93d29f` for `BODY_SETUP` 93.67 -> 16.74 ms = 5.60x; `58d189cb6e` for digit-fit SPD null-space + bounds; `0d646b184c` + `702657418d` for `clap` ~35x / `rubHands` 13.3x; `5a04975883` for `scene:cannon-crew:0` sampling 18,313 -> 827.4 ms = 22.1x; `b120dd9ee6` for QP interior-point/Ruiz/band Cholesky 2.18x CPU / 1.85x wall, `burpee` 1,249.2 -> 885.8-931.1 ms; awaiting CI confirmation).
 - `#5129` (`WeaponStageBlade` and `Firearm`): `WeaponStageBlade` 11/11 PASS in 15.8 s (`5a04975883`, was 3 fails / 3 min); `Firearm` shot remaining.
-- `#5134` (entered posture preservation and domain JSDoc): 6/6 audited callers + 4 public namespace JSDocs locally complete and verified (`d099d346b1` 49/49 PASS + `5443697d5b` 18/18 PASS, awaiting CI confirmation).
+- `#5134` (entered posture preservation and domain JSDoc): CLOSED (`completed`, `d099d346b1` + `5443697d5b`, all 6/6 `Base.stand`/`prepareStand` culprits fixed + 4 public namespace JSDocs, 67/67 targeted tests PASS).
 - `#5128`, `#5130`, `#5133`: active in progress. The 3 live-production SDK bugs discovered on `bench-basketball` and `bench-knight` (`BASKETBALL_READY_KEYS`/`BASKETBALL_BOXOUT_KEYS`, `prepareHumanCourtGuard`, `prepareCloseHumanGrip`) are FIXED locally in `87836e74c5` + `7f0a78954b`.
 
 ## Landed commits on `campaign/post-5016-convergence`
