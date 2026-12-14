@@ -50,6 +50,22 @@ describe("writeCostCache", () => {
     assert.equal(cache.entries.get("a")?.value, "A2");
   });
 
+  test("keeps two caches' values and evictions apart under one key", () => {
+    const small: ICostCache<string> = createCostCache(50, 10);
+    const large: ICostCache<string> = createCostCache(100, 10);
+    writeCostCache(small, "a", "small A", 30);
+    writeCostCache(large, "a", "large A", 30);
+    writeCostCache(small, "b", "small B", 30);
+    writeCostCache(large, "b", "large B", 30);
+    // Only the smaller budget evicts its "a".
+    assert.deepEqual(keys(small), ["b"]);
+    assert.deepEqual(keys(large), ["a", "b"]);
+    assert.deepEqual([small.cost, large.cost], [30, 60]);
+    assert.equal(small.entries.get("b")?.value, "small B");
+    assert.equal(large.entries.get("a")?.value, "large A");
+    assert.equal(large.entries.get("b")?.value, "large B");
+  });
+
   test("keeps the cost and the entries within their budgets over many distinct values", () => {
     const cache: ICostCache<string> = createCostCache(64, 5);
     let largest: number = 0;
