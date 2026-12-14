@@ -1,4 +1,5 @@
 import { nclose, vclose } from "@automovie/config";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieArcLengthJet, IAutoMovieHumanSeam } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -85,10 +86,11 @@ describe("AutoMovieHumanSeam", (): void => {
   test("reproduces polynomials through the quintic span and the cubic column", (): void => {
     // p(x) = 2 - x + 0.5 x^2 + 0.25 x^3 - 0.1 x^4 + 0.02 x^5 on [1, 3].
     const c: number[] = [2, -1, 0.5, 0.25, -0.1, 0.02];
-    const p = (x: number): number => c.reduce((s, k, i) => s + k * x ** i, 0);
-    const dp = (x: number): number => c.reduce((s, k, i) => s + (i > 0 ? i * k * x ** (i - 1) : 0), 0);
+    const p = (x: number): number => c.reduce((s, k, i) => s + k * AutoMovieCoreMath.pow(x, i), 0);
+    const dp = (x: number): number =>
+      c.reduce((s, k, i) => s + (i > 0 ? i * k * AutoMovieCoreMath.pow(x, i - 1) : 0), 0);
     const ddp = (x: number): number =>
-      c.reduce((s, k, i) => s + (i > 1 ? i * (i - 1) * k * x ** (i - 2) : 0), 0);
+      c.reduce((s, k, i) => s + (i > 1 ? i * (i - 1) * k * AutoMovieCoreMath.pow(x, i - 2) : 0), 0);
     const [a, b] = [1, 3];
     const lo: number[][] = [[p(a)], [dp(a)], [ddp(a)]];
     const hi: number[][] = [[p(b)], [dp(b)], [ddp(b)]];
@@ -97,7 +99,7 @@ describe("AutoMovieHumanSeam", (): void => {
     assert.ok(nclose(AutoMovieHumanSeam.quintic(lo, hi, b - a, -0.4)[0]!, p(a), 1e-12));
     assert.ok(nclose(AutoMovieHumanSeam.quintic(lo, hi, b - a, 1.6)[0]!, p(b), 1e-12));
     // q(u) = 1 + 2u - 3u^2 + 0.5u^3 per coordinate scale.
-    const q = (u: number, k: number): number => k * (1 + 2 * u - 3 * u * u + 0.5 * u ** 3);
+    const q = (u: number, k: number): number => k * (1 + 2 * u - 3 * u * u + 0.5 * u * u * u);
     const dq = (u: number, k: number): number => k * (2 - 6 * u + 1.5 * u * u);
     for (const u of [0, 0.3, 0.7, 1]) {
       const at: number[] = AutoMovieHumanSeam.hermite(
