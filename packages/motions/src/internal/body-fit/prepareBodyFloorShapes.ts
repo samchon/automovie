@@ -1,4 +1,4 @@
-import { AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -15,6 +15,7 @@ import { prepareCandidates } from "../body-kinematics/prepare-human-floor-readin
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readHumanBone } from "../body-kinematics/readHumanBone";
+import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
 
 /**
  * Prepare stage-owned rest collider shape evaluators and kinematics readers
@@ -27,6 +28,7 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
   posing: IHumanPoseBones;
   segments: readonly {
     bone: AutoMovieHumanoidBone;
+    extent: number;
     shapes: readonly {
       radius: number | undefined;
       transform: IAutoMovieRigidTransform;
@@ -54,6 +56,14 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
     )
     .map(({ bone, shapes }) => ({
       bone: bone as AutoMovieHumanoidBone,
+      extent: shapes.reduce((extent: number, shape: IAutoMoviePhysicalShape): number => {
+        const bound: ReturnType<typeof HumanColliderBound> = HumanColliderBound(shape);
+        return Math.max(
+          extent,
+          AutoMovieCoreVector3.length(shape.transform.position) +
+            AutoMovieCoreVector3.length(bound.centre) + bound.radius,
+        );
+      }, 0),
       shapes: shapes.map((shape: IAutoMoviePhysicalShape) => {
         let hullCoords: Float64Array | undefined;
         if (shape.kind === "hull") {

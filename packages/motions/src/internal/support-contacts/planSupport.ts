@@ -13,6 +13,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
 import { prepareStandClearArms } from "../body-kinematics/prepareStandClearArms";
 import { prepareSupportAssist } from "../body-kinematics/prepareSupportAssist";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -285,6 +286,8 @@ export function planSupport(
     heel?.aim.normal,
     [...demandedToes],
   );
+  const bodyShapes: ReturnType<typeof prepareBodyFloorShapes> =
+    prepareBodyFloorShapes(body);
   const solve: SupportKeySolve = prepareSupportKeySolved(
     body,
     SUPPORT_MISS,
@@ -294,6 +297,7 @@ export function planSupport(
       ? trajectory?.fixedStation
       : (contact) => contact.identity === heel.identity,
     context,
+    bodyShapes,
   );
   const transfers: ReturnType<typeof supportTransition>[] =
     stances.slice(0, available).map(supportTransition);
@@ -650,6 +654,7 @@ export function planSupport(
         time,
         opening === undefined ? entry : preferred,
         trajectory,
+        bodyShapes,
       ),
     );
   const prepared: ReturnType<typeof supportPlan> = validated.success
