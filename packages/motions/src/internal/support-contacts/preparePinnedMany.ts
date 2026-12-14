@@ -11,6 +11,7 @@ import type {
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import { originOf } from "./originOf";
 
 /**
@@ -26,11 +27,20 @@ export function preparePinnedMany(
   const indices: readonly number[] = requested.map(
     (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
   );
-  const bonesOf: IHumanPoseBones = preparePoseBones(body, requested);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body, requested);
+  const directBones = prepareStrikingTrunkBones(body, requested);
+  let bonesOf: IHumanPoseBones | undefined;
+  let resolve: ReturnType<typeof prepareResolveHumanPosture> | undefined;
   return (posture) => {
-    const bones: IAutoMovieResolvedBones = bonesOf(resolve(posture).pose);
+    const hasLimbs: boolean =
+      posture.limbs.leftLeg !== undefined ||
+      posture.limbs.rightLeg !== undefined ||
+      posture.limbs.leftArm !== undefined ||
+      posture.limbs.rightArm !== undefined;
+    const bones: IAutoMovieResolvedBones = hasLimbs
+      ? (bonesOf ??= preparePoseBones(body, requested))(
+          (resolve ??= prepareResolveHumanPosture(body, requested))(posture).pose,
+        )
+      : directBones(posture);
     return indices.map(
       (index: number): IAutoMovieVector3 => bones[index]!.worldPosition,
     );

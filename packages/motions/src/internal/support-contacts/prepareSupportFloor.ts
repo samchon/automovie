@@ -45,6 +45,10 @@ export function prepareSupportFloor(
   // place keeps where its first key laid it, or its entry place for a part
   // the body already rests on as it enters.
   const entry: IAutoMovieMotionHumanPosture = entryState.posture;
+  const floorReaders: Map<
+    string,
+    ReturnType<typeof prepareSupportContactOnFloors>
+  > = new Map();
   /**
    * Read each newly held floor datum once on this exact key, preserving first
    * contact identity.
@@ -67,13 +71,17 @@ export function prepareSupportFloor(
         firsts[contact.identity] === contact,
     );
     if (added.length === 0) return laid;
-    const points: readonly IAutoMovieVector3[] = prepareSupportContactOnFloors(
-      body,
-      added.map(
-        ({ part }: ISupportContactPlaced): ISupportContactPlaced["part"] =>
-          part,
-      ),
-    )(posture);
+    const parts: readonly ISupportContactPlaced["part"][] = added.map(
+      ({ part }: ISupportContactPlaced): ISupportContactPlaced["part"] => part,
+    );
+    const key: string = parts.join(",");
+    let reader: ReturnType<typeof prepareSupportContactOnFloors> | undefined =
+      floorReaders.get(key);
+    if (reader === undefined) {
+      reader = prepareSupportContactOnFloors(body, parts);
+      floorReaders.set(key, reader);
+    }
+    const points: readonly IAutoMovieVector3[] = reader(posture);
     const out: (IAutoMovieVector3 | undefined)[] = [...laid];
     added.forEach(({ identity }: ISupportContactPlaced, i: number): void => {
       out[identity] = points[i]!;
