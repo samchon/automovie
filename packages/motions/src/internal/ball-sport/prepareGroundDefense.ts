@@ -11,6 +11,7 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import type { ISportFlight } from "../field-athletics/ISportFlight";
 import { prepareSportFlight } from "../field-athletics/prepareSportFlight";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -71,6 +72,24 @@ export function prepareGroundDefense(
       })
     : { success: true as const, value: 0 };
   if (!lean.success) return withContactWarnings(lean, heading);
+  const entryTarget = AutoMovieMotionHumanFoot.entryContact(
+    context,
+    p.feet === "both" ? p.side : p.feet,
+  ).target;
+  // On a running heel-strike entry, the foot contact target sits at the
+  // elevated sole centre rather than the supporting floor plane checked by
+  // AutoMovieMotionHumanBase.slide. Align the landing plane height to the
+  // floor datum so the airborne exterior touches the ground at slide start.
+  const floorHeight: number = humanSupportFrameFloor(context.body, context.entry);
+  const land = entryTarget.type === "world"
+    ? {
+        ...entryTarget,
+        transform: {
+          ...entryTarget.transform,
+          position: { ...entryTarget.transform.position, y: floorHeight },
+        },
+      }
+    : entryTarget;
   return withContactWarnings(prepareSportFlight(context, {
     family: tackle ? "slidingTackle" : "goalkeeperDive",
     push,
@@ -83,7 +102,7 @@ export function prepareGroundDefense(
       twists: mirror * lean.value,
       shape: "straight",
       velocity: p.velocity,
-      land: AutoMovieMotionHumanFoot.entryContact(context, p.feet === "both" ? p.side : p.feet).target,
+      land,
       landing: "body",
       landingPlacement: "height",
     },
