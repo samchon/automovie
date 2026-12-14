@@ -303,7 +303,11 @@ export const SCENES_FIELD: readonly IScene[] = [
             hands: ["left", "right"],
             intercept: 0.42,
           },
-          { sync: { of: "chest" } },
+          {
+            // Lower the signalling hand into the receiving pose before the pass.
+            sync: { of: "chest", offset: -0.5 },
+            catching: { prop: "ball", hands: ["left", "right"] },
+          },
         ),
         // Both players' strokes use the same pass cue. The ring centre is
         // 0.151 m of clearance and half the 0.45 m opening from the board.
