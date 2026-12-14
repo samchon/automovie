@@ -168,6 +168,7 @@ export function prepareArcheryQuiverDraw(
       time: "gripClosed",
       take: true,
       stages,
+      ...(context.carrier === undefined ? {} : { recourse: ["turn"] }),
     }),
   ];
   if (bow !== undefined) {
