@@ -349,7 +349,12 @@ export function preparePickUp(
             ...(cleared.warnings ?? []),
             ...(placed.warnings ?? []),
           ];
-          if (placed.success) {
+          if (
+            placed.success &&
+            placed.value.events.some(
+              (event: { name: string }): boolean => event.name === "gripClosed",
+            )
+          ) {
             const plan: typeof placed.value = placed.value;
             const pickup: ReturnType<
               typeof AutoMovieMotionHumanPhases.sequenceResult<"pickup">
