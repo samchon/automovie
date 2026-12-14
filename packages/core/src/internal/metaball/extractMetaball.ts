@@ -125,7 +125,9 @@ export function extractMetaball(
         p[axis] = lo.point[axis]! + fraction * (hi.point[axis]! - lo.point[axis]!);
     }
     const { normal } = evaluate(p);
-    if (!normal) abort("singular", "An interpolated crossing has no surface normal.");
+    // evaluate rejects stationary points on the level set. A linear edge
+    // crossing can also land outside every support on a coarse grid.
+    if (!normal) abort("unresolved", "An interpolated crossing has no surface normal.");
     positions.push(...p);
     normals.push(...normal);
     edges.set(key, id);
@@ -159,6 +161,7 @@ export function extractMetaball(
     if (dot > 0) indices.push(a, b, c);
     else indices.push(a, c, b);
   }
+  let output: IAutoMovieMesh | null = null;
   try {
     if (!supports.length) abort("empty", "The field contains no elements.");
     reserve(4096);
@@ -268,19 +271,18 @@ export function extractMetaball(
             for (let j: number = y; j < ey; ++j)
               for (let i: number = x; i < ex; ++i) cell(i, j, k);
         }
-    if (unresolved)
-      report("unresolved", `${unresolved} cells or edges cannot exclude a hidden crossing.`);
-    if (!indices.length) {
-      if (!findings.length) report("empty", "No surface crosses the grid.");
-      return { success: false, value: null, errors: findings };
+    if (indices.length) {
+      const defect: string | null = inspectMetaballMesh(mesh);
+      if (defect) abort("invalid-mesh", defect);
+      output = mesh;
     }
-    const defect: string | null = inspectMetaballMesh(mesh);
-    if (defect) abort("invalid-mesh", defect);
-    return findings.length
-      ? { success: false, value: mesh, errors: findings }
-      : { success: true, value: mesh };
   } catch (error) {
     if (error !== stop) throw error;
-    return { success: false, value: null, errors: findings };
   }
+  if (unresolved)
+    report("unresolved", `${unresolved} cells or edges cannot exclude a hidden crossing.`);
+  if (output === null && !findings.length) report("empty", "No surface crosses the grid.");
+  return output === null || findings.length
+    ? { success: false, value: output, errors: findings }
+    : { success: true, value: output };
 }

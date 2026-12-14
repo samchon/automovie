@@ -152,14 +152,24 @@ describe("AutoMovieCoreMetaball", () => {
     assert.ok(!empty.success && empty.errors[0]!.type === "empty");
   });
 
-  test("flags a hidden component and an unsampled gap", () => {
+  test("flags a hidden component and retains the resolved surface", () => {
     const small = field(ball("a"), ball("b", [2.125, 0.125, 0.125], 0.05));
+    const result = small.extract({ spacing: 0.25 });
+    assert.ok(!result.success && result.errors.some((e) => e.type === "unresolved"));
+    assert.ok(result.value && AutoMovieCoreGeometry.inspectMeshTopology(result.value).watertight);
+  });
+
+  test("retains an unsampled gap when a later crossing misses both supports", () => {
     // At x=0.8 the two unit supports sum to less than one. Both adjacent
     // lattice centres x=0.6 and 1.2 lie inside the lobes.
     const gap = field(ball("a"), ball("b", [1.6, 0, 0]));
     assert.ok(gap.sample([0.8, 0, 0]).density < 1);
-    for (const result of [small.extract({ spacing: 0.25 }), gap.extract({ spacing: 0.6 })])
-      assert.ok(!result.success && result.errors.some((e) => e.type === "unresolved"));
+    const result = gap.extract({ spacing: 0.6 });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    // The edge across the gap and the undefined normal on the far side
+    // of the second lobe each require a finer grid.
+    assert.deepEqual(result.errors.map((e) => e.type), ["unresolved", "unresolved"]);
   });
 
   test("refuses unsafe grids and exhausted budgets without returning open surfaces", () => {

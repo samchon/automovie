@@ -4,7 +4,9 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
   IAutoMovieJointPose,
+  IAutoMovieSeededChainFit,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -71,22 +73,39 @@ describe("kinematicsPrepareReadHingedChainSeed", () => {
     }
   });
 
-  test("distinguishes an undefined target axis from an unconstrained mid joint", () => {
+  test("reports an undefined target axis", () => {
     const source = request({ x: 0, y: 0, z: 0 });
     const solve = prepareSolveChainFit(prepareChainFitWorkspace(source));
     assert.equal(solve(source.target).unseeded, "target");
-    const free: IAutoMovieSkeleton = {
+  });
+
+  function solveElbow(constraint: IAutoMovieJointConstraint | null): IAutoMovieSeededChainFit {
+    const source = request({ x: 0, y: -1, z: 1 });
+    const rig: IAutoMovieSkeleton = {
       ...skeleton,
       bones: skeleton.bones.map((bone) =>
-        bone.bone === "rightLowerArm" ? { ...bone, constraint: null } : bone,
+        bone.bone === "rightLowerArm" ? { ...bone, constraint } : bone,
       ),
     };
-    const unrestricted = prepareSolveChainFit(prepareChainFitWorkspace({
+    return prepareSolveChainFit(prepareChainFitWorkspace({
       ...source,
-      skeleton: free,
-      topology: indexSkeletonTopology(free),
-    }));
-    const answer = unrestricted({ x: 0, y: -1, z: 1 });
+      skeleton: rig,
+      topology: indexSkeletonTopology(rig),
+    }))(source.target);
+  }
+
+  test("uses the default elbow hinge without a range override", () => {
+    const answer: IAutoMovieSeededChainFit = solveElbow(null);
+    assert.ok(answer.seed !== null);
+    assert.ok(nclose(joint(answer.pose.joints, "rightLowerArm").flexion!, 90, 1e-6));
+  });
+
+  test("refuses a hinge seed when the middle joint allows abduction", () => {
+    const answer: IAutoMovieSeededChainFit = solveElbow({
+      flexion: { min: 0, max: 150 },
+      abduction: { min: -30, max: 30 },
+      twist: { min: -90, max: 90 },
+    });
     assert.equal(answer.seed, null);
     assert.equal(answer.unseeded, "hinge");
   });
