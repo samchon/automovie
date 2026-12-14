@@ -47,6 +47,7 @@ import {
   type IAutoMoviePlanarPoint,
   type IAutoMoviePreparedSurfaceFrame,
   type IAutoMoviePrimitiveShape,
+  type IAutoMovieProfilePoint,
   type IAutoMovieProjectionIntervals,
   type IAutoMovieRealizeBicubicAtlas64,
   type IAutoMovieRealizeGeometry,
@@ -95,6 +96,7 @@ import { mergeMeshes as mergeMeshesImplementation } from "../internal/mesh-build
 import { meshOf as meshOfImplementation } from "../internal/mesh-building/meshOf";
 import { pushFlatTriangle as pushFlatTriangleImplementation } from "../internal/mesh-building/pushFlatTriangle";
 import { revolveProfile as revolveProfileImplementation } from "../internal/mesh-building/revolveProfile";
+import { roundedRectangleProfile as roundedRectangleProfileImplementation } from "../internal/mesh-building/roundedRectangleProfile";
 import { transformMesh as transformMeshImplementation } from "../internal/mesh-building/transformMesh";
 import { markMeshClearance as markMeshClearanceImplementation } from "../internal/mesh-clearance/markMeshClearance";
 import { measureMeshClearance as measureMeshClearanceImplementation } from "../internal/mesh-clearance/measureMeshClearance";
@@ -1342,6 +1344,38 @@ export namespace AutoMovieCoreGeometry {
     props: IAutoMovieDisplaceSurface.IProps,
   ): IAutoMovieSubdivisionSurface {
     return displaceSurfaceImplementation(props);
+  }
+
+  /** Outer dimensions and corner sampling in the local XY plane. */
+  export interface IRoundedRectangleProfile {
+    /** Positive X span in metres. */
+    width: number;
+    /** Positive Y span in metres. */
+    height: number;
+    /** Corner radius in metres, from zero through half the shorter span. */
+    radius: number;
+    /** Equal angular intervals per quarter circle, an integer from 1 to 4096. */
+    segments: number;
+  }
+
+  /**
+   * Sample a centred rounded rectangle counter-clockwise in XY metres.
+   *
+   * Each tangent point occurs once, including where a straight side vanishes.
+   * Zero radius gives four corners. The ring omits its closing copy.
+   * Pass it to {@link extrudeProfile} or map XY to XZ for a support face.
+   *
+   * Chords cut inside each arc by at most
+   * `radius * (1 - cos(pi / (4 * segments)))` metres. Keep the outer bounds
+   * for clearance checks that must cover the analytic shape.
+   *
+   * @throws Error for invalid dimensions or segment counts, or when the
+   *   sampled corners lose strict convexity at floating-point precision.
+   */
+  export function roundedRectangleProfile(
+    props: IRoundedRectangleProfile,
+  ): IAutoMovieProfilePoint[] {
+    return roundedRectangleProfileImplementation(props);
   }
 
   /**
