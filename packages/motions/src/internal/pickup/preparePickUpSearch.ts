@@ -72,7 +72,14 @@ export function preparePickUpSearch(
   // is taken in a power grip, whose handle lies diagonally across the palm
   // (`humanGripCandidatesTilts`).
   const handAt: ReturnType<typeof prepareHumanGraspHand> =
-    prepareHumanGraspHand(body, side);
+    prepareHumanGraspHand(
+      body,
+      side,
+      closure === undefined && authored.colliders.length === 1 &&
+      authored.colliders[0]!.shape.kind === "sphere"
+        ? "flat"
+        : "relaxed",
+    );
   const around: ReturnType<typeof prepareHumanGraspReachAround> =
     prepareHumanGraspReachAround(authored);
   function goal(turn: number): (tilt: number) => IAutoMovieMotionHumanHand.IWrist {

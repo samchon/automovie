@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreMotionSampling,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
@@ -217,6 +218,11 @@ export function preparePutDownPlan(
   // hand's length along the prop's up axis.
   const placementLimits: IAutoMovieHumanEffectorPointLimit[] = [];
   if (on === undefined && onto === undefined) {
+    // The primary contact moves to the prop. Keep the wrist's own disc too.
+    placementLimits.push({
+      contact: { x: 0, y: 0, z: 0 },
+      bound: AutoMovieCoreFilmTolerance.SELF,
+    });
     placementLimits.push({
       contact: offset.position,
       bound: STRIKING_ROLL_LIMITS.MISS,
@@ -472,10 +478,10 @@ export function preparePutDownPlan(
         wrist = travel.carry.wrist(read);
         turned = travel.carry.turn(read);
         digits = closed;
-      } else if (read < opened) {
+      } else if (read <= opened) {
         wrist = place;
         turned = rotation;
-        digits = openAt((read - down) / opening.value);
+        digits = read === opened ? flat : openAt((read - down) / opening.value);
       } else {
         const r: number = read - opened;
         wrist = travel.retreat.wrist(back - r);
@@ -507,9 +513,9 @@ export function preparePutDownPlan(
             reference,
             ...(constraint === undefined ||
             (displacement === undefined && down <= read)
-              ? placementLimits.length === 0 || read < down || opened <= read
+              ? placementLimits.length === 0 || read < down || opened < read
                 ? {}
-                : { limits: placementLimits }
+                : { contact: offset.position, touch: true, limits: placementLimits }
               : {
                   contact: constraint.contact,
                   limits: constraint.limits,

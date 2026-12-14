@@ -47,15 +47,15 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         act("thread", { kind: "sleeveIn", prop: "jacket", side: "right" }),
         act("thread", { kind: "sleeveIn", prop: "jacket", side: "left" }),
         act("wardrobe", { kind: "closeZip", prop: "jacket", side: "right" }),
-        // The left hand takes the shoe by its rear pull, the grip the
-        // donning presents to the right foot.
+        // Sit before taking the shoe. The thigh rises through the standing
+        // carry position as the knees fold.
+        act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
         act("pickUp", {
           prop: "shoe",
           handle: "hold",
           hand: "left",
           lift: 0.04,
         }),
-        act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
         // The hand that holds the shoe dons the opposite foot.
         act("thread", {
           kind: "footwearOn",
@@ -73,7 +73,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         act("rise", RISE),
         act("putDown", {
           prop: "shoe",
-          to: { x: 0.43, y: DESK_TOP, z: 0.25 },
+          to: { x: 0.43, y: DESK_TOP, z: 0.12 },
           hand: "left",
         }),
         act("wardrobe", { kind: "openZip", prop: "jacket", side: "right" }),
@@ -120,7 +120,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
       // dressing law's air, the shoe fitted along the foot's own axis: m2's
       // 109.8 mm own-axis breadth and a quarter of the air at either side,
       // and its 298 mm length.
-      object("shoe", "createStageFootwear", "shoe", 0.43, 0.25, 0, DESK_TOP, {
+      object("shoe", "createStageFootwear", "shoe", 0.43, 0.12, 0, DESK_TOP, {
         width: 0.123,
         length: 0.34,
         height: 0.045,

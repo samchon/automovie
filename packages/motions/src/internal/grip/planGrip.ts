@@ -481,9 +481,13 @@ export function planGrip<Instant extends string>(
         break;
       }
       if (placed === undefined) {
-        const bound: ReturnType<typeof bind> = bind(grasp);
-        if (!bound.success) return finish(bound);
-        const prepared: ReturnType<typeof arm> = arm(bound.value);
+        // The same stationary grasp keeps every translated carry target.
+        // Only closure changes from a free fit to a pinned wrist.
+        const pinned: IAutoMovieMotionHumanReach.IStage<Instant>[] = [...stages];
+        const closure: IAutoMovieMotionHumanReach.IStage<Instant> = pinned[before.length]!;
+        if (closure.type === "goal")
+          pinned[before.length] = { ...closure, fixedWrist: true };
+        const prepared: ReturnType<typeof arm> = arm(pinned);
         if (!prepared.success) return finish(prepared);
         warnings.push(...(prepared.warnings ?? []));
         fitted = joined(prepared.value);

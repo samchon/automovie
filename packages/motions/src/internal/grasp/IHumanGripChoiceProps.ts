@@ -1,11 +1,14 @@
 import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IStroke } from "../body-kinematics/prepare-human-grasp-search/IStroke";
 
 /**
  * The grasp asked: the prop, its affordance, the hand, the grip kind, the
@@ -25,6 +28,10 @@ export interface IHumanGripChoiceProps {
   socket?: true;
   /** Later shoulder positions in the opening handle frame, in world axes. */
   shoulders?: readonly IAutoMovieVector3[];
+  /** Later poses of a moving support, including the body that follows it. */
+  course?: IStroke;
+  /** The next action's material poses for the hand taking custody. */
+  demands?: IAutoMovieMotionHumanActionContext.Demands;
   /**
    * The world motions the gripped prop makes after the closure to fixed
    * placements, each from its frame at the closure to its frame there.

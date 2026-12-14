@@ -10,6 +10,8 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
@@ -292,6 +294,14 @@ export function prepareCustodyPush<Instant extends string>(
     prop: (): IAutoMovieMotionHumanPropReader => stopped,
   };
   const hands: IAutoMovieMotionHumanPreparedPart[] = [];
+  // A wrist that reaches the opening bar can run out of rotation as the
+  // walker turns. Carry each candidate in bar coordinates through the same
+  // keys as the track, keeping each key's actual trunk and planted feet.
+  const remaining = keys.slice(1).map(({ frame, posture }: IContactKey) => ({
+    posture,
+    place: AutoMovieCoreRigidTransform.prepareCompose(frame),
+    point: AutoMovieCoreRigidTransform.preparePoint(frame),
+  }));
   // A carrier can travel farther than the walker's shoulder. Bring each
   // later shoulder back with the carrier to test reach at the opening wrist.
   // The limb track fits the moving body's wrist and elbow at each key.
@@ -317,6 +327,29 @@ export function prepareCustodyPush<Instant extends string>(
   for (const [index, { side, site }] of props.handles.entries()) {
     const handle: IAutoMovieAffordance = measured.reader.prop.affordances!
       .find(({ id }: IAutoMovieAffordance): boolean => id === site)!;
+    const hangBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+      context.body,
+      side,
+    )(openingKey.posture);
+    const bend: IAutoMovieVector3 = localOpening(hangBend);
+    const course = remaining.map(({ posture, place, point }) => ({
+      posture, place, bend: point(bend),
+    }));
+    function* follow(
+      candidate: IAutoMovieMotionHumanHand.IWrist,
+    ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
+      const localWrist: IAutoMovieRigidTransform = bindOpening({
+        position: candidate.point, rotation: candidate.rotation,
+      });
+      for (const key of course) {
+        const carried: IAutoMovieRigidTransform = key.place(localWrist);
+        yield {
+          posture: key.posture,
+          wrist: { point: carried.position, rotation: carried.rotation },
+          bend: key.bend,
+        };
+      }
+    }
     // Choose a reachable symmetry turn and oblique power-grip tilt on the
     // leaned push posture instead of forcing the unrotated declared grip, which
     // can exceed wrist ROM at handle height.
@@ -326,6 +359,7 @@ export function prepareCustodyPush<Instant extends string>(
         site,
         side,
         posture: openingKey.posture,
+        ...(course.length === 0 ? {} : { course: follow }),
         ...(handle.length === undefined
           ? {}
           : { socket: true, shoulders: shoulders(`${side}UpperArm`) }),
@@ -347,10 +381,6 @@ export function prepareCustodyPush<Instant extends string>(
       AutoMovieCoreQuaternion.inverse(wrist.rotation),
       AutoMovieCoreVector3.subtract(handle.frame.translation, wrist.position),
     );
-    const hangBend = AutoMovieMotionHumanBend.prepareHang(
-      context.body,
-      side,
-    )(openingKey.posture);
     // A round handle lets the hand roll around its axis. Keep the same
     // contact freedom when fitting and when checking the displayed wrist.
     const freedom: IAutoMovieMotionContactFreedom = chosen.freedom ?? { type: "fixed" };
@@ -359,7 +389,7 @@ export function prepareCustodyPush<Instant extends string>(
       reach: "exact",
       point: wrist.position,
       rotation: wrist.rotation,
-      bend: localOpening(hangBend),
+      bend,
       elbow: "strain",
       contact: contactLocal,
       freedom,

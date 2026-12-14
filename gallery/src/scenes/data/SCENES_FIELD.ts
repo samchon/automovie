@@ -233,7 +233,7 @@ export const SCENES_FIELD: readonly IScene[] = [
     ],
     // The ball on the touchline before the thrower's feet; the traps carry
     // it on to the striker's.
-    [object("ball", "createSphericalBall", "football", -2.55, 0)],
+    [object("ball", "createSphericalBall", "football", -2.7, 0)],
   ),
   scene(
     {

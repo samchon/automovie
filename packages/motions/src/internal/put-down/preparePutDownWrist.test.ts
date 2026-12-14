@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -14,6 +14,43 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { preparePutDownWrist } from "./preparePutDownWrist";
+
+/**
+ * A spoon lying on its side has a vertical local forward axis.
+ *
+ * Scenarios:
+ *
+ * 1. A zero heading keeps its authored handle direction and the offset
+ *    from the hand places its origin exactly at the requested mark.
+ */
+test("keeps the handle heading when the prop's forward axis is vertical", async () => {
+  const body = await humanFixtureBody("m-average");
+  const entry = motionActionContext(body, {}).entry.posture;
+  const hand = motionActionContext.prepareDisplay(body)(entry).bones[AutoMovieCoreBoneIndex.rightHand]!;
+  const rotation = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+  const to = { x: -0.31, y: 0.9, z: 0.345 };
+  const params: IAutoMovieMotionHumanPutDown.IParams = { prop: "spoon", to, yaw: 0 };
+  const context = motionActionContext(body, params, {
+    props: [{
+      subject: "spoon",
+      frame: {
+        position: AutoMovieCoreVector3.add(hand.worldPosition, { x: 0, y: 0, z: 0.075 }),
+        rotation,
+      },
+      points: {},
+    }],
+    holds: { right: "spoon" },
+  });
+  const { chosen, offset } = requireMotionValue(preparePutDownWrist(context, "right", body, entry)).first;
+  const laid = AutoMovieCoreQuaternion.multiply(chosen.rotation, offset.rotation);
+  const handle = AutoMovieCoreQuaternion.rotateVector(laid, { x: 0, y: 1, z: 0 });
+  assert.ok(handle.z > 1 - 1e-12);
+  const origin = AutoMovieCoreVector3.add(
+    chosen.point,
+    AutoMovieCoreQuaternion.rotateVector(chosen.rotation, offset.position),
+  );
+  assert.ok(AutoMovieCoreVector3.distance(origin, to) < 1e-12);
+});
 
 /**
  * A free placement refitted on a leaning posture chooses its heading by the

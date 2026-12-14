@@ -16,16 +16,16 @@ import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 
 /**
- * Fit a standing capsule grasp with the wrist and fingers coupled.
+ * Fit a stationary power grasp with the wrist and fingers coupled.
  *
- * Only prepare this trajectory when the displayed fingers cannot seat on the
- * capsule at the first wrist.
+ * A sphere needs the whole-body trajectory only after a direct reach fails
+ * or crosses the body. Capsules also check digit seating on the first wrist.
  */
 export function planCalibratedPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   side: AutoMovieHumanSide,
   lift: IPickUpLift,
-  clearSelf: boolean = false,
+  retry?: "obstruction" | "reach",
 ): ReturnType<typeof planPickUpGrasp> {
   const { params, entry }: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams> = context;
   if (
@@ -45,7 +45,8 @@ export function planCalibratedPickUpGrasp(
   const prop: IAutoMovieMotionHumanProp = reader.prop;
   if (
     prop.shapes?.length !== 1 ||
-    prop.shapes[0]?.kind !== "capsule" ||
+    !((retry !== "reach" && prop.shapes[0]?.kind === "capsule") ||
+      (retry !== undefined && prop.shapes[0]?.kind === "sphere")) ||
     prop.fixed === true ||
     prop.soft !== undefined ||
     prop.motion !== undefined ||
@@ -86,7 +87,7 @@ export function planCalibratedPickUpGrasp(
     side,
     lift,
     { type: "stationary", target: target.value },
-    clearSelf,
+    retry !== undefined,
   );
   return warnings.length === 0
     ? plan

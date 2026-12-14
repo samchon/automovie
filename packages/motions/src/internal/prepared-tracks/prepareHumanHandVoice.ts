@@ -462,7 +462,11 @@ function prepareHand(
   const limb = side === "left" ? "leftArm" : "rightArm";
   const wrist = side === "left" ? "leftHand" : "rightHand";
   const elbow = side === "left" ? "leftLowerArm" : "rightLowerArm";
-  const frameBones = preparePoseBones(body, [wrist, elbow]);
+  const shoulder = side === "left" ? "leftUpperArm" : "rightUpperArm";
+  const frameBones = preparePoseBones(
+    body,
+    binding.type === "mounted" ? [wrist, elbow, shoulder] : [wrist, elbow],
+  );
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
     context,
   );
@@ -549,7 +553,12 @@ function prepareHand(
         {
           side,
           point: center,
-          from: posture.root,
+          // Across a lap the pelvis lies below the strings. Let each hand
+          // approach along the soundboard from its own shoulder, keeping the
+          // finger pad and the supported instrument at their material sites.
+          from: binding.type === "mounted"
+            ? bones[AutoMovieCoreBoneIndex[shoulder]]!.worldPosition
+            : posture.root,
           normal: close[0]!.normal,
         },
       );

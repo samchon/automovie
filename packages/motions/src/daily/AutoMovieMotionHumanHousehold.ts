@@ -4,9 +4,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandSequenceContact,
   IAutoMovieMotionHumanHandSequencePose,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { prepareGripSiteDemand } from "../internal/grasp/prepareGripSiteDemand";
 import {
   prepareHumanBoardChop,
 } from "../internal/held-surface-actions/prepareHumanBoardChop";
@@ -48,6 +50,27 @@ export namespace AutoMovieMotionHumanHousehold {
     context: IAutoMovieMotionHumanActionContext<ILoadLaundry>,
   ): ReturnType<typeof prepareHumanLaundryLoad> {
     return prepareHumanLaundryLoad(context);
+  }
+
+  /**
+   * Bind the bundle's bearing site to the receiving frame for an earlier pickup.
+   *
+   * @param params The bundle, receiving frame and placement timing.
+   * @returns The playing with its grip demand.
+   */
+  export function loadLaundryPlaying(
+    params: ILoadLaundry,
+  ): IAutoMovieMotionHumanPlaying<ILoadLaundry> {
+    return {
+      name: "loadLaundry",
+      template: loadLaundry,
+      params,
+      demands: [{
+        prop: params.bundle,
+        side: params.side,
+        prepare: (context) => prepareGripSiteDemand(context, params.baseSite, params.receiving),
+      }],
+    };
   }
 
   /**

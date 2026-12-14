@@ -8,9 +8,14 @@ export function prepareHumanGraspPlacements(
   turns: readonly number[],
   tilts: readonly number[],
   at: (turn: number) => (tilt: number) => IAutoMovieMotionHumanHand.IWrist,
+  initial?: IHumanGraspPlacement,
 ): readonly IHumanGraspPlacement[] {
   return turns.flatMap((turn) => {
     const goal = at(turn);
-    return tilts.map((tilt) => graspPlacement(turn, tilt, goal(tilt)));
+    return tilts.map((tilt) =>
+      initial?.turn === turn && initial.tilt === tilt
+        ? initial
+        : graspPlacement(turn, tilt, goal(tilt)),
+    );
   });
 }

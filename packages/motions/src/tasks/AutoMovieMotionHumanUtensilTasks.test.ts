@@ -37,6 +37,7 @@ import {
   AutoMovieMotionHumanUtensilTasks,
 } from "../index";
 import { requireArchetypeFixture } from "../internal/object-affordances/requireArchetypeFixture";
+import { prepareGraspDemandGrip } from "../internal/grasp/prepareGraspDemandGrip";
 import { ORIGIN } from "../internal/reference-frames/ORIGIN";
 import { ZERO } from "../internal/reference-frames/ZERO";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -173,6 +174,25 @@ describe("tasks utensil template plan", () => {
       motionActionContext(body, params, {
         posture, props: [wrench, fastener], holds: { right: wrench.subject },
       });
+    // Read the same three material orientations before the grip closes.
+    const playing = AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying(params);
+    const demand = playing.demands![0]!;
+    assert.equal(demand.prop, wrench.subject);
+    assert.equal(demand.side, params.side);
+    const before = prepareGraspDemandGrip(context, wrench.subject, "right", posture)({
+      point: rightFrame.position,
+      rotation: rightFrame.rotation,
+    });
+    const keys = demand.prepare(context)!(before);
+    assert.equal(keys.length, 3);
+    const held = before.tool({ tip: "drive" });
+    assert.ok(held.success);
+    const local = AutoMovieCoreQuaternion.multiply(held.value.held!.frame.rotation, driveInHand);
+    for (const [index, key] of keys.entries()) {
+      const actual = AutoMovieCoreQuaternion.multiply(key.frame.rotation, local);
+      const target = AutoMovieCoreQuaternion.multiply(axis, turn((index - 1) * 45));
+      assert.ok(AutoMovieCoreQuaternion.angle(actual, target) < 1e-6);
+    }
     const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
       AutoMovieMotionHumanUtensilTasks.turnFastener(context),
     );

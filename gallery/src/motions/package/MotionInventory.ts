@@ -15,10 +15,12 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGroup,
   AutoMovieMotionHumanHandling,
+  AutoMovieMotionHumanHousehold,
   AutoMovieMotionHumanMartialArt,
   AutoMovieMotionHumanRest,
   AutoMovieMotionHumanSocial,
   AutoMovieMotionHumanSport,
+  AutoMovieMotionHumanUtensilTasks,
   AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
@@ -958,6 +960,26 @@ export namespace MotionInventory {
               undefined,
               AutoMovieMotionHumanHandling.putDownPlaying,
               "AutoMovieMotionHumanHandling.putDownPlaying",
+            );
+          if (name === "turnFastener")
+            return action(
+              "utensilTasks",
+              name,
+              AutoMovieMotionHumanUtensilTasks.turnFastener,
+              `${owner}.${member}`,
+              undefined,
+              AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying,
+              "AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying",
+            );
+          if (name === "loadLaundry")
+            return action(
+              "household",
+              name,
+              AutoMovieMotionHumanHousehold.loadLaundry,
+              `${owner}.${member}`,
+              undefined,
+              AutoMovieMotionHumanHousehold.loadLaundryPlaying,
+              "AutoMovieMotionHumanHousehold.loadLaundryPlaying",
             );
           const template: Template = (
             Motions as unknown as Record<string, Record<string, Template>>

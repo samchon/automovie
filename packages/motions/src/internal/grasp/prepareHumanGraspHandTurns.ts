@@ -24,7 +24,7 @@ export function prepareHumanGraspHandTurns(
   side: AutoMovieHumanSide,
   authored: IAutoMovieMotionHumanGrasp.ITarget,
   socket?: true,
-): (turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist {
+): (turn: number) => (tilt: number) => IAutoMovieMotionHumanHand.IWrist {
   const hand: (
     target: IHumanGraspFrame,
     tilt?: number,
@@ -39,6 +39,8 @@ export function prepareHumanGraspHandTurns(
   );
   const around: (turn: number) => IHumanGraspFrame =
     prepareHumanGraspReachAround(authored);
-  return (turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist =>
-    hand(around(turn), tilt);
+  return (turn: number) => {
+    const turned: IHumanGraspFrame = around(turn);
+    return (tilt: number): IAutoMovieMotionHumanHand.IWrist => hand(turned, tilt);
+  };
 }

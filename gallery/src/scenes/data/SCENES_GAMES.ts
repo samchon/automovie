@@ -57,6 +57,9 @@ function fielderGlove(): ReturnType<typeof object> {
  * 2007, J Sports Sci Med 6:154), as kicks about a yard rather than shots.
  */
 const YARD_KICK_SPEED: number = 12;
+// Each receiver meets the same timed flight that the sender prepares.
+const YARD_THROW_SECONDS: number = 0.5;
+const YARD_PASS_SECONDS: number = 0.6;
 
 /**
  * Where the relay's outgoing runner holds the open right palm for the
@@ -990,10 +993,16 @@ export const SCENES_GAMES: readonly IScene[] = [
     "ball-yard",
     [
       person("th", "m1", 0, 0, 0, [
-        act("pickUp", { prop: "handball", handle: "grip" }),
+        act("pickUp", { prop: "handball", handle: "grip", hand: "right" }),
         act(
-          "throwObject",
-          { style: "overarm", target: at("ca", "sternum"), prop: "handball" },
+          "ballSport",
+          {
+            kind: "handballThrow",
+            hand: "right",
+            prop: "handball",
+            at: { x: 0, y: 1.3, z: 4.45 },
+            flightDuration: YARD_THROW_SECONDS,
+          },
           { anchor: "th" },
         ),
         act("run", { to: to(0, 1.6), pace: "jog" }),
@@ -1004,16 +1013,18 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
       ]),
       person("ca", "f1", 0, 5, 180, [
-        // The palms take the throw 0.5 s after its launch, about 10 m/s over
-        // the 5 m between the two: the scene's choice, which the bake checks.
-        act("catchObject", {
-          partner: "th",
-          ball: "handball",
-          intercept: 0.5,
-        }),
         act(
-          "throwObject",
-          { style: "toss", target: at("ki", "sternum"), prop: "handball" },
+          "catchObject",
+          { partner: "th", ball: "handball", intercept: YARD_THROW_SECONDS },
+          { catching: { prop: "handball", hands: ["left", "right"] } },
+        ),
+        act(
+          "chestPass",
+          {
+            prop: "handball",
+            at: { x: 1.45, y: 1.3, z: 2 },
+            flightDuration: YARD_PASS_SECONDS,
+          },
           { anchor: "by-pass" },
         ),
         act("gestureClap"),
@@ -1029,13 +1040,11 @@ export const SCENES_GAMES: readonly IScene[] = [
           ...INSTEP_KICK,
         }),
         act("gestureBeckon"),
-        // The toss crosses the 3.6 m in 0.6 s: the scene's choice, which the
-        // bake checks.
-        act("catchObject", {
-          partner: "by-pass",
-          ball: "handball",
-          intercept: 0.6,
-        }),
+        act(
+          "catchObject",
+          { partner: "by-pass", ball: "handball", intercept: YARD_PASS_SECONDS },
+          { catching: { prop: "handball", hands: ["left", "right"] } },
+        ),
         act("walk", { to: to(2, 1.3), face: 270 }),
         act("kickLeft", {
           ball: "football2",

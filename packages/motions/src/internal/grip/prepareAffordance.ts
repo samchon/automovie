@@ -153,6 +153,10 @@ export function prepareAffordance<Instant extends string>(
   const carried: ReturnType<typeof placements> = placements(t);
   if (!carried.success) return withContactWarnings(carried, support, placedAlong, fitting);
   const rides: IAutoMovieRigidTransform[] = carried.value;
+  const demands: IAutoMovieMotionHumanActionContext.Demands | undefined =
+    take && props.use === undefined && props.place === undefined
+      ? context.prepareDemands?.(prop, props.side)
+      : undefined;
   const options: IHumanGripChoiceProps = {
     prop,
     site: props.target.site,
@@ -169,6 +173,7 @@ export function prepareAffordance<Instant extends string>(
       : { posture: fitted.posture }),
     time: t,
     ...(rides.length === 0 ? {} : { rides }),
+    ...(demands === undefined ? {} : { demands }),
   };
   const choice: ReturnType<typeof prepareHumanGripChoice> = prepareHumanGripChoice(
     choosing,

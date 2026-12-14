@@ -95,7 +95,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         }),
         act("putDown", {
           prop: "spoon",
-          to: { x: -0.31, y: TOP + 0.017, z: 0.345 },
+          to: { x: -0.43, y: TOP + 0.017, z: 0.345 },
           yaw: 0,
         }),
         act("wipe", {
@@ -115,8 +115,8 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       // The pan stands on the stirring right hand's side, as the useTool law's
       // own stir case stages it: stirred at the body's midline, the right
       // forearm would cross the belly.
-      fixture("pan", "createVessel", "saucepan", -0.13, 0.39, 0, TOP),
-      fixture("tray", "createTray", "tray", -0.31, 0.42, 0, TOP),
+      fixture("pan", "createVessel", "saucepan", -0.22, 0.39, 0, TOP),
+      fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP),
       {
         ...object("spoon", "createTool", "spoon", -0.18, 0.27, 0, TOP + 0.005, {
           length: 0.15,
@@ -138,7 +138,10 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
     },
     "load-the-washer",
     [
-      person("resident", "f1", 0, 0, 0, [
+      // Stand between the laundry basket and the shut handle. The left
+      // forearm can open the door without crossing the chest, and the right
+      // hand takes the bundle on its own side before stepping to the drum.
+      person("resident", "f1", -0.35, 0, 0, [
         washerDoor("left", 94),
         act("pickUp", {
           prop: "cloth",

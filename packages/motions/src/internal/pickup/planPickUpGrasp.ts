@@ -176,6 +176,10 @@ export function planPickUpGrasp(
       preparedDigits = candidate;
     }
   }
+  // A replacement sphere reach must verify the displayed digits even when
+  // its first closure already cleared the surface and needed no correction.
+  if (clearSelf && collider?.shape.kind === "sphere")
+    preparedDigits ??= candidate ?? preparePickUpDigitTrajectory(body, side, collider);
   if (interception === undefined && preparedDigits === undefined && !clearSelf)
     return accepted(undefined);
   const { found, lowered, raise }: IPickUpStanceChosen = chosenStance;

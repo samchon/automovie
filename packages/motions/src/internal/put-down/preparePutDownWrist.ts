@@ -31,6 +31,7 @@ import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
 import type { IPutDownWrist } from "./IPutDownWrist";
 import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
 import { preparePutDownTarget } from "./preparePutDownTarget";
+import { putDownHeading } from "./putDownHeading";
 
 /**
  * The wrist a put down lays its prop with: the rigid hand-to-prop offset the
@@ -80,18 +81,9 @@ export function preparePutDownWrist(
     rotation: AutoMovieCoreQuaternion.multiply(inverse, prop.rotation),
   };
 
-  // The prop's resting frame, then the hand that holds it there.
-  function heading(q: IAutoMovieQuaternion): number {
-    const f: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(q, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
-    return (Math.atan2(f.x, f.z) * 180) / Math.PI;
-  }
   // Turn the prop's declared rest attitude to the requested heading.
   const authored: IAutoMovieQuaternion = reader.prop.frame.rotation;
-  const declaredHeading: number = heading(authored);
+  const declaredHeading: number = putDownHeading(authored);
   const unhold: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     offset.rotation,
   );
@@ -202,7 +194,7 @@ export function preparePutDownWrist(
     };
     choose = () => ({ success: true, value: fixed });
   } else if (context.params.yaw === undefined) {
-    const carriedHeading: number = heading(prop.rotation);
+    const carriedHeading: number = putDownHeading(prop.rotation);
     const search: ReturnType<typeof prepareHumanGraspSearch> =
       prepareHumanGraspSearch(body, side, true);
     // Lowering moves the shoulder. Rank the possible headings from the

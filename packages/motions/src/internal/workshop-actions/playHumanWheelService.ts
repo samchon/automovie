@@ -34,11 +34,9 @@ export function playHumanWheelService(
       params: { ...kneel, rise: false },
     })
     .play(takeWrench)
-    .play({
-      name: "turnFastener",
-      template: AutoMovieMotionHumanUtensilTasks.turnFastener,
-      params: { ...loosen, fastener, wrench: wrench.site, side: hand },
-    })
+    .play(AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying({
+      ...loosen, fastener, wrench: wrench.site, side: hand,
+    }))
     .play(restWrench);
   const raised: AutoMovieMotionHumanChain = atStation(loosened, "jack")
     .play({
@@ -66,11 +64,9 @@ export function playHumanWheelService(
     });
   return atStation(lowered, "wheel")
     .play(takeWrench)
-    .play({
-      name: "turnFastener",
-      template: AutoMovieMotionHumanUtensilTasks.turnFastener,
-      params: { ...tighten, fastener, wrench: wrench.site, side: hand },
-    })
+    .play(AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying({
+      ...tighten, fastener, wrench: wrench.site, side: hand,
+    }))
     .play(restWrench);
 
   function atStation(

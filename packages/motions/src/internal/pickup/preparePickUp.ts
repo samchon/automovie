@@ -104,14 +104,16 @@ export function preparePickUp(
     ...(calibrated.warnings ?? []),
   ];
   if (!calibrated.success) return warnings.length === 0 ? calibrated : { ...calibrated, warnings };
-  if (calibrated.value !== undefined) {
-    const action: NonNullable<typeof calibrated.value> = calibrated.value;
+  function fromTrajectory(
+    action: NonNullable<typeof calibrated.value>,
+    previous: readonly IAutoMovieMotionError[],
+  ): ReturnType<typeof preparePickUp> {
     const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
       action,
       context,
     );
     const findings: readonly IAutoMovieMotionError[] = [
-      ...warnings,
+      ...previous,
       ...(placed.warnings ?? []),
     ];
     if (!placed.success) return { ...placed, value: null, warnings: findings };
@@ -136,6 +138,8 @@ export function preparePickUp(
       { warnings: findings },
     );
   }
+  if (calibrated.value !== undefined)
+    return fromTrajectory(calibrated.value, warnings);
   const lift: number = liftPlan.height;
   const loading: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "grip.load" });
@@ -310,9 +314,12 @@ export function preparePickUp(
     context.params.use === undefined,
     true,
   );
-  // Escalate an obstructed direct grip approach (for example from a crossed-arm
-  // entry such as brace) to the arm-trajectory planner only when the cheap
-  // keyed reach actually clips the performer's own body.
+  // A floor ball may need a deeper stance than the direct wrist can reach.
+  // Preserve every other refusal and only replace a complete physical grasp.
+  let retry: "reach" | "obstruction" | undefined =
+    !gripped.success && gripped.errors.every((error) => error.kind === "reach")
+      ? "reach"
+      : undefined;
   if (
     gripped.success &&
     context.carrier === undefined &&
@@ -349,7 +356,6 @@ export function preparePickUp(
           allowance: AutoMovieCoreFilmTolerance.SELF,
         },
       );
-      let obstructed: boolean = false;
       for (const ratio of [0.25, 0.5, 0.75]) {
         const observed: ReturnType<typeof sample> = sample(closeAt * ratio);
         if (!observed.success) break;
@@ -360,55 +366,25 @@ export function preparePickUp(
             (degrees: number): boolean => degrees > 0,
           ) > 0
         ) {
-          obstructed = true;
+          retry = "obstruction";
           break;
         }
       }
-      if (obstructed) {
-        const cleared: ReturnType<typeof planCalibratedPickUpGrasp> =
-          planCalibratedPickUpGrasp(context, side, liftPlan, true);
-        if (
-          cleared.success &&
-          cleared.value !== undefined &&
-          cleared.value.contact !== undefined
-        ) {
-          const placed: ReturnType<typeof readHumanActionPlan> =
-            readHumanActionPlan(cleared.value, context);
-          const clearedWarnings: readonly IAutoMovieMotionError[] = [
-            ...warnings,
-            ...(cleared.warnings ?? []),
-            ...(placed.warnings ?? []),
-          ];
-          if (
-            placed.success &&
-            placed.value.events.some(
-              (event: { name: string }): boolean => event.name === "gripClosed",
-            )
-          ) {
-            const plan: typeof placed.value = placed.value;
-            const pickup: ReturnType<
-              typeof AutoMovieMotionHumanPhases.sequenceResult<"pickup">
-            > = AutoMovieMotionHumanPhases.sequenceResult(context, {
-              phases: [
-                { name: "pickup", length: plan.end, fixed: true, event: false },
-              ],
-            });
-            if (pickup.success)
-              return withContactWarnings(
-                {
-                  ...pickup,
-                  value: {
-                    phases: pickup.value,
-                    base: prepareHumanPlan(plan),
-                    parts: [],
-                    decisive: "gripClosed",
-                  },
-                },
-                { warnings: clearedWarnings },
-              );
-          }
-        }
-      }
+    }
+  }
+  if (retry !== undefined) {
+    const cleared: ReturnType<typeof planCalibratedPickUpGrasp> =
+      planCalibratedPickUpGrasp(context, side, liftPlan, retry);
+    if (
+      cleared.success &&
+      cleared.value?.contact !== undefined &&
+      cleared.value.events.some((event) => event.name === "gripClosed")
+    ) {
+      const replacement: ReturnType<typeof preparePickUp> = fromTrajectory(
+        cleared.value,
+        [...warnings, ...(cleared.warnings ?? [])],
+      );
+      if (replacement.success) return replacement;
     }
   }
   const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {

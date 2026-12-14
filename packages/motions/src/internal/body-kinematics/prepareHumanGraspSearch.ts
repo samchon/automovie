@@ -79,6 +79,7 @@ export function prepareHumanGraspSearch(
 ): (
   posture: IAutoMovieMotionHumanPosture,
   bend: IAutoMovieVector3,
+  reusePlacements?: boolean,
 ) => IQuery {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const fit: ReturnType<typeof prepareFit> = prepareFit(body, side);
@@ -87,15 +88,12 @@ export function prepareHumanGraspSearch(
   return (
     posture: IAutoMovieMotionHumanPosture,
     bend: IAutoMovieVector3,
+    reusePlacements: boolean = false,
   ): IQuery => {
-    function candidate(placement: IHumanGraspPlacement): ICandidate {
-      const grasp: IFitted = fit(
-        { posture, wrist: placement.wrist, bend },
-        undefined,
-        !fixedPosture,
-      );
-      return { ...placement, grasp, floor: grasp.miss + placement.preference };
-    }
+    // Only overlapping immutable lists at this exact posture and elbow share
+    // an initial fit. Stroke keys, admissions and the winner remain per query.
+    const fits: WeakMap<IHumanGraspPlacement, ICandidate> | undefined =
+      fixedPosture && reusePlacements ? new WeakMap() : undefined;
     return (
       goal: IGoal,
       tilts: readonly number[],
@@ -105,6 +103,20 @@ export function prepareHumanGraspSearch(
       admits?: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
       stages?: IStages,
     ): GraspReach => {
+      function candidate(placement: IHumanGraspPlacement): ICandidate {
+        const known: ICandidate | undefined = fits?.get(placement);
+        if (known !== undefined) return known;
+        const grasp: IFitted = fit(
+          { posture, wrist: placement.wrist, bend },
+          undefined,
+          !fixedPosture,
+        );
+        const value: ICandidate = {
+          ...placement, grasp, floor: grasp.miss + placement.preference,
+        };
+        fits?.set(placement, value);
+        return value;
+      }
       // With a required measure, a candidate that holds it comes before any
       // that does not, whatever their costs; among those that do not, the one
       // that misses it least is kept, for the caller's refusal.
