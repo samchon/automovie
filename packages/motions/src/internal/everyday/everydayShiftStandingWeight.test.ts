@@ -41,4 +41,33 @@ describe("everydayShiftStandingWeight", () => {
       assert.equal(refusal?.axis, axis);
     }
   });
+
+  test("preserves an active entered standing posture under the lateral shift", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const baseCtx = motionActionContext<Params>(body, { by: 0.04, duration: 0.5, hold: 0.25 });
+    const activeCtx = {
+      ...baseCtx,
+      entry: {
+        ...baseCtx.entry,
+        pose: {
+          ...baseCtx.entry.pose,
+          joints: [
+            ...baseCtx.entry.pose.joints.filter((j) => j.bone !== "rightUpperArm"),
+            { bone: "rightUpperArm" as const, flexion: 65, abduction: 15, twist: 0 },
+          ],
+        },
+      },
+    };
+    const motion = requireMotionValue(everydayShiftStandingWeight(activeCtx));
+    const rightArmTrack = motion.tracks.find(
+      (t) => t.type === "joint" && t.bone === "rightUpperArm",
+    );
+    assert.ok(rightArmTrack !== undefined && rightArmTrack.type === "joint");
+    assert.equal(rightArmTrack.entered, true);
+    assert.equal(rightArmTrack.angles.degree, 0);
+    assert.ok(
+      Math.abs(rightArmTrack.angles.coefficients[0]! - 65) <= 1e-6,
+      `expected raised rightUpperArm flexion ~65 deg, got ${rightArmTrack.angles.coefficients[0]}`,
+    );
+  });
 });

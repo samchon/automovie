@@ -77,8 +77,9 @@ import { shapeOf } from "./shapeOf";
  */
 
 /**
- * A rest's act: the hands' reach to their places and the hold, over a stand or
- * over the carried body.
+ * A rest's act: the hands' reach to their places and the hold, over the
+ * performer's entered base (standing, seated, kneeling, or carried) without
+ * wiping active posture or forcing a seated performer to stand.
  * Parameter context: The authored places and hold.
  * Returns: The prepared act.
  * When a paired place names one hand only, `elbowSupport` lacks the other
@@ -339,15 +340,8 @@ export function rest(
       : arms.map((arm: IAutoMovieMotionHumanReach.IArm<RestInstant>): ReturnType<
         typeof AutoMovieMotionHumanReach.arm<RestInstant>
       > => AutoMovieMotionHumanReach.arm(context, arm));
-  const standing: ReturnType<typeof AutoMovieMotionHumanBase.stand> =
-    context.carrier === undefined
-      ? AutoMovieMotionHumanBase.stand(context, { phases })
-      : {
-          success: true,
-          value: AutoMovieMotionHumanBase.entered(context, { phases }),
-        };
-  if (!standing.success) return withContactWarnings(standing, admitted, held, { warnings }, timed);
-  const base: IAutoMovieMotionHumanPreparedPart = standing.value;
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.entered(context, { phases });
   // Fit both closures against the same base and reaching parts the take plays.
   // The upper arms have folded by `wrapped`, where the hand and the contacted
   // arm must be read together to preserve their relative placement.
@@ -356,7 +350,7 @@ export function rest(
     if (!part.success)
       return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases, base, decisive: "placed", parts: reaching, interrupts: INTERRUPTS, overlay: true,
-      }), admitted, held, { warnings }, timed, standing);
+      }), admitted, held, { warnings }, timed);
     reached.push(part.value);
   }
   const closing: IAutoMovieMotionHumanActionContext =
@@ -435,6 +429,5 @@ export function rest(
     held,
     { warnings },
     timed,
-    standing,
   );
 }

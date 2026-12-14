@@ -229,6 +229,56 @@ test("lets the clasped hands hang at the sides before taking them behind the bac
   }
 });
 
+test("preserves an active standing off-hand and admits seated entries without forcing a stand", async () => {
+  const body = await humanFixtureBody("m-average");
+  const baseCtx = motionActionContext<IAutoMovieMotionHumanRest.IParams>(body, {
+    left: "hip",
+    right: "side",
+    hold: 0.6,
+  });
+  const activeStanding = requireMotionValue(
+    rest({
+      ...baseCtx,
+      entry: {
+        ...baseCtx.entry,
+        pose: {
+          ...baseCtx.entry.pose,
+          joints: [
+            ...baseCtx.entry.pose.joints.filter((j) => j.bone !== "rightUpperArm"),
+            { bone: "rightUpperArm" as const, flexion: 70, abduction: 10, twist: 0 },
+          ],
+        },
+      },
+    }),
+  );
+  const rightArmTrack = activeStanding.tracks.find(
+    (t) => t.type === "joint" && t.bone === "rightUpperArm",
+  );
+  assert.ok(rightArmTrack !== undefined && rightArmTrack.type === "joint");
+  assert.equal(rightArmTrack.entered, true);
+  assert.equal(rightArmTrack.angles.degree, 0);
+  assert.ok(
+    Math.abs(rightArmTrack.angles.coefficients[0]! - 70) <= 1e-6,
+    `expected untouched rightUpperArm flexion ~70 deg, got ${rightArmTrack.angles.coefficients[0]}`,
+  );
+
+  // A seated entry placing hands on hips must stay seated instead of refusing or standing up.
+  const seatedPlan = requireMotionValue(
+    rest({
+      ...baseCtx,
+      entry: {
+        ...baseCtx.entry,
+        base: { kind: "seated" },
+        supports: [
+          ...baseCtx.entry.supports,
+          { part: "seat", kind: "seat", support: { kind: "ground" } },
+        ],
+      },
+    }),
+  );
+  assert.ok(seatedPlan.contacts.some((c) => c.part === "seat" && c.kind === "seat"));
+});
+
 /** Place a collider segment in the displayed frame of its bone. */
 function colliderFrame(
   bone: IAutoMovieResolvedBone,

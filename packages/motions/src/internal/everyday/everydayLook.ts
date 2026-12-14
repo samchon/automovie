@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -19,6 +20,10 @@ import { LOOK_HOLD } from "./LOOK_HOLD";
  * Turn the eyes, head and trunk to a target, at once or, when cued by
  * something seen or heard, after the performer's reaction time: the
  * orienting response of a bystander.
+ *
+ * Preserves the performer's entered base (whether an active standing stance,
+ * seated, kneeling, or carried) rather than resetting a standing performer to
+ * quiet attention-pose.
  */
 export function everydayLook(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
@@ -28,6 +33,12 @@ export function everydayLook(
     context.params.recruit ?? "auto";
   const standing: boolean =
     context.carrier === undefined && context.entry.base.kind === "standing";
+  const hanging: readonly AutoMovieHumanSide[] = standing
+    ? (["left", "right"] as const).filter(
+        (side: AutoMovieHumanSide): boolean =>
+          context.entry.holds[side] === undefined,
+      )
+    : [];
   const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanFrame.of(context, { target: context.params.target });
   if (!focus.success) return focus;
@@ -46,7 +57,7 @@ export function everydayLook(
   if (!oriented.success) return withContactWarnings(oriented, focus);
   const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
   const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    // A look holds no contact beyond the stand, so it can be cut anywhere.
+    // A look holds no contact beyond the entered base, so it can be cut anywhere.
     interrupts: {
       any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
       walk: [
@@ -70,10 +81,7 @@ export function everydayLook(
     // recruits it.
     overlay: true,
     phases,
-    base:
-      standing
-        ? AutoMovieMotionHumanBase.stand(context, { phases })
-        : AutoMovieMotionHumanBase.entered(context, { phases }),
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       AutoMovieMotionHumanLook.at(context, {
         phases,
@@ -86,11 +94,9 @@ export function everydayLook(
         // A cued shift leads with the eyes; a willed one starts every part
         // together.
         ...(cue === undefined ? {} : { cue }),
-        // A trunk turned on the look's own stand lets the hanging arms out
-        // as a swinging arm is.
-        ...(standing
-          ? { hanging: ["left", "right"] as const }
-          : {}),
+        // A trunk turned while standing lets free arms clear the torso/thighs
+        // without disturbing any arm holding a prop in custody.
+        ...(hanging.length === 0 ? {} : { hanging }),
       }),
       timing,
     ],
