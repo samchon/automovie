@@ -77,11 +77,21 @@ describe("createPeriodicCubic", () => {
     // Solving the four cyclic equations for [1, 1, 2, 2] gives midpoint values
     // 13/16 and 35/16, so the range cannot narrow to the controls' [1, 2].
     const tolerance: number = 4096 * Number.EPSILON;
-    const cubic = createPeriodicCubic([1, 1, 2, 2]);
+    const controls: number[] = [1, 1, 2, 2];
+    const cubic = createPeriodicCubic(controls);
     assert.ok(Math.abs(cubic.at(Math.PI / 4) - 13 / 16) <= tolerance);
     assert.ok(Math.abs(cubic.at((5 * Math.PI) / 4) - 35 / 16) <= tolerance);
     const [low, high] = cubic.range();
     assert.ok(low <= 13 / 16 && high >= 35 / 16);
+    assert.deepEqual(controls, [1, 1, 2, 2]);
+  });
+
+  test("keeps a constant cycle exact at wrapped phases without changing its controls", () => {
+    const controls: number[] = [2, 2, 2];
+    const cubic = createPeriodicCubic(controls);
+    for (const phase of [-Math.PI, 0, Math.PI, 7 * Math.PI])
+      assert.ok(Math.abs(cubic.at(phase) - 2) <= 4096 * Number.EPSILON, `${phase}`);
+    assert.deepEqual(controls, [2, 2, 2]);
   });
 
   test("refuses a range for fewer than three controls", () => {
