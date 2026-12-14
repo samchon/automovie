@@ -19,7 +19,7 @@ export function prepareImplicitGrid(
 ): (x: number, y: number, z: number, gradient?: Float64Array) => number {
   const size: number = 32;
   const last: number = size - 1;
-  const box: readonly number[] = field.bounds;
+  const box: readonly number[] | Float64Array = field.bounds;
   const x0: number = box[0]!;
   const y0: number = box[1]!;
   const z0: number = box[2]!;

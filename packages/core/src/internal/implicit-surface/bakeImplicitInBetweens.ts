@@ -1,3 +1,5 @@
+import type { IBatchMap } from "./IBatchMap";
+
 /**
  * Choose the in-between angles of a pose-driven sparse displacement so that
  * linear interpolation between neighbouring samples stays within `tolerance`
@@ -14,6 +16,9 @@
  *
  * @param sample The displacement at an angle: the moved vertices in
  *   increasing order and their displacements `[x, y, z, ...]`.
+ * @param batchMap Optional parallel map for the two quarter samples of an
+ *   interval; the synchronous default keeps results bit-identical either way
+ *   because each angle's displacement is a pure function of the angle.
  * @returns The kept samples by increasing angle, both ends included.
  */
 export function bakeImplicitInBetweens(input: {
@@ -22,16 +27,25 @@ export function bakeImplicitInBetweens(input: {
   tolerance: number;
   limit: number;
   sample: (angle: number) => { vertices: Int32Array; shifts: Float64Array };
+  batchMap?: IBatchMap;
 }): { angle: number; vertices: Int32Array; shifts: Float64Array }[] {
   const { from, to, tolerance, limit } = input;
   if (!(to > from))
     throw new Error("In-betweens need an increasing angle range.");
+  const batchMap: IBatchMap =
+    input.batchMap ??
+    (<T, U>(items: readonly T[], run: (item: T, index: number) => U): U[] =>
+      items.map((item: T, index: number): U => run(item, index)));
   function sample(angle: number): ISample {
     return { angle, ...input.sample(angle) };
   }
   function measure(low: ISample, middle: ISample, high: ISample): IInterval {
-    const left: ISample = sample((low.angle + middle.angle) / 2);
-    const right: ISample = sample((middle.angle + high.angle) / 2);
+    const quarters: ISample[] = batchMap(
+      [(low.angle + middle.angle) / 2, (middle.angle + high.angle) / 2],
+      sample,
+    );
+    const left: ISample = quarters[0]!;
+    const right: ISample = quarters[1]!;
     return {
       low,
       middle,
@@ -88,28 +102,59 @@ interface IInterval {
   error: number;
 }
 
-/** Largest distance between a sample and its ends' interpolation at `share`. */
+/**
+ * Largest distance between a sample and its ends' interpolation at `share`.
+ *
+ * The vertex lists of every sample increase strictly, so the per-vertex
+ * weighted sum is a three-way merge with no per-vertex allocation. Each
+ * vertex accumulates in the fixed source order `low`, `high`, `inner` —
+ * bit-identical to the map accumulation it replaces.
+ */
 function deviation(
   low: ISample,
   high: ISample,
   share: number,
   inner: ISample,
 ): number {
-  const sum: Map<number, number[]> = new Map();
-  for (const [source, weight] of [
-    [low, 1 - share],
-    [high, share],
-    [inner, -1],
-  ] as const)
-    source.vertices.forEach((v: number, at: number): void => {
-      const entry: number[] = sum.get(v) ?? [0, 0, 0];
-      for (let k: number = 0; k < 3; ++k)
-        entry[k] = entry[k]! + weight * source.shifts[3 * at + k]!;
-      sum.set(v, entry);
-    });
+  const wl: number = 1 - share;
+  const wh: number = share;
+  const wi: number = -1;
+  const lv: Int32Array = low.vertices;
+  const hv: Int32Array = high.vertices;
+  const iv: Int32Array = inner.vertices;
+  let li: number = 0;
+  let hi: number = 0;
+  let ii: number = 0;
   let worst: number = 0;
-  for (const entry of sum.values())
-    worst = Math.max(worst, Math.hypot(entry[0]!, entry[1]!, entry[2]!));
+  for (;;) {
+    let next: number = -1;
+    if (li < lv.length) next = lv[li]!;
+    if (hi < hv.length && (next < 0 || hv[hi]! < next)) next = hv[hi]!;
+    if (ii < iv.length && (next < 0 || iv[ii]! < next)) next = iv[ii]!;
+    if (next < 0) break;
+    let x: number = 0;
+    let y: number = 0;
+    let z: number = 0;
+    while (li < lv.length && lv[li] === next) {
+      x += wl * low.shifts[3 * li]!;
+      y += wl * low.shifts[3 * li + 1]!;
+      z += wl * low.shifts[3 * li + 2]!;
+      ++li;
+    }
+    while (hi < hv.length && hv[hi] === next) {
+      x += wh * high.shifts[3 * hi]!;
+      y += wh * high.shifts[3 * hi + 1]!;
+      z += wh * high.shifts[3 * hi + 2]!;
+      ++hi;
+    }
+    while (ii < iv.length && iv[ii] === next) {
+      x += wi * inner.shifts[3 * ii]!;
+      y += wi * inner.shifts[3 * ii + 1]!;
+      z += wi * inner.shifts[3 * ii + 2]!;
+      ++ii;
+    }
+    worst = Math.max(worst, Math.hypot(x, y, z));
+  }
   return worst;
 }
 
@@ -127,29 +172,21 @@ function onsetKinkError(
   s3: ISample,
   s4: ISample,
 ): number {
-  const mags: Map<number, number>[] = [s0, s1, s2, s3, s4].map(
-    (s: ISample): Map<number, number> => {
-      const m: Map<number, number> = new Map();
-      s.vertices.forEach((v: number, at: number): void => {
-        m.set(
-          v,
-          Math.hypot(
-            s.shifts[3 * at]!,
-            s.shifts[3 * at + 1]!,
-            s.shifts[3 * at + 2]!,
-          ),
-        );
-      });
-      return m;
-    },
-  );
   let worst: number = 0;
-  // Ascending onset: inactive at s0 (0), active at s4 (H > 0).
-  for (const [v, h] of mags[4]!) {
-    if ((mags[0]!.get(v) ?? 0) > 0 || !(h > 0)) continue;
-    const y1: number = mags[1]!.get(v) ?? 0;
-    const y2: number = mags[2]!.get(v) ?? 0;
-    const y3: number = mags[3]!.get(v) ?? 0;
+  // Ascending onset: inactive at s0 (0), active at s4 (H > 0). The walk over
+  // `s4`'s strictly increasing vertices advances one cursor per other sample,
+  // so no per-vertex map or tuple is allocated; every magnitude is the same
+  // hypot of the same shifts the map version precomputed.
+  const up: Int32Array = new Int32Array(4);
+  const v4: Int32Array = s4.vertices;
+  for (let p: number = 0; p < v4.length; ++p) {
+    const v: number = v4[p]!;
+    if (p + 1 < v4.length && v4[p + 1] === v) continue;
+    const h: number = magnitude(s4, p);
+    if (magnitudeAt(s0, up, 0, v) > 0 || !(h > 0)) continue;
+    const y1: number = magnitudeAt(s1, up, 1, v);
+    const y2: number = magnitudeAt(s2, up, 2, v);
+    const y3: number = magnitudeAt(s3, up, 3, v);
     if (y2 === 0 && y3 > 0 && h > y3) {
       const tStar: number = 0.75 - (0.25 * y3) / (h - y3);
       if (tStar > 0.5 && tStar < 0.75) worst = Math.max(worst, tStar * h);
@@ -163,11 +200,16 @@ function onsetKinkError(
     }
   }
   // Descending release: active at s0 (H > 0), inactive at s4 (0).
-  for (const [v, h] of mags[0]!) {
-    if ((mags[4]!.get(v) ?? 0) > 0 || !(h > 0)) continue;
-    const y1: number = mags[1]!.get(v) ?? 0;
-    const y2: number = mags[2]!.get(v) ?? 0;
-    const y3: number = mags[3]!.get(v) ?? 0;
+  const down: Int32Array = new Int32Array(4);
+  const v0: Int32Array = s0.vertices;
+  for (let p: number = 0; p < v0.length; ++p) {
+    const v: number = v0[p]!;
+    if (p + 1 < v0.length && v0[p + 1] === v) continue;
+    const h: number = magnitude(s0, p);
+    if (magnitudeAt(s4, down, 3, v) > 0 || !(h > 0)) continue;
+    const y1: number = magnitudeAt(s1, down, 0, v);
+    const y2: number = magnitudeAt(s2, down, 1, v);
+    const y3: number = magnitudeAt(s3, down, 2, v);
     if (y2 === 0 && y1 > 0 && h > y1) {
       const tStar: number = 0.25 + (0.25 * y1) / (h - y1);
       if (tStar > 0.25 && tStar < 0.5) worst = Math.max(worst, (1 - tStar) * h);
@@ -179,4 +221,31 @@ function onsetKinkError(
     }
   }
   return worst;
+}
+
+/** Displacement magnitude of a sample's vertex at packed offset `at`. */
+function magnitude(s: ISample, at: number): number {
+  return Math.hypot(
+    s.shifts[3 * at]!,
+    s.shifts[3 * at + 1]!,
+    s.shifts[3 * at + 2]!,
+  );
+}
+
+/**
+ * Displacement magnitude of vertex `v` in `s`, zero when absent. `cursors[k]`
+ * only advances because the queried vertices increase strictly along the
+ * caller's walk.
+ */
+function magnitudeAt(
+  s: ISample,
+  cursors: Int32Array,
+  k: number,
+  v: number,
+): number {
+  const vs: Int32Array = s.vertices;
+  let at: number = cursors[k]!;
+  while (at < vs.length && vs[at]! < v) ++at;
+  cursors[k] = at;
+  return at < vs.length && vs[at] === v ? magnitude(s, at) : 0;
 }

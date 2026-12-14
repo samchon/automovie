@@ -26,26 +26,50 @@ export function prepareRegionSurface(
   restFieldGrad: (x: number, y: number, z: number, out: Float64Array) => number,
   indices?: ArrayLike<number> | null,
   restNormals?: ArrayLike<number> | null,
+  regionTris?: Int32Array,
 ): (() => IRegionSurfaceQuery) | null {
   if (members.length === 0) return null;
 
   if (indices !== undefined && indices !== null && indices.length >= 3) {
-    const triA: number[] = [];
-    const triB: number[] = [];
-    const triC: number[] = [];
-    for (let t: number = 0; t < indices.length; t += 3) {
-      const a: number = indices[t]!;
-      const b: number = indices[t + 1]!;
-      const c: number = indices[t + 2]!;
-      if (
-        vertexRegions[a] === region &&
-        vertexRegions[b] === region &&
-        vertexRegions[c] === region
-      ) {
-        triA.push(a);
-        triB.push(b);
-        triC.push(c);
+    let triA: ArrayLike<number>;
+    let triB: ArrayLike<number>;
+    let triC: ArrayLike<number>;
+    if (regionTris !== undefined) {
+      // The caller's fused scan already bucketed the region's triangles in
+      // buffer order; de-interleaving repacks the identical sequence.
+      const triCount: number = regionTris.length / 3;
+      const a: Int32Array = new Int32Array(triCount);
+      const b: Int32Array = new Int32Array(triCount);
+      const c: Int32Array = new Int32Array(triCount);
+      for (let t: number = 0; t < triCount; ++t) {
+        a[t] = regionTris[3 * t]!;
+        b[t] = regionTris[3 * t + 1]!;
+        c[t] = regionTris[3 * t + 2]!;
       }
+      triA = a;
+      triB = b;
+      triC = c;
+    } else {
+      const scanA: number[] = [];
+      const scanB: number[] = [];
+      const scanC: number[] = [];
+      for (let t: number = 0; t < indices.length; t += 3) {
+        const a: number = indices[t]!;
+        const b: number = indices[t + 1]!;
+        const c: number = indices[t + 2]!;
+        if (
+          vertexRegions[a] === region &&
+          vertexRegions[b] === region &&
+          vertexRegions[c] === region
+        ) {
+          scanA.push(a);
+          scanB.push(b);
+          scanC.push(c);
+        }
+      }
+      triA = scanA;
+      triB = scanB;
+      triC = scanC;
     }
     if (triA.length > 0) {
       return prepareTriangleSurface(
@@ -276,9 +300,9 @@ const TRI_MOMENT_SCALE: number = 1 / 12;
 
 function prepareTriangleSurface(
   restPositions: ArrayLike<number>,
-  rawA: readonly number[],
-  rawB: readonly number[],
-  rawC: readonly number[],
+  rawA: ArrayLike<number>,
+  rawB: ArrayLike<number>,
+  rawC: ArrayLike<number>,
   restFieldGrad: (x: number, y: number, z: number, out: Float64Array) => number,
   restNormals?: ArrayLike<number> | null,
 ): () => IRegionSurfaceQuery {
