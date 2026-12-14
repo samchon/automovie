@@ -1,0 +1,229 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import * as path from "node:path";
+
+import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
+
+import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
+import type { IHumanSkinPreparationProps } from "./IHumanSkinPreparationProps";
+
+/**
+ * Prepare one skin archive in a child process, outside the CLI host.
+ *
+ * The entry is bundled for a plain `node` child by the production's own
+ * esbuild, so cold preparation never executes in Chromium: the skin cache
+ * plugin ships only the preparation input on stdin, and the child writes the
+ * archive to the staging file before reporting its identity on stdout. A
+ * failure inside the child — an error, a timeout or a missing report — leaves
+ * the store untouched, so the browser falls back to its in-page preparation.
+ */
+export async function runHumanSkinPreparation(
+  props: IHumanSkinPreparationProps,
+): Promise<IHumanSkinPrepareOutcome> {
+  await mkdir(path.dirname(props.output), { recursive: true });
+  const bundle: string = path.join(
+    path.dirname(props.output),
+    `prepare-${process.pid}-${randomUUID()}.cjs`,
+  );
+  let text: string;
+  try {
+    const result: import("esbuild").BuildResult<{ write: false }> =
+      await props.esbuild.build({
+        absWorkingDir: props.root,
+        stdin: {
+          contents: harnessSource(props.entry),
+          resolveDir: props.root,
+          loader: "ts",
+          sourcefile: "prepare-human-skin.ts",
+        },
+        bundle: true,
+        platform: "node",
+        format: "cjs",
+        target: "es2022",
+        write: false,
+        logLevel: "silent",
+      });
+    text = result.outputFiles[0]!.text;
+  } catch (error) {
+    return { success: false, type: "build", message: messageOf(error) };
+  }
+  await writeFile(bundle, text);
+  try {
+    return await run(props, bundle);
+  } finally {
+    await rm(bundle, { force: true });
+  }
+}
+
+/** Spawn the bundled child and decode its terminal report. */
+async function run(
+  props: IHumanSkinPreparationProps,
+  bundle: string,
+): Promise<IHumanSkinPrepareOutcome> {
+  // The child may hold the whole skin in memory; cap its heap at the memory
+  // free when it starts, so a spike never starves the host.
+  const freeMiB: number = Math.floor(process.availableMemory() / 1024 ** 2);
+  const child: ChildProcess = spawn(
+    process.execPath,
+    [`--max-old-space-size=${freeMiB}`, bundle],
+    { stdio: ["pipe", "pipe", "pipe"] },
+  );
+  const forward: (chunk: string) => void =
+    props.stderr ??
+    ((chunk: string): void => {
+      process.stderr.write(chunk);
+    });
+  child.stderr!.setEncoding("utf8");
+  child.stderr!.on("data", forward);
+  const stdout: string[] = [];
+  child.stdout!.setEncoding("utf8");
+  child.stdout!.on("data", (chunk: string): void => {
+    stdout.push(chunk);
+  });
+  // A crashing child closes its stdin; swallowing the write error keeps the
+  // close event the single settlement.
+  child.stdin!.on("error", (): void => undefined);
+  child.stdin!.end(
+    JSON.stringify({ spec: props.spec, output: props.output }),
+  );
+  return await new Promise<IHumanSkinPrepareOutcome>(
+    (resolve: (outcome: IHumanSkinPrepareOutcome) => void): void => {
+      let timedOut: boolean = false;
+      const timer: NodeJS.Timeout = setTimeout((): void => {
+        timedOut = true;
+        child.kill("SIGKILL");
+      }, props.timeoutMs);
+      child.once("error", (error: unknown): void => {
+        clearTimeout(timer);
+        resolve({
+          success: false,
+          type: "run",
+          message: `preparation process failed: ${messageOf(error)}`,
+        });
+      });
+      child.once(
+        "close",
+        (code: number | null, signal: NodeJS.Signals | null): void => {
+          clearTimeout(timer);
+          if (timedOut) {
+            resolve({
+              success: false,
+              type: "run",
+              message: `preparation budget of ${props.timeoutMs} ms expired`,
+            });
+            return;
+          }
+          if (code !== 0) {
+            resolve({
+              success: false,
+              type: "run",
+              message: `preparation exited with ${signal ?? code}`,
+            });
+            return;
+          }
+          resolve(report(stdout.join("")));
+        },
+      );
+    },
+  );
+}
+
+/** Decode the last report line, the child's terminal state. */
+function report(stdout: string): IHumanSkinPrepareOutcome {
+  const lines: string[] = stdout
+    .split("\n")
+    .filter((line: string): boolean => line.startsWith(`${REPORT} `));
+  const line: string | undefined = lines[lines.length - 1];
+  if (line === undefined)
+    return {
+      success: false,
+      type: "run",
+      message: "preparation reported no result",
+    };
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(line.slice(REPORT.length + 1));
+  } catch {
+    return {
+      success: false,
+      type: "run",
+      message: "preparation report was not JSON",
+    };
+  }
+  if (typeof decoded !== "object" || decoded === null || Array.isArray(decoded))
+    return {
+      success: false,
+      type: "run",
+      message: "preparation report was not an object",
+    };
+  const record: Record<string, unknown> = decoded as Record<string, unknown>;
+  const identity: unknown = record.identity;
+  const bytes: unknown = record.bytes;
+  if (
+    typeof identity !== "string" ||
+    !AutoMovieCoreSha256DigestPattern.test(identity)
+  )
+    return {
+      success: false,
+      type: "run",
+      message: "preparation reported no content identity",
+    };
+  if (typeof bytes !== "number" || !Number.isSafeInteger(bytes) || bytes < 0)
+    return {
+      success: false,
+      type: "run",
+      message: "preparation reported no byte length",
+    };
+  return { success: true, identity, bytes };
+}
+
+/**
+ * The bundle's source: read the preparation input from stdin, prepare, write
+ * the archive and report on stdout. Every other stdout line the entry prints
+ * is ignored, so harness output is unambiguous.
+ */
+function harnessSource(entry: string): string {
+  const specifier: string = JSON.stringify(entry.split(path.sep).join("/"));
+  return [
+    `import { writeFileSync } from "node:fs";`,
+    `import { prepareHumanSkinArchive } from ${specifier};`,
+    ``,
+    `async function main(): Promise<void> {`,
+    `  const chunks: Buffer[] = [];`,
+    `  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);`,
+    `  const input: { spec: unknown; output: string } = JSON.parse(`,
+    `    Buffer.concat(chunks).toString("utf8")`,
+    `  );`,
+    `  if (typeof prepareHumanSkinArchive !== "function")`,
+    `    throw new Error(`,
+    `      "the preparation entry exports no prepareHumanSkinArchive function"`,
+    `    );`,
+    `  const prepared: { identity: string; archive: Uint8Array } =`,
+    `    await prepareHumanSkinArchive(input.spec);`,
+    `  writeFileSync(input.output, prepared.archive);`,
+    `  process.stdout.write(`,
+    `    "${REPORT} " +`,
+    `    JSON.stringify({`,
+    `      identity: prepared.identity,`,
+    `      bytes: prepared.archive.byteLength,`,
+    `    }) +`,
+    `    "\\n"`,
+    `  );`,
+    `}`,
+    ``,
+    `main().catch((error: unknown): void => {`,
+    `  console.error(error instanceof Error ? error.stack ?? error.message : String(error));`,
+    `  process.exitCode = 1;`,
+    `});`,
+    ``,
+  ].join("\n");
+}
+
+/** The sentinel prefixing the child's single machine-read stdout line. */
+const REPORT: string = "automovie.human-skin.prepare";
+
+/** The display text of any thrown value. */
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

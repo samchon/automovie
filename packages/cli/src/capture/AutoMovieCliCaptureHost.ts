@@ -157,6 +157,17 @@ export namespace AutoMovieCliCaptureHost {
      */
     timeout?: number;
 
+    /**
+     * Reuse prepared-skin archives across this host's sessions.
+     *
+     * The host keeps an explicit in-memory identity→archive-bytes handle,
+     * filled read-through from its page server's skin store and shared by
+     * every `session` and `capture` of this invocation. The handle is
+     * byte-bounded and is released by `close`; nothing is retained beyond the
+     * host's lifetime.
+     */
+    reuseSkinArchives?: boolean;
+
     /** Receive capture activity. The observer must return normally. */
     observe?: Observer;
   }

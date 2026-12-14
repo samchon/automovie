@@ -134,6 +134,9 @@ export async function runRenderCommand(
               backend: options.backend,
               timeout: options.timeout,
               env: props.env,
+              // One host serves every session of the render; reuse its
+              // prepared skins instead of re-reading them per session.
+              reuseSkinArchives: true,
             }).then((host: AutoMovieCliCaptureHost): AutoMovieCliCaptureHost => {
               owner.host = host;
               return host;
