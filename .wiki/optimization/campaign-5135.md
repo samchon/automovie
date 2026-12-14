@@ -18,6 +18,7 @@ Tracks verified commits, tests and CI runs on `campaign/post-5016-convergence` (
 - `6762f73a1a` (`engine`, `HIP_FLEXED_EXTERNAL_ROTATION.ts`, `#5131`): raises flexed-hip external-rotation ceiling from 58.9 to 73 deg citing Ore, Nasic and Riad (2020) Table 2 (+2 SD = 73.1 deg) and Ganokroj et al. (2021) Table 3 (39/39 engine ROM/constraint test files, 125/125 tests PASS).
 - `2dbf93d29f` (`engine`, `packages/motions`, `#5132`): defers per-body tangle, hanging and flatThumb derivation (`AutoMovieMotionHumanBody.create` 93.67 -> 16.95 ms canonical / 16.74 ms no-hull, 5.53x-5.60x; cold `prepare + create` 125.39 -> 26.98 ms, 4.65x; 7/7 body-kinematics test files, 29/29 tests PASS).
 - `b58a16cdf5` (`brace`, `prepareFloorFold.ts`, `#5131`): seeds seated pelvic yaw (+/-15 deg toward bent side), forward arm reach and 0.78 thigh inner-thigh sole contact; 4/4 archetypes (`m-average`, `f-average`, `m-tall`, `f-small`) PASS at `max = 73 deg` (`d = 0.3-1.1 mm`, `deg = 0.3 deg`, `minY = 10.5 cm`).
+- `0d646b184c` (`website`, `#5132`): analytic spine-clearing chest-arc trajectory for `clap`, `rubHands` and `palmsTogether` (local warm `m-average clap` 3,947 -> 113.4 ms vs 1,854 ms CI, ~35x local; `m-large clap` 99.5 ms; `trial:gestureRubHands` 2,162 -> 162.4 ms, 13.3x; 7/7 targeted Vitest tests PASS across `f-small`/`m-average`/`m-large` at 12/24/48 Hz with 0 findings).
 
 ## Live production visual-defect SDK root causes (`bench-basketball` and `bench-knight`)
 
