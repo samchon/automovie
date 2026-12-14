@@ -21,4 +21,15 @@ describe("pointInPlanarRing", () => {
     assert.equal(pointInPlanarRing(p(0.5, 1.5), L), true);
     assert.equal(pointInPlanarRing(p(1.5, 0.5), L), true);
   });
+
+  test("crosses a skewed edge spanning the largest finite coordinates", () => {
+    // The lower edge y = 2 x / MAX passes the origin, so it lies a subnormal
+    // distance below (-1, 0), which is inside, and above (1, 0), which is out.
+    const far: number = Number.MAX_VALUE;
+    const skew: IAutoMoviePlanarPoint[] = [p(-far, -2), p(far, 2), p(far, 4), p(-far, 4)];
+    for (const ring of [skew, [...skew].reverse()]) {
+      assert.equal(pointInPlanarRing(p(-1, 0), ring), true);
+      assert.equal(pointInPlanarRing(p(1, 0), ring), false);
+    }
+  });
 });

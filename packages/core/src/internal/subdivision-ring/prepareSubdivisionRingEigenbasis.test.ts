@@ -21,6 +21,22 @@ describe("prepareSubdivisionRingEigenbasis", () => {
     assert.ok(Math.abs(normal) > 1e-3);
   });
 
+  test("limits a lifted centre on a flat ring to 4/9 with tangents in the plane", () => {
+    // The regular limit mask (n^2 v + 4 sum e + sum f) / (n (n + 5)) at n = 4
+    // weighs the centre 16/36.
+    const ring = {
+      centre: [0, 0, 1],
+      edges: [1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0],
+      diagonals: [1, 1, 0, -1, 1, 0, -1, -1, 0, 1, -1, 0],
+      sharpness: [0, 0, 0, 0],
+    };
+    const basis = prepareSubdivisionRingEigenbasis(ring.sharpness, 4)(ring);
+    assert.ok(Math.hypot(basis.limit[0]!, basis.limit[1]!, basis.limit[2]! - 4 / 9) <= 1e-12);
+    const [first, second] = basis.tangents;
+    assert.ok(Math.abs(first![2]!) <= 1e-9 && Math.abs(second![2]!) <= 1e-9);
+    assert.ok(Math.abs(first![0]! * second![1]! - first![1]! * second![0]!) > 1e-9);
+  });
+
   test("reads the limit of a crease vertex by the (1, 4, 1) / 6 rule", () => {
     const basis = prepareSubdivisionRingEigenbasis([10, 0, 10, 0], 4)(paraboloid([10, 0, 10, 0]));
     near(basis.limit, [0, 0, 1 / 3], 1e-12);
