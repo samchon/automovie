@@ -207,9 +207,21 @@ export function legs(
               support?.edge,
             ).meeting;
       const end: number = met === null ? Infinity : next.start + met.hit.time;
+      const at: ReturnType<typeof AutoMovieCorePhysicalProjectile.prepareContinued> =
+        AutoMovieCorePhysicalProjectile.prepareContinued(next);
+      // At an edge or impact the ball retains its no-slip angular velocity.
+      function rollingSpin(state: IAutoMovieProjectileState): IAutoMovieVector3 | undefined {
+        return props.sphereRadius === undefined
+          ? undefined
+          : AutoMovieCoreVector3.scale(
+              AutoMovieCoreVector3.cross(
+                AutoMovieCoreVector3.normalize(meeting.hit.normal!),
+                state.velocity,
+              ),
+              1 / props.sphereRadius,
+            );
+      }
       if (support !== undefined && support.edge < props.horizon && support.edge < end) {
-        const at: ReturnType<typeof AutoMovieCorePhysicalProjectile.prepareContinued> =
-          AutoMovieCorePhysicalProjectile.prepareContinued(next);
         const start: number = support.edge;
         out.push({ start: next.start, segment: next, at, end: start });
         const state: IAutoMovieProjectileState = at(start);
@@ -219,7 +231,7 @@ export function legs(
           gravity: projectile.gravity,
           attitude: projectile.attitude,
         };
-        next = { kind: "flight", start, projectile: falling };
+        next = { kind: "flight", start, projectile: falling, spin: rollingSpin(state) };
         receding = support.receding;
       } else {
         if (
@@ -230,7 +242,7 @@ export function legs(
           out.push({
             start: next.start,
             segment: next,
-            at: AutoMovieCorePhysicalProjectile.prepareContinued(next),
+            at,
             end: Infinity,
           });
           return complete();
@@ -243,24 +255,13 @@ export function legs(
         out.push({
           start: next.start,
           segment: next,
-          at: AutoMovieCorePhysicalProjectile.prepareContinued(next),
+          at,
           end,
           ...(material.success ? { contact: props.settle(met, rolling!, next.start, material.value) } : {}),
         });
         if (!material.success) return decline(material);
-        // The contact goes on as a flight under the prop's own gravity from
-        // the roll's state there, a ball turning as it rolled: its contact
-        // point at rest on the ground, `w = n x v / r`.
-        const state: IAutoMovieProjectileState =
-          AutoMovieCorePhysicalProjectile.prepareContinued(next)(end);
-        if (props.sphereRadius !== undefined)
-          spin = AutoMovieCoreVector3.scale(
-            AutoMovieCoreVector3.cross(
-              AutoMovieCoreVector3.normalize(meeting.hit.normal!),
-              state.velocity,
-            ),
-            1 / props.sphereRadius,
-          );
+        const state: IAutoMovieProjectileState = at(end);
+        spin = rollingSpin(state);
         const { flight: _earlier, ...launch }: IAutoMovieProjectile =
           props.projectile;
         projectile = {
