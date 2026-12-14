@@ -5,6 +5,8 @@ import type {
 
 import { powBinary64 } from "../binary64/binary64Operations";
 
+const LOW_SCALE: number = powBinary64(2, -511);
+
 export function aimYawPitch(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
@@ -30,7 +32,7 @@ export function aimYawPitch(
     dz = to.z / extent - from.z / extent;
   }
   const magnitude: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
-  if (magnitude > Number.MAX_VALUE / 4 || magnitude < powBinary64(2, -511)) {
+  if (magnitude > Number.MAX_VALUE / 4 || magnitude < LOW_SCALE) {
     dx /= magnitude;
     dy /= magnitude;
     dz /= magnitude;

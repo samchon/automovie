@@ -165,7 +165,7 @@ export class GjkEnclosure {
     const largest: number = Math.max(ax, ay, az);
     if (!Number.isFinite(largest) || largest === 0) return largest;
     const scale: number =
-      largest < powBinary64(2, -450) || largest > powBinary64(2, 450)
+      largest < NORM_FAST_MIN || largest > NORM_FAST_MAX
         ? largest
         : 1;
     let sx: number = ax;

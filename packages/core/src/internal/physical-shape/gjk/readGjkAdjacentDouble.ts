@@ -1,5 +1,11 @@
 import { powBinary64 } from "../../binary64/binary64Operations";
 
+const UP_SCALE: number = powBinary64(2, 53);
+const NORMAL_THRESHOLD: number = powBinary64(2, -969);
+const SUBNORMAL_THRESHOLD: number = powBinary64(2, -1021);
+const ROUND_OFF: number = powBinary64(2, -53);
+const UNIT: number = ROUND_OFF * (1 + Number.EPSILON);
+
 /**
  * Step to the exact adjacent binary64 number, including at binade boundaries.
  *
@@ -9,18 +15,17 @@ import { powBinary64 } from "../../binary64/binary64Operations";
  * https://www.tuhh.de/ti3/paper/rump/RuZiBoMe08.pdf
  */
 export function readGjkAdjacentDouble(value: number, upper: boolean): number {
-  const unit: number = powBinary64(2, -53) * (1 + Number.EPSILON);
-  const signedUnit: number = upper ? unit : -unit;
+  const signedUnit: number = upper ? UNIT : -UNIT;
   const magnitude: number = Math.abs(value);
-  if (magnitude >= powBinary64(2, -969) && magnitude < Infinity)
+  if (magnitude >= NORMAL_THRESHOLD && magnitude < Infinity)
     return value + signedUnit * magnitude;
-  if (magnitude < powBinary64(2, -1021)) {
+  if (magnitude < SUBNORMAL_THRESHOLD) {
     if (value === -Number.MIN_VALUE && upper) return -0;
     return value + (upper ? Number.MIN_VALUE : -Number.MIN_VALUE);
   }
   if (magnitude < Infinity) {
-    const scaled: number = value * powBinary64(2, 53);
-    return (scaled + signedUnit * Math.abs(scaled)) * powBinary64(2, -53);
+    const scaled: number = value * UP_SCALE;
+    return (scaled + signedUnit * Math.abs(scaled)) * ROUND_OFF;
   }
   return upper
     ? value === -Infinity

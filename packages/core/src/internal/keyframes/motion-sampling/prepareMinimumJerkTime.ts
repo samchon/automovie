@@ -4,6 +4,8 @@ import type {
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { prepareMinimumJerk } from "./prepareMinimumJerk";
 
+const SHARE_RESOLUTION: number = powBinary64(2, -48);
+
 /**
  * Prepare the normalized time at which the profile has covered a share of its
  * travel, the inverse of `share`: 0 for a share of none or less, 1 for the
@@ -30,7 +32,7 @@ export function prepareMinimumJerkTime(): (travel: number) => number {
         const newton: number = u - miss / slope;
         if (newton > low && newton < high) next = newton;
       }
-      if (Math.abs(next - u) <= powBinary64(2, -48) || high - low <= powBinary64(2, -48)) return next;
+      if (Math.abs(next - u) <= SHARE_RESOLUTION || high - low <= SHARE_RESOLUTION) return next;
       u = next;
     }
     return u;

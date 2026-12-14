@@ -263,7 +263,7 @@ function scaledDirection(
     Math.abs(axis.z),
   );
   if (magnitude === 0) return undefined;
-  return magnitude >= powBinary64(2, -450) && magnitude <= powBinary64(2, 450)
+  return magnitude >= FAST_MIN && magnitude <= FAST_MAX
     ? { x: axis.x, y: axis.y, z: axis.z }
     : { x: axis.x / magnitude, y: axis.y / magnitude, z: axis.z / magnitude };
 }
