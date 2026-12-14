@@ -104,12 +104,15 @@ export function synthesizeHumanAuricleSuperiorTilt(
   const heightSpan: number = maxY - minY;
   const yTragus: number = minY + 0.45 * heightSpan;
   const superiorSpan: number = maxY - yTragus;
-  if (!(superiorSpan > 1e-6)) {
+  const yBase: number = minY + 0.15 * heightSpan;
+  const tuckSpan: number = maxY - yBase;
+  if (!(superiorSpan > 1e-6) || !(tuckSpan > 1e-6)) {
     return buildRelief(name, sStart, sEnd, medial, rows, cols, heights);
   }
 
-  // Measure tragus lateral depth (outermost anterior rim at 45% height) and
-  // superior apex lateral depth (outermost lateral point in top 2.5% band),
+  // Measure tragus lateral depth (outermost anterior rim on the projecting free
+  // pinna `[entryEndStationMm, exitStartStationMm]`, avoiding cheek root skin)
+  // and superior apex lateral depth (outermost lateral point in top 2.5% band),
   // matching the lateral depth image `pinna_img` in Fantini et al. (SMC 2024)
   // `measure_anthropometry.m:measure_t3`.
   const tragusHalfBand: number = Math.max(1.5, 0.04 * heightSpan);
@@ -121,8 +124,8 @@ export function synthesizeHumanAuricleSuperiorTilt(
     const phi: number = -Math.PI + ((c - 1) / period) * 2 * Math.PI;
     for (let k: number = 0; k <= scanSteps; ++k) {
       const s: number =
-        tilt.entryStartStationMm +
-        (k / scanSteps) * (tilt.exitStartStationMm - tilt.entryStartStationMm);
+        tilt.entryEndStationMm +
+        (k / scanSteps) * (tilt.exitStartStationMm - tilt.entryEndStationMm);
       const p: readonly [number, number, number] = samplePoint(s, phi);
       const lat: number = lateralOf(p);
       if (Math.abs(p[1] - yTragus) <= tragusHalfBand && p[0] > tragusX) {
@@ -162,11 +165,13 @@ export function synthesizeHumanAuricleSuperiorTilt(
       const p: readonly [number, number, number] = samplePoint(s, phi);
       const uy: number = Math.max(
         0,
-        Math.min(1, (p[1] - yTragus) / superiorSpan),
+        Math.min(1, (p[1] - yBase) / tuckSpan),
       );
       const protrusion: number = lateralOf(p) - lateralRoot[c]!;
       if (!(uy > 0 && protrusion > 0)) continue;
-      const raw: number = excessTopLateral * uy * uy;
+      // Stationary-apex profile `sin((pi/2) * uy)` has zero slope at `uy = 1`,
+      // preserving the rounded superior helix arch instead of pinching the tip.
+      const raw: number = excessTopLateral * Math.sin((Math.PI / 2) * uy);
       const limit: number = tilt.maxProtrusionFraction * protrusion;
       heights[r * cols + c] = fadeS * limit * Math.tanh(raw / limit);
     }

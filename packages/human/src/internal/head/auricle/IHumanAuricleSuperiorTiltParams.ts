@@ -15,12 +15,15 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * - Normal human pinnae curve medially toward the temporal bone across the
  *   superior third of the helix (`t3` near `3–8 deg`), whereas an unbent conic
  *   ear frame tilted laterally flares the superior helix away from the skull.
- * - Above the tragus (`u_y = clamp((y - y_tragus) / (y_top - y_tragus), 0, 1)`),
- *   a quadratic medial bend `excessTopZ * u_y^2` smoothly limited by the C-inf
- *   hyperbolic cap `L * tanh(raw / L)` with `L = maxProtrusionFraction *
- *   max(0, z - z_root(phi))` keeps the entire free pinna strictly lateral to
- *   the temporal attachment surface while preserving side-view `(x, y)` contour
- *   and cartilage thickness between the posterior and anterior ear faces.
+ * - Above the inferior lobule base (`y_base = y_min + 0.15 * (y_max - y_min)`,
+ *   `u_y = clamp((y - y_base) / (y_max - y_base), 0, 1)`), a stationary-apex
+ *   medial profile `excessTopZ * sin((pi / 2) * u_y)` has zero vertical slope
+ *   at the superior apex (`u_y = 1`), preserving the rounded superior helix
+ *   dome instead of pinching it into a triangular wedge, while smoothly
+ *   limited by the C-inf hyperbolic cap `L * tanh(raw / L)` with
+ *   `L = maxProtrusionFraction * max(0, z - z_root(phi))` so the free pinna
+ *   remains strictly lateral to the temporal attachment surface and preserves
+ *   side-view `(x, y)` contour.
  */
 export interface IHumanAuricleSuperiorTiltParams {
   /** Target coronal vertical tilt angle `t3` in radians (`0 <= t3 < pi / 2`). */

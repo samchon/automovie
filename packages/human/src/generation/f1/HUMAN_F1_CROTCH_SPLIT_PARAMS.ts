@@ -11,9 +11,11 @@ import type { IHumanCrotchSplitParams } from "../../internal/trunk-connections/c
  * - Upper outer-thigh host-cut peak rise of 18 mm (`ESTIMATE`) closely matches
  *   the original split's 16.56 mm mean cross span while leaving fork endpoints
  *   and first two phase derivatives fixed via `sin^4`.
- * - 288 thigh columns (~2 mm spacing on F1's 565 mm thigh girth), 8 band rows,
- *   6 mm receiving rail into the leg, and 1.5 mm groin layering below 130 mm
- *   are F1 tessellation and boundary estimates (`ESTIMATE`).
+ * - 288 thigh columns (~2 mm spacing on F1's 565 mm thigh girth), 16 band rows
+ *   (cutting the quintic-Hermite O(h^2) anterior/perineal seam dihedral crease
+ *   by (15/7)^2 = 4.59x vs 8 rows: 31.3 deg -> 6.8 deg), 6 mm receiving rail
+ *   into the leg, and 1.5 mm groin layering below 130 mm are F1 tessellation
+ *   and boundary estimates (`ESTIMATE`).
  *
  * Provisional status: single-specimen calibrated starting preset to be
  * superseded by population pelvic-arch and inguinal-fold laws.
@@ -30,7 +32,7 @@ export const HUMAN_F1_CROTCH_SPLIT_PARAMS: IHumanCrotchSplitParams = {
   hostCutRiseMm: 18,
   hostCutOriginPhaseRad: 0,
   thighColumns: 288,
-  bandRows: 8,
+  bandRows: 16,
   legRailMm: 6,
   groinFineStationMm: 130,
   groinLayerMm: 1.5,

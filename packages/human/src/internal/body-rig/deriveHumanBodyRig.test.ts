@@ -372,9 +372,12 @@ test("every family shares continuously across its segment axis", (): void => {
   for (const law of HUMAN_BODY_WEIGHTS_METAHUMAN) {
     const { origin, along, anterior, outward, reference }: IHumanBodySegment =
       body.segments.left[law.segment];
-    const bone: AutoMovieSkinJoint = law.family === "UpperChest"
-      ? "upperChest"
-      : `left${law.family}` as AutoMovieSkinJoint;
+    const bone: AutoMovieSkinJoint =
+      law.family === "UpperChest"
+        ? "upperChest"
+        : law.family === "Hips"
+          ? "hips"
+          : (`left${law.family}` as AutoMovieSkinJoint);
     for (const direction of [anterior, outward]) {
       const shares: Map<AutoMovieSkinJoint, number>[] = [1e-9, -1e-9].map(
         (offset: number): Map<AutoMovieSkinJoint, number> => {
@@ -513,6 +516,32 @@ test("quadratic-logit share laws match the independent Newton fit at five repres
         rightLatissimus: 0,
       },
     },
+    {
+      family: "Hips (anterior groin)",
+      segment: "hips",
+      bone: "hips",
+      probe: [-0.25, 0.45, 0.1],
+      expected: {
+        hips: 0.770905,
+        leftUpperLegInner: 0.163061,
+        leftUpperLegBack: 0.007292,
+        rightUpperLegInner: 0.055375,
+        rightUpperLegBack: 0.003367,
+      },
+    },
+    {
+      family: "Hips (posterior gluteal)",
+      segment: "hips",
+      bone: "hips",
+      probe: [-0.15, -0.5, 0.15],
+      expected: {
+        hips: 0.788984,
+        leftUpperLegInner: 0.013446,
+        leftUpperLegBack: 0.154094,
+        rightUpperLegInner: 0.002956,
+        rightUpperLegBack: 0.04052,
+      },
+    },
   ];
   for (const item of cases) {
     const seg: IHumanBodySegment = body.segments.left[item.segment];
@@ -544,7 +573,7 @@ test("quadratic-logit share laws match the independent Newton fit at five repres
             item.probe[1] * rightSeg.anterior[d]! +
             item.probe[2] * rightSeg.outward[d]!);
     const rightBone: AutoMovieSkinJoint =
-      item.bone === "upperChest" || item.bone === "chest"
+      item.bone === "upperChest" || item.bone === "chest" || item.bone === "hips"
         ? item.bone
         : (item.bone.replace(/^left/, "right") as AutoMovieSkinJoint);
     const rightWeights: Map<AutoMovieSkinJoint, number> = new Map([[rightBone, 1]]);
@@ -564,4 +593,69 @@ test("quadratic-logit share laws match the independent Newton fit at five repres
       );
     }
   }
+});
+
+test("central hips law composes additively with thigh weights and preserves thigh strain radii", (): void => {
+  const { rig, body }: IBody = build(1);
+  const seg: IHumanBodySegment = body.segments.left.hips;
+  const point: [number, number, number] = [
+    seg.origin[0] + seg.reference * (-0.25 * seg.along[0] + 0.45 * seg.anterior[0] + 0.1 * seg.outward[0]),
+    seg.origin[1] + seg.reference * (-0.25 * seg.along[1] + 0.45 * seg.anterior[1] + 0.1 * seg.outward[1]),
+    seg.origin[2] + seg.reference * (-0.25 * seg.along[2] + 0.45 * seg.anterior[2] + 0.1 * seg.outward[2]),
+  ];
+  const hipsOnly: Map<AutoMovieSkinJoint, number> = new Map([["hips", 0.6]]);
+  const thighOnly: Map<AutoMovieSkinJoint, number> = new Map([["leftUpperLeg", 0.4]]);
+  const combined: Map<AutoMovieSkinJoint, number> = new Map([
+    ["hips", 0.6],
+    ["leftUpperLeg", 0.4],
+  ]);
+  body.share(point, hipsOnly);
+  body.share(point, thighOnly);
+  body.share(point, combined);
+  let sum: number = 0;
+  for (const [joint, weight] of combined) {
+    sum += weight;
+    const expected: number = (hipsOnly.get(joint) ?? 0) + (thighOnly.get(joint) ?? 0);
+    assert.ok(
+      Math.abs(weight - expected) < 1e-12,
+      `additive share mismatch for ${joint}: ${weight} vs ${expected}`,
+    );
+  }
+  assert.ok(Math.abs(sum - 1) < 1e-12);
+
+  // Build two distinct cylinders: radius 0.12 m around hips and radius 0.05 m around leftUpperLeg.
+  // Verify leftUpperLegInner inherits leftUpperLeg's radius rather than hips's larger radius.
+  const thighSeg: IHumanBodySegment = body.segments.left.upperLeg;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const addQuad = (s: IHumanBodySegment, r: number, base: number): void => {
+    for (const station of [0, 0.2])
+      for (const dir of [s.anterior, s.outward])
+        for (let d: number = 0; d < 3; ++d)
+          positions.push(s.origin[d]! + station * s.along[d]! + r * dir[d]!);
+    indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+  };
+  addQuad(seg, 0.12, 0);
+  addQuad(thighSeg, 0.05, 4);
+  const strain: IAutoMovieMeshSkin.IStrain = deriveHumanBodyStrain(
+    rig,
+    body,
+    {
+      joints: ["hips", "leftUpperLeg", "leftUpperLegInner", "leftUpperLegBack"],
+      boneIndices: [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0,
+      ],
+      weights: [
+        1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+        0.5, 0.25, 0.25, 0, 0.5, 0.25, 0.25, 0, 0.5, 0.25, 0.25, 0, 0.5, 0.25, 0.25, 0,
+      ],
+    },
+    positions,
+    indices,
+  );
+  assert.ok(Math.abs(strain.radii[0]! - 0.12 / Math.PI) < 1e-12);
+  assert.ok(Math.abs(strain.radii[1]! - 0.05 / Math.PI) < 1e-12);
+  assert.strictEqual(strain.radii[2], strain.radii[1]);
+  assert.strictEqual(strain.radii[3], strain.radii[1]);
 });

@@ -41,17 +41,21 @@ export function deriveHumanBodyStrain(
             ? "upperChest"
             : source === "Chest"
               ? "chest"
-              : `${side}${source}`) as AutoMovieSkinJoint,
+              : source === "Hips"
+                ? "hips"
+                : `${side}${source}`) as AutoMovieSkinJoint,
           family,
         );
       origins[family] = segment.origin;
       axes[family] = segment.along;
       for (const { member } of law.members)
-        if (member !== "bone")
-          families.set(
-            (member === "chest" ? "chest" : `${side}${member}`) as AutoMovieSkinJoint,
-            family,
-          );
+        if (member !== "bone") {
+          const joint: AutoMovieSkinJoint = (
+            member === "chest" ? "chest" : `${side}${member}`
+          ) as AutoMovieSkinJoint;
+          // Preserve a helper's primary limb family when a central law also shares weight onto it.
+          if (!families.has(joint)) families.set(joint, family);
+        }
     }
   for (const { joint, head, tail } of rig.segments) {
     if (

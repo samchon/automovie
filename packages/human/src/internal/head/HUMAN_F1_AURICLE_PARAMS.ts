@@ -788,16 +788,18 @@ export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
     poleReliefRows: 256,
     poleReliefColumns: 64,
   },
-  // Superior auriculocephalic medial tuck (`t3` target = 4 deg, Fantini et al. SMC 2024
-  // `pinna-anthropometry-extraction`, MIT License) over the free pinna past `HUMAN_F1_EAR_PORT.rail`.
+  // Stationary-apex superior auriculocephalic medial tuck (`t3` target = 15 deg,
+  // calibrated to the true projecting pinna without temporal scalp contamination,
+  // Fantini et al. SMC 2024 `pinna-anthropometry-extraction`, MIT License) over
+  // the free pinna past `HUMAN_F1_EAR_PORT.rail`.
   superiorTilt: {
-    targetVerticalTiltRad: (4 * Math.PI) / 180,
+    targetVerticalTiltRad: (15 * Math.PI) / 180,
     rootStationMm: HUMAN_F1_EAR_PORT.rail,
     entryStartStationMm: 1.6,
     entryEndStationMm: 3.4,
     exitStartStationMm: 7.8,
     exitEndStationMm: 9.8,
-    maxProtrusionFraction: 0.72,
+    maxProtrusionFraction: 0.45,
     medialAxis: humanF1PlacementDirection("auricle.tilt.axis"),
     rows: 32,
     columns: 67,

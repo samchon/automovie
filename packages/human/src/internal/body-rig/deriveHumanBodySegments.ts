@@ -13,9 +13,13 @@ import type { IHumanBodySegment } from "./IHumanBodySegment";
  * when it points within 25.8 degrees of forward, `acos 0.9`) and its outward
  * direction is square to both, toward the side. The upper chest's segment
  * runs to the neck and faces the given side too, so each side's chest helpers
- * stand on it as mirror images. The hand's stations are measured in the
- * forearm's length: MetaHuman measures them from the wrist to the middle
- * metacarpal's base, a joint a Human's hand does not have.
+ * stand on it as mirror images. The hips segment stands at the midpoint of the
+ * two thigh joints with the inter-hip separation as its reference length,
+ * outward toward the given side's thigh, anterior forward square to outward,
+ * and along superior (`+Y`) square to both, keeping the pelvis frame invariant
+ * to pelvic-spine tilt differences between skeletons. The hand's stations are
+ * measured in the forearm's length: MetaHuman measures them from the wrist to
+ * the middle metacarpal's base, a joint a Human's hand does not have.
  *
  * @param joint The rest joint of a bone, metres.
  * @param side The side.
@@ -67,12 +71,49 @@ export function deriveHumanBodySegments(
   const b = (name: string): AutoMovieHumanoidBone =>
     `${side}${name}` as AutoMovieHumanoidBone;
   const lowerArm: IHumanBodySegment = segment(b("LowerArm"), b("Hand"));
+  const leftHip: AutoMovieVector3Tuple = joint("leftUpperLeg");
+  const rightHip: AutoMovieVector3Tuple = joint("rightUpperLeg");
+  const hipMid: AutoMovieVector3Tuple = [
+    0.5 * (leftHip[0] + rightHip[0]),
+    0.5 * (leftHip[1] + rightHip[1]),
+    0.5 * (leftHip[2] + rightHip[2]),
+  ];
+  const hipSpan: number = Math.hypot(
+    leftHip[0] - rightHip[0],
+    leftHip[1] - rightHip[1],
+    leftHip[2] - rightHip[2],
+  );
+  const sideHip: AutoMovieVector3Tuple = side === "left" ? leftHip : rightHip;
+  const hipOutward: AutoMovieVector3Tuple = unit([
+    sideHip[0] - hipMid[0],
+    sideHip[1] - hipMid[1],
+    sideHip[2] - hipMid[2],
+  ]);
+  const hipFwdDot: number = dot([1, 0, 0], hipOutward);
+  const hipAnterior: AutoMovieVector3Tuple = unit([
+    1 - hipOutward[0] * hipFwdDot,
+    -hipOutward[1] * hipFwdDot,
+    -hipOutward[2] * hipFwdDot,
+  ]);
+  let hipAlong: AutoMovieVector3Tuple = cross(hipAnterior, hipOutward);
+  if (hipAlong[1] < 0)
+    hipAlong = [-hipAlong[0], -hipAlong[1], -hipAlong[2]];
+  const hips: IHumanBodySegment = {
+    bone: "hips",
+    origin: hipMid,
+    along: hipAlong,
+    anterior: hipAnterior,
+    outward: hipOutward,
+    length: hipSpan,
+    reference: hipSpan,
+  };
   return {
     shoulder: segment(b("Shoulder"), b("UpperArm")),
     upperArm: segment(b("UpperArm"), b("LowerArm")),
     lowerArm,
     hand: segment(b("Hand"), b("MiddleProximal"), lowerArm.length),
     upperChest: segment("upperChest", "neck"),
+    hips,
     upperLeg: segment(b("UpperLeg"), b("LowerLeg")),
     lowerLeg: segment(b("LowerLeg"), b("Foot")),
     foot: segment(b("Foot"), b("Toes")),

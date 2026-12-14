@@ -43,6 +43,7 @@ const ROLLED: ReadonlySet<string> = new Set(["UpperArm", "LowerArm", "UpperLeg"]
 // Midline trunk bones whose families and companion members have no side prefix.
 const CENTRAL: ReadonlyMap<string, AutoMovieSkinJoint> = new Map([
   ["Chest", "chest"],
+  ["Hips", "hips"],
   ["UpperChest", "upperChest"],
 ]);
 const CENTRAL_JOINTS: ReadonlySet<string> = new Set(CENTRAL.values());

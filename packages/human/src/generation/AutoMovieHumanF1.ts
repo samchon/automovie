@@ -1691,7 +1691,7 @@ export namespace AutoMovieHumanF1 {
       seam: { startPhaseRad: 0, endPhaseRad: Math.PI },
       profile: placed.crotchProfile,
       count: bands.thighColumns,
-      rows: bands.defaultBand.rows,
+      rows: crotch.bandRows,
       children: [
         {
           band: "band." + legs[0]!.face,

@@ -50,7 +50,7 @@ The following measurements use the published rounded fit on the reference mesh a
 - the joint error is `abs(w - W s)`;
 - the mean divides the sum of joint errors by the sum of `W` over the same vertex and joint pairs.
 
-A share can differ by nearly one at a vertex where its family carries little weight; there the joint error stays small. The shoulder (`clavicle`) and upper arm (`upperarm`) share one coupled 11-member law in the upper-arm segment frame so the clavicle-to-deltoid transition follows the MetaHuman rig rather than the helper-free HM08 inter-bone boundary (where `Shoulder + UpperArm` total mass matches within 0.02 while the uncoupled HM08 split doubles medial `UpperArmOuter` weight on the trapezius). Likewise, the upper chest (`spine_05 + spine_04`) and chest (`spine_03`) share one bilaterally symmetric mirrored 4-member law in the upper-chest segment frame (with `chest` constrained even in `o`, i.e., `outward = alongOutward = anteriorOutward = 0`, for exact sagittal symmetry) so HM08's `chest` weight extending into the axillary pit transfers smoothly to `Latissimus` and `Pectoral` rather than anchoring the armpit floor statically to the ribcage while lower-thorax (`y < 1150 mm`) distal helper leak stays `0.0000`. The largest joint error is 0.1918 on the coupled shoulder-and-upper-arm family (weighted mean per-joint error 0.0115 across 3,641 vertices, distal leak ≤ 0.00105 across 2.14M F1 vertices). These measurements precede the eight-influence limit and give no bound on posed vertex error.
+A share can differ by nearly one at a vertex where its family carries little weight; there the joint error stays small. The shoulder (`clavicle`) and upper arm (`upperarm`) share one coupled 11-member law in the upper-arm segment frame so the clavicle-to-deltoid transition follows the MetaHuman rig rather than the helper-free HM08 inter-bone boundary (where `Shoulder + UpperArm` total mass matches within 0.02 while the uncoupled HM08 split doubles medial `UpperArmOuter` weight on the trapezius). Likewise, the upper chest (`spine_05 + spine_04`) and chest (`spine_03`) share one bilaterally symmetric mirrored 4-member law in the upper-chest segment frame (with `chest` constrained even in `o`, i.e., `outward = alongOutward = anteriorOutward = 0`, for exact sagittal symmetry) so HM08's `chest` weight extending into the axillary pit transfers smoothly to `Latissimus` and `Pectoral` rather than anchoring the armpit floor statically to the ribcage while lower-thorax (`y < 1150 mm`) distal helper leak stays `0.0000`. The largest joint error is 0.1918 on the coupled shoulder-and-upper-arm family (weighted mean per-joint error 0.0115 across 3,641 vertices, distal leak ≤ 0.00105 across 2.14M F1 vertices). Likewise, the central pelvis (`pelvis`, bone `hips`) shares its weight via a mirrored 2-helper quadratic-logit law (`UpperLegInner` and `UpperLegBack`, fitted on `pelvis` weight > 0.05 across 2,531 vertices in the inter-hip frame with strictly negative diagonal quadratic terms on all three axes) so helper-free HM08 `hips` weight across the anterior pubic arch and gluteal cleft blends smoothly onto bilateral 50%-swing hip correctives rather than anchoring the groin midline statically during deep hip flexion and abduction. These measurements precede the eight-influence limit and give no bound on posed vertex error.
 
 | Family | Vertices | Weighted mean share error | Maximum share error | Maximum joint error | Polar fit: mean, maximum joint |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -61,6 +61,7 @@ A share can differ by nearly one at a vertex where its family carries little wei
 | Shank | 2,820 | 0.0121 | 0.9989 | 0.1551 | 0.0166, 0.2326 |
 | Foot | 1,936 | 0.0020 | 0.9455 | 0.0367 | 0.0070, 0.1438 |
 | Upper chest + Chest | 6,778 | 0.0130 | 0.9873 | 0.1496 | 0.0161, 0.1862 |
+| Hips | 2,531 | 0.0162 | 0.3876 | 0.0535 | — |
 
 The last column is the earlier polar fit. Against it, the weighted mean and the maximum joint error fall on every family. The maximum share error rises on the shoulder (0.6676), forearm (0.9655) and upper chest (0.6840). The family weight at each maximum is 2.6e-4 on the shoulder, 1.9e-11 on the forearm and 6.7e-20 on the upper chest. Every other family's maximum share error also falls at a family weight below 2.1e-4.
 
@@ -76,6 +77,7 @@ The largest share error over vertices whose family weight reaches each bound:
 | Shank | 0.1551 | 0.1551 | 0.1551 |
 | Foot | 0.0794 | 0.0733 | 0.0494 |
 | Upper chest + Chest | 0.1641 | 0.1496 | 0.1496 |
+| Hips | 0.3574 | 0.1964 | 0.0922 |
 
 Measured by `shareArgmax.ts` (SHA-256 `d7cfd82e02d735964966af06bd056019fddbda529c3817e380ea2e18e839fa45`), a local script outside the repository, over the same rows and rounded table as the fit.
 
