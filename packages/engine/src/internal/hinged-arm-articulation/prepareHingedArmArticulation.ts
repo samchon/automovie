@@ -229,6 +229,7 @@ export function prepareHingedArmArticulation(
       }
       return sweepBounded({
       ...(incumbent === undefined ? {} : { incumbent }),
+      ...(props.cutoff === undefined ? {} : { cutoff: props.cutoff }),
       branches: branches.map(
         (
           branch: IHingedArmSweep,
@@ -598,6 +599,10 @@ export function prepareHingedArmArticulation(
       bounds,
       props.excluded !== undefined,
     );
+    if (props.cutoff !== undefined && bounds !== null) {
+      if (pruned.chosen === null || pruned.chosen.overshoot > 0) return null;
+      return answer(pruned.chosen);
+    }
     const chosen: IHingedArmScored | null =
     pruned.chosen !== null &&
     (pruned.chosen.overshoot === 0 || !pruned.skipped)

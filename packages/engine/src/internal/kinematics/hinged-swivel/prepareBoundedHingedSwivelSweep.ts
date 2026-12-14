@@ -149,9 +149,15 @@ export function prepareBoundedHingedSwivelSweep<T extends IHingedSwivelScore>(
       function readStep(step: number): void {
         const here: T = steps[step] ?? branch.probe(step * HINGED_SWIVEL_SWEEP_STEP);
         steps[step] = here;
-        const exact: number | undefined = isHingedSwivelLegal(here)
-          ? key(readExactHingedSwivelDeviation(here))
-          : undefined;
+        // Skip the legality check here when `here`'s deviation already exceeds
+        // `best`: it cannot lower `best`, and any comparison below checks
+        // legality only if needed.
+        const exact: number | undefined =
+          key(here.deviation) <= best &&
+          key(readExactHingedSwivelDeviation(here)) <= best &&
+          isHingedSwivelLegal(here)
+            ? key(readExactHingedSwivelDeviation(here))
+            : undefined;
         if (exact !== undefined) best = Math.min(best, exact);
         const before: number = (step + COUNT - 1) % COUNT;
         const after: number = (step + 1) % COUNT;
@@ -221,14 +227,22 @@ export function prepareBoundedHingedSwivelSweep<T extends IHingedSwivelScore>(
     return { chosen, skipped };
   }
   return (props: IHingedSwivelBoundedSweepProps<T>): IHingedSwivelBoundedSweepResult<T> => {
-    // A legal candidate's exact deviation the caller has read off the sweep
-    // (`incumbent`) stops the visit from the start, as one read here would.
+    // A caller-supplied strict cutoff prunes every bracket above it with no
+    // fallback visit; an incumbent seed starts the visit's stop and falls back
+    // to an unbounded visit if nothing legal beats it.
+    const cutoff: number | undefined =
+      props.cutoff === undefined ? undefined : key(props.cutoff);
     const incumbent: number | undefined =
       props.incumbent === undefined ? undefined : key(props.incumbent);
+    const initial: number | undefined =
+      cutoff !== undefined && incumbent !== undefined
+        ? Math.min(cutoff, incumbent)
+        : (cutoff ?? incumbent);
     const result: IHingedSwivelBoundedSweepResult<T> = visit(
       props.branches,
-      incumbent,
+      initial,
     );
+    if (cutoff !== undefined) return result;
 
     // The incumbent is the caller's candidate, not necessarily one of the
     // sweep's: every bracket it left unvisited holds candidates strictly

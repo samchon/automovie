@@ -8,8 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { humanBendSearchStrained } from "../bend-search/humanBendSearchStrained";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
+import { prepareSearchHumanBendSearch } from "../bend-search/prepareSearchHumanBendSearch";
 import { prepareHumanHandMovingTarget } from "../hand-kinematics/prepareHumanHandMovingTarget";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { ICatchObjectFingers } from "./prepare-catch-object-fingers/ICatchObjectFingers";
@@ -48,14 +49,15 @@ export function prepareCatchObjectFingers(
       shape: "relaxed",
     });
     const trunk: IAutoMovieMotionHumanBend.ITrunk = trunkOf(standing);
-    const solve: AutoMovieMotionHumanBend.PresetReader = AutoMovieMotionHumanBend.prepareSolve(
-      {
-        body,
-        side,
-        fallback: "hang",
-      },
-    );
-    const strainOf = AutoMovieMotionHumanBend.prepareStrain({ body, side });
+    // Share the fixed-trunk strain-minimizing sweep across all candidate rolls
+    // and read the chosen legal candidate's strain directly instead of
+    // discarding it and re-sweeping the full circle via `prepareStrain`.
+    const sweep: ReturnType<ReturnType<typeof prepareSearchHumanBendSearch>> =
+      prepareSearchHumanBendSearch(body, side)(
+        { posture: standing, trunk },
+        true,
+      );
+    const rank = (): typeof humanBendSearchStrained => humanBendSearchStrained;
     // Negating the left rolls gives equivalent turns in mirrored order.
     const degrees = rolls.map((roll) =>
       side === "left" && roll !== 0 ? -roll : roll,
@@ -93,13 +95,18 @@ export function prepareCatchObjectFingers(
           fingers,
         );
         const point: IAutoMovieVector3 = pocketPoint(back, frame.rotation);
-        const moment = {
-          posture: standing,
-          trunk,
-          point: frame.place(point).point,
-          rotation: frame.rotation,
-        };
-        const strain: number = strainOf(moment, solve(moment).value);
+        const found = sweep(
+          {
+            point: frame.place(point).point,
+            rotation: frame.rotation,
+          },
+          rank,
+          best.strain < Infinity ? best.strain : undefined,
+        );
+        const strain: number =
+          typeof found === "string" || found.overshoot !== 0
+            ? Infinity
+            : found.strain;
         if (strain < best.strain - 1e-9) best = { fingers, strain };
       }
       return best.fingers;
