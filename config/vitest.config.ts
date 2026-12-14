@@ -7,6 +7,7 @@ import type { Vite } from "vitest/node";
 interface IManifest {
   bin?: unknown;
   files?: string[];
+  imports?: Record<string, unknown>;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
 }
@@ -61,7 +62,73 @@ function prebundled(root: string): string[] {
       for (const next of Object.keys(dependency.dependencies ?? {}))
         queue.push([real, entry, next]);
   }
-  return [...entries.values()].filter((entry: string): boolean => entry !== "").sort();
+  const bundled: Set<string> = new Set(
+    [...entries.values()].filter((entry: string): boolean => entry !== ""),
+  );
+  if (bundled.size !== 0)
+    for (const target of importedLibraries(root, manifest)) {
+      bundled.add(target);
+      bundled.add(packageOf(target));
+    }
+  return [...bundled].sort();
+}
+
+/**
+ * The library modules the tested package's own sources reach through its
+ * `imports` map, such as `#three-addon/lights/RectAreaLightUniformsLib` for
+ * `three/examples/jsm/lights/RectAreaLightUniformsLib.js`.
+ *
+ * The tested package's sources stay inlined, so Node would load such a module
+ * outside the bundle, and the library module it imports would be a second
+ * instance beside the bundled one: an addon would install into another
+ * `three`. Bundling each reached module with its library keeps one instance.
+ */
+function importedLibraries(root: string, manifest: IManifest): string[] {
+  const maps: [key: string, target: string][] = Object.entries(manifest.imports ?? {})
+    .filter((row: [string, unknown]): row is [string, string] =>
+      typeof row[1] === "string" && !row[1].startsWith("."),
+    );
+  if (maps.length === 0) return [];
+  const targets: Set<string> = new Set();
+  const literal: RegExp = /["'](#[^"'\s]+)["']/gu;
+  for (const file of sources(path.join(root, "src")))
+    for (const [, specifier] of fs.readFileSync(file, "utf8").matchAll(literal))
+      for (const [key, target] of maps) {
+        const star: number = key.indexOf("*");
+        if (star === -1) {
+          if (specifier === key) targets.add(target);
+          continue;
+        }
+        const prefix: string = key.slice(0, star);
+        const suffix: string = key.slice(star + 1);
+        if (
+          specifier!.length >= prefix.length + suffix.length &&
+          specifier!.startsWith(prefix) &&
+          specifier!.endsWith(suffix)
+        )
+          targets.add(
+            target.replace(
+              "*",
+              specifier!.slice(prefix.length, specifier!.length - suffix.length),
+            ),
+          );
+      }
+  return [...targets];
+}
+
+/** The package a bare module specifier names. */
+function packageOf(specifier: string): string {
+  const parts: string[] = specifier.split("/");
+  return parts.slice(0, specifier.startsWith("@") ? 2 : 1).join("/");
+}
+
+/** The TypeScript files under a folder, if it exists. */
+function sources(folder: string): string[] {
+  if (!fs.existsSync(folder)) return [];
+  return fs
+    .readdirSync(folder, { recursive: true, encoding: "utf8" })
+    .filter((file: string): boolean => /\.tsx?$/u.test(file))
+    .map((file: string): string => path.join(folder, file));
 }
 
 /** The real folder of a package a folder resolves, or null if it has none. */
