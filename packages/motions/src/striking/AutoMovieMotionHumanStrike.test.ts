@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
+  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanStrike,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -52,6 +58,70 @@ describe("striking target refusal", () => {
       params: { ...params, technique: "side" },
     }));
     assert.deepStrictEqual([foot.kind, foot.path, foot.value], ["parameter", "at", "none"], "footStrike requires a target");
+  });
+});
+
+/**
+ * A foot strike's spin and jump through the public template.
+ *
+ * Scenarios:
+ *
+ * 1. A spun hook kick reaches its impact a whole delivery later than the same
+ *    take's plain hook, as a spin adds as much again.
+ * 2. A jumped side kick keeps the plain kick's impact instant, with the root
+ *    at the flight's apex, a quarter of the leg over its takeoff, and the
+ *    support foot off the floor.
+ */
+describe("foot strike spin and jump", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const trunk: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1, z: 0.8 } };
+
+  /** The plan and its world bones at an action second, for one take. */
+  function kick(params: Omit<IAutoMovieMotionHumanFootStrike.IParams, "at">): {
+    plan: IAutoMovieMotionHumanPrepared;
+    impact: number;
+    bones: (t: number) => IAutoMovieResolvedBones;
+    height: (t: number) => number;
+  } {
+    const context = motionActionContext(body, { ...params, at: trunk }, { seed: "foot-strike-options" });
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStrike.footStrike(context));
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const display = motionActionContext.prepareDisplay(body);
+    const impact: number | undefined = plan.events.find(({ name }) => name === "impact")?.time;
+    assert.ok(impact !== undefined, "the foot strike names its impact");
+    return {
+      plan,
+      impact,
+      bones: (t: number) => display(read(t, [], undefined, context.entry.posture)).bones,
+      height: (t: number) => read(t, [], undefined, context.entry.posture).root.y,
+    };
+  }
+
+  /** A bone's world point, copied out of the reused pose. */
+  function at(bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+    const { x, y, z } = bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
+    return { x, y, z };
+  }
+
+  test("a spin adds a whole delivery before the impact", () => {
+    const plain = kick({ technique: "hook" });
+    const spun = kick({ technique: "hook", spin: true });
+    assert.ok(Math.abs(spun.impact - 2 * plain.impact) <= 1e-9, `spun ${spun.impact} s, plain ${plain.impact} s`);
+  });
+
+  test("a jump lifts the root a quarter leg at the impact and the support foot off the floor", () => {
+    const plain = kick({ technique: "side", leg: "lead" });
+    const jumped = kick({ technique: "side", leg: "lead", jump: true });
+    assert.ok(Math.abs(jumped.impact - plain.impact) <= 1e-9, `jumped ${jumped.impact} s, plain ${plain.impact} s`);
+    // The flight's apex stands over its takeoff, the root where the kick launched.
+    const lift: number = jumped.height(jumped.impact) - jumped.height(0);
+    const apex: number = 0.25 * (body.measure.thigh + body.measure.shank);
+    assert.ok(Math.abs(lift - apex) <= 1e-9, `the root rises ${lift} m against the ${apex} m apex`);
+    // The support foot is the one the plain kick keeps lower at its impact.
+    const planted: IAutoMovieResolvedBones = plain.bones(plain.impact);
+    const support: AutoMovieHumanoidBone = at(planted, "leftFoot").y < at(planted, "rightFoot").y ? "leftFoot" : "rightFoot";
+    const raised: number = at(jumped.bones(jumped.impact), support).y - at(plain.bones(plain.impact), support).y;
+    assert.ok(raised > 0.5 * apex, `the support foot rises ${raised} m at the impact`);
   });
 });
 

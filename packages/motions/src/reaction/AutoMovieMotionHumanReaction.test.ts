@@ -367,6 +367,30 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
 }
 
 /**
+ * A trunk give with no contact named leans along the performer's heading: a
+ * pull carries the chest forward, ahead of where it entered, and a push back
+ * behind it, at the held peak (`stroke`). The performer enters facing `+Z`.
+ */
+test("a targetless trunk give carries the chest forward toward and back away", async () => {
+  const body: IAutoMovieMotionHumanBody = await BODY;
+  const display = motionActionContext.prepareDisplay(body);
+  const chest = (way: "away" | "toward"): { entered: number; held: number } => {
+    const context = motionActionContext(body, { part: "trunk" as const, way }, { seed: "trunk-give-way" });
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.give(context));
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const z = (t: number): number =>
+      display(read(t, [], undefined, context.entry.posture)).bones[AutoMovieCoreBoneIndex.chest]!.worldPosition.z;
+    const stroke: number | undefined = plan.events.find(({ name }) => name === "stroke")?.time;
+    assert.ok(stroke !== undefined, `the ${way} give names its held peak`);
+    return { entered: z(0), held: z(stroke) };
+  };
+  const toward = chest("toward");
+  assert.ok(toward.held > toward.entered + 0.01, `toward: the chest at ${toward.held} m from ${toward.entered} m`);
+  const away = chest("away");
+  assert.ok(away.held < away.entered - 0.01, `away: the chest at ${away.held} m from ${away.entered} m`);
+});
+
+/**
  * The stage fight's reactions and evasions are rows of the give, the touch,
  * the flinch, the guard step, the crouch and the lie-down.
  *
