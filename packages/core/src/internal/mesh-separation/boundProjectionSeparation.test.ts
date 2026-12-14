@@ -21,6 +21,8 @@ describe("boundProjectionSeparation", () => {
   test("refuses an empty side, an unrepresentable projection and an overflowing enclosure", () => {
     const M: number = Number.MAX_VALUE;
     assert.throws(() => boundProjectionSeparation([], [p(1)], p(1)), /nonempty vertices/);
+    // Emptiness is refused before a zero direction could return its sentinel.
+    assert.throws(() => boundProjectionSeparation([], [p(1)], p(0)), /nonempty vertices/);
     // -M and M project 2 M apart.
     assert.throws(() => boundProjectionSeparation([p(-M)], [p(M)], p(1)), /representable/);
     assert.throws(() => boundProjectionSeparation([p(0)], [p(M)], p(1)), /overflowing infinity/);

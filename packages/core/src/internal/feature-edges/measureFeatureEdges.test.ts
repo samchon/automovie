@@ -43,6 +43,20 @@ describe("measureFeatureEdges", () => {
     assert.equal(measured.reach, 0.05);
   });
 
+  test("reads typed buffers and folds two triangles across one concave edge", () => {
+    // Triangles 0-1-2 (in z = 0) and 1-0-3 (in y = 0) share edge 0-1 and fold at a right angle into a concave crease.
+    const measured: IAutoMovieMeasureFeatureEdges.IResult = measureFeatureEdges({
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]),
+      indices: new Uint16Array([0, 1, 2, 1, 0, 3]),
+      reach: 0.1,
+    });
+    assert.deepStrictEqual(measured, {
+      edges: [{ a: { x: 0, y: 0, z: 0 }, b: { x: 1, y: 0, z: 0 }, convex: false }],
+      triangles: [[0], [0]],
+      reach: 0.1,
+    });
+  });
+
   test("refuses a nonpositive reach, incomplete triples and an index out of range", () => {
     assert.throws(() => measureFeatureEdges({ positions: [], indices: [], reach: 0 }), /reach must be above zero/);
     assert.throws(() => measureFeatureEdges({ positions: [0, 0], indices: [], reach: 1 }), /complete triples/);

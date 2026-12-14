@@ -61,6 +61,15 @@ describe("createMeshWindingQuery", () => {
     );
   });
 
+  test("signs an open triangle by its orientation and gives a far point exactly zero", () => {
+    // The triangle winds counter-clockwise about +z, so a point above it sees its back.
+    const open = createMeshWindingQuery(mesh([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]));
+    const above = open([0.2, 0.2, 1]);
+    assert.ok(above.winding < 0 && above.winding > -0.5, `${above.winding}`);
+    assert.deepEqual([above.surface, above.inside], [false, false]);
+    assert.deepStrictEqual(open([0.2, 0.2, 1e200]), { winding: 0, surface: false, inside: false });
+  });
+
   test("refuses an empty mesh and a point without three coordinates", () => {
     assert.throws(() => createMeshWindingQuery(mesh(CUBE, [])), /at least one triangle/);
     assert.throws(() => createMeshWindingQuery(mesh(CUBE, CUBE_INDICES))([0, 0]), /XYZ coordinates/);
