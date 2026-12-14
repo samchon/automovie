@@ -158,23 +158,41 @@ function hammerTurn(count: number, release: boolean): IAutoMovieMotionHumanHamme
   const posture = (yaw: number, pitch: number): IAutoMovieMotionHumanExerciseKey.IKey => ({
     yaw, pitch, roll: 0, lift: 0,
     joints: {
-      leftUpperArm: [47, 7, 0], rightUpperArm: [50, -7, 0],
-      leftLowerArm: [8, 0, 0], rightLowerArm: [12, 0, 0],
+      leftUpperArm: [47, 30, 0], rightUpperArm: [50, -35, -45],
+      leftLowerArm: [28, 0, 0], rightLowerArm: [60, 0, 0],
       leftUpperLeg: [13, 0, 0], rightUpperLeg: [16, 0, 0],
       leftLowerLeg: [23, 0, 0], rightLowerLeg: [26, 0, 0],
       leftFoot: [10, 0, 0], rightFoot: [10, 0, 0],
     },
   });
+  // Rigid left-foot heel-ball cyclotron across the circle: at `ball_i` the
+  // foot faces `-156 deg`, placing the ball `L` ahead of the heel along that
+  // heading; pivoting on the ball back to `0 deg` places the next heel `L`
+  // behind that ball, and the right foot plants at its standing offset.
+  const footLen: number = 0.2236;
+  const ballYawRad: number = (-156 * Math.PI) / 180;
+  const ballDx: number = footLen * Math.sin(ballYawRad);
+  const ballDz: number = footLen * Math.cos(ballYawRad);
+  const stepDx: number = ballDx;
+  const stepDz: number = ballDz - footLen;
+  const startHeelX: number = 0.0905;
+  const startHeelZ: number = -0.0675;
   return {
     pivot: "left",
     windup: { seconds: 0.62, posture: posture(0, 14) },
     turns: Array.from({ length: count }, (_, index) => {
       const yaw: number = -360 * index;
       const pace: number = release ? 1 - index * 0.12 : 1;
+      const hx: number = startHeelX + index * stepDx;
+      const hz: number = startHeelZ + index * stepDz;
+      const bx: number = hx + ballDx;
+      const bz: number = hz + ballDz;
+      const nextHx: number = hx + stepDx;
+      const nextHz: number = hz + stepDz;
       return {
-        heel: { seconds: 0.38 * pace, posture: posture(yaw - 156, 16), target: spot(0.13, -0.07, yaw - 65) },
-        ball: { seconds: 0.38 * pace, posture: posture(yaw - 316, 13), target: spot(0.13, 0.06, yaw - 242) },
-        plant: { seconds: 0.16 * pace, posture: posture(yaw - 360, 11), target: spot(-0.17, -0.03, yaw - 360) },
+        heel: { seconds: 0.38 * pace, posture: posture(yaw - 156, 16), target: spot(hx, hz, yaw - 65) },
+        ball: { seconds: 0.38 * pace, posture: posture(yaw - 316, 13), target: spot(bx, bz, yaw - 242) },
+        plant: { seconds: 0.16 * pace, posture: posture(yaw - 360, 11), target: spot(nextHx - 0.181, nextHz + 0.149, yaw - 360) },
       };
     }),
     release,
@@ -715,6 +733,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("hj", "f1", -4, -1.5, 90, [
         act("workout", { kind: "legSwings", count: 4 }),
+        act("stand", { hold: 0.3 }),
         act("workout", { kind: "armCircles", count: 1 }),
         act("stand", { hold: 1 }),
         act("gestureClap", {}, { anchor: "hj-clap" }),
@@ -790,44 +809,43 @@ export const SCENES_GAMES: readonly IScene[] = [
     },
     "relay",
     [
-      // Each pass is run as both runners sprint off together, the outgoing
-      // one a metre ahead in the next lane, so the hands meet at `at`, film
-      // seconds about 1.5 s into both sprints.
+      // Each pass is run as both runners sprint off together over a 10 m leg
+      // in adjacent lanes, timed so the outgoing palm lies squarely inside the
+      // incoming runner's reach across all body and proficiency takes.
       person("r1", "m1", -7, 0, 90, [
         act("athletics", { hold: 1.3 }),
         act(
           "sprint",
-          { to: to(1, 0) },
+          { to: to(3, 0) },
           {
             anchor: "rl-leg1",
             over: [
               act("relayIncoming", {
                 partner: "r2",
-                time: 4.3,
+                time: 3.9,
                 hand: "right",
                 partnerHand: "left",
               }),
             ],
           },
         ),
-        act("jog", { to: to(2.5, -1.4), face: 90 }),
+        act("jog", { to: to(4.5, -1.4), face: 90 }),
         act("rest", { left: "hip", right: "hip", hold: 1.8 }),
-        act("walk", { to: to(6, -1.4), face: 90 }),
+        act("walk", { to: to(8, -1.4), face: 90 }),
         act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
       ]),
-      person("r2", "f1", -6, 0.6, 90, [
+      person("r2", "f1", -6.96, 0.42, 90, [
         // The receiver is on their feet before the first runner starts.
-        act("workout", { kind: "legSwings", count: 1 }),
-        act("stand", { hold: 1 }),
+        act("stand", { hold: 0.5 }),
         act(
           "sprint",
-          { to: to(2, 0.6) },
+          { to: to(3.04, 0.42) },
           {
             sync: { of: "rl-leg1", event: "start" },
             over: [
               act("relayOutgoing", {
                 partner: "r1",
-                time: 4.3,
+                time: 3.9,
                 hand: "left",
                 palm: RELAY_PALM_LEFT,
               }),
@@ -836,36 +854,35 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
         act(
           "sprint",
-          { to: to(10, 0.6) },
+          { to: to(13.04, 0.42) },
           {
             anchor: "rl-leg2",
             over: [
               act("relayIncoming", {
                 partner: "r3",
-                time: 6.5,
+                time: 6.25,
                 hand: "left",
                 partnerHand: "right",
               }),
             ],
           },
         ),
-        act("jog", { to: to(11.5, 2), face: 90 }),
+        act("jog", { to: to(14.54, 2), face: 90 }),
         act("rest", { left: "hip", right: "hip", hold: 1.8 }),
-        act("walk", { to: to(15.3, 2), face: 90 }),
+        act("walk", { to: to(18.34, 2), face: 90 }),
       ]),
-      person("r3", "m2", 3, 0, 90, [
-        act("workout", { kind: "armCircles", count: 2 }),
-        act("workout", { kind: "legSwings", count: 1 }),
-        act("stand", { hold: 1.5 }),
+      person("r3", "m2", 3.39, 0, 90, [
+        act("workout", { kind: "armCircles", count: 1 }),
+        act("stand", { hold: 0.5 }),
         act(
           "sprint",
-          { to: to(11, 0) },
+          { to: to(13.39, 0) },
           {
             sync: { of: "rl-leg2", event: "start" },
             over: [
               act("relayOutgoing", {
                 partner: "r2",
-                time: 6.5,
+                time: 6.25,
                 hand: "right",
                 palm: RELAY_PALM_RIGHT,
               }),
@@ -874,36 +891,36 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
         act(
           "sprint",
-          { to: to(19, 0) },
+          { to: to(23.39, 0) },
           {
             anchor: "rl-leg3",
             over: [
               act("relayIncoming", {
                 partner: "r4",
-                time: 8.7,
+                time: 8.15,
                 hand: "right",
                 partnerHand: "left",
               }),
             ],
           },
         ),
-        act("jog", { to: to(20.5, -1.4), face: 90 }),
+        act("jog", { to: to(24.89, -1.4), face: 90 }),
         act("rest", { left: "hip", right: "hip", hold: 1.8 }),
-        act("walk", { to: to(21.8, -1.4), face: 90 }),
+        act("walk", { to: to(26.19, -1.4), face: 90 }),
       ]),
-      person("r4", "f2", 12, 0.6, 90, [
-        act("workout", { kind: "armCircles", count: 2 }),
-        act("workout", { kind: "legSwings", count: 2 }),
-        act("stand", { hold: 2 }),
+      person("r4", "f2", 13.88, 0.42, 90, [
+        act("workout", { kind: "armCircles", count: 1 }),
+        act("workout", { kind: "legSwings", count: 1 }),
+        act("stand", { hold: 0.5 }),
         act(
           "sprint",
-          { to: to(26, 0.6) },
+          { to: to(27.88, 0.42) },
           {
             sync: { of: "rl-leg3", event: "start" },
             over: [
               act("relayOutgoing", {
                 partner: "r3",
-                time: 8.7,
+                time: 8.15,
                 hand: "left",
                 palm: RELAY_PALM_LEFT,
               }),
@@ -1095,7 +1112,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(0, 0), face: 0 }),
         act("workout", { kind: "armCircles", count: 2 }),
         act("hammerTurn", hammerTurn(2, false)),
-        act("stand", { hold: 0.6 }),
+        act("walk", { to: to(0, 0), face: 0 }),
+        act("stand", { hold: 0.4 }),
         act("pickUp", { prop: "hammer", hand: "right", handle: "handle", along: 0.65, lift: 0.08 }),
         act("hammerTurn", hammerTurn(3, true), { anchor: "hammer-release" }),
         act("look", {

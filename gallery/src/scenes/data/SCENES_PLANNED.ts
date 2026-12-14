@@ -694,14 +694,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
           over: [act("leadAnimal", { on: "dog", hand: "right", duration: 2.2, transition: 0.24 })],
         }),
       ]),
-      person("driver", "m1", 2.9, 0.62, 0, [
-        act("walk", { to: to(2.9, 3.3), pace: "slow" }),
+      person("driver", "m1", 2.9, -0.3, 0, [
+        act("walk", { to: to(2.9, 1.15), pace: "slow" }),
         act("look", { target: { kind: "prop", subject: "ox", point: "head" }, duration: 1 }),
       ]),
     ],
     [
       {
-        ...object("dog", "createDog", undefined, -1, -0.25, 0, 0, {
+        ...object("dog", "createDog", undefined, -0.92, -0.32, 0, 0, {
           mass: 22,
           collar: { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 },
         }),

@@ -172,6 +172,7 @@ export const SCENES_GYM: readonly IScene[] = [
       ]),
       person("lo", "m1", 1.4, 1.4, 270, [
         act("workout", { kind: "legSwings", count: 2, hold: 0 }),
+        act("stand", { hold: 0.3 }),
         act("workout", { kind: "chestStretch", count: 1, hold: 1 }),
         act("stretch", { kind: "overheadSide", side: "right", hold: 1.2 }),
         act("workout", { kind: "tricepsStretch", count: 1, hold: 1 }),
