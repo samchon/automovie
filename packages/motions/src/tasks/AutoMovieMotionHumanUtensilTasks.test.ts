@@ -2,7 +2,7 @@ import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeWheelService } from "@automovie/archetypes";
+import { AutoMovieArchetypeMop, AutoMovieArchetypeWheelService } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieCoreBoneIndex,
@@ -36,6 +36,7 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanUtensilTasks,
 } from "../index";
+import { requireArchetypeFixture } from "../internal/object-affordances/requireArchetypeFixture";
 import { ORIGIN } from "../internal/reference-frames/ORIGIN";
 import { ZERO } from "../internal/reference-frames/ZERO";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -816,6 +817,61 @@ describe("tasks utensil template plan", () => {
       "holders[0].site",
     );
   }
+
+  test("Both hands approach the parked shaft before the floor stroke starts", async () => {
+    const ready: IAutoMovieRigidTransform = { ...ORIGIN, position: { x: 0, y: 0, z: 0.41 } };
+    const mop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "mop", requireArchetypeFixture(AutoMovieArchetypeMop.create()), { at: ready.position, yaw: 0 },
+    );
+    const params: AutoMovieMotionHumanUtensilTasks.IMop = {
+      tool: mop.subject,
+      frame: WORLD,
+      leftGrip: "upperGrip",
+      rightGrip: "lowerGrip",
+      ready,
+      far: {
+        position: { x: 0, y: 0, z: 0.66 },
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-20),
+      },
+      recovered: ready,
+      approachSeconds: 0.8,
+      strokeSeconds: 1,
+      recoverSeconds: 0.8,
+    };
+    for (const name of ["f-average", "m-tall"] as const) {
+      const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
+      const context = motionActionContext(body, params, { props: [mop] });
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+        AutoMovieMotionHumanUtensilTasks.mop(context),
+      );
+      assertEvents(plan, "pushed", [
+        ["approach", 0], ["stroke", 0.8], ["pushed", 1.8], ["recovered", 2.6],
+      ]);
+      const courses = plan.tracks.filter((track) => track.type === "prop");
+      assert.equal(courses.length, 1);
+      assert.equal(courses[0]!.start, 0.8);
+      assert.ok(sameTimes(courses[0]!.position.times, [0.8, 1.8, 2.6]));
+      assert.deepEqual(plan.claims.filter(({ entity }) => entity === mop.subject)
+        .map(({ site, start }) => [site, start]), [["upperGrip", 0.8], ["lowerGrip", 0.8]]);
+      for (const side of ["left", "right"] as const) {
+        const arms = plan.tracks.filter((track) =>
+          track.type === "limb" && track.limb === `${side}Arm`,
+        );
+        assert.deepEqual(arms.map(({ start, end }) => [start, end]), [[0, 0.8], [0.8, 2.6]]);
+        assert.ok(plan.holds.some((hold) => hold.prop === mop.subject && hold.side === side &&
+          nclose(hold.start, 0.8 / 2.6, 1e-12)));
+      }
+      assertRepeat(plan, "mop");
+      assertResultRefusal(
+        () => AutoMovieMotionHumanUtensilTasks.mop({ ...context, params: { ...params, ready: ORIGIN } }),
+        "parameter", "path[0].pose",
+      );
+      assertResultRefusal(
+        () => AutoMovieMotionHumanUtensilTasks.mop({ ...context, params: { ...params, approachSeconds: 0 } }),
+        "parameter", "approachSeconds",
+      );
+    }
+  });
 
   /** A plan with its expected decisive mark and event seconds. */
   interface IPlanExpectation {

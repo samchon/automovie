@@ -728,6 +728,14 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     holders: readonly IHolder<Instant>[];
 
+    /**
+     * Reach from the entered wrists to two free grips on one stationary prop.
+     * Both hands of this performer close at the first path key after time
+     * zero and retain the prop. The first world pose must match its placement.
+     * Omit when another command supplies the approach or the grips enter held.
+     */
+    approach?: "together";
+
     /** The prop's poses in `frame`, in clock order, at least one. */
     path: readonly IKey<Instant>[];
 

@@ -191,7 +191,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       id: "mop-the-floor",
       title: "Mop the floor",
       summary:
-        "A resident takes the mop by its shaft, walks through one floor pass, and parks it at the end.",
+        "A resident takes the mop in both hands, pushes the pad across the floor and draws it back upright.",
       setting: "everyday",
       roles: { resident: "resident" },
       needs: [],
@@ -199,24 +199,10 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
     "mop-the-floor",
     [
       person("resident", "f1", 0, 0, 0, [
-        // Both hands take the standing mop where it stands: the right low on
-        // the shaft, then the left high as a steadying grip.
-        act("pickUp", {
-          prop: "mop",
-          handle: "lowerGrip",
-          hand: "right",
-          lift: 0,
-        }),
-        act("pickUp", {
-          prop: "mop",
-          handle: "upperGrip",
-          hand: "left",
-          lift: 0,
-        }),
-        // One pass: the pad slides 0.25 m on with the shaft leaning back 20
-        // degrees toward her, and comes back to stand where it was.
+        // Both hands take the stationary shaft before the pad moves 0.25 m.
         act("mop", {
           tool: "mop",
+          approachSeconds: 0.8,
           frame: MOP_FRAME,
           ready: MOP_PARKED,
           far: {
@@ -232,6 +218,6 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         act("stand", { hold: 0.35 }),
       ]),
     ],
-    [object("mop", "createLongTool", "mop", 0, 0.41)],
+    [object("mop", "createLongTool", "mop", MOP_PARKED.position.x, MOP_PARKED.position.z)],
   ),
 ];

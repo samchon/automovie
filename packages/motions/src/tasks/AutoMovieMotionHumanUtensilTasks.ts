@@ -370,12 +370,14 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /**
-   * Push and pull a mop while both hands keep their entry shaft grips.
+   * Push and pull a mop with both hands on the shaft.
    *
    * Place the pad on the floor at the three authored poses. The mop reaches
    * the far pose at `pushed` and the return pose at `recovered`. Its fixed
    * frame and the two times determine the course. Stage the poses around the
-   * entered stance.
+   * entered stance. With `approachSeconds`, start empty-handed and reach for
+   * the stationary shaft. Both grips close at `stroke` and stay through
+   * recovery. Omit the reach for subsequent passes with the same grips.
    *
    * @param context The shaft grips, fixed frame, poses and phase lengths.
    * @returns The push and pull, decisive at `pushed`, or the available
@@ -384,7 +386,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @mechanics delegated
    */
   export function mop(
-    context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
+    context: IAutoMovieMotionHumanActionContext<IMop>,
   ): ReturnType<typeof prepareHumanMop> {
     return prepareHumanMop(context);
   }
@@ -593,10 +595,21 @@ export namespace AutoMovieMotionHumanUtensilTasks {
 
   /** A cleaning stroke with two shaft grips. */
   export interface ITwoHandFloorStroke extends IFloorStroke {
-    /** The site held by the left hand at entry. */
+    /** The site held by the left hand during the stroke. */
     leftGrip: string;
-    /** The site held by the right hand at entry. */
+    /** The site held by the right hand during the stroke. */
     rightGrip: string;
+  }
+
+  /** One pass with an optional initial reach to a parked mop. */
+  export interface IMop extends ITwoHandFloorStroke {
+    /**
+     * Seconds to take both shaft grips before pushing the pad.
+     * Omit when both hands already hold the mop.
+     *
+     * @exclusiveMinimum 0
+     */
+    approachSeconds?: number;
   }
 
   /** A cleaning stroke with one vacuum handle grip. */

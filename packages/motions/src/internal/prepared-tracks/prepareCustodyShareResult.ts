@@ -33,6 +33,7 @@ import { holderWindows } from "./prepare-custody-share/holderWindows";
 import { pathKeys } from "./prepare-custody-share/pathKeys";
 import { prepareCourse } from "./prepare-custody-share/prepareCourse";
 import { prepareHand } from "./prepare-custody-share/prepareHand";
+import { prepareShareApproach } from "./prepare-custody-share/prepareShareApproach";
 import { prepareShareRecourse } from "./prepare-custody-share/prepareShareRecourse";
 
 /** Prepare the shared load on its complete grip window and return the authored findings. */
@@ -182,6 +183,21 @@ export function prepareCustodyShareResult<Instant extends string>(
         },
         ...prepareHumanHelmetApproach(context, capture.seated, capture.capture),
       };
+  if (props.approach === "together") {
+    const first: IShareKey = path[0]!;
+    if (capture !== undefined || props.frame.type !== "world" ||
+        first.time <= 0 || holders.length !== 2 || local.length !== 2 ||
+        local.some((holder) =>
+          holder.startsHeld || holder.start !== first.time || !holder.continues,
+        ))
+      return decline(refuseHumanMotion({
+        kind: "parameter",
+        axis: "approach",
+        value: props.approach,
+        reason: "a coordinated reach needs both hands to take the stationary object together",
+        fix: "start both retained grips at the first world path key after the reach",
+      }, context.offset));
+  }
   // Body adjustments change the pose at each key, never the grip windows.
   const schedule: Pick<IShareHands, "course" | "approach"> = {
     course: course.track,
@@ -199,6 +215,13 @@ export function prepareCustodyShareResult<Instant extends string>(
   const sampled: ReturnType<typeof prepareKeys> = prepareKeys(beneath);
   if (!sampled.success) return decline(sampled);
   warnings.push(...(sampled.warnings ?? []));
+  if (props.approach === "together") {
+    const reached: ReturnType<typeof prepareShareApproach> = prepareShareApproach(
+      context, model, sampled.value(path[0]!.time),
+    );
+    if (!reached.success) return decline(reached);
+    schedule.approach = reached.value;
+  }
   const setup: IShareHands = {
     model,
     ...schedule,
@@ -267,11 +290,11 @@ export function prepareCustodyShareResult<Instant extends string>(
     prepareHumanPart({
       inputs: [
         input,
-        ...(approach === undefined ? [] : [approach.input]),
+        ...(setup.approach === undefined ? [] : [setup.approach.input]),
         ...(course.input === undefined || holders[0]!.subject !== context.subject
           ? [] : [course.input]),
       ],
-      ...(approach === undefined ? {} : { defaults: approach.defaults }),
+      ...(setup.approach === undefined ? {} : { defaults: setup.approach.defaults }),
       tracks: holders[0]!.subject === context.subject ? [course.track] : [],
     }),
     ...held.value,
