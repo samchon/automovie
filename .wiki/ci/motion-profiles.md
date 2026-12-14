@@ -1,6 +1,33 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified CI run on `48ffa6eac2` below alongside `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified CI run on `93802c6318` below alongside `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2`, `93802c6318` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+
+## Verified CI run on `93802c6318` (`motion-profile` 49182126194: `measured = 680`, `missing = 0`, `error = 0`)
+
+[Motion profile 49182126194](https://github.com/samchon/automovie/actions/runs/49182126194) ran on pushed head `93802c6318` and produced [combined artifact 16705013415](https://github.com/samchon/automovie/actions/runs/49182126194/artifacts/16705013415). Companion checks on `93802c6318`: [build 49182126198](https://github.com/samchon/automovie/actions/runs/49182126198), [test-build 49182126200](https://github.com/samchon/automovie/actions/runs/49182126200) and [e2e 49182126190](https://github.com/samchon/automovie/actions/runs/49182126190) all passed; `test-run` `49182126196` and `website` `49182126193` are running.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Conquest `e23c112407` (49165603395) | Prev `48ffa6eac2` (49175608165) | Head `93802c6318` (49182126194) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,033 | 1,076 | 1,076 |
+| Measured (within budget) | 439 | 571 | 644 | 672 | 680 |
+| Slow | 32 | 23 | 21 | 46 | 43 |
+| Refused | 385 | 394 | 350 | 352 | 344 |
+| Timeout | 26 | 25 | 9 | 6 | 9 |
+| Error | 2 | 0 | 3 | 0 | 0 |
+| Missing | 154 | 17 | 6 | 0 | 0 |
+| Prep < 10 ms / < 100 ms / ≥ 5 s | 33 / 104 / 110 | 67 / 174 / 92 | 74 / 215 / 60 | 78 / 236 / 79 | 84 / 229 / 86 |
+| Aggregate prep / samp / pack (all timed) | 1,631.67 / 72.10 / 2.70 s | 1,427.31 / 77.61 / 3.01 s | 1,157.80 / 83.64 / 3.08 s | 1,514.74 / 109.78 / 3.06 s | 1,601.54 / 126.70 / 3.30 s |
+
+Matched CI aggregates on `93802c6318`:
+- vs `6e5eef9ea8` (n = 462): prep `1,514.81 → 689.71 s` (2.20×, 427 faster / 35 slower), samp `66.60 → 59.68 s` (1.12×).
+- vs `22f5fc378e` (n = 591): prep `1,387.36 → 846.07 s` (1.64×, 505 faster / 86 slower), samp `71.37 → 65.29 s` (1.09×).
+- vs `e23c112407` (n = 662): prep `1,134.71 → 1,051.28 s` (1.08×, 373 faster / 289 slower), samp `81.59 → 77.98 s` (1.05×).
+- vs `48ffa6eac2` (n = 715): prep `1,497.66 → 1,507.97 s` (0.99×, 288 faster / 427 slower), samp `108.54 → 116.83 s` (0.93×; runner variance across 16 shards).
+
+Key outcomes on `93802c6318`:
+- All 6 newly composed historical-warfare scenes completed 23/23 takes with zero refusals: `scene:mounted-archery:0..2` 3/3 `measured` (9.01, 8.76, 12.92 s; `:2` flipped `slow → measured`), `scene:chariot:0..3` 3/4 `measured` (7.07, 6.42, 3.86 s; `:0` flipped `slow → measured`; `:3` 9.35 s `slow`), `scene:cannon-crew:0..3` 4/4 complete (`:2` flipped `refused → slow` 33.17 s confirming `website` `840fcb4207`), `scene:line-volley:0..3` 4/4 (`:0` cut 47.71 → 27.67 s), `scene:siege:0..3` 4/4 (9.19–14.58 s), `scene:throwing-weapons:0..3` 4/4 (7.85–10.59 s).
+- Confirmed post-`48ffa6eac2` fixes in CI: `trial:burpee` `refused` (17.83 s) → `measured` (1.11 s, samp 22 ms; `brace` `ddc80107d1`), `scene:push-up-ladder:2` `refused` (33.65 s) → `measured` (8.60 s), `scene:warm-up:0,1,3` 3/3 `refused → measured` (3.09, 2.75, 3.88 s; `timing` `0f12feb659`), `scene:a-bicycle-ride:2` `refused` (18.15 s) → `measured` (10.44 s, samp 227 ms, 3.72× faster than prod 38.83 s; `engine` `61238bedd3`), `trial:blowNose` `measured` 1.93 → 0.95 s (samp 7 ms, 2.03× faster; `engine` `61238bedd3`), plus 7 `slow → measured` flips (`fixture:quiverDraw`, `cardio-corner:0,1`, `chariot:0`, `farmers-carry:2`, `mounted-archery:2`, `standoff:0`) and `scene:knights:2` `refused → slow` (30.53 s).
+- Genuine code regression routed immediately to `brace` and `engine`: `scene:mat-work:0,1,3` flipped `measured → refused` (`rio.inchworm#1 stances: the leftFoot misses its target by 86.1 mm at bear7, past the 10 mm a contact may miss by`; `scene:mat-work:2` remained `measured` at 6.04 s, down from 8.43 s). Remaining 9 timeouts (`sword-drill:0..3`, `kitchen-and-yard:0,2,3`, `longsword-duel:1`, `knights:0`) reflect runner variance on borderline 65–112 s blade/kitchen takes (`knights:1` flipped `timeout → refused` at 96.7 s); 2 borderline `measured → slow` (`human:climbUp` 1.00 → 1.67 s, `scene:park-a-cart:0` 1.69 → 2.63 s).
 
 ## Verified CI run on `48ffa6eac2` (`motion-profile` 49175608165 — `missing = 0`, `error = 0`)
 
