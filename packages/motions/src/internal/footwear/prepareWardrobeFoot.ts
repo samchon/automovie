@@ -1039,12 +1039,37 @@ export function prepareWardrobeFoot(
       };
       const outside = bind(clearPlane(free, finish, lowerTime, farSide));
       if (!corrected && outside !== undefined && outside.room >= 0) return outside;
-      const exit = bind(
-        corrected ? clearPlane(free, finish, lowerTime, bodyHeading) : lift,
+      const forwardExit: IAutoMovieRigidTransform | undefined = corrected
+        ? clearPlane(free, finish, lowerTime, bodyHeading)
+        : undefined;
+      const exit: IWardrobeFootFreeKey | undefined = bind(forwardExit ?? lift);
+      const best: IWardrobeFootFreeKey | undefined =
+        outside !== undefined && outside.room > (exit?.room ?? -Infinity)
+          ? outside
+          : exit;
+      if (best === undefined || best.room >= 0) return best;
+      // A point clear of the chest can still fold the forearm against
+      // the upper arm. Allow the forearm its length ahead of the shoulder
+      // before crossing back, then check the displayed grip and elbow.
+      const ahead: IAutoMovieRigidTransform =
+        forwardExit ?? clearPlane(free, finish, lowerTime, bodyHeading);
+      const shoulder: IAutoMovieVector3 = shoulderOf(support(best.time));
+      const wrist: IAutoMovieMotionHumanHand.IWrist =
+        wristAt(ahead.position, ahead.rotation);
+      const forwardRoom: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(wrist.point, shoulder),
+        bodyHeading,
       );
-      return outside !== undefined && outside.room > (exit?.room ?? -Infinity)
-        ? outside
-        : exit;
+      if (forwardRoom >= body.measure.forearm) return best;
+      const extended: IWardrobeFootFreeKey | undefined = bind({
+        ...ahead,
+        position: AutoMovieCoreVector3.addScaled(
+          ahead.position,
+          bodyHeading,
+          body.measure.forearm - forwardRoom,
+        ),
+      });
+      return extended !== undefined && extended.room > best.room ? extended : best;
 
       function bind(
         grip: IAutoMovieRigidTransform,
