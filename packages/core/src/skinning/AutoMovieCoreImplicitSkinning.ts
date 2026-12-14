@@ -9,10 +9,16 @@ import type {
 } from "@automovie/interface";
 
 import type { IBatchMap as IBatchMapInternal } from "../internal/implicit-surface/IBatchMap";
+import type { IImplicitInBetweenSample } from "../internal/implicit-surface/IImplicitInBetweenSample";
+import type { IImplicitInBetweenSpec } from "../internal/implicit-surface/IImplicitInBetweenSpec";
+import type { IImplicitInBetweenWaveRequest } from "../internal/implicit-surface/IImplicitInBetweenWaveRequest";
 import type { IImplicitRegionIndex } from "../internal/implicit-surface/IImplicitRegionIndex";
 import type { IImplicitRegionIndexInput } from "../internal/implicit-surface/IImplicitRegionIndexInput";
+import type { IImplicitWorkRange } from "../internal/implicit-surface/IImplicitWorkRange";
 import { bakeImplicitInBetweens } from "../internal/implicit-surface/bakeImplicitInBetweens";
+import { bakeImplicitInBetweensBatch } from "../internal/implicit-surface/bakeImplicitInBetweensBatch";
 import { fitImplicitRegion } from "../internal/implicit-surface/fitImplicitRegion";
+import { partitionImplicitRange } from "../internal/implicit-surface/partitionImplicitRange";
 import { prepareImplicitContact } from "../internal/implicit-surface/prepareImplicitContact";
 import { prepareImplicitRegionIndex } from "../internal/implicit-surface/prepareImplicitRegionIndex";
 import { prepareMeshContact as prepareMeshContactOwner } from "../internal/implicit-surface/prepareMeshContact";
@@ -166,6 +172,31 @@ export namespace AutoMovieCoreImplicitSkinning {
    */
   export type IBatchMap = IBatchMapInternal;
 
+  /** Contiguous half-open slice `[start, end)` inside `[0, count)`. */
+  export type IWorkRange = IImplicitWorkRange;
+
+  /** Angle domain and stopping budget of one adaptive in-between bake. */
+  export type IInBetweenSpec = IImplicitInBetweenSpec;
+
+  /** One sampled angle and its strictly increasing sparse displacements. */
+  export type IInBetweenSample = IImplicitInBetweenSample;
+
+  /** One angle evaluation requested by a wave of `bakeInBetweensBatch`. */
+  export type IInBetweenWaveRequest = IImplicitInBetweenWaveRequest;
+
+  /**
+   * Partition `[0, count)` into deterministic balanced contiguous slices for
+   * parallel workers, reducing in slice index order for bit-identical 1/N
+   * outputs.
+   */
+  export function partitionRange(
+    count: number,
+    workers: number,
+    minGrain?: number,
+  ): IWorkRange[] {
+    return partitionImplicitRange(count, workers, minGrain);
+  }
+
   /** Bind a mutable projection workspace to one instance's joint axes. */
   export interface IMeshContact {
     instantiate(
@@ -257,9 +288,23 @@ export namespace AutoMovieCoreImplicitSkinning {
     tolerance: number;
     limit: number;
     sample: (angle: number) => { vertices: Int32Array; shifts: Float64Array };
-    /** Optional parallel map over each interval's two quarter samples. */
+    /** Optional parallel map over each wave's independent sample angles. */
     batchMap?: IBatchMap;
   }): { angle: number; vertices: Int32Array; shifts: Float64Array }[] {
     return bakeImplicitInBetweens(input);
+  }
+
+  /**
+   * Bake multiple independent angle domains in lockstep waves, exposing all
+   * ready sample angles across all active specs to a single wave evaluator so
+   * multi-worker hosts stay saturated with bit-identical results.
+   */
+  export function bakeInBetweensBatch(
+    specs: readonly IInBetweenSpec[],
+    evaluateWave: (
+      requests: readonly IInBetweenWaveRequest[],
+    ) => readonly { vertices: Int32Array; shifts: Float64Array }[],
+  ): IInBetweenSample[][] {
+    return bakeImplicitInBetweensBatch(specs, evaluateWave);
   }
 }

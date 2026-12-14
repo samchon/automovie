@@ -7,9 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
+import type { IHumanContactWorkerDispatch } from "../internal/self-contact/IHumanContactWorkerDispatch";
+import { createHumanContactWorkerDispatch as createContactWorkerDispatchOwner } from "../internal/self-contact/createHumanContactWorkerDispatch";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
 
 /**
@@ -26,6 +29,7 @@ import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
  */
 export async function prepareHumanSkinArchive(
   input: unknown,
+  host?: IHumanSkinArchiveHost,
 ): Promise<{ identity: string; archive: Uint8Array }> {
   const spec: IHumanSkinPreparationSpec = readSpec(input);
   const identity: string = digestHumanSkinSpec(spec);
@@ -92,6 +96,9 @@ export async function prepareHumanSkinArchive(
         : { correctives: spec.correctives }),
       ...(spec.contact === undefined ? {} : { contact: spec.contact }),
       ...(spec.bodyRig === undefined ? {} : { bodyRig: spec.bodyRig }),
+      ...(host?.runContact === undefined
+        ? {}
+        : { runContact: host.runContact }),
       eyePieces: eyes,
       mouthPieces,
       mouth,
@@ -114,6 +121,19 @@ export async function prepareHumanSkinArchive(
       AutoMovieCoreMath.pow(1024, 3),
     ),
   };
+}
+
+/** Companion worker-thread dispatcher attached to `prepareHumanSkinArchive`. */
+export namespace prepareHumanSkinArchive {
+  /**
+   * Create the pure worker-side self-contact dispatcher for `@automovie/cli`'s
+   * bundled `worker_threads` preparation host. Keeps `@automovie/human` free of
+   * `node:` imports while giving worker threads the exact same evaluator the
+   * synchronous path uses.
+   */
+  export function createWorkerDispatch(): IHumanContactWorkerDispatch {
+    return createContactWorkerDispatchOwner();
+  }
 }
 
 /** Validate the small JSON document the cache host forwards. */

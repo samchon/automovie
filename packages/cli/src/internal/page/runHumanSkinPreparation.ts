@@ -88,7 +88,12 @@ async function run(
   // close event the single settlement.
   child.stdin!.on("error", (): void => undefined);
   child.stdin!.end(
-    JSON.stringify({ spec: props.spec, output: props.output }),
+    JSON.stringify({
+      spec: props.spec,
+      output: props.output,
+      ...(props.workers === undefined ? {} : { workers: props.workers }),
+      timeoutMs: props.timeoutMs,
+    }),
   );
   return await new Promise<IHumanSkinPrepareOutcome>(
     (resolve: (outcome: IHumanSkinPrepareOutcome) => void): void => {
@@ -182,43 +187,28 @@ function report(stdout: string): IHumanSkinPrepareOutcome {
 }
 
 /**
- * The bundle's source: read the preparation input from stdin, prepare, write
- * the archive and report on stdout. Every other stdout line the entry prints
- * is ignored, so harness output is unambiguous.
+ * The bundle's source: re-enter `runHumanSkinChild` for both the child's main
+ * thread and any `worker_threads` workers spawned from the same CJS bundle
+ * (`__filename`). Keeps the named `prepareHumanSkinArchive` import so entries
+ * missing that export still fail at esbuild time with `No matching export`.
  */
 function harnessSource(entry: string): string {
   const specifier: string = JSON.stringify(entry.split(path.sep).join("/"));
+  const childRunner: string = JSON.stringify(
+    path.join(__dirname, "runHumanSkinChild").split(path.sep).join("/"),
+  );
   return [
-    `import { writeFileSync } from "node:fs";`,
     `import { prepareHumanSkinArchive } from ${specifier};`,
+    `import { runHumanSkinChild } from ${childRunner};`,
     ``,
-    `async function main(): Promise<void> {`,
-    `  const chunks: Buffer[] = [];`,
-    `  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);`,
-    `  const input: { spec: unknown; output: string } = JSON.parse(`,
-    `    Buffer.concat(chunks).toString("utf8")`,
-    `  );`,
-    `  if (typeof prepareHumanSkinArchive !== "function")`,
-    `    throw new Error(`,
-    `      "the preparation entry exports no prepareHumanSkinArchive function"`,
+    `runHumanSkinChild(prepareHumanSkinArchive, __filename, "${REPORT}").catch(`,
+    `  (error: unknown): void => {`,
+    `    console.error(`,
+    `      error instanceof Error ? error.stack ?? error.message : String(error),`,
     `    );`,
-    `  const prepared: { identity: string; archive: Uint8Array } =`,
-    `    await prepareHumanSkinArchive(input.spec);`,
-    `  writeFileSync(input.output, prepared.archive);`,
-    `  process.stdout.write(`,
-    `    "${REPORT} " +`,
-    `    JSON.stringify({`,
-    `      identity: prepared.identity,`,
-    `      bytes: prepared.archive.byteLength,`,
-    `    }) +`,
-    `    "\\n"`,
-    `  );`,
-    `}`,
-    ``,
-    `main().catch((error: unknown): void => {`,
-    `  console.error(error instanceof Error ? error.stack ?? error.message : String(error));`,
-    `  process.exitCode = 1;`,
-    `});`,
+    `    process.exitCode = 1;`,
+    `  },`,
+    `);`,
     ``,
   ].join("\n");
 }

@@ -6,8 +6,11 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
 import { bakeImplicitInBetweens } from "./bakeImplicitInBetweens";
+import { bakeImplicitInBetweensBatch } from "./bakeImplicitInBetweensBatch";
 import { fitImplicitRegion } from "./fitImplicitRegion";
+import { partitionImplicitRange } from "./partitionImplicitRange";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
 import { prepareImplicitRegions } from "./prepareImplicitRegions";
 
@@ -330,6 +333,89 @@ describe("prepareImplicitRegionIndex", (): void => {
     for (let k: number = 0; k < expected.length; ++k) {
       assert.equal(actual[k]!.angle, expected[k]!.angle);
       assertSameProjection(actual[k]!, expected[k]!);
+    }
+  });
+
+  test("partitionImplicitRange covers [0, count) disjointly and respects minGrain", (): void => {
+    assert.deepEqual(partitionImplicitRange(0, 4), []);
+    assert.deepEqual(partitionImplicitRange(10, 1), [{ start: 0, end: 10 }]);
+    assert.deepEqual(partitionImplicitRange(3, 8), [
+      { start: 0, end: 1 },
+      { start: 1, end: 2 },
+      { start: 2, end: 3 },
+    ]);
+    assert.deepEqual(partitionImplicitRange(10, 4), [
+      { start: 0, end: 3 },
+      { start: 3, end: 6 },
+      { start: 6, end: 8 },
+      { start: 8, end: 10 },
+    ]);
+    assert.deepEqual(partitionImplicitRange(10, 8, 4), [
+      { start: 0, end: 5 },
+      { start: 5, end: 10 },
+    ]);
+    assert.deepEqual(partitionImplicitRange(3, 4, 4), [{ start: 0, end: 3 }]);
+  });
+
+  test("lockstep wave baking matches independent per-spec bakes bitwise across chunk orders", (): void => {
+    const specs = [
+      { from: 0, to: 1, tolerance: 1e-4, limit: 2 },
+      { from: 0, to: 1.5, tolerance: 1e-4, limit: 3 },
+      { from: 0, to: 2, tolerance: 1e-4, limit: 24 },
+    ] as const;
+    const sampleOf = (
+      specIndex: number,
+      angle: number,
+    ): { vertices: Int32Array; shifts: Float64Array } => {
+      const vertices: number[] = [];
+      const shifts: number[] = [];
+      const count: number = 13 + specIndex * 4;
+      for (let v: number = 0; v < count; ++v) {
+        const onset: number = 0.15 + (0.65 * v) / (count - 1);
+        if (!(angle > onset)) continue;
+        // Exercise powBinary64 inside wave samples to verify deterministic
+        // non-square exponentiation across any execution order.
+        const grew: number = angle - onset;
+        const mag: number = AutoMovieCoreMath.pow(grew, 1.5) * (specIndex + 1);
+        vertices.push(v);
+        shifts.push(mag, mag * 0.5, -mag * 0.25);
+      }
+      return {
+        vertices: Int32Array.from(vertices),
+        shifts: Float64Array.from(shifts),
+      };
+    };
+    const expected: ISample[][] = specs.map(
+      (spec, specIndex: number): ISample[] =>
+        bakeImplicitInBetweens({
+          ...spec,
+          sample: (angle: number) => sampleOf(specIndex, angle),
+        }),
+    );
+    for (const workerCount of [1, 2, 4]) {
+      const actual: ISample[][] = bakeImplicitInBetweensBatch(
+        specs,
+        (requests) => {
+          const ranges = partitionImplicitRange(requests.length, workerCount);
+          const out: ({ vertices: Int32Array; shifts: Float64Array } | undefined)[] =
+            new Array(requests.length).fill(undefined);
+          // Execute chunks in reverse order to simulate out-of-order workers.
+          for (let c: number = ranges.length - 1; c >= 0; --c) {
+            const range = ranges[c]!;
+            for (let i: number = range.start; i < range.end; ++i)
+              out[i] = sampleOf(requests[i]!.specIndex, requests[i]!.angle);
+          }
+          return out as { vertices: Int32Array; shifts: Float64Array }[];
+        },
+      );
+      assert.equal(actual.length, expected.length);
+      for (let s: number = 0; s < expected.length; ++s) {
+        assert.equal(actual[s]!.length, expected[s]!.length);
+        for (let k: number = 0; k < expected[s]!.length; ++k) {
+          assert.equal(actual[s]![k]!.angle, expected[s]![k]!.angle);
+          assertSameProjection(expected[s]![k]!, actual[s]![k]!);
+        }
+      }
     }
   });
 });

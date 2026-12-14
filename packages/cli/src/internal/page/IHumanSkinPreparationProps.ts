@@ -19,6 +19,13 @@ export interface IHumanSkinPreparationProps {
   timeoutMs: number;
 
   /**
+   * Optional explicit count of `worker_threads` workers for self-contact
+   * preparation (`0` forces synchronous fallback, `1` runs a single worker for
+   * 1/N parity checks, omitted uses `resolveContactWorkerCount`).
+   */
+  workers?: number;
+
+  /**
    * Each stderr chunk of the child, forwarded live. Defaults to the CLI
    * host's own stderr, where capture callers already watch.
    */

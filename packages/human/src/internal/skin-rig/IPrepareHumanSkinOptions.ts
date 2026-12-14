@@ -5,6 +5,8 @@ import type {
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
+import type { IHumanContactRunner } from "../self-contact/IHumanContactRunner";
+
 /** Inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
   /** Revision key identifying the shape input (default `"default"`). */
@@ -42,6 +44,14 @@ export interface IPrepareHumanSkinOptions {
    * contact stage. Disabled contact and cache hits emit nothing.
    */
   onContactProgress?: (part: string) => void;
+
+  /**
+   * Optional host-provided deterministic parallel runner for cold self-contact
+   * preparation (for example backed by Node `worker_threads` in
+   * `@automovie/cli`). Omission runs synchronously in-process with
+   * bit-identical output. Kept function-valued so content hashing omits it.
+   */
+  runContact?: IHumanContactRunner;
 
   /**
    * Independent globes in metres. A name ending in `.mirror` binds to

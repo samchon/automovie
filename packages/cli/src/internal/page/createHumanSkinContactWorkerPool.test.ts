@@ -1,0 +1,308 @@
+import assert from "node:assert/strict";
+import * as path from "node:path";
+import { describe, test } from "vitest";
+
+import esbuild from "esbuild";
+
+import { AutoMovieCoreMath } from "@automovie/core";
+import type { IAutoMovieImplicitRegion } from "@automovie/interface";
+
+import type { IHumanSkinContactBakeContext } from "./IHumanSkinContactBakeContext";
+import type { IHumanSkinContactFieldTask } from "./IHumanSkinContactFieldTask";
+import type { IHumanSkinContactFitInput } from "./IHumanSkinContactFitInput";
+import type { IHumanSkinContactSampleRequest } from "./IHumanSkinContactSampleRequest";
+import type { IHumanSkinContactSampleResult } from "./IHumanSkinContactSampleResult";
+import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerDispatch";
+import type { IHumanSkinContactWorkerPool } from "./IHumanSkinContactWorkerPool";
+import { createHumanSkinContactWorkerPool } from "./createHumanSkinContactWorkerPool";
+import { resolveContactWorkerCount } from "./resolveContactWorkerCount";
+
+/** Pure in-process dispatcher matching the bundled worker script bitwise. */
+function createSyntheticDispatch(): IHumanSkinContactWorkerDispatch {
+  let basePositions: ArrayLike<number> | null = null;
+  return {
+    fitRegions(
+      input: IHumanSkinContactFitInput,
+    ): (IAutoMovieImplicitRegion | null)[] {
+      return input.tasks.map(
+        (task: IHumanSkinContactFieldTask): IAutoMovieImplicitRegion => {
+          const v: number = task.vertices[0]!;
+          const radius: number = AutoMovieCoreMath.pow(
+            input.positions[3 * v]! + input.positions[3 * v + 1]! + 1,
+            1.35,
+          );
+          return {
+            centres: [
+              input.positions[3 * v]!,
+              input.positions[3 * v + 1]!,
+              input.positions[3 * v + 2]!,
+            ],
+            alphas: [1],
+            betas: [0, 0, 0],
+            radius,
+            bounds: [0, 0, 0, radius, radius, radius],
+          };
+        },
+      );
+    },
+    initBake(context: IHumanSkinContactBakeContext): void {
+      basePositions = context.positions;
+    },
+    sampleWave(
+      requests: readonly IHumanSkinContactSampleRequest[],
+    ): IHumanSkinContactSampleResult[] {
+      if (basePositions === null) throw new Error("missing bake context");
+      return requests.map(
+        (
+          request: IHumanSkinContactSampleRequest,
+        ): IHumanSkinContactSampleResult => {
+          if (request.angle < 0)
+            throw new Error("negative test angle rejected");
+          const v: number = request.jobIndex;
+          const x: number = basePositions![3 * v]!;
+          const y: number = basePositions![3 * v + 1]!;
+          const z: number = basePositions![3 * v + 2]!;
+          const mag: number = AutoMovieCoreMath.pow(
+            request.angle + x + y + 1,
+            1.65,
+          );
+          return {
+            vertices: new Int32Array([v, v + 1]),
+            shifts: new Float64Array([
+              mag,
+              -mag * 0.5,
+              z + mag * 0.25,
+              mag * 0.125,
+              0,
+              -z,
+            ]),
+          };
+        },
+      );
+    },
+    clearBake(): void {
+      basePositions = null;
+    },
+  };
+}
+
+/** Bundle a self-contained CJS worker script in memory for real `worker_threads` tests. */
+async function buildWorkerScript(): Promise<string> {
+  const runnerPath: string = JSON.stringify(
+    path.join(__dirname, "runHumanSkinContactWorker").split(path.sep).join("/"),
+  );
+  const built = await esbuild.build({
+    absWorkingDir: __dirname,
+    stdin: {
+      resolveDir: __dirname,
+      loader: "ts",
+      sourcefile: "contact-worker-test.ts",
+      contents: [
+        `import { AutoMovieCoreMath } from "@automovie/core";`,
+        `import { runHumanSkinContactWorker } from ${runnerPath};`,
+        `runHumanSkinContactWorker(() => {`,
+        `  let basePositions: ArrayLike<number> | null = null;`,
+        `  return {`,
+        `    fitRegions(input) {`,
+        `      return input.tasks.map((task) => {`,
+        `        const v = task.vertices[0]!;`,
+        `        const radius = AutoMovieCoreMath.pow(input.positions[3 * v]! + input.positions[3 * v + 1]! + 1, 1.35);`,
+        `        return {`,
+        `          centres: [input.positions[3 * v]!, input.positions[3 * v + 1]!, input.positions[3 * v + 2]!],`,
+        `          alphas: [1],`,
+        `          betas: [0, 0, 0],`,
+        `          radius,`,
+        `          bounds: [0, 0, 0, radius, radius, radius],`,
+        `        };`,
+        `      });`,
+        `    },`,
+        `    initBake(context) { basePositions = context.positions; },`,
+        `    sampleWave(requests) {`,
+        `      if (basePositions === null) throw new Error("missing bake context");`,
+        `      return requests.map((request) => {`,
+        `        if (request.angle < 0) throw new Error("negative test angle rejected");`,
+        `        const v = request.jobIndex;`,
+        `        const x = basePositions![3 * v]!;`,
+        `        const y = basePositions![3 * v + 1]!;`,
+        `        const z = basePositions![3 * v + 2]!;`,
+        `        const mag = AutoMovieCoreMath.pow(request.angle + x + y + 1, 1.65);`,
+        `        return {`,
+        `          vertices: new Int32Array([v, v + 1]),`,
+        `          shifts: new Float64Array([mag, -mag * 0.5, z + mag * 0.25, mag * 0.125, 0, -z]),`,
+        `        };`,
+        `      });`,
+        `    },`,
+        `    clearBake() { basePositions = null; },`,
+        `  };`,
+        `});`,
+      ].join("\n"),
+    },
+    bundle: true,
+    platform: "node",
+    format: "cjs",
+    target: "es2022",
+    write: false,
+    logLevel: "silent",
+  });
+  return built.outputFiles[0]!.text;
+}
+
+describe("createHumanSkinContactWorkerPool", (): void => {
+  test("resolveContactWorkerCount honors explicit, env and parallelism bounds", (): void => {
+    assert.equal(resolveContactWorkerCount(0, "4", 16), 0);
+    assert.equal(resolveContactWorkerCount(1, "4", 16), 1);
+    assert.equal(resolveContactWorkerCount(12, "4", 16), 8);
+    assert.equal(resolveContactWorkerCount(undefined, "0", 16), 0);
+    assert.equal(resolveContactWorkerCount(undefined, "3", 16), 3);
+    assert.equal(resolveContactWorkerCount(undefined, "invalid", 1), 0);
+    assert.equal(resolveContactWorkerCount(undefined, undefined, 4), 4);
+    assert.equal(resolveContactWorkerCount(undefined, undefined, 32), 8);
+  });
+
+  test("0-worker fallback, 1 worker, 2 workers and 4 workers produce bit-identical results", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const count: number = 17;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      positions.push(0.01 * (i + 1), 0.02 * (i + 1), -0.005 * (i + 1));
+      normals.push(1, 0, 0);
+    }
+    const tasks: IHumanSkinContactFieldTask[] = Array.from(
+      { length: count },
+      (_: unknown, region: number): IHumanSkinContactFieldTask => ({
+        region,
+        vertices: new Int32Array([region]),
+        segment: null,
+        joined: [false, false],
+        samples: 1,
+      }),
+    );
+    const requests: IHumanSkinContactSampleRequest[] = Array.from(
+      { length: count },
+      (_: unknown, i: number): IHumanSkinContactSampleRequest => ({
+        jobIndex: i,
+        angle: 0.07 * (i + 1),
+      }),
+    );
+    const context: IHumanSkinContactBakeContext = {
+      positions,
+      normals,
+      indices: [0, 1, 2],
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(count * 4),
+        weights: new Float32Array(count * 4),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(count),
+      clearance: 0.001,
+      skeleton: { id: "pool-test", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+
+    const runWithWorkers = async (
+      workerCount: number,
+    ): Promise<{
+      fields: (IAutoMovieImplicitRegion | null)[];
+      samples: IHumanSkinContactSampleResult[];
+    }> => {
+      const pool: IHumanSkinContactWorkerPool =
+        await createHumanSkinContactWorkerPool({
+          workerCount,
+          workerScript,
+          eval: true,
+          timeoutMs: 30_000,
+          createFallbackDispatch: createSyntheticDispatch,
+        });
+      try {
+        assert.equal(pool.workerCount, workerCount);
+        return pool.runContact((executor) => {
+          const fields = executor.fitRegions({ positions, normals, tasks });
+          const samples = executor.withBakeContext(context, (sampleWave) =>
+            sampleWave(requests),
+          );
+          return { fields, samples };
+        });
+      } finally {
+        await pool.close();
+      }
+    };
+
+    const baseline = await runWithWorkers(0);
+    for (const workerCount of [1, 2, 4]) {
+      const actual = await runWithWorkers(workerCount);
+      assert.deepEqual(actual.fields, baseline.fields);
+      assert.equal(actual.samples.length, baseline.samples.length);
+      for (let i: number = 0; i < baseline.samples.length; ++i) {
+        assert.deepEqual(
+          Array.from(actual.samples[i]!.vertices),
+          Array.from(baseline.samples[i]!.vertices),
+        );
+        assert.equal(
+          actual.samples[i]!.shifts.length,
+          baseline.samples[i]!.shifts.length,
+        );
+        for (let k: number = 0; k < baseline.samples[i]!.shifts.length; ++k)
+          assert.equal(
+            actual.samples[i]!.shifts[k],
+            baseline.samples[i]!.shifts[k],
+          );
+      }
+    }
+  });
+
+  test("a worker error wakes Atomics.wait immediately and propagates cleanly", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        timeoutMs: 15_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    try {
+      const context: IHumanSkinContactBakeContext = {
+        positions: [0, 0, 0, 1, 0, 0],
+        normals: [1, 0, 0, 1, 0, 0],
+        indices: null,
+        skin: {
+          joints: ["hips"],
+          boneIndices: new Uint16Array(8),
+          weights: new Float32Array(8),
+          method: "linear",
+        },
+        regions: [],
+        carriers: [],
+        vertexRegions: new Int8Array(2),
+        clearance: 0.001,
+        skeleton: { id: "err-test", bones: [] },
+        restBones: [],
+        jointAxes: {},
+        restFrames: {},
+        jobs: [],
+      };
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.withBakeContext(context, (sampleWave) =>
+              sampleWave([
+                { jobIndex: 0, angle: 0.2 },
+                { jobIndex: 1, angle: -1 },
+              ]),
+            );
+          });
+        },
+        /negative test angle rejected/u,
+      );
+    } finally {
+      await pool.close();
+    }
+  });
+});

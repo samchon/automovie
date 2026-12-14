@@ -1,8 +1,6 @@
 import {
   AutoMovieCoreFilmTolerance,
   AutoMovieCoreImplicitSkinning,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
@@ -14,13 +12,21 @@ import type {
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
-  IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
+import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
+import type { IHumanContactExecutor } from "./IHumanContactExecutor";
+import type { IHumanContactFieldTask } from "./IHumanContactFieldTask";
 import type { IHumanContactMirror } from "./IHumanContactMirror";
+import type { IHumanContactRunner } from "./IHumanContactRunner";
+import type { IHumanContactSampleRequest } from "./IHumanContactSampleRequest";
+import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
+import { createHumanContactBakeEvaluator } from "./createHumanContactBakeEvaluator";
+import { evaluateHumanContactFieldTask } from "./evaluateHumanContactFieldTask";
 import { prepareHumanContactMirror } from "./prepareHumanContactMirror";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
@@ -67,6 +73,14 @@ export function prepareHumanImplicitContact(input: {
   owners: readonly string[];
   lining: ReadonlySet<string>;
   batchMap?: AutoMovieCoreImplicitSkinning.IBatchMap;
+  /**
+   * Optional host-provided deterministic parallel runner (for example backed
+   * by Node `worker_threads` in `@automovie/cli`). When supplied, region field
+   * fits, lockstep multi-joint adaptive bake waves and bilateral mirror probes
+   * dispatch across workers with fixed-index reduction, keeping 1-worker,
+   * N-worker and synchronous fallback outputs bit-identical.
+   */
+  runContact?: IHumanContactRunner;
   onProgress?: (part: string) => void;
 }): {
   contact: IAutoMovieMeshContact | null;
@@ -150,7 +164,7 @@ export function prepareHumanImplicitContact(input: {
     if (rc >= 0) area[rc] = area[rc]! + third;
   }
 
-  // Each region's field.
+  // Each region's field task is pure and independent of all other regions.
   input.onProgress?.("fields");
   const members: number[][] = names.map((): number[] => []);
   vertexRegions.forEach((r: number, v: number): void => {
@@ -158,243 +172,366 @@ export function prepareHumanImplicitContact(input: {
   });
   const restOf = (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
     restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === bone)!;
-  const fields: (IAutoMovieImplicitRegion | null)[] = names.map(
-    (
-      bone: AutoMovieHumanoidBone,
-      r: number,
-    ): IAutoMovieImplicitRegion | null => {
+  const fieldTasks: IHumanContactFieldTask[] = names.map(
+    (bone: AutoMovieHumanoidBone, r: number): IHumanContactFieldTask => {
       const { segment, joined } = carrierSegment(bone, members[r]!);
-      return AutoMovieCoreImplicitSkinning.fitRegion(
-        p,
-        normals,
-        members[r]!,
+      return {
+        region: r,
+        vertices: Int32Array.from(members[r]!),
         segment,
         joined,
-        Math.max(
+        samples: Math.max(
           MIN_SAMPLES,
           Math.min(MAX_SAMPLES, Math.round(area[r]! / SPACING ** 2)),
         ),
-      );
+      };
     },
   );
-  const fitted = (
-    pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
-  ): boolean =>
-    fields[numbers.get(pair[0])!] !== null &&
-    fields[numbers.get(pair[1])!] !== null;
-  const indexPair = (
-    pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
-  ): [number, number] => [numbers.get(pair[0])!, numbers.get(pair[1])!];
 
-  // Regions without a field resolve nothing; a placeholder keeps the indices.
-  const regions: IAutoMovieImplicitRegion[] = fields.map(
-    (field: IAutoMovieImplicitRegion | null): IAutoMovieImplicitRegion =>
-      field ?? {
-        centres: [],
-        alphas: [],
-        betas: [],
-        radius: 0,
-        bounds: [0, 0, 0, 0, 0, 0],
-      },
-  );
-  const base: Omit<IAutoMovieMeshContact, "pairs"> = {
-    regions,
-    carriers: names,
-    vertexRegions: vertexRegions.map((r: number): number =>
-      r >= 0 && fields[r] !== null ? r : -1,
-    ),
-    clearance: CLEARANCE,
-  };
+  const runSession = (
+    executor?: IHumanContactExecutor,
+  ): {
+    contact: IAutoMovieMeshContact | null;
+    targets: IAutoMovieMeshMorphTarget[];
+  } => {
+    const fields: (IAutoMovieImplicitRegion | null)[] =
+      executor === undefined
+        ? fieldTasks.map(
+            (task: IHumanContactFieldTask): IAutoMovieImplicitRegion | null =>
+              evaluateHumanContactFieldTask(p, normals, task),
+          )
+        : executor.fitRegions({
+            positions: p,
+            normals,
+            tasks: fieldTasks,
+          });
+    const fitted = (
+      pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
+    ): boolean =>
+      fields[numbers.get(pair[0])!] !== null &&
+      fields[numbers.get(pair[1])!] !== null;
+    const indexPair = (
+      pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
+    ): [number, number] => [numbers.get(pair[0])!, numbers.get(pair[1])!];
 
-  // The baked contacts, each sampled as the instance poses the skin.
-  const follow = AutoMovieCoreKinematics.prepareResolveHelperFollow(
-    skeleton,
-    input.jointAxes,
-    input.restFrames,
-  );
-  const resolve = AutoMovieCoreKinematics.prepareResolvePose(
-    skeleton,
-    input.jointAxes,
-    input.restFrames,
-  );
-  const readMorphs = AutoMovieCoreSkinning.prepareMorphTargetWeights(
-    mesh.targets ?? [],
-  );
-  // The rest fields, watertight surfaces, region triangles and seam geodesics
-  // are pure functions of the mesh; one shared index computes each once
-  // across the baked joints' contact preparations, bit-identically.
-  const contactIndex: AutoMovieCoreImplicitSkinning.IRegionIndex =
-    AutoMovieCoreImplicitSkinning.prepareRegionIndex({
+    // Regions without a field resolve nothing; a placeholder keeps the indices.
+    const regions: IAutoMovieImplicitRegion[] = fields.map(
+      (field: IAutoMovieImplicitRegion | null): IAutoMovieImplicitRegion =>
+        field ?? {
+          centres: [],
+          alphas: [],
+          betas: [],
+          radius: 0,
+          bounds: [0, 0, 0, 0, 0, 0],
+        },
+    );
+    const base: Omit<IAutoMovieMeshContact, "pairs"> = {
       regions,
-      restPositions: mesh.positions,
+      carriers: names,
+      vertexRegions: vertexRegions.map((r: number): number =>
+        r >= 0 && fields[r] !== null ? r : -1,
+      ),
+      clearance: CLEARANCE,
+    };
+
+    const targets: IAutoMovieMeshMorphTarget[] = [];
+    // Verified bilateral joints copy the mirrored left bake; anything the
+    // structural checks reject bakes independently on both sides.
+    const mirrors: (IHumanContactMirror | null)[] = prepareHumanContactMirror({
+      positions: mesh.positions,
       vertexRegions: base.vertexRegions,
-      indices: mesh.indices,
-      restNormals: mesh.normals,
+      numbers,
+      skeleton,
+      restBones,
+      jointAxes: input.jointAxes,
+      restFrames: input.restFrames,
+      hasField: (bone: AutoMovieHumanoidBone): boolean =>
+        fields[numbers.get(bone)!] !== null,
+      baked: declared.baked,
     });
-  const targets: IAutoMovieMeshMorphTarget[] = [];
-  // Verified bilateral joints copy the mirrored left bake; anything the
-  // structural checks reject bakes independently on both sides.
-  const mirrors: (IHumanContactMirror | null)[] = prepareHumanContactMirror({
-    positions: mesh.positions,
-    vertexRegions: base.vertexRegions,
-    numbers,
-    skeleton,
-    restBones,
-    jointAxes: input.jointAxes,
-    restFrames: input.restFrames,
-    hasField: (bone: AutoMovieHumanoidBone): boolean =>
-      fields[numbers.get(bone)!] !== null,
-    baked: declared.baked,
-  });
-  type IBakedSample = { angle: number; vertices: Int32Array; shifts: Float64Array };
-  const keptByJoint: (IBakedSample[] | undefined)[] = new Array<
-    IBakedSample[] | undefined
-  >(declared.baked.length).fill(undefined);
-  interface IBakeJob {
-    joint: number;
-    bone: AutoMovieHumanoidBone;
-    pairs: [number, number][];
-    limit: number;
-  }
-  const jobs: IBakeJob[] = [];
-  for (let joint: number = 0; joint < declared.baked.length; ++joint) {
-    const baked = declared.baked[joint]!;
-    const pairs: [number, number][] = baked.pairs.filter(fitted).map(indexPair);
-    const limit: number | undefined = bones.get(baked.bone)?.constraint?.flexion
-      ?.max;
-    if (pairs.length === 0 || limit === undefined || !(limit > 0)) continue;
-    jobs.push({ joint, bone: baked.bone, pairs, limit });
-  }
-  /** One joint's displacement sampler over its flexion angle. */
-  const samplerOf = (
-    job: IBakeJob,
-  ): ((angle: number) => { vertices: Int32Array; shifts: Float64Array }) => {
-    input.onProgress?.(`bind.${job.bone}`);
-    const project: AutoMovieCoreImplicitSkinning.IProjectMeshContact =
-      AutoMovieCoreImplicitSkinning.prepareMeshContact(
-        { ...mesh, contact: { ...base, pairs: job.pairs } },
-        restBones,
-        helpers,
-        input.jointAxes,
-        // Baking poses are pure joint flexions, so every driven morph weight
-        // is exactly zero and the pieces need no target scatter.
-        { index: contactIndex, skipTargets: true },
-      ).instantiate();
-    input.onProgress?.(`bake.${job.bone}`);
-    return (
-      angle: number,
-    ): { vertices: Int32Array; shifts: Float64Array } => {
-      const placed: IAutoMoviePose = follow({
-        skeleton: skeleton.id,
-        root: null,
-        joints: [
-          { bone: job.bone, flexion: angle, abduction: null, twist: null },
-        ],
-      });
-      const posed: readonly IAutoMovieResolvedBone[] = resolve(placed);
-      const { vertices, positions } = project(
-        posed,
-        readMorphs(placed),
-        placed.helpers,
+    type IBakedSample = {
+      angle: number;
+      vertices: Int32Array;
+      shifts: Float64Array;
+    };
+    const keptByJoint: (IBakedSample[] | undefined)[] = new Array<
+      IBakedSample[] | undefined
+    >(declared.baked.length).fill(undefined);
+    const jobs: IHumanContactBakeJob[] = [];
+    for (let joint: number = 0; joint < declared.baked.length; ++joint) {
+      const baked = declared.baked[joint]!;
+      const pairs: [number, number][] = baked.pairs
+        .filter(fitted)
+        .map(indexPair);
+      const limit: number | undefined = bones.get(baked.bone)?.constraint
+        ?.flexion?.max;
+      if (pairs.length === 0 || limit === undefined || !(limit > 0)) continue;
+      jobs.push({ joint, bone: baked.bone, pairs, limit });
+    }
+
+    const bakeContext: IHumanContactBakeContext = {
+      positions: mesh.positions,
+      normals: mesh.normals,
+      indices: mesh.indices,
+      skin,
+      regions,
+      carriers: names,
+      vertexRegions: base.vertexRegions,
+      clearance: CLEARANCE,
+      skeleton,
+      restBones,
+      jointAxes: input.jointAxes,
+      restFrames: input.restFrames,
+      jobs,
+    };
+
+    const independentIndices: number[] = [];
+    for (let jobIndex: number = 0; jobIndex < jobs.length; ++jobIndex)
+      if (mirrors[jobs[jobIndex]!.joint] === null)
+        independentIndices.push(jobIndex);
+
+    if (executor !== undefined) {
+      if (jobs.length > 0) {
+        executor.withBakeContext(bakeContext, (sampleWave): void => {
+          if (independentIndices.length > 0) {
+            for (const jobIndex of independentIndices) {
+              const bone: AutoMovieHumanoidBone = jobs[jobIndex]!.bone;
+              input.onProgress?.(`bind.${bone}`);
+              input.onProgress?.(`bake.${bone}`);
+            }
+            const independentSpecs: AutoMovieCoreImplicitSkinning.IInBetweenSpec[] =
+              independentIndices.map(
+                (
+                  jobIndex: number,
+                ): AutoMovieCoreImplicitSkinning.IInBetweenSpec => ({
+                  from: 0,
+                  to: jobs[jobIndex]!.limit,
+                  tolerance: TOLERANCE,
+                  limit: SAMPLES,
+                }),
+              );
+            const bakedResults: IBakedSample[][] =
+              AutoMovieCoreImplicitSkinning.bakeInBetweensBatch(
+                independentSpecs,
+                (
+                  requests: readonly AutoMovieCoreImplicitSkinning.IInBetweenWaveRequest[],
+                ): IHumanContactSampleResult[] =>
+                  sampleWave(
+                    requests.map(
+                      (
+                        req: AutoMovieCoreImplicitSkinning.IInBetweenWaveRequest,
+                      ): IHumanContactSampleRequest => ({
+                        jobIndex: independentIndices[req.specIndex]!,
+                        angle: req.angle,
+                      }),
+                    ),
+                  ),
+              );
+            for (let at: number = 0; at < independentIndices.length; ++at)
+              keptByJoint[jobs[independentIndices[at]!]!.joint] =
+                bakedResults[at]!;
+          }
+
+          // Batch all bilateral mirror verification probes into one parallel
+          // wave, then fall back to lockstep baking for any rejected side.
+          interface IMirrorCandidate {
+            readonly jobIndex: number;
+            readonly attempt: IBakedSample[];
+            readonly probeAt: readonly number[];
+            readonly requestOffset: number;
+          }
+          const candidates: IMirrorCandidate[] = [];
+          const probeRequests: IHumanContactSampleRequest[] = [];
+          const fallbackIndices: number[] = [];
+          for (let jobIndex: number = 0; jobIndex < jobs.length; ++jobIndex) {
+            const job: IHumanContactBakeJob = jobs[jobIndex]!;
+            const mirror: IHumanContactMirror | null = mirrors[job.joint]!;
+            if (mirror === null) continue;
+            input.onProgress?.(`bind.${job.bone}`);
+            input.onProgress?.(`bake.${job.bone}`);
+            const sourceKept: IBakedSample[] | undefined =
+              keptByJoint[mirror.source];
+            if (sourceKept === undefined) {
+              fallbackIndices.push(jobIndex);
+              continue;
+            }
+            const attempt: IBakedSample[] = mirrorKeptSamples(
+              sourceKept,
+              mirror.vertexMirror,
+            );
+            const probeAt: number[] = [
+              ...new Set([attempt.length >> 1, attempt.length - 1]),
+            ];
+            const requestOffset: number = probeRequests.length;
+            for (const at of probeAt)
+              probeRequests.push({ jobIndex, angle: attempt[at]!.angle });
+            candidates.push({ jobIndex, attempt, probeAt, requestOffset });
+          }
+          if (probeRequests.length > 0) {
+            const probeResults: IHumanContactSampleResult[] =
+              sampleWave(probeRequests);
+            for (const candidate of candidates) {
+              let holds: boolean = true;
+              for (let pIdx: number = 0; pIdx < candidate.probeAt.length; ++pIdx)
+                if (
+                  !mirrorProbeHolds(
+                    candidate.attempt[candidate.probeAt[pIdx]!]!,
+                    probeResults[candidate.requestOffset + pIdx]!,
+                  )
+                ) {
+                  holds = false;
+                  break;
+                }
+              if (holds) keptByJoint[jobs[candidate.jobIndex]!.joint] = candidate.attempt;
+              else fallbackIndices.push(candidate.jobIndex);
+            }
+          }
+          if (fallbackIndices.length > 0) {
+            const fallbackSpecs: AutoMovieCoreImplicitSkinning.IInBetweenSpec[] =
+              fallbackIndices.map(
+                (
+                  jobIndex: number,
+                ): AutoMovieCoreImplicitSkinning.IInBetweenSpec => ({
+                  from: 0,
+                  to: jobs[jobIndex]!.limit,
+                  tolerance: TOLERANCE,
+                  limit: SAMPLES,
+                }),
+              );
+            const fallbackResults: IBakedSample[][] =
+              AutoMovieCoreImplicitSkinning.bakeInBetweensBatch(
+                fallbackSpecs,
+                (
+                  requests: readonly AutoMovieCoreImplicitSkinning.IInBetweenWaveRequest[],
+                ): IHumanContactSampleResult[] =>
+                  sampleWave(
+                    requests.map(
+                      (
+                        req: AutoMovieCoreImplicitSkinning.IInBetweenWaveRequest,
+                      ): IHumanContactSampleRequest => ({
+                        jobIndex: fallbackIndices[req.specIndex]!,
+                        angle: req.angle,
+                      }),
+                    ),
+                  ),
+              );
+            for (let at: number = 0; at < fallbackIndices.length; ++at)
+              keptByJoint[jobs[fallbackIndices[at]!]!.joint] =
+                fallbackResults[at]!;
+          }
+        });
+      }
+    } else {
+      const evaluateSample: (
+        jobIndex: number,
+        angle: number,
+      ) => IHumanContactSampleResult = createHumanContactBakeEvaluator(
+        bakeContext,
+        (bone: AutoMovieHumanoidBone): void => {
+          input.onProgress?.(`bind.${bone}`);
+        },
       );
-      return { vertices, shifts: positions };
+      const samplerOf = (
+        jobIndex: number,
+      ): ((angle: number) => IHumanContactSampleResult) => {
+        input.onProgress?.(`bake.${jobs[jobIndex]!.bone}`);
+        return (angle: number): IHumanContactSampleResult =>
+          evaluateSample(jobIndex, angle);
+      };
+      const bakeJob = (jobIndex: number): IBakedSample[] =>
+        AutoMovieCoreImplicitSkinning.bakeInBetweens({
+          from: 0,
+          to: jobs[jobIndex]!.limit,
+          tolerance: TOLERANCE,
+          limit: SAMPLES,
+          sample: samplerOf(jobIndex),
+          batchMap: input.batchMap,
+        });
+      const batchMap: AutoMovieCoreImplicitSkinning.IBatchMap =
+        input.batchMap ??
+        (<T, U>(items: readonly T[], run: (item: T, index: number) => U): U[] =>
+          items.map((item: T, index: number): U => run(item, index)));
+      const bakedResults: IBakedSample[][] = batchMap(
+        independentIndices,
+        bakeJob,
+      );
+      for (let at: number = 0; at < independentIndices.length; ++at)
+        keptByJoint[jobs[independentIndices[at]!]!.joint] = bakedResults[at]!;
+      for (let jobIndex: number = 0; jobIndex < jobs.length; ++jobIndex) {
+        const job: IHumanContactBakeJob = jobs[jobIndex]!;
+        const mirror: IHumanContactMirror | null = mirrors[job.joint]!;
+        if (mirror === null) continue;
+        const sourceKept: IBakedSample[] | undefined =
+          keptByJoint[mirror.source];
+        let copied: IBakedSample[] | undefined;
+        if (sourceKept !== undefined) {
+          const attempt: IBakedSample[] = mirrorKeptSamples(
+            sourceKept,
+            mirror.vertexMirror,
+          );
+          const probeAt: number[] = [
+            ...new Set([attempt.length >> 1, attempt.length - 1]),
+          ];
+          const probe = samplerOf(jobIndex);
+          let holds: boolean = true;
+          for (const at of probeAt)
+            if (!mirrorProbeHolds(attempt[at]!, probe(attempt[at]!.angle))) {
+              holds = false;
+              break;
+            }
+          if (holds) copied = attempt;
+        }
+        keptByJoint[job.joint] = copied ?? bakeJob(jobIndex);
+      }
+    }
+
+    for (const job of jobs) {
+      const kept: IBakedSample[] = keptByJoint[job.joint]!;
+      kept.forEach((sample, k: number): void => {
+        // Keep the original knots, including a neighbour that drops out entirely.
+        // MPFB2 d9648f3, faceservice.py: SIGNIFICANT_SHIFT_MINIMUM is 0.0001
+        // decimetres. All Human corrective targets store shifts in metres.
+        const indices: number[] = [];
+        const positions: number[] = [];
+        for (let i: number = 0; i < sample.vertices.length; ++i) {
+          const x: number = sample.shifts[3 * i]!;
+          const y: number = sample.shifts[3 * i + 1]!;
+          const z: number = sample.shifts[3 * i + 2]!;
+          if (Math.hypot(x, y, z) <= 1e-5) continue;
+          indices.push(sample.vertices[i]!);
+          positions.push(x, y, z);
+        }
+        if (indices.length === 0) return;
+        const points = [
+          ...(k > 0 ? [{ source: kept[k - 1]!.angle, output: 0 }] : []),
+          { source: sample.angle, output: 1 },
+          ...(k + 1 < kept.length
+            ? [{ source: kept[k + 1]!.angle, output: 0 }]
+            : []),
+        ];
+        targets.push({
+          name: `contact.${job.bone}.${k}`,
+          indices,
+          positions,
+          normals: null,
+          driver: { bone: job.bone, axis: "flexion", curve: { points } },
+        });
+      });
+    }
+
+    input.onProgress?.("pairs");
+    const resolved: [number, number][] = declared.resolved
+      .filter(fitted)
+      .map(indexPair);
+    return {
+      contact: resolved.length === 0 ? null : { ...base, pairs: resolved },
+      targets,
     };
   };
-  const bakeJob = (job: IBakeJob): IBakedSample[] =>
-    AutoMovieCoreImplicitSkinning.bakeInBetweens({
-      from: 0,
-      to: job.limit,
-      tolerance: TOLERANCE,
-      limit: SAMPLES,
-      sample: samplerOf(job),
-      batchMap: input.batchMap,
-    });
-  // Independent bakes are pure functions of the mesh and skeleton, so the
-  // injected batch map may run them concurrently; each result lands at its
-  // job index and reduction stays in joint order.
-  const batchMap: AutoMovieCoreImplicitSkinning.IBatchMap =
-    input.batchMap ??
-    (<T, U>(items: readonly T[], run: (item: T, index: number) => U): U[] =>
-      items.map((item: T, index: number): U => run(item, index)));
-  // Independent bakes are pure functions of the mesh and skeleton, so the
-  // injected batch map may run them concurrently; each result lands at its
-  // job index and the reduction stays in joint order. Mirror-verified joints
-  // are not enqueued: they copy their source bake unless a probe rejects it.
-  const independent: IBakeJob[] = jobs.filter(
-    (job: IBakeJob): boolean => mirrors[job.joint] === null,
-  );
-  const bakedResults: IBakedSample[][] = batchMap(independent, bakeJob);
-  for (let at: number = 0; at < independent.length; ++at)
-    keptByJoint[independent[at]!.joint] = bakedResults[at]!;
-  // Mirrored joints copy the verified source bake. Probes of the middle and
-  // final kept angles against this side's own pipeline catch any asymmetry
-  // the structural checks missed and revert the joint to a fresh bake.
-  for (const job of jobs) {
-    const mirror: IHumanContactMirror | null = mirrors[job.joint]!;
-    if (mirror === null) continue;
-    const sourceKept: IBakedSample[] | undefined = keptByJoint[mirror.source];
-    let copied: IBakedSample[] | undefined;
-    if (sourceKept !== undefined) {
-      const attempt: IBakedSample[] = mirrorKeptSamples(
-        sourceKept,
-        mirror.vertexMirror,
-      );
-      const probeAt: number[] = [
-        ...new Set([attempt.length >> 1, attempt.length - 1]),
-      ];
-      const probe = samplerOf(job);
-      let holds: boolean = true;
-      for (const at of probeAt)
-        if (!mirrorProbeHolds(attempt[at]!, probe(attempt[at]!.angle))) {
-          holds = false;
-          break;
-        }
-      if (holds) copied = attempt;
-    }
-    keptByJoint[job.joint] = copied ?? bakeJob(job);
-  }
-  for (const job of jobs) {
-    const kept: IBakedSample[] = keptByJoint[job.joint]!;
-    kept.forEach((sample, k: number): void => {
-      // Keep the original knots, including a neighbour that drops out entirely.
-      // MPFB2 d9648f3, faceservice.py: SIGNIFICANT_SHIFT_MINIMUM is 0.0001
-      // decimetres. All Human corrective targets store shifts in metres.
-      const indices: number[] = [];
-      const positions: number[] = [];
-      for (let i: number = 0; i < sample.vertices.length; ++i) {
-        const x: number = sample.shifts[3 * i]!;
-        const y: number = sample.shifts[3 * i + 1]!;
-        const z: number = sample.shifts[3 * i + 2]!;
-        if (Math.hypot(x, y, z) <= 1e-5) continue;
-        indices.push(sample.vertices[i]!);
-        positions.push(x, y, z);
-      }
-      if (indices.length === 0) return;
-      const points = [
-        ...(k > 0 ? [{ source: kept[k - 1]!.angle, output: 0 }] : []),
-        { source: sample.angle, output: 1 },
-        ...(k + 1 < kept.length
-          ? [{ source: kept[k + 1]!.angle, output: 0 }]
-          : []),
-      ];
-      targets.push({
-        name: `contact.${job.bone}.${k}`,
-        indices,
-        positions,
-        normals: null,
-        driver: { bone: job.bone, axis: "flexion", curve: { points } },
-      });
-    });
-  }
 
-  input.onProgress?.("pairs");
-  const resolved: [number, number][] = declared.resolved
-    .filter(fitted)
-    .map(indexPair);
-  return {
-    contact: resolved.length === 0 ? null : { ...base, pairs: resolved },
-    targets,
-  };
+  return input.runContact === undefined
+    ? runSession(undefined)
+    : input.runContact(runSession);
 
   /**
    * Own: a bone's carrying segment runs from its rest joint to the mean of its

@@ -1,0 +1,99 @@
+import { writeFileSync } from "node:fs";
+import { isMainThread, workerData } from "node:worker_threads";
+
+import type { IHumanSkinContactRunner } from "./IHumanSkinContactRunner";
+import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerDispatch";
+import type { IHumanSkinContactWorkerPool } from "./IHumanSkinContactWorkerPool";
+import { createHumanSkinContactWorkerPool } from "./createHumanSkinContactWorkerPool";
+import { resolveContactWorkerCount } from "./resolveContactWorkerCount";
+import { runHumanSkinContactWorker } from "./runHumanSkinContactWorker";
+
+/**
+ * Bundled child-process entry executed by `runHumanSkinPreparation`.
+ *
+ * When re-entered inside a `worker_threads` worker spawned from the same CJS
+ * bundle (`__filename`), executes `runHumanSkinContactWorker` over the entry's
+ * companion `createWorkerDispatch()` factory. On the child's main thread,
+ * reads `{ spec, output, workers, timeoutMs }` from stdin, optionally creates
+ * the deterministic `worker_threads` contact pool (skipping worker startup
+ * entirely when `workerCount === 0` or the entry exports no worker dispatcher),
+ * invokes `prepareHumanSkinArchive(spec, host)`, writes the archive bytes, and
+ * prints the single machine-read report line to stdout.
+ */
+export async function runHumanSkinChild(
+  entry: IPrepareHumanSkinArchiveEntry,
+  bundleFilename: string,
+  reportSentinel: string,
+): Promise<void> {
+  if (
+    !isMainThread &&
+    typeof workerData === "object" &&
+    workerData !== null &&
+    (workerData as { kind?: unknown }).kind ===
+      "automovie-human-contact-worker"
+  ) {
+    if (typeof entry.createWorkerDispatch !== "function")
+      throw new Error(
+        "the preparation entry exports no createWorkerDispatch function",
+      );
+    runHumanSkinContactWorker(entry.createWorkerDispatch);
+    return;
+  }
+
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  const input: {
+    spec: unknown;
+    output: string;
+    workers?: number;
+    timeoutMs?: number;
+  } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  if (typeof entry !== "function")
+    throw new Error(
+      "the preparation entry exports no prepareHumanSkinArchive function",
+    );
+
+  const createDispatch: (() => IHumanSkinContactWorkerDispatch) | undefined =
+    typeof entry.createWorkerDispatch === "function"
+      ? entry.createWorkerDispatch
+      : undefined;
+  const workerCount: number =
+    createDispatch === undefined
+      ? 0
+      : resolveContactWorkerCount(input.workers);
+  const pool: IHumanSkinContactWorkerPool | undefined =
+    createDispatch !== undefined && workerCount >= 1
+      ? await createHumanSkinContactWorkerPool({
+          workerCount,
+          workerScript: bundleFilename,
+          timeoutMs: input.timeoutMs,
+          createFallbackDispatch: createDispatch,
+        })
+      : undefined;
+  let prepared: { identity: string; archive: Uint8Array };
+  try {
+    prepared = await entry(
+      input.spec,
+      pool === undefined ? undefined : { runContact: pool.runContact },
+    );
+  } finally {
+    if (pool !== undefined) await pool.close();
+  }
+  writeFileSync(input.output, prepared.archive);
+  process.stdout.write(
+    `${reportSentinel} ${JSON.stringify({
+      identity: prepared.identity,
+      bytes: prepared.archive.byteLength,
+    })}\n`,
+  );
+}
+
+interface IPrepareHumanSkinArchiveEntry {
+  (
+    spec: unknown,
+    host?: { readonly runContact?: IHumanSkinContactRunner },
+  ):
+    | { identity: string; archive: Uint8Array }
+    | Promise<{ identity: string; archive: Uint8Array }>;
+  readonly createWorkerDispatch?: () => IHumanSkinContactWorkerDispatch;
+}

@@ -25,6 +25,13 @@ describe("runHumanSkinPreparation", () => {
     "skin",
     "omitHumanSkinFixture.ts",
   );
+  const workerFixture: string = path.join(
+    __dirname,
+    "..",
+    "test",
+    "skin",
+    "prepareHumanSkinWorkerFixture.ts",
+  );
 
   /** The archive bytes the fixture derives from one spec. */
   function expectedArchive(spec: unknown): Buffer {
@@ -170,4 +177,54 @@ describe("runHumanSkinPreparation", () => {
       assert.equal(fs.existsSync(output), false);
     });
   });
+
+  test(
+    "worker-capable entries produce bit-identical archives across 0, 1 and 2 workers",
+    async () => {
+      await withRoot(async (root: string, output: string): Promise<void> => {
+        const spec = { subject: "worker-parity", samples: 12 };
+        const one: string = path.join(root, "staging", "one-worker");
+        const two: string = path.join(root, "staging", "two-workers");
+        const syncOutcome: IHumanSkinPrepareOutcome =
+          await runHumanSkinPreparation({
+            root,
+            entry: workerFixture,
+            spec,
+            output,
+            esbuild,
+            timeoutMs: 60_000,
+            workers: 0,
+            stderr: (): void => undefined,
+          });
+        const oneOutcome: IHumanSkinPrepareOutcome =
+          await runHumanSkinPreparation({
+            root,
+            entry: workerFixture,
+            spec,
+            output: one,
+            esbuild,
+            timeoutMs: 60_000,
+            workers: 1,
+            stderr: (): void => undefined,
+          });
+        const twoOutcome: IHumanSkinPrepareOutcome =
+          await runHumanSkinPreparation({
+            root,
+            entry: workerFixture,
+            spec,
+            output: two,
+            esbuild,
+            timeoutMs: 60_000,
+            workers: 2,
+            stderr: (): void => undefined,
+          });
+        assert.equal(syncOutcome.success, true);
+        assert.deepEqual(oneOutcome, syncOutcome);
+        assert.deepEqual(twoOutcome, syncOutcome);
+        const baseline: Buffer = fs.readFileSync(output);
+        assert.deepEqual(fs.readFileSync(one), baseline);
+        assert.deepEqual(fs.readFileSync(two), baseline);
+      });
+    },
+  );
 });
