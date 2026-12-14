@@ -280,8 +280,14 @@ function prepareRows(
           result = missed(joints, colliders, result, curl);
         // When a non-handle part (such as a shield board or boss) intersects
         // the open straight finger before MCP/PIP can flex around a grip bar,
-        // curl against the palm-seated grip bar(s) so the closed fist wraps
-        // the handle cleanly inside its clearance cavity.
+        // curl against the palm-seated grip bar(s) first and then validate the
+        // curled digit against all colliders. If the curled digit clears the
+        // full object, adopt it directly. If non-handle geometry (e.g. a
+        // buckler boss) still clips the curled fist, keep the bar-wrapped
+        // finger angles for visual grip quality while preserving the true
+        // negative full-object gap so grip-choice search still rejects
+        // embedded carton/rail orientations.
+        let reportedGap: number | undefined;
         if (barFixed !== undefined) {
           const flexions: readonly number[] = result.chains[0]!.flexion;
           const blockedByBody: boolean =
@@ -302,8 +308,17 @@ function prepareRows(
             if (onBar.chains[0]!.gap < 0)
               onBar = missed(joints, barColliders, onBar, curl);
             if (onBar.chains[0]!.gap >= 0) {
-              result = onBar;
-              colliders = barColliders;
+              const verified: IAutoMovieCurlChainUntilContact.IResult = curl(
+                written(joints, onBar.pose),
+                colliders,
+              );
+              if (verified.chains[0]!.gap >= 0) {
+                result = verified;
+              } else {
+                reportedGap = result.chains[0]!.gap;
+                result = onBar;
+                colliders = barColliders;
+              }
             }
           }
         }
@@ -339,6 +354,13 @@ function prepareRows(
               }
             }
           }
+        }
+        if (reportedGap !== undefined) {
+          const primary = result.chains[0]!;
+          return {
+            ...result,
+            chains: [{ ...primary, gap: reportedGap }, ...result.chains.slice(1)],
+          };
         }
         return result;
       },
