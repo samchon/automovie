@@ -1,6 +1,27 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `23603862c7` below alongside `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `ba78e6fff8` below alongside `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+
+## Verified CI run on `ba78e6fff8` (`motion-profile` 49221543581: `780 completing`, `refused = 294`, `timeout = 3`, Draft PR `#5136` Wave 4)
+
+[Motion profile 49221543581](https://github.com/samchon/automovie/actions/runs/49221543581) ran on pushed head `ba78e6fff8` (Draft PR `#5136` Wave 4) and produced [combined artifact 16721253759](https://github.com/samchon/automovie/actions/runs/49221543581/artifacts/16721253759) (195,065 B). Companion `build` [49221543543](https://github.com/samchon/automovie/actions/runs/49221543543), `test-build` [49221543514](https://github.com/samchon/automovie/actions/runs/49221543514) and `e2e` [49221543570](https://github.com/samchon/automovie/actions/runs/49221543570) all passed; companion `test-run` [49221543576](https://github.com/samchon/automovie/actions/runs/49221543576) is running.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 3 `23603862c7` (49216790484) | Wave 4 `ba78e6fff8` (49221543581) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 696 | 723 |
+| Slow | 32 | 23 | 48 | 48 | 57 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 744 | 780 |
+| Refused | 385 | 394 | 337 | 323 | 294 |
+| Timeout | 26 | 25 | 9 | 10 | 3 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms | 33 | 67 | 78 | 82 | 85 |
+
+Key outcomes on `ba78e6fff8`:
+- All-time record completion (`780 / 1,077`, +36 vs Wave 3, +309 vs prod), first sub-300 refusal count (`294`, -29 vs Wave 3, -91 vs prod), timeouts slashed 10 -> 3 (0 blade timeouts remaining; only `kitchen-and-yard:0,1,3`), and record `<10 ms` prep count (`85`).
+- 46 newly completing takes: full 4/4 flips on `diving`, `firing-range`, `gymnastics-hall`, `relay`, `stairs-and-ladder`, `stretching-circle`, `tug-of-war`, `vault-hall`, `volleyball`, plus `parkour:2` (now 4/4), `range-counter:0,1,3`, `throwing-circle:0,1,3`, `sabre-bout:2`, `longsword-duel:0,1` (`timeout -> slow` 35.3-35.8 s); `sword-drill:0..3` and `knife-drill:0` exited timeout.
+- Caught 10-take regression routed to `engine`/`limbs`: `smoking-break:0..3`, `letting-go:0..3`, `goodnight:1,3` (`measured -> refused` initial arm/thumb-inside-body on `gesture`/`dontKnow`/`flickOff`).
 
 ## Verified CI run on `23603862c7` (`motion-profile` 49216790484: `744 completing`, `refused = 323`, Draft PR `#5136` Wave 3)
 
