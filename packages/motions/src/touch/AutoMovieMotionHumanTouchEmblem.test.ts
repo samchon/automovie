@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTouch,
@@ -37,6 +38,7 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
    */
   test("plays touch with each row's fixed values", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const entry: IAutoMovieMotionHumanActionContext<object> = motionActionContext(body, {});
     const rows: {
       name: string;
       played: IAutoMovieMotionHumanPrepared;
@@ -44,7 +46,7 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
     }[] = [
       {
         name: "handOnHeart",
-        played: requireMotionValue(AutoMovieMotionHumanTouch.handOnHeart(motionActionContext(body, {}))),
+        played: requireMotionValue(AutoMovieMotionHumanTouch.handOnHeart(entry)),
         params: {
           target: { kind: "self", region: "chestLeft" },
           effector: "palm",
@@ -54,7 +56,7 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
       },
       {
         name: "blownKiss",
-        played: requireMotionValue(AutoMovieMotionHumanTouch.blownKiss(motionActionContext(body, {}))),
+        played: requireMotionValue(AutoMovieMotionHumanTouch.blownKiss(entry)),
         params: {
           target: { kind: "self", region: "mouth" },
           effector: "fingertips",
@@ -67,7 +69,7 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
       },
       {
         name: "blownKissSend",
-        played: requireMotionValue(AutoMovieMotionHumanTouch.blownKissSend(motionActionContext(body, {}))),
+        played: requireMotionValue(AutoMovieMotionHumanTouch.blownKissSend(entry)),
         params: {
           target: {
             kind: "point",
@@ -83,7 +85,7 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
     ];
     for (const { name, played, params } of rows) {
       const expected: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTouch.touch(
-        motionActionContext(body, params),
+        { ...entry, params },
       ));
       assert.equal(played.end, expected.end, `${name} end`);
       assert.deepEqual(played.events, expected.events, `${name} events`);

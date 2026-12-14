@@ -311,11 +311,14 @@ describe("AutoMovieCoreMotionCrowd.steer", (): void => {
       n: number,
       t: number,
     ): number {
+      const positions: IAutoMovieVector3[] = result.trajectories.map(
+        (track: IAutoMovieCrowdAgent.ITrajectory): IAutoMovieVector3 => track.at(t).position,
+      );
       let least: number = Infinity;
       for (let i: number = 0; i < n; ++i)
         for (let j: number = i + 1; j < n; ++j) {
-          const a: IAutoMovieVector3 = result.trajectories[i]!.at(t).position;
-          const b: IAutoMovieVector3 = result.trajectories[j]!.at(t).position;
+          const a: IAutoMovieVector3 = positions[i]!;
+          const b: IAutoMovieVector3 = positions[j]!;
           least = Math.min(least, Math.hypot(a.x - b.x, a.z - b.z));
         }
       return least;
@@ -428,35 +431,35 @@ describe("AutoMovieCoreMotionCrowd.steer", (): void => {
       );
     }
     function ttc(result: IAutoMovieSteerCrowd.IResult | null): number {
-      let close: number = 0;
-      for (let i: number = 0; i < crowd.length; ++i)
-        for (let j: number = i + 1; j < crowd.length; ++j)
-          for (let t: number = 0; t <= 20; t += 0.25) {
-            function at(k: number): IKinematic {
+      // One sample per agent and instant. Count a pair only at its first
+      // predicted collision, including if it separates and converges again.
+      const counted: Set<number> = new Set();
+      for (let t: number = 0; t <= 20; t += 0.25) {
+        const states: IKinematic[] = crowd.map((c: IAutoMovieCrowdAgent, k: number): IKinematic => {
           if (result !== null) {
-            const s: {
-              position: IAutoMovieVector3;
-              velocity: IAutoMovieVector3;
-            } = result.trajectories[k]!.at(t);
-            return { p: s.position, u: s.velocity };
+            const { position, velocity }: ReturnType<IAutoMovieCrowdAgent.ITrajectory["at"]> =
+              result.trajectories[k]!.at(t);
+            return { p: position, u: velocity };
           }
-          const c: IAutoMovieCrowdAgent = crowd[k]!;
           const g: IAutoMovieVector3 = goals[k]!;
-          const L: number = Math.hypot(g.x - c.at.x, g.z - c.at.z);
-          const s: number = Math.min(L, v * t);
+          const length: number = Math.hypot(g.x - c.at.x, g.z - c.at.z);
+          const distance: number = Math.min(length, v * t);
           return {
-                p: point(
-                  c.at.x + ((g.x - c.at.x) * s) / L,
-                  c.at.z + ((g.z - c.at.z) * s) / L,
-                ),
-                u:
-                  s < L
-                    ? point(((g.x - c.at.x) * v) / L, ((g.z - c.at.z) * v) / L)
-                    : point(0, 0),
-              };
-        }
-            const a: IKinematic = at(i);
-            const b: IKinematic = at(j);
+            p: point(
+              c.at.x + ((g.x - c.at.x) * distance) / length,
+              c.at.z + ((g.z - c.at.z) * distance) / length,
+            ),
+            u: distance < length
+              ? point(((g.x - c.at.x) * v) / length, ((g.z - c.at.z) * v) / length)
+              : point(0, 0),
+          };
+        });
+        for (let i: number = 0; i < states.length; ++i)
+          for (let j: number = i + 1; j < states.length; ++j) {
+            const pair: number = i * states.length + j;
+            if (counted.has(pair)) continue;
+            const a: IKinematic = states[i]!;
+            const b: IKinematic = states[j]!;
             const dx: number = b.p.x - a.p.x;
             const dz: number = b.p.z - a.p.z;
             const ux: number = a.u.x - b.u.x;
@@ -466,11 +469,11 @@ describe("AutoMovieCoreMotionCrowd.steer", (): void => {
             const C: number = dx * dx + dz * dz - 4 * R * R;
             const D: number = B * B - A * C;
             if (A > 1e-12 && B > 0 && D > 0 && (B - Math.sqrt(D)) / A < 1) {
-              ++close;
-              break;
+              counted.add(pair);
             }
           }
-      return close;
+      }
+      return counted.size;
     }
     const steered: number = ttc(
       AutoMovieCoreMotionCrowd.steer({ agents: crowd, start: 0, end: 20 }),

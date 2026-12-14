@@ -13,33 +13,7 @@
 export function archetypeModelSweep(
   rows: readonly archetypeModelSweep.IRow[],
 ): string[] {
-  if (rows.length === 0) return ["no picked axis to sweep"];
-  const findings: string[] = [];
-  for (const row of rows) {
-    const drawn: Set<number> = new Set();
-    for (let seed: number = 0; seed < archetypeModelSweep.SEEDS; seed++) {
-      const measured: readonly number[] = row.measure(seed);
-      const index: number = row.models.findIndex(
-        (model: readonly number[]): boolean =>
-          model.length === measured.length &&
-          model.every(
-            (figure: number, k: number): boolean =>
-              Math.abs(figure - measured[k]!) <=
-              (row.tolerance ?? 1e-9 * Math.max(1, Math.abs(figure))),
-          ),
-      );
-      if (index < 0)
-        findings.push(
-          `${row.name}: seed ${seed} measured ${measured.join(", ")}, none of the read models (${row.source})`,
-        );
-      else drawn.add(index);
-    }
-    if (drawn.size !== row.models.length)
-      findings.push(
-        `${row.name}: ${archetypeModelSweep.SEEDS} seeds drew ${drawn.size} of ${row.models.length} read models (${row.source})`,
-      );
-  }
-  return findings;
+  return archetypeModelSweep.measure(rows, (seed: number): number => seed);
 }
 
 /** Companion types and constants of {@link archetypeModelSweep}. */
@@ -47,13 +21,58 @@ export namespace archetypeModelSweep {
   /** How many seeds are swept: the 200 of the archetype campaign's acceptance law (#3365). */
   export const SEEDS: number = 200;
 
+  /** Compare each axis against the same draw for that seed. */
+  export function measure<Sample>(
+    rows: readonly IRow<Sample>[],
+    sample: (seed: number) => Sample,
+  ): string[] {
+    if (rows.length === 0) return ["no picked axis to sweep"];
+    interface IMeasured {
+      row: IRow<Sample>;
+      drawn: Set<number>;
+      findings: string[];
+    }
+    const measured: IMeasured[] = rows.map((row: IRow<Sample>): IMeasured => ({
+      row,
+      drawn: new Set<number>(),
+      findings: [],
+    }));
+    for (let seed: number = 0; seed < SEEDS; ++seed) {
+      const value: Sample = sample(seed);
+      for (const { row, drawn, findings } of measured) {
+        const figures: readonly number[] = row.measure(value);
+        const index: number = row.models.findIndex(
+          (model: readonly number[]): boolean =>
+            model.length === figures.length &&
+            model.every(
+              (figure: number, k: number): boolean =>
+                Math.abs(figure - figures[k]!) <=
+                (row.tolerance ?? 1e-9 * Math.max(1, Math.abs(figure))),
+            ),
+        );
+        if (index < 0)
+          findings.push(
+            `${row.name}: seed ${seed} measured ${figures.join(", ")}, none of the read models (${row.source})`,
+          );
+        else drawn.add(index);
+      }
+    }
+    return measured.flatMap(({ row, drawn, findings }: IMeasured): string[] => {
+      if (drawn.size !== row.models.length)
+        findings.push(
+          `${row.name}: ${SEEDS} seeds drew ${drawn.size} of ${row.models.length} read models (${row.source})`,
+        );
+      return findings;
+    });
+  }
+
   /** One picked axis of one archetype. */
-  export interface IRow {
+  export interface IRow<Sample = number> {
     /** What is measured, such as `wall mirror size`. */
     name: string;
 
     /** The figures measured on the archetype produced for a seed, in the order each model lists them. */
-    measure(seed: number): readonly number[];
+    measure(sample: Sample): readonly number[];
 
     /** Each read model's figures, in the measured order. */
     models: readonly (readonly number[])[];

@@ -64,12 +64,15 @@ import {
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
+// Cases only read this prepared body. Each action owns its context and plan.
+const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+
 /**
  * @evidence contracts/development/testing.md#behavioral-verification Reads projected poses and plants of an authored attacker and defender on their shared film clock.
  * @evidence contracts/development/testing.md#independent-expectations The attacker's displayed root and the hoop fix the delayed target line and requested gap, independently of the defender's plan.
  */
 test("the guard follows a driving opponent along the defended line", async () => {
-  const body = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const hoop: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
   const lag: number = 0.2;
   const gap: number = 0.9;
@@ -156,7 +159,7 @@ test("the guard follows a driving opponent along the defended line", async () =>
 });
 
 test("a guard already on the line keeps both plants for the authored seconds", async () => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const target: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
   const place: IAutoMovieVector3 = { x: 0, y: 0, z: 0.9 };
   const proficiency = { type: "level", level: "trained" } as const;
@@ -210,7 +213,7 @@ test("a guard already on the line keeps both plants for the authored seconds", a
  * @evidence contracts/development/testing.md#independent-expectations The protected point changes sides of the attacker. The defender's across positions change signs and its displayed forward axes continue to face the attacker.
  */
 test("the guard turns with a protected prop across the attacker line", async () => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const goal = (t: number): IAutoMovieVector3 => ({
     x: -1.35 + 2.7 * Math.min(1, Math.max(0, t / 2)),
     y: 0,
@@ -309,7 +312,7 @@ test("the guard turns with a protected prop across the attacker line", async () 
  */
 describe("sport court chest pass template plan", () => {
   test("Pin the planted broadcast of a ball from the displayed chest-pass grip", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const ball = stockCourtBall();
     const params: Court.IChestPass = {
       prop: ball.subject,
@@ -539,7 +542,7 @@ describe("sport court chest pass template plan", () => {
  */
 describe("sport court stage catch template plan", () => {
   test("Prepare a one-hand court catch on the earlier launch's film clock", async () => {
-    const body = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const params: Court.IStageCatch = {
       partner: "pass",
       ball: "ball",
@@ -1039,7 +1042,7 @@ describe("sport defender facing placement", () => {
   async function defender(): Promise<IAutoMovieMotionHumanPerformer> {
     return {
       subject: SUBJECT,
-      body: await humanFixtureBody("m-average"),
+      body: await BODY,
       at: ORIGIN,
       yaw: 0,
       proficiency: { type: "level", level: "trained" },
@@ -1271,7 +1274,7 @@ describe("sport court high hand contest plan", () => {
    * 3. Zero pace is refused before the reach is fit.
    */
   test("Prepare the planted finish of a closeout on its bilateral contest clock", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const beats = [
       ["ready", 0.34],
       ["strokeStart", 0.34],
@@ -1358,7 +1361,7 @@ describe("sport court high hand contest plan", () => {
  */
 describe("sport court dribble", () => {
   test("Dribble a held ball on the authored cadence and take each rebound back", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const ball = stockCourtBall();
     const [shape] = ball.shapes ?? [];
     if (shape?.kind !== "sphere") throw new Error("Expected a basketball sphere");

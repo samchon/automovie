@@ -226,8 +226,9 @@ describe("AutoMovieMotionHumanStageFight rows", () => {
       ["poke", AutoMovieMotionHumanStageFight.poke, { effector: "forefinger", kind: "tap", count: 2 }, on("chestLeft"), { count: 2 }],
       ["shove", AutoMovieMotionHumanStageFight.shove, { effector: "palm", kind: "press", count: 1 }, on("sternum"), {}],
     ];
+    const entry: IAutoMovieMotionHumanActionContext<object> = await facing({});
     for (const [name, row, fixed, target, given] of rows) {
-      const context = await facing({ target, ...given });
+      const context: IAutoMovieMotionHumanActionContext<object> = { ...entry, params: { target, ...given } };
       assert.deepEqual(
         shape(requireMotionValue(row(context as IAutoMovieMotionHumanActionContext<never>))),
         shape(

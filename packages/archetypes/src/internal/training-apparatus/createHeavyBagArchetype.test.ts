@@ -15,11 +15,12 @@ function near(actual: number, expected: number, label: string): void {
 
 describe("createHeavyBagArchetype", (): void => {
   test("draws the bag's height and diameter across the Everlast listings at 100 lb", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createHeavyBagArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
-        { name: "bag height", minimum: EVERLAST.height[0], maximum: EVERLAST.height[1], source: "Everlast", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createHeavyBagArchetype({}, s)), "y").size },
-        { name: "bag diameter", minimum: EVERLAST.diameter[0], maximum: EVERLAST.diameter[1], source: "Everlast", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createHeavyBagArchetype({}, s)), "x").size },
-      ]),
+      archetypeBandSweep.measure([
+        { name: "bag height", minimum: EVERLAST.height[0], maximum: EVERLAST.height[1], source: "Everlast", measure: (sample: Sample): number => archetypeExtent(sample, "y").size },
+        { name: "bag diameter", minimum: EVERLAST.diameter[0], maximum: EVERLAST.diameter[1], source: "Everlast", measure: (sample: Sample): number => archetypeExtent(sample, "x").size },
+      ], (seed: number): Sample => requireArchetypeFixture(createHeavyBagArchetype({}, seed))),
       [],
     );
     near(requireArchetypeFixture(createHeavyBagArchetype({}, 1)).body.mass, EVERLAST.mass, "mass");

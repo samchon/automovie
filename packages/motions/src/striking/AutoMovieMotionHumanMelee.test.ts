@@ -23,6 +23,9 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
+// Cases only read this prepared body. Each action owns its context and plan.
+const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+
 /** A point at shoulder height 1.2 m ahead, within a step's reach. */
 const SHOULDER: IAutoMovieMotionTarget = {
   kind: "point",
@@ -35,7 +38,7 @@ async function wielder<P extends object>(
   prop: IAutoMovieMotionHumanProp,
   params: P,
 ): Promise<IAutoMovieMotionHumanActionContext<P>> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   return motionActionContext(body, params, {
     props: [prop],
     holds: { right: prop.subject },
@@ -174,7 +177,7 @@ describe("AutoMovieMotionHumanMelee", () => {
   });
 
   test("a bare-hand swing mimes the same cut", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const context = motionActionContext(body, { target: SHOULDER });
     const mime = shape(() => AutoMovieMotionHumanMelee.clubSwing(context));
     assert.deepStrictEqual(

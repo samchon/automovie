@@ -10,7 +10,10 @@ import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
-for (const [name, create] of Object.entries(archetypeCaptureCatalog()))
+const catalog: ReturnType<typeof archetypeCaptureCatalog> = archetypeCaptureCatalog();
+const scenes: ReturnType<typeof subjects> = subjects();
+
+for (const [name, create] of Object.entries(catalog))
   test(`${name} members publish an acoustic class at their first displayed second`, (): void => {
     const subject = create();
     assert(subject.members.length > 0, name);
@@ -42,7 +45,7 @@ test.each([
   ["shrub", "shrub-bent"],
   ["snake", "snake-bent"],
 ] as const)("inspects the displayed stock %s pair on the capture clock", async (name, variant): Promise<void> => {
-  const draw: IAutoMovieRenderDrawScene = await subjects()[name]!.create();
+  const draw: IAutoMovieRenderDrawScene = await scenes[name]!.create();
   try {
     await draw.seek(0);
     const tick: IAutoMovieInspectionDiagnostics.ITime = { filmTime: 0, outputFrame: 0 };
@@ -77,8 +80,6 @@ test.each([
 });
 
 test("frames the full ship deck on its own rather than at the vehicles' scale", (): void => {
-  const catalog: ReturnType<typeof archetypeCaptureCatalog> =
-    archetypeCaptureCatalog();
   assert.deepEqual(
     catalog.deck!().members.map(
       (member: IArchetypeCaptureMember): string => member.name,
@@ -96,7 +97,7 @@ test("frames the full ship deck on its own rather than at the vehicles' scale", 
  * @evidence contracts/development/testing.md#independent-expectations The room's 2.4 m ceiling and the stock lamp's 59-inch cord and 11-inch shade leave 0.622 m between the floor and the shade's lower edge. Read the displayed objects at the capture entry point.
  */
 test("hangs the tableware pendant above the actual capture floor", async (): Promise<void> => {
-  const draw: IAutoMovieRenderDrawScene = await subjects().tableware!.create();
+  const draw: IAutoMovieRenderDrawScene = await scenes.tableware!.create();
   try {
     await draw.seek(0);
     const pendant: THREE.Object3D | undefined =

@@ -23,24 +23,25 @@ function contacts(apparatus: Apparatus): string[] {
 
 describe("createHighJumpArchetype", (): void => {
   test("draws the pole vault's bar, pegs and setting inside the rules", (): void => {
+    type Samples = ReturnType<typeof vault>;
     assert.deepEqual(
-      archetypeBandSweep(
+      archetypeBandSweep.measure(
         (
           [
-            ["crossbar length", 4.48, 4.52, `${WA} 26.7`, (s: number) => archetypeExtent(vault(s), "x", ["crossbar"]).size],
-            ["crossbar height", 2, 6.3, "a setting", (s: number) => archetypeExtent(vault(s), "y", ["crossbar"]).high],
+            ["crossbar length", 4.48, 4.52, `${WA} 26.7`, (samples: Samples): number => archetypeExtent(samples, "x", ["crossbar"]).size],
+            ["crossbar height", 2, 6.3, "a setting", (samples: Samples): number => archetypeExtent(samples, "y", ["crossbar"]).high],
             [
               "peg span",
               4.28,
               4.37,
               `${WA} 28.10`,
-              (s: number) => {
-                const made: Apparatus = vault(s);
+              (samples: Samples): number => {
+                const made: Apparatus = samples;
                 return archetypeExtent(made, "x", ["arm-left"]).low - archetypeExtent(made, "x", ["arm-right"]).high;
               },
             ],
-            ["bar beyond the zero line", 0, 0.8, `${WA} Figure (c) TR28`, (s: number) => vault(s).affordance("bar").frame.translation.z],
-          ] satisfies [string, number, number, string, (s: number) => number][]
+            ["bar beyond the zero line", 0, 0.8, `${WA} Figure (c) TR28`, (samples: Samples): number => samples.affordance("bar").frame.translation.z],
+          ] satisfies [string, number, number, string, (samples: Samples) => number][]
         ).map(([name, minimum, maximum, source, measure]) => ({
           name,
           minimum,
@@ -49,6 +50,7 @@ describe("createHighJumpArchetype", (): void => {
           measure,
           tolerance: 1e-9,
         })),
+        vault,
       ),
       [],
     );

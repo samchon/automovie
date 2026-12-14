@@ -22,12 +22,13 @@ function close(actual: number, expected: number, label: string): void {
 
 test("draws the length, the head's width and the weight inside their bands", (): void => {
   const B = RAKE_BANDS;
+  type Sample = NonNullable<ReturnType<typeof createRakeArchetype>["value"]>;
   assert.deepEqual(
-    archetypeBandSweep([
-      { name: "length", minimum: B.length.minimum, maximum: B.length.maximum, source: B.length.source, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createRakeArchetype({}, s)), "y").high },
-      { name: "width", minimum: B.width.minimum, maximum: B.width.maximum, source: B.width.source, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createRakeArchetype({}, s)), "x", ["head"]).size },
-      { name: "mass", minimum: B.mass.minimum, maximum: B.mass.maximum, source: B.mass.source, measure: (s: number): number => requireArchetypeFixture(createRakeArchetype({}, s)).body.mass },
-    ]),
+    archetypeBandSweep.measure([
+      { name: "length", minimum: B.length.minimum, maximum: B.length.maximum, source: B.length.source, measure: (sample: Sample): number => archetypeExtent(sample, "y").high },
+      { name: "width", minimum: B.width.minimum, maximum: B.width.maximum, source: B.width.source, measure: (sample: Sample): number => archetypeExtent(sample, "x", ["head"]).size },
+      { name: "mass", minimum: B.mass.minimum, maximum: B.mass.maximum, source: B.mass.source, measure: (sample: Sample): number => sample.body.mass },
+    ], (seed: number): Sample => requireArchetypeFixture(createRakeArchetype({}, seed))),
     [],
   );
 });

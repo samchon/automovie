@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
 import type { AutoMovieAcousticMaterial, AutoMovieHumanoidBone, IAutoMovieCompiledFormation, IAutoMovieCompiledShotSource, IAutoMovieFootfall, IAutoMovieFootPlant, IAutoMovieFormationMotion, IAutoMovieLowerFilmSoundEvents, IAutoMovieMixFilmSound, IAutoMovieModel, IAutoMoviePinStanceTargets, IAutoMovieProductionRoomTone, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieProductionViseme, IAutoMovieRenderedProductionSound, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieShotContract, IAutoMovieShotEventContract, IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
+import { mixProductionRoomTone } from "../internal/room-tone/mixProductionRoomTone";
 import { requireProductionSoundMix } from "../internal/test/engine/audio/requireProductionSoundMix";
 import { productionSoundCompiled } from "../internal/test/engine/productionSoundCompiled";
 import { shotContractFixture } from "../internal/test/engine/shotContractFixture";
@@ -162,11 +163,11 @@ describe("AutoMovieCoreSound", (): void => {
 
     // 3. Tilt.
     function slope(tilt: number): number {
-      const samples: Float64Array = left(
-        requireProductionSoundMix({
-          plan: plan([bed("tilt", 0, 288, -40, tilt, 3)]),
-        }).pcm,
-      ).subarray(rate / 2, 11.5 * rate);
+      // The spectral estimate needs the PCM alone, without a second pass
+      // over all twelve seconds for the production loudness report.
+      const pcm: Float32Array = new Float32Array(first.length);
+      mixProductionRoomTone(pcm, plan([bed("tilt", 0, 288, -40, tilt, 3)]));
+      const samples: Float64Array = left(pcm).subarray(rate / 2, 11.5 * rate);
       const centres: number[] = [125, 250, 500, 1000, 2000, 4000, 8000];
       const energy: number[] = octaveEnergies(samples, rate, centres);
       const xs: number[] = centres.map((hz: number): number =>

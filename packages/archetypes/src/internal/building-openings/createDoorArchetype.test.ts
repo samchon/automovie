@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
@@ -60,6 +61,10 @@ test("reads inertia without the frame and keeps opening resistance independent o
   const withFrame: number = requireArchetypeFixture(heavy.moment(heavy.affordance("hinge").frame.translation, { x: 0, y: 1, z: 0 }));
   assert(b.inertia > leafOnly && b.inertia < withFrame);
   assert(Math.abs(b.inertia / a.inertia - 45 / 25) < 1e-12);
+  const pin: IAutoMovieVector3 = heavy.affordance("hinge").frame.translation;
+  const pull: IAutoMovieVector3 = heavy.affordance("pull").frame.translation;
+  const arm: number = Math.hypot(pull.x - pin.x, pull.z - pin.z);
+  assert(Math.abs(b.frictionTorque - heavy.dimensions.force! * arm) < 1e-12);
   assert(b.frictionTorque > 0);
   assert.equal(b.frictionTorque, a.frictionTorque);
 });

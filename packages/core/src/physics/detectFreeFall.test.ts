@@ -112,9 +112,8 @@ describe("AutoMovieCoreSupportValidation.detectFreeFall", (): void => {
     ] satisfies [string, Partial<Input>][]) {
       const quiet: Result = fall(over);
       assert.ok(validationHasNoWarnings(label, quiet.validation) &&
-          quiet.trajectory === null, label);
+          quiet.trajectory === null && quiet.events.length === 0, label);
     }
-    assert.equal(fall({ body: null }).events.length, 0, "null body has no event");
     const levitating: Result = fall({ physicsIntent: "defies-gravity" });
     assert.ok(validationHasNoWarnings("intent", levitating.validation) &&
         levitating.events.length === 1 &&

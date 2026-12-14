@@ -17,11 +17,12 @@ function near(actual: number, expected: number, label: string): void {
 
 describe("createJumpRopeArchetype", (): void => {
   test("picks each Rogue cable and handle as read, never one between them", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createJumpRopeArchetype>["value"]>;
     assert.deepEqual(
-      archetypeModelSweep([
-        { name: "cable", models: CABLES.map((length) => [length]), source: "Rogue SR-1", measure: (s: number): number[] => [archetypeExtent(requireArchetypeFixture(createJumpRopeArchetype({}, s)), "x", ["cord"]).size] },
-        { name: "handle", models: HANDLES.map((length) => [length]), source: "Rogue SR-1", measure: (s: number): number[] => [archetypeExtent(requireArchetypeFixture(createJumpRopeArchetype({}, s)), "x", ["leftHandle"]).size] },
-      ]),
+      archetypeModelSweep.measure([
+        { name: "cable", models: CABLES.map((length: number): number[] => [length]), source: "Rogue SR-1", measure: (sample: Sample): number[] => [archetypeExtent(sample, "x", ["cord"]).size] },
+        { name: "handle", models: HANDLES.map((length: number): number[] => [length]), source: "Rogue SR-1", measure: (sample: Sample): number[] => [archetypeExtent(sample, "x", ["leftHandle"]).size] },
+      ], (seed: number): Sample => requireArchetypeFixture(createJumpRopeArchetype({}, seed))),
       [],
     );
   });

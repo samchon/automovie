@@ -40,29 +40,22 @@ describe("masterProductionSound", (): void => {
       ],
       dialogue: [],
     };
-    function bed(transient: boolean): Float32Array {
-      return Float32Array.from(
-        { length: 10 * rate },
-        (_: unknown, index: number): number => {
-          const level: number =
-            10 ** (-23 / 20) * Math.sin((2 * Math.PI * 1000 * index) / rate);
-          const burst: boolean =
-            transient && index >= 5 * rate && index < 5 * rate + 96;
-          return burst
-            ? 10 ** (0.6 / 20) *
-                Math.sin((2 * Math.PI * 3000 * (index - 5 * rate)) / rate + 0.3)
-            : level;
-        },
-      );
+    // Keep the steady bed as stereo PCM for the no-limiting control. Only
+    // the transient case needs the renderer's independent true-peak report.
+    const bed: Float32Array = new Float32Array(10 * rate);
+    const steady: Float32Array = new Float32Array(2 * bed.length);
+    const amplitude: number = 10 ** (-23 / 20);
+    for (let i: number = 0; i < bed.length; ++i) {
+      const sample: number = amplitude * Math.sin((2 * Math.PI * 1000 * i) / rate);
+      steady[2 * i] = steady[2 * i + 1] = bed[i] = sample;
     }
-    function mix(transient: boolean): IAutoMovieRenderedProductionSound {
-      return renderProductionSound({
-        plan,
-        assets: new Map([["bed", bed(transient)]]),
-      });
-    }
-
-    const loud: IAutoMovieRenderedProductionSound = mix(true);
+    for (let i: number = 0; i < 96; ++i)
+      bed[5 * rate + i] = 10 ** (0.6 / 20) *
+        Math.sin((2 * Math.PI * 3000 * i) / rate + 0.3);
+    const loud: IAutoMovieRenderedProductionSound = renderProductionSound({
+      plan,
+      assets: new Map([["bed", bed]]),
+    });
     const before: Float32Array = loud.pcm.slice();
     const first: IAutoMovieRenderedProductionSound =
       masterProductionSound({
@@ -91,7 +84,7 @@ describe("masterProductionSound", (): void => {
     const plain: IAutoMovieRenderedProductionSound =
       masterProductionSound({
         plan,
-        rendered: mix(false),
+        rendered: { ...loud, pcm: steady },
       });
     assert.ok(plain.loudness.master !== undefined &&
         plain.loudness.master.limiterGainDb === 0 &&

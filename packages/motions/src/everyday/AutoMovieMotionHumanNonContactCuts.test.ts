@@ -23,8 +23,12 @@ import {
   AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
+import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+
+// Cases only read this prepared body. Each action owns its context and plan.
+const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
 type Chain = AutoMovieMotionHumanChain;
 type Design = Omit<IAutoMovieMotionHumanPerformance.IInput, "composition">;
@@ -49,12 +53,9 @@ function design(body: IAutoMovieMotionHumanBody): Design {
     proficiency: { type: "level", level: "trained" },
   };
   const seed: string = "noncontact cut controls";
-  const neutral: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed,
-    performers: [performer],
-    composition: { type: "sequence", parts: [] },
-  });
-  const shoulder: IAutoMovieVector3 = neutral.bones("actor")(0)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+  const { entry } = motionActionContext(body, {}, { seed, subject: performer.subject });
+  const shoulder: IAutoMovieVector3 =
+    body.poseResolution.resolveMap(entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   const { bottle }: ReturnType<typeof pickUpBottle> = pickUpBottle(body, shoulder, 0.03, "bottle", "grip");
   return { seed, performers: [performer], props: [bottle] };
 }
@@ -147,7 +148,7 @@ type Preparation = ReturnType<typeof AutoMovieMotionHumanPerformance.prepare>;
 for (const row of rows)
   for (const destination of destinations)
     test(`${row.name} admits ${destination.name} at its legal cut`, async (): Promise<void> => {
-      const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+      const body: IAutoMovieMotionHumanBody = await BODY;
       const result: Preparation = AutoMovieMotionHumanPerformance.prepare({
         ...design(body), composition: destination.after(row.before(chain()).until(row.until), body).node,
       });
@@ -171,7 +172,7 @@ for (const row of rows)
     });
 
 test("a gesture refuses pickup in the middle of its stroke", async (): Promise<void> => {
-  const input: Design = design(await humanFixtureBody("m-average"));
+  const input: Design = design(await BODY);
   const whole: Preparation = AutoMovieMotionHumanPerformance.prepare({ ...input, composition: gesture(chain()).node });
   if (!whole.success) assert.fail(JSON.stringify(whole.errors));
   const gestureStart: number = requireMotionValue(whole.value.time({ of: "before", event: "strokeStart" }));

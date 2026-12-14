@@ -15,8 +15,9 @@ function make(kind: Kind, seed: number): Extract<ReturnType<typeof createStation
 
 describe("createStationeryArchetype", (): void => {
   test("draws a clipboard and a folded map inside their makers' size and weight", (): void => {
+    type Samples = Readonly<Record<Kind, ReturnType<typeof make>>>;
     assert.deepEqual(
-      archetypeBandSweep(
+      archetypeBandSweep.measure(
         (
           [
             ["clipboard", "Esselte 56055 and 604037", 0.232, 0.349, 0.003, [0.168, 0.19]],
@@ -25,12 +26,12 @@ describe("createStationeryArchetype", (): void => {
         ).flatMap(([kind, source, width, length, thickness, mass]) =>
           (
             [
-              ["width", [width, width], (s: number) => archetypeExtent(make(kind, s), "x").size],
-              ["length", [length, length], (s: number) => archetypeExtent(make(kind, s), "z").size],
+              ["width", [width, width], (samples: Samples): number => archetypeExtent(samples[kind], "x").size],
+              ["length", [length, length], (samples: Samples): number => archetypeExtent(samples[kind], "z").size],
               // The grip's aperture is the slab's thickness, read at the pinch.
-              ["thickness", [thickness, thickness], (s: number) => make(kind, s).affordance("grip").aperture ?? 0],
-              ["mass", mass, (s: number) => make(kind, s).body.mass],
-            ] satisfies [string, [number, number], (s: number) => number][]
+              ["thickness", [thickness, thickness], (samples: Samples): number => samples[kind].affordance("grip").aperture ?? 0],
+              ["mass", mass, (samples: Samples): number => samples[kind].body.mass],
+            ] satisfies [string, [number, number], (samples: Samples) => number][]
           ).map(([name, [minimum, maximum], measure]) => ({
             name: `${kind} ${name}`,
             minimum,
@@ -39,6 +40,10 @@ describe("createStationeryArchetype", (): void => {
             measure,
           })),
         ),
+        (seed: number): Samples => ({
+          clipboard: make("clipboard", seed),
+          map: make("map", seed),
+        }),
       ),
       [],
     );

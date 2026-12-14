@@ -119,8 +119,11 @@ describe("AutoMovieMotionHumanStrike rows", () => {
       [strike.knee, "knee"],
     ]);
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const { entry } = motionActionContext(body, {});
     for (const [name, row, base, fixed, at] of rows) {
-      const context = motionActionContext(body, { at }, { seed: `strike-row-${name}` });
+      const context: IAutoMovieMotionHumanActionContext<{ at: IAutoMovieMotionTarget }> = motionActionContext(body, { at }, {
+        seed: `strike-row-${name}`, pose: entry.pose, posture: entry.posture,
+      });
       const expected: Result = base({ ...context, params: { at, ...fixed } } as IAutoMovieMotionHumanActionContext<never>);
       assert.deepStrictEqual(
         outline(row(context as IAutoMovieMotionHumanActionContext<never>)),

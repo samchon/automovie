@@ -13,23 +13,24 @@ const MASS: number = 0.05;
 
 describe("createRelayBatonArchetype", (): void => {
   test("draws length and outside diameter across the rule's bands", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createRelayBatonArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         {
           name: "relay baton length",
           minimum: LENGTH[0],
           maximum: LENGTH[1],
           source: "World Athletics Technical Rule 24.5",
-          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createRelayBatonArchetype({}, s)), "y").size,
+          measure: (sample: Sample): number => archetypeExtent(sample, "y").size,
         },
         {
           name: "relay baton diameter",
           minimum: DIAMETER[0],
           maximum: DIAMETER[1],
           source: "World Athletics Technical Rule 24.5",
-          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createRelayBatonArchetype({}, s)), "x").size,
+          measure: (sample: Sample): number => archetypeExtent(sample, "x").size,
         },
-      ]),
+      ], (seed: number): Sample => requireArchetypeFixture(createRelayBatonArchetype({}, seed))),
       [],
     );
   });

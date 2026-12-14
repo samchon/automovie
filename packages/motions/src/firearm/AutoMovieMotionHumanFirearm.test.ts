@@ -26,6 +26,9 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
+// Cases only read this prepared body. Each action owns its context and plan.
+const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+
 /** Seconds of agreement between an authored and a planned instant. */
 const SECONDS: number = 1e-6;
 
@@ -44,7 +47,7 @@ function at(plan: IAutoMovieMotionHumanPrepared, name: string): number {
 async function shooter<P extends object>(
   params: P,
 ): Promise<IAutoMovieMotionHumanActionContext<P>> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const gun: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "gun",
     requireArchetypeFixture(AutoMovieArchetypeHandgun.create({ frame: "compact" })),
@@ -186,7 +189,7 @@ describe("firearm template plan", () => {
   });
 
   test("A surrender lays both hands on the head and holds", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const context = motionActionContext(body, {});
     const surrender: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFirearm.surrender(context));
     assert.ok(nclose(at(surrender, "surrendered"), 0.8, SECONDS) && nclose(surrender.end, 2.8, SECONDS), "hands on the head at 0.8 s, held to 2.8 s");
@@ -259,7 +262,7 @@ function outline(prepare: () => IAutoMovieMotionHumanPrepared): Pick<
  */
 describe("firearm draw and holster rows", () => {
   test("The draw and the holster are rows of the pick-up and the put-down", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     // The gun holstered on the right hip, grip up.
     const holstered: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "gun",
