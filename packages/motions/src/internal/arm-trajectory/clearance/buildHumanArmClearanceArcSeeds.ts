@@ -127,13 +127,56 @@ export function buildHumanArmClearanceArcSeeds(
       const kApex: number = Math.max(p0 + pad, Math.min(p1 - pad, peakK));
       const q0: readonly number[] = seed[a]![p0]!;
       const q1: readonly number[] = seed[a]![p1]!;
+      const frame0: IAutoMovieMotionHumanArmGeometry.IFrame = local.frames[a]![p0]!;
+      const frame1: IAutoMovieMotionHumanArmGeometry.IFrame = local.frames[a]![p1]!;
       const frameApex: IAutoMovieMotionHumanArmGeometry.IFrame = local.frames[a]![kApex]!;
-      const startPose = resolveOf(local.frames[a]![p0]!)(q0);
-      const endPose = resolveOf(local.frames[a]![p1]!)(q1);
+      const startPose = resolveOf(frame0)(q0);
+      const endPose = resolveOf(frame1)(q1);
+
+      // Express endpoints and homotopy arcs in the arm parent's local frame so
+      // clearance arcs ride cleanly with translating and turning torsos (mounts,
+      // crouches, turns) while remaining identical to world arcs on static bases.
+      const invRot0: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        frame0.parent.rotation,
+      );
+      const invRot1: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        frame1.parent.rotation,
+      );
+      const invRotApex: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        frameApex.parent.rotation,
+      );
+      const startLocalWrist: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        invRot0,
+        AutoMovieEngineVector3.subtract(startPose.wrist, frame0.parent.position),
+      );
+      const endLocalWrist: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        invRot1,
+        AutoMovieEngineVector3.subtract(endPose.wrist, frame1.parent.position),
+      );
+      const startLocalHand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        invRot0,
+        startPose.hand,
+      );
+      const endLocalHand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        invRot1,
+        endPose.hand,
+      );
+      const peakLocalNormal: IAutoMovieVector3 | undefined =
+        peakNormal === undefined
+          ? undefined
+          : AutoMovieEngineQuaternion.rotateVector(invRotApex, peakNormal);
+      const localUpRaw: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        invRotApex,
+        UP,
+      );
+      const localUp: IAutoMovieVector3 =
+        AutoMovieEngineVector3.length(localUpRaw) > 1e-6
+          ? AutoMovieEngineVector3.normalize(localUpRaw)
+          : UP;
 
       const chordRaw: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        endPose.wrist,
-        startPose.wrist,
+        endLocalWrist,
+        startLocalWrist,
       );
       const chordLen: number = AutoMovieEngineVector3.length(chordRaw);
       const chord: IAutoMovieVector3 =
@@ -152,24 +195,17 @@ export function buildHumanArmClearanceArcSeeds(
       };
 
       let lat: IAutoMovieVector3 | undefined =
-        peakNormal !== undefined ? projectPerp(peakNormal) : undefined;
-      const bodyOutRaw: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frameApex.parent.rotation,
-        { x: sideSign, y: 0, z: 0 },
-      );
-      const outward: IAutoMovieVector3 =
-        projectPerp(bodyOutRaw) ??
-        (AutoMovieEngineVector3.length(bodyOutRaw) > 1e-6
-          ? AutoMovieEngineVector3.normalize(bodyOutRaw)
-          : { x: sideSign, y: 0, z: 0 });
+        peakLocalNormal !== undefined ? projectPerp(peakLocalNormal) : undefined;
+      const bodyOutRaw: IAutoMovieVector3 = { x: sideSign, y: 0, z: 0 };
+      const outward: IAutoMovieVector3 = projectPerp(bodyOutRaw) ?? bodyOutRaw;
       if (lat === undefined) lat = outward;
 
       let upDir: IAutoMovieVector3 = AutoMovieEngineVector3.cross(chord, lat);
       upDir =
         AutoMovieEngineVector3.length(upDir) > 1e-6
           ? AutoMovieEngineVector3.normalize(upDir)
-          : UP;
-      if (AutoMovieEngineVector3.dot(upDir, UP) < 0)
+          : localUp;
+      if (AutoMovieEngineVector3.dot(upDir, localUp) < 0)
         upDir = AutoMovieEngineVector3.scale(upDir, -1);
 
       const lift: number = Math.min(0.32, peakDepth + 0.14);
@@ -180,15 +216,8 @@ export function buildHumanArmClearanceArcSeeds(
       const outUp: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.add(outward, AutoMovieEngineVector3.scale(upDir, 0.35)),
       );
-      const bodyFwdRaw: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frameApex.parent.rotation,
-        { x: 0, y: 0, z: 1 },
-      );
-      const bodyFwd: IAutoMovieVector3 =
-        AutoMovieEngineVector3.length(bodyFwdRaw) > 1e-6
-          ? AutoMovieEngineVector3.normalize(bodyFwdRaw)
-          : { x: 0, y: 0, z: 1 };
-      const bodyBack: IAutoMovieVector3 = AutoMovieEngineVector3.scale(bodyFwd, -1);
+      const bodyFwd: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+      const bodyBack: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
       const outForward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.add(
           outward,
@@ -268,24 +297,22 @@ export function buildHumanArmClearanceArcSeeds(
       const t1: number = local.times[p1]!;
       const spanDt: number = Math.max(1e-9, t1 - t0);
       const midBase: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-        startPose.wrist,
-        endPose.wrist,
+        startLocalWrist,
+        endLocalWrist,
       )(0.5);
       const handSlerp = AutoMovieEngineQuaternion.prepareSlerp(
-        startPose.hand,
-        endPose.hand,
+        startLocalHand,
+        endLocalHand,
       );
       const startSwivel: number = keyOf(p0).read(q0)?.swivel ?? 0;
       const endSwivel: number = keyOf(p1).read(q1)?.swivel ?? 0;
+      const localShoulder: IAutoMovieVector3 = setup.rest.upper.translation;
 
       // Precompute per-station frame data once across all candidate arcs.
       const stations: {
         readonly k: number;
         readonly u: number;
         readonly sinU: number;
-        readonly shoulder: IAutoMovieVector3;
-        readonly parentPos: IAutoMovieVector3;
-        readonly backRot: IAutoMovieQuaternion;
         readonly handLocal: IAutoMovieQuaternion;
         readonly swivelFrame: IHumanArmSwivelKeyFrame;
         readonly placeK: ReturnType<typeof placeOf>;
@@ -298,17 +325,11 @@ export function buildHumanArmClearanceArcSeeds(
       for (let k: number = p0 + 1; k < p1; ++k) {
         const u: number = share((local.times[k]! - t0) / spanDt);
         const frameK: IAutoMovieMotionHumanArmGeometry.IFrame = local.frames[a]![k]!;
-        const backRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-          frameK.parent.rotation,
-        );
         stations.push({
           k,
           u,
           sinU: Math.sin(Math.PI * u),
-          shoulder: resolveOf(frameK)(seed[a]![k]!).shoulder,
-          parentPos: frameK.parent.position,
-          backRot,
-          handLocal: AutoMovieEngineQuaternion.multiply(backRot, handSlerp(u)),
+          handLocal: handSlerp(u),
           swivelFrame: keyOf(k),
           placeK: placeOf(frameK),
           deepestK: humanArmTrajectoryPairsPrepareDeepest(local, a, 0)(k),
@@ -329,35 +350,32 @@ export function buildHumanArmClearanceArcSeeds(
         wCtrl: IAutoMovieVector3,
       ): IAutoMovieVector3 => {
         const oma: number = 1 - st.u;
-        let target: IAutoMovieVector3 = {
+        const target: IAutoMovieVector3 = {
           x:
-            oma * oma * startPose.wrist.x +
+            oma * oma * startLocalWrist.x +
             2 * oma * st.u * wCtrl.x +
-            st.u * st.u * endPose.wrist.x,
+            st.u * st.u * endLocalWrist.x,
           y:
-            oma * oma * startPose.wrist.y +
+            oma * oma * startLocalWrist.y +
             2 * oma * st.u * wCtrl.y +
-            st.u * st.u * endPose.wrist.y,
+            st.u * st.u * endLocalWrist.y,
           z:
-            oma * oma * startPose.wrist.z +
+            oma * oma * startLocalWrist.z +
             2 * oma * st.u * wCtrl.z +
-            st.u * st.u * endPose.wrist.z,
+            st.u * st.u * endLocalWrist.z,
         };
         const fromShoulder: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           target,
-          st.shoulder,
+          localShoulder,
         );
         const dist: number = AutoMovieEngineVector3.length(fromShoulder);
         if (dist > maxReach && dist > 1e-6) {
-          target = AutoMovieEngineVector3.add(
-            st.shoulder,
+          return AutoMovieEngineVector3.add(
+            localShoulder,
             AutoMovieEngineVector3.scale(fromShoulder, maxReach / dist),
           );
         }
-        return AutoMovieEngineQuaternion.rotateVector(
-          st.backRot,
-          AutoMovieEngineVector3.subtract(target, st.parentPos),
-        );
+        return target;
       };
 
       // Build each homotopy-distinct candidate by sampling analytic 2-bone

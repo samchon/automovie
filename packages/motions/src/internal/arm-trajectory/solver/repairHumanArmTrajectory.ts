@@ -68,6 +68,7 @@ export function repairHumanArmTrajectory(
   // If an analytic arc clears both placement and pace on the span, keep it
   // with zero SQP calls; otherwise polish only the best escaping arc(s) on
   // that compact span.
+  const MAX_ARC_EVAL_WINDOW: number = 128;
   const MAX_ARC_POLISH_WINDOW: number = 48;
   let baseX: readonly (readonly number[])[][] = trajectory.read.x;
   let evaluation: IEvaluation = initialEvaluation;
@@ -80,7 +81,7 @@ export function repairHumanArmTrajectory(
     for (let p: number = 0; p + 1 < pins.length; ++p) {
       const p0: number = pins[p]!;
       const p1: number = pins[p + 1]!;
-      if (p1 - p0 <= 1 || p1 - p0 + 1 > MAX_ARC_POLISH_WINDOW) continue;
+      if (p1 - p0 <= 1 || p1 - p0 + 1 > MAX_ARC_EVAL_WINDOW) continue;
       let obstructed: boolean = false;
       for (let k: number = p0; k <= p1; ++k) {
         if (initialEvaluation.obstructed[k]) {
@@ -211,45 +212,59 @@ export function repairHumanArmTrajectory(
             if (Math.abs(aClear - bClear) > 1e-6) return aClear - bClear;
             return a.evaluation.worst.value - b.evaluation.worst.value;
           });
-          const optimiseSpan = prepareOptimise(local);
           const first = ranked[0];
-          const primarySeed: number[][][] | undefined =
-            first !== undefined &&
-            (first.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
-              first.clearance < baseSpanClearance - HUMAN_ARM_TRAJECTORY_TOLERANCE)
-              ? first.arc
-              : local.n <= 40 && baseSpanClearance <= 60
-                ? seed
-                : undefined;
-          if (primarySeed !== undefined) {
-            const tried = optimiseSpan(primarySeed);
-            if (tried.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-              chosen = tried.x;
-            } else {
-              quadratic ??= tried.quadratic;
-              const fallback =
-                primarySeed === seed ? first : ranked[1];
-              if (
-                fallback !== undefined &&
-                (fallback.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
-                  fallback.clearance < baseSpanClearance + 5)
-              ) {
-                const tried2 = optimiseSpan(fallback.arc);
-                if (tried2.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-                  chosen = tried2.x;
+          // On long spans (> 48 stations), accept an analytic arc whose
+          // placement is already clear (retime handles pace) or whose
+          // clearance dropped sharply so local [2, 4] SQP can finish it
+          // without running expensive whole-span SQP.
+          if (local.n > MAX_ARC_POLISH_WINDOW) {
+            if (
+              first !== undefined &&
+              (first.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
+                first.clearance < baseSpanClearance - 10)
+            ) {
+              chosen = first.arc;
+            }
+          } else {
+            const optimiseSpan = prepareOptimise(local);
+            const primarySeed: number[][][] | undefined =
+              first !== undefined &&
+              (first.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
+                first.clearance < baseSpanClearance - HUMAN_ARM_TRAJECTORY_TOLERANCE)
+                ? first.arc
+                : local.n <= 40 && baseSpanClearance <= 60
+                  ? seed
+                  : undefined;
+            if (primarySeed !== undefined) {
+              const tried = optimiseSpan(primarySeed);
+              if (tried.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+                chosen = tried.x;
+              } else {
+                quadratic ??= tried.quadratic;
+                const fallback =
+                  primarySeed === seed ? first : ranked[1];
+                if (
+                  fallback !== undefined &&
+                  (fallback.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
+                    fallback.clearance < baseSpanClearance + 5)
+                ) {
+                  const tried2 = optimiseSpan(fallback.arc);
+                  if (tried2.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+                    chosen = tried2.x;
+                  } else if (
+                    tried.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                  ) {
+                    chosen = tried.x;
+                  } else if (
+                    tried2.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                  ) {
+                    chosen = tried2.x;
+                  }
                 } else if (
                   tried.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
                 ) {
                   chosen = tried.x;
-                } else if (
-                  tried2.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
-                ) {
-                  chosen = tried2.x;
                 }
-              } else if (
-                tried.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
-              ) {
-                chosen = tried.x;
               }
             }
           }
@@ -284,18 +299,26 @@ export function repairHumanArmTrajectory(
 
   type IWindow = { from: number; to: number };
   // Leave one movable station beside a defect before the fixed join, then
-  // include its neighbouring intervals if a first repair cannot join.
+  // include its neighbouring intervals if a first repair cannot join. On
+  // compact all-pinned strokes (<= 24 stations, e.g. hinged door swings),
+  // allow a final full-span solve when narrow windows cannot reach across.
   let omplTried: boolean = false;
-  for (const margin of [2, 4] as const) {
+  const modes: readonly (2 | 4 | "span")[] =
+    fine.n <= 24 ? [2, 4, "span"] : [2, 4];
+  for (const mode of modes) {
     const windows: IWindow[] = [];
-    for (let k: number = 0; k < fine.n; ++k) {
-      if (!failed[k]) continue;
-      const from: number = Math.max(0, k - margin);
-      const to: number = Math.min(fine.n - 1, k + margin);
-      const previous: IWindow | undefined = windows.at(-1);
-      if (previous === undefined || previous.to < from)
-        windows.push({ from, to });
-      else previous.to = to;
+    if (mode === "span") {
+      windows.push({ from: 0, to: fine.n - 1 });
+    } else {
+      for (let k: number = 0; k < fine.n; ++k) {
+        if (!failed[k]) continue;
+        const from: number = Math.max(0, k - mode);
+        const to: number = Math.min(fine.n - 1, k + mode);
+        const previous: IWindow | undefined = windows.at(-1);
+        if (previous === undefined || previous.to < from)
+          windows.push({ from, to });
+        else previous.to = to;
+      }
     }
     if (windows.length === 0) return {};
 
@@ -360,7 +383,7 @@ export function repairHumanArmTrajectory(
         free &&
         !omplTried &&
         local.n <= 20 &&
-        (margin === 4 || (from === 0 && to === fine.n - 1))
+        (mode !== 2 || (from === 0 && to === fine.n - 1))
       ) {
         omplTried = true;
         const pinned: (number[][] | undefined)[] = new Array(local.n);
