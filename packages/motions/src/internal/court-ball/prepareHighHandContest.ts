@@ -116,9 +116,9 @@ export function prepareHighHandContest(
                 of: { type: "place", name: "shoulder", side },
                 transform: {
                   position: AutoMovieMotionHumanFrame.armOffset(context, side, {
-                    x: 0.2,
-                    y: 0.15,
-                    z: 0.55,
+                    x: 0.35,
+                    y: -0.25,
+                    z: 0.15,
                   }),
                   rotation: AutoMovieEngineQuaternion.identity(),
                 },
