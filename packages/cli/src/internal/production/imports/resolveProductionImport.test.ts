@@ -41,6 +41,24 @@ describe("resolveProductionImport", () => {
     });
   });
 
+  test("retries for an importing file named through a link to the production", () => {
+    withProduction((root: string): void => {
+      fs.writeFileSync(path.join(root, "src", "util.ts"), "");
+      const alias: string = path.join(path.dirname(root), path.basename(root) + "-alias");
+      fs.symlinkSync(root, alias, "junction");
+      try {
+        const next: Next = (specifier: string) => {
+          if (!specifier.endsWith(".ts")) throw missing("ERR_MODULE_NOT_FOUND");
+          return { url: "file:///" + specifier, shortCircuit: true };
+        };
+        const parent: string = path.join(alias, "src", "film.ts");
+        assert.equal(resolveProductionImport(root, parent, "./util", CONTEXT, next).url, "file:///./util.ts");
+      } finally {
+        fs.unlinkSync(alias);
+      }
+    });
+  });
+
   test("rethrows when the retry does not apply", () => {
     withProduction((root: string, parent: string): void => {
       fs.writeFileSync(path.join(root, "src", "util.ts"), "");
@@ -95,7 +113,7 @@ function missing(code: string): Error {
 }
 
 function withProduction(run: (root: string, parent: string) => void): void {
-  const root: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-imports-")));
+  const root: string = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-imports-")));
   try {
     fs.mkdirSync(path.join(root, "src"));
     const parent: string = path.join(root, "src", "film.ts");

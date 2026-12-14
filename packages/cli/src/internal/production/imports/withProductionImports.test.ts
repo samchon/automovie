@@ -44,6 +44,23 @@ describe("withProductionImports", () => {
     });
   });
 
+  test("resolves an extensionless import when the production root is named through a link", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const real: string = path.join(root, "production");
+      fs.mkdirSync(real);
+      fs.writeFileSync(path.join(real, "entry.mjs"), 'export { value } from "./value";\n');
+      fs.writeFileSync(path.join(real, "value.ts"), "export const value: number = 3;\n");
+      const alias: string = path.join(root, "alias");
+      fs.symlinkSync(real, alias, "junction");
+      // Node reports the entry by its real path, outside the alias spelling.
+      const loaded = (await withProductionImports(
+        alias,
+        (): Promise<unknown> => importProductionCheckEntry(pathToFileURL(path.join(alias, "entry.mjs")).href),
+      )) as { value: number };
+      assert.equal(loaded.value, 3);
+    });
+  });
+
   test("removes its hook when the load rejects", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await assert.rejects(
