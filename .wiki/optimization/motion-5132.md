@@ -24,6 +24,26 @@ Preparation in milliseconds for completed rows in the later profile, using the l
 4. Separate the failed grips on wardrobe-change and the coupled actions in kitchen-and-yard from slow successful takes. On the first kitchen take the wipe begins in hip collision, the stir misses its region and the second case placement misses its target. Check the complete scene after fixing the owners.
 5. Compare all affected cases in the next profile. Check limb limits, contacts and prior successful takes before claiming an improvement.
 
+## Follow-up profile
+
+The [next run](https://github.com/samchon/automovie/actions/runs/49312119996) reports head `5aabffdf334a`. The 1,092 records in artifact `16766925651` identify revision `f9790e3465ad`. They contain 891 measured rows, 53 slow completions, 148 refusals and zero timeouts. The first refusal in each row names reach 131 times, participant 7, parameter 5, base 3 and affordance 2.
+
+Match each of the 340 original refusal IDs to the new inventory. Separate unchanged composition digests because staging and the authoring inventory also changed.
+
+| Composition | Measured | Slow | Refused | Absent |
+| --- | ---: | ---: | ---: | ---: |
+| Same digest | 61 | 10 | 119 | 0 |
+| Changed digest | 118 | 13 | 18 | 0 |
+| No matching ID | 0 | 0 | 0 | 1 |
+
+The other 11 refusals cover sword-drill 0–3 and knife-drill 2–3 (cut targets), kitchen-and-yard 0 and 3 (wipe region after earlier timeouts), farewell 1 (comfort duration), mounted-archery 2 (rider rotation), and seatedHold (standing entry). Against the preceding 1,077-row run, 134 refusals remained, one completed, 13 timeouts became refusals and the new seatedHold trial refused. The target of fewer than 100 refusals remains open.
+
+The two-action trial preparation times were 53.3 ms for gestureClap, 72.2 for plank, 121.2 for crawl, 178.6 for sidePlank and 180.3 for pushUp. A trial includes the setup action and cannot establish a one-action SDK result. The floor fit currently prepares a velocity reader for each variable and mass segment, even when the variable leaves the segment still. Restrict the columns to affected segments in mass order and keep the same point velocity calculation.
+
+Kitchen-and-yard first refused on the wipe in three takes and on a carried arm's vanished swivel arc in the other. The stirrer approaches the far edge of the circular stroke. Time the wrist translation and the arc of the working point about the wrist. Position the pan in line with the working shoulder, leave room behind the counter and put the carried cases down with their original hands. Keep the apple and the one-hand reception. The apple's stalk is a second collider. The existing one-hand flight contract requires one rigid sphere, a matching spherical launch, and contact with the receiving hand. Removing the stalk from collision checks or substituting a ball would change the case.
+
+Wardrobe-change first refused on a 16.9 mm cross-body grip miss in three takes and a 6.3 mm hand-to-thigh overlap in the other. A lower seat alone left a 17.1 mm miss. A higher rear pull on a shoe nearer the desk edge reduced the error on the first take to 11.4 mm, still above the 10 mm bound. Check the seated entry separately from the later passage and preserve both body variants.
+
 ## Original refusals
 
 Each row groups only takes with the same first reported action and field and the same later outcome. The owner column is a triage hypothesis. Input marks a documented base mismatch. Staging covers authored positions, prop states and synchronization. Motion covers the fit, path or contact implementation. Mixed means the first reported error varies across takes or includes downstream failures. A dependency error can mask the initiating refusal. A timeout provides no admission result.

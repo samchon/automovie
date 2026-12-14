@@ -43,17 +43,18 @@ export const SCENES_LABOUR: readonly IScene[] = [
       person("kat", "f1", -2, 0, 0, [
         act("pickUp", {
           prop: "spoon",
+          hand: "right",
           handle: "grip",
           use: { tip: "face", line: "square" },
         }),
-        act("useTool", { tool: "stir", prop: "spoon", on: PAN }),
+        act("useTool", { tool: "stir", prop: "spoon", on: PAN, manner: { pace: 0.4 } }),
         act("look", { target: at("lev", "face"), cue: "seen" }),
         act("gesture", { kind: "nod" }),
-        act("useTool", { tool: "stir", prop: "spoon", on: PAN, count: 6 }),
+        act("useTool", { tool: "stir", prop: "spoon", on: PAN, count: 6, manner: { pace: 0.4 } }),
         act("look", { target: at("mak", "face"), cue: "seen" }),
-        act("useTool", { tool: "stir", prop: "spoon", on: PAN, count: 6 }),
+        act("useTool", { tool: "stir", prop: "spoon", on: PAN, count: 6, manner: { pace: 0.4 } }),
       ]),
-      person("lev", "m2", 0, 0.12, 0, [
+      person("lev", "m2", 0, 0, 0, [
         act("wipe", { on: point(0, SceneBuild.COUNTER_TOP, 0.45), count: 6 }),
         act("gesture", { kind: "touchFace" }),
         act("wipe", {
@@ -81,8 +82,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
             ],
           },
         ),
-        act("putDown", { prop: "caseR", to: { x: 1.7, y: 0, z: 2.75 } }),
-        act("putDown", { prop: "caseL", to: { x: 2.3, y: 0, z: 2.75 } }),
+        act("putDown", { prop: "caseR", hand: "right", to: { x: 1.74, y: 0, z: 2.75 } }),
+        act("putDown", { prop: "caseL", hand: "left", to: { x: 2.26, y: 0, z: 2.75 } }),
         act("gesture", { kind: "touchFace" }),
         act("gesture", { kind: "raiseHand" }, { anchor: "ky-ready" }),
         // The right hand takes the apple 0.5 s after its release, a little
@@ -122,8 +123,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
         "pan",
         "createCookingPot",
         "saucepan",
-        -1.95,
-        0.5,
+        -2.18,
+        0.39,
         0,
         SceneBuild.COUNTER_TOP,
       ),
@@ -135,7 +136,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
           "spoon",
           "createSpoon",
           undefined,
-          -2.2,
+          -2.32,
           0.34,
           0,
           SceneBuild.COUNTER_TOP,
@@ -145,8 +146,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
       object("bar", "createTable", "counter", 0, 0.65, 180),
       // The guest's two cases stand on end beside the porter's feet, clear
       // of them, their handles along his heading as a hanging hand holds one.
-      object("caseL", "createBag", "briefcase", 2.3, -0.65, 90),
-      object("caseR", "createBag", "briefcase", 1.7, -0.65, 90),
+      object("caseL", "createBag", "briefcase", 2.26, -0.65, 90),
+      object("caseR", "createBag", "briefcase", 1.74, -0.65, 90),
       // The stable hand's counter stands before her as `SceneBuild.counter`
       // lays one out, turned to face her, the apple near its front edge in
       // line with her right shoulder.
