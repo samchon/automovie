@@ -11,6 +11,13 @@ describe("restrictBernsteinVector", () => {
     );
   });
 
+  test("restricts t^2 to [0, 1/2] as (t/2)^2", () => {
+    assert.deepEqual(
+      restrictBernsteinVector([[0, 0, 0], [0, 0, 0], [1, 0, 0]], 0, 0.5),
+      [[0, 0, 0], [0, 0, 0], [0.25, 0, 0]],
+    );
+  });
+
   test("restricts t^2 to [1/2, 1] as ((1 + t)/2)^2", () => {
     assert.deepEqual(
       restrictBernsteinVector([[0, 0, 0], [0, 0, 0], [1, 0, 0]], 0.5, 1),

@@ -48,6 +48,42 @@ describe("createPeriodicCubic", () => {
     assert.ok(low >= -1.01 && high <= 1.01);
   });
 
+  test("keeps a contained three-span cycle inside its source domain", () => {
+    // Controls [2, 3, 2] define the C2 spans 2+u+u^2-u^3, 3-2u^2+u^3 and
+    // 2-u+u^2 on local u in [0, 1]. Their stationary values 3 and 7/4 bound
+    // the curve, and their Bernstein hull [5/3, 3] lies inside [3/2, 7/2].
+    const tolerance: number = 4096 * Number.EPSILON;
+    const h: number = (2 * Math.PI) / 3;
+    const controls: number[] = [2, 3, 2];
+    const cubic = createPeriodicCubic(controls);
+    for (const [phase, expected] of [
+      [0, 2],
+      [h / 2, 21 / 8],
+      [h, 3],
+      [(3 * h) / 2, 21 / 8],
+      [2 * h, 2],
+      [(5 * h) / 2, 7 / 4],
+      [2 * Math.PI, 2],
+      [-h / 2, 7 / 4],
+    ] as const)
+      assert.ok(Math.abs(cubic.at(phase) - expected) <= tolerance, `${phase}`);
+    const [low, high] = cubic.range();
+    assert.ok(low <= 7 / 4 && high >= 3, "the range keeps both extrema");
+    assert.ok(low >= 3 / 2 && high <= 7 / 2, "the range stays local to the domain");
+    assert.deepEqual(controls, [2, 3, 2]);
+  });
+
+  test("keeps a genuine overshoot outside the control span", () => {
+    // Solving the four cyclic equations for [1, 1, 2, 2] gives midpoint values
+    // 13/16 and 35/16, so the range cannot narrow to the controls' [1, 2].
+    const tolerance: number = 4096 * Number.EPSILON;
+    const cubic = createPeriodicCubic([1, 1, 2, 2]);
+    assert.ok(Math.abs(cubic.at(Math.PI / 4) - 13 / 16) <= tolerance);
+    assert.ok(Math.abs(cubic.at((5 * Math.PI) / 4) - 35 / 16) <= tolerance);
+    const [low, high] = cubic.range();
+    assert.ok(low <= 13 / 16 && high >= 35 / 16);
+  });
+
   test("refuses a range for fewer than three controls", () => {
     assert.throws(
       () => createPeriodicCubic([1, 2]).range(),
