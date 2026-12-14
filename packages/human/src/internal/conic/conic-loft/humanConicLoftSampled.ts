@@ -95,8 +95,13 @@ function spaced(
   turn: number,
   finest: number,
 ): number[] {
-  const points: Float64Array = new Float64Array(3 * SPACING_SAMPLES_MAX);
+  const stationCount: number = stations.length;
+  const ringCache: Float64Array = new Float64Array(
+    stationCount * SPACING_SAMPLES_MAX * 3,
+  );
+  const stationInfinite: Uint8Array = new Uint8Array(stationCount);
   const edges: Float64Array = new Float64Array(3 * SPACING_SAMPLES_MAX);
+  const lengths: Float64Array = new Float64Array(SPACING_SAMPLES_MAX);
   const turns: Float64Array = new Float64Array(SPACING_SAMPLES_MAX);
   const samplers: ((t: number) => number[])[] = stations.map(
     (s: number): ((t: number) => number[]) =>
@@ -113,10 +118,20 @@ function spaced(
   ) {
     step = (2 * Math.PI) / samples;
     resolved = samples;
+    const stride: number = SPACING_SAMPLES_MAX / samples;
+    const firstLevel: boolean = samples === SPACING_SAMPLES_MIN;
     const next: number[] = new Array<number>(samples).fill(step / finest);
-    for (const at of samplers) {
+    for (let s: number = 0; s < stationCount; ++s) {
+      const skipped: number = stationInfinite[s]!;
+      if (skipped !== 0) continue;
+      const at: (t: number) => number[] = samplers[s]!;
+      const ringOffset: number = s * SPACING_SAMPLES_MAX * 3;
       let infinite: boolean = false;
-      for (let j: number = 0; j < samples; ++j) {
+      // On doubling levels, even indices already hold bit-identical evaluations
+      // from the previous level (`2k * (step / 2) === k * step` in binary64).
+      const startIndex: number = firstLevel ? 0 : 1;
+      const indexStep: number = firstLevel ? 1 : 2;
+      for (let j: number = startIndex; j < samples; j += indexStep) {
         const p: number[] = at(j * step);
         const x: number = p[0]!;
         const y: number = p[1]!;
@@ -127,22 +142,28 @@ function spaced(
           Math.abs(z) === Infinity
         )
           infinite = true;
-        points[3 * j] = x;
-        points[3 * j + 1] = y;
-        points[3 * j + 2] = z;
+        const slot: number = ringOffset + 3 * (j * stride);
+        ringCache[slot] = x;
+        ringCache[slot + 1] = y;
+        ringCache[slot + 2] = z;
       }
-      if (infinite) continue;
-      // One unit tangent per edge, reused by the turns at its two ends.
+      if (infinite) {
+        stationInfinite[s] = 1;
+        continue;
+      }
+      // One unit tangent and chord length per edge, reused by both turns and chord density.
       for (let j: number = 0; j < samples; ++j) {
-        const a: number = 3 * j;
-        const b: number = 3 * ((j + 1) % samples);
-        const dx: number = points[b]! - points[a]!;
-        const dy: number = points[b + 1]! - points[a + 1]!;
-        const dz: number = points[b + 2]! - points[a + 2]!;
+        const a: number = ringOffset + 3 * (j * stride);
+        const b: number = ringOffset + 3 * (((j + 1) % samples) * stride);
+        const dx: number = ringCache[b]! - ringCache[a]!;
+        const dy: number = ringCache[b + 1]! - ringCache[a + 1]!;
+        const dz: number = ringCache[b + 2]! - ringCache[a + 2]!;
         const l: number = Math.hypot(dx, dy, dz);
-        edges[a] = dx / l;
-        edges[a + 1] = dy / l;
-        edges[a + 2] = dz / l;
+        lengths[j] = l;
+        const e: number = 3 * j;
+        edges[e] = dx / l;
+        edges[e + 1] = dy / l;
+        edges[e + 2] = dz / l;
       }
       for (let j: number = 0; j < samples; ++j) {
         const a: number = 3 * ((j + samples - 1) % samples);
@@ -160,17 +181,10 @@ function spaced(
         );
       }
       for (let j: number = 0; j < samples; ++j) {
-        const a: number = 3 * j;
-        const b: number = 3 * ((j + 1) % samples);
         // Over the step from sample j to j + 1: its chord, and the larger of the turns at its two ends.
-        const chord: number = Math.hypot(
-          points[b]! - points[a]!,
-          points[b + 1]! - points[a + 1]!,
-          points[b + 2]! - points[a + 2]!,
-        );
         next[j] = Math.max(
           next[j]!,
-          chord / pitch,
+          lengths[j]! / pitch,
           Math.max(turns[j]!, turns[(j + 1) % samples]!) / turn,
         );
       }
