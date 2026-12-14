@@ -155,6 +155,10 @@ export function prepareAffordance<Instant extends string>(
     prop,
     site: props.target.site,
     side: props.side,
+    // Seat a supporting grip on a rod as the driven handle will be seated
+    // when the carrier starts moving. A pickup retains its own grip geometry.
+    ...(!take && supporting === undefined && declared.length !== undefined &&
+      declared.symmetry === "round" ? { socket: true } : {}),
     ...(props.grip === undefined ? {} : { grip: props.grip }),
     ...(props.use === undefined ? {} : { use: props.use }),
     ...(fitted === undefined ? {} : { posture: fitted.posture }),

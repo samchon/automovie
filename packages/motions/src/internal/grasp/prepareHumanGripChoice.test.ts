@@ -150,6 +150,27 @@ function inWrist(
 }
 
 describe("motionHumanGripChoice", () => {
+  test("seats a narrow driven rod at either grip socket before ranking wrist turns", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const target = {
+      point: { x: 0.25, y: 1, z: 0.3 },
+      approach: { x: 0, y: 0, z: 1 },
+      axis: { x: 1, y: 0, z: 0 },
+      width: 0.01,
+    };
+    for (const side of ["left", "right"] as const) {
+      const hand = prepareHumanGraspHand(body, side, "grip");
+      const socket = body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
+      for (const tilt of [0, 15]) {
+        const wrist = hand(target, tilt);
+        const placed = AutoMovieCoreRigidTransform.preparePoint({
+          position: wrist.point,
+          rotation: wrist.rotation,
+        })(socket.point);
+        assert.ok(AutoMovieCoreVector3.distance(placed, target.point) < 1e-12);
+      }
+    }
+  });
   const at: IAutoMovieVector3 = { x: 0.57, y: 0, z: 0 };
   const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "carton",

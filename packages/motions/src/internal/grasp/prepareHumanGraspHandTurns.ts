@@ -15,6 +15,7 @@ import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
  * Parameter body: The body.
  * Parameter side: The hand.
  * Parameter authored: The authored target, fixed through the search.
+ * Parameter socket: Seat a driven rod at the hand's grip socket before ranking.
  * Returns: The wrist goal for a turn and a tilt, degrees; the same as
  * `prepare` on the target turned by `prepareHumanGraspReachAround`.
  */
@@ -22,6 +23,7 @@ export function prepareHumanGraspHandTurns(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   authored: IAutoMovieMotionHumanGrasp.ITarget,
+  socket?: true,
 ): (turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist {
   const hand: (
     target: IHumanGraspFrame,
@@ -29,9 +31,11 @@ export function prepareHumanGraspHandTurns(
   ) => IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(
     body,
     side,
-    authored.colliders.length === 1 && authored.colliders[0]!.shape.kind === "sphere"
-      ? "flat"
-      : "relaxed",
+    socket
+      ? "grip"
+      : authored.colliders.length === 1 && authored.colliders[0]!.shape.kind === "sphere"
+        ? "flat"
+        : "relaxed",
   );
   const around: (turn: number) => IHumanGraspFrame =
     prepareHumanGraspReachAround(authored);

@@ -126,6 +126,7 @@ export function prepareHumanGripChoice(
     body,
     side,
     target,
+    props.socket,
   );
   // A footwear heel-counter pinch whose palm enters the wall it pinches is
   // taken with its palm moved onto the wall's surface

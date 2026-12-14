@@ -280,6 +280,7 @@ export function prepareCustodyPush<Instant extends string>(
         site,
         side,
         posture: openingKey.posture,
+        ...(handle.length === undefined ? {} : { socket: true }),
         time: openingKey.time,
       });
     if (!chosenResult.success) return decline(chosenResult);
