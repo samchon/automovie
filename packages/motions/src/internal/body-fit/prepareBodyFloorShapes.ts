@@ -30,6 +30,7 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
     shapes: readonly {
       sphere: boolean;
       transform: IAutoMovieRigidTransform;
+      hullCoords: Float64Array | undefined;
       bounds: (
         centre: IAutoMovieVector3,
         rotation: IAutoMovieQuaternion,
@@ -53,13 +54,27 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
     )
     .map(({ bone, shapes }) => ({
       bone: bone as AutoMovieHumanoidBone,
-      shapes: shapes.map((shape: IAutoMoviePhysicalShape) => ({
-        sphere: shape.kind === "sphere",
-        transform: shape.transform,
-        bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape),
-        candidates:
-          shape.kind === "hull" ? undefined : prepareCandidates(shape),
-      })),
+      shapes: shapes.map((shape: IAutoMoviePhysicalShape) => {
+        let hullCoords: Float64Array | undefined;
+        if (shape.kind === "hull") {
+          const pts: readonly IAutoMovieVector3[] = shape.points;
+          hullCoords = new Float64Array(pts.length * 3);
+          for (let i: number = 0, o: number = 0; i < pts.length; ++i, o += 3) {
+            const p: IAutoMovieVector3 = pts[i]!;
+            hullCoords[o] = p.x;
+            hullCoords[o + 1] = p.y;
+            hullCoords[o + 2] = p.z;
+          }
+        }
+        return {
+          sphere: shape.kind === "sphere",
+          transform: shape.transform,
+          hullCoords,
+          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape),
+          candidates:
+            shape.kind === "hull" ? undefined : prepareCandidates(shape),
+        };
+      }),
     }));
   return { resolve, posing, segments };
 }

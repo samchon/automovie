@@ -101,10 +101,25 @@ export function prepareBenchPress(
   });
   if (!clock.success) return withContactWarnings(clock, free);
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
+  // Lying supine on an elevated bench with feet planted on the floor beneath
+  // the knees: thighs lie nearly level along the bench rather than raised 45°
+  // as in floor hook-lying, avoiding an asymmetric spine-buckling local minimum.
   const lying: IAutoMovieMotionHumanExerciseKey.IKey = {
-    ...MAT_POSES.hook,
+    pitch: -90,
+    roll: 0,
     yaw: 0,
     lift: 0,
+    joints: {
+      ...MAT_POSES.hook.joints,
+      spine: [0, 0, 0],
+      chest: [0, 0, 0],
+      leftUpperLeg: [5, 10, 0],
+      rightUpperLeg: [5, 10, 0],
+      leftLowerLeg: [115, 0, 0],
+      rightLowerLeg: [115, 0, 0],
+      leftFoot: [15, 0, 0],
+      rightFoot: [15, 0, 0],
+    },
   };
   const target: IAutoMovieMotionHumanBase.ISupportContact<string> = {
     effector: { type: "back" },

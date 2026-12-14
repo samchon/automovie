@@ -387,14 +387,15 @@ export function prepareSupportStep(
               : foot.level(toeGoal.goal),
         );
       }
-      // Lifting straight up from a deep crouch hits the hip ROM ceiling if
-      // `liftFeet` tries to lift with pelvis locked; hand `boundary` directly
-      // to the reduced-DOF swing closure so we skip a discarded 2-bone IK pass.
+      // Lifting straight up from or into a deep crouch / tucked half-plank hits
+      // the hip ROM ceiling if `liftFeet` tries to lift with pelvis locked; hand
+      // `boundary` directly to reduced-DOF swing closure to skip a jammed seed.
       const deepCrouchLift: boolean =
         boundary !== undefined &&
-        l === 0 &&
-        (boundary.joints.leftLowerLeg?.[0] ?? 0) >= 35 &&
-        (boundary.joints.rightLowerLeg?.[0] ?? 0) >= 35;
+        (((boundary.joints.leftLowerLeg?.[0] ?? 0) >= 35 &&
+          (boundary.joints.rightLowerLeg?.[0] ?? 0) >= 35) ||
+          (boundary.joints.leftUpperLeg?.[0] ?? 0) >= 100 ||
+          (boundary.joints.rightUpperLeg?.[0] ?? 0) >= 100);
       const fitted: ReturnType<SupportKeySolve> = solve(
         boundary === undefined
           ? preferred

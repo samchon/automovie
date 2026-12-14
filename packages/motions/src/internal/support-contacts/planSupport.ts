@@ -13,6 +13,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareStandClearArms } from "../body-kinematics/prepareStandClearArms";
 import { prepareSupportAssist } from "../body-kinematics/prepareSupportAssist";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -552,7 +553,28 @@ export function planSupport(
     );
     sampledWarnings.push(...(fitted.warnings ?? []));
     if (!fitted.success) return fitted;
-    const posture: IAutoMovieMotionHumanPosture = fitted.value;
+    let posture: IAutoMovieMotionHumanPosture = fitted.value;
+    // A final upright foot-only standing stance with unauthored arms may place
+    // the thighs wider than the quiet stance (e.g. exiting a handstand after a
+    // wide tumble landing); abduct hanging relaxed arms just enough so the
+    // digits clear the thighs before the next action begins.
+    if (
+      i === stances.length - 1 &&
+      Math.abs(posture.pitch) < 15 &&
+      Math.abs(posture.roll) < 15 &&
+      stance.contacts.every((c: ISupportContactPlaced): boolean => c.part.endsWith("Foot")) &&
+      stance.prefer?.joints.leftUpperArm === undefined &&
+      stance.prefer?.joints.rightUpperArm === undefined
+    ) {
+      const cleared: ReturnType<ReturnType<typeof prepareStandClearArms>> =
+        prepareStandClearArms(body)([posture]);
+      if (cleared.success) {
+        posture = {
+          ...posture,
+          joints: { ...posture.joints, ...cleared.value },
+        };
+      }
+    }
     if (heel !== undefined) {
       const checked: ReturnType<IElevatedHeel["check"]> = heel.check(
         posture,

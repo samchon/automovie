@@ -161,17 +161,27 @@ export function prepareSupportDescent(
           const evaluation: IHumanBodyFitMeritEvaluation = reuseOpening
             ? opening!
             : merit.evaluate(pose(x));
-          const primary: number[] = evaluation.misses.goals.flat();
+          const primary: number[] = [];
+          const goalMisses: readonly (readonly number[])[] = evaluation.misses.goals;
+          for (let g: number = 0; g < goalMisses.length; ++g) {
+            const gm: readonly number[] = goalMisses[g]!;
+            for (let j: number = 0; j < gm.length; ++j) primary.push(gm[j]!);
+          }
           // humanFitTargetSlopesRotation differentiates -Log(goal current^-1).
-          for (const first of rotations)
+          for (let ri: number = 0; ri < rotations.length; ++ri) {
+            const first: number = rotations[ri]!;
             for (let i: number = first; i < first + 3; ++i) primary[i] = -primary[i]!;
-          for (const gap of evaluation.gaps) primary.push(Math.min(0, gap.distance));
+          }
+          const gaps: readonly (typeof evaluation.gaps)[number][] = evaluation.gaps;
+          for (let g: number = 0; g < gaps.length; ++g)
+            primary.push(Math.min(0, gaps[g]!.distance));
           const witnesses: readonly number[] = getActiveWitnesses(evaluation);
-          const touchingSet: Set<number> = new Set<number>(evaluation.touching);
+          const touching: readonly number[] = evaluation.touching;
+          const heights: readonly number[] = evaluation.r.heights;
           for (let k: number = 0; k < witnesses.length; ++k) {
             const c: number = witnesses[k]!;
-            const h: number = evaluation.r.heights[c]!;
-            primary.push(touchingSet.has(c) ? h : Math.min(0, h));
+            const h: number = heights[c]!;
+            primary.push(touching.includes(c) ? h : Math.min(0, h));
           }
           const reading: IAutoMovieFitDigitDescent.IReading = {
             primary,
