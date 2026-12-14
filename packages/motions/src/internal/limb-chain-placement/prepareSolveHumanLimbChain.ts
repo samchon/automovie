@@ -26,6 +26,7 @@ import { humanLimbChain } from "./humanLimbChain";
 import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
+import { replayHumanLimbAlternative } from "./replayHumanLimbAlternative";
 
 /**
  * The fit of a limb's own chain in the pose and frame given, with no mirror
@@ -155,6 +156,14 @@ export function prepareSolveHumanLimbChain(
       // the contact (`IAutoMovieSwivelSeed.aim`).
       near,
     );
+    // A contact re-aim or a continued arc owns its own branch and target.
+    if (
+      policy === "key" &&
+      near === undefined &&
+      fitted.unseeded === "alternative" &&
+      goal.contact === undefined
+    )
+      return replayHumanLimbAlternative(fitter, goal.point, fitted);
     // The caller decides whether the fitted seed can continue its elbow path.
     // Keep its status through reflection so a refusal names the authored arm.
     return fitted;

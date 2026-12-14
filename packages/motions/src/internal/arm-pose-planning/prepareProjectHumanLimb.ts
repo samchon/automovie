@@ -70,6 +70,10 @@ export function prepareProjectHumanLimb(
     const free: AutoMovieMotionHumanContactFreedom.ITurnAxis | undefined =
       humanContactFreedomAxis(attached.freedom);
     const asked: IAutoMovieQuaternion | undefined = attached.rotation;
+    function unavailable(fit: IAutoMovieSeededChainFit): boolean {
+      return fit.seed?.unreached === true ||
+        (policy === "key" && fit.unseeded === "alternative");
+    }
     // A preferred turn (a slab's bias, a foot heel down) is tried first and
     // kept when some swivel takes it; otherwise the search runs as asked.
     if (free?.start !== undefined && free.start !== 0 && asked !== undefined) {
@@ -81,13 +85,13 @@ export function prepareProjectHumanLimb(
         ),
       };
       const biased: IAutoMovieSeededChainFit = run(preferred);
-      if (biased.seed?.unreached !== true) return biased;
+      if (!unavailable(biased)) return biased;
     }
     const first: IAutoMovieSeededChainFit = run(attached);
     if (
       free === undefined ||
       asked === undefined ||
-      first.seed?.unreached !== true
+      !unavailable(first)
     )
       return first;
     const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
@@ -97,7 +101,7 @@ export function prepareProjectHumanLimb(
         ...attached,
         rotation: AutoMovieCoreQuaternion.multiply(asked!, about(turn)),
       });
-      return fitted.seed?.unreached === true ||
+      return unavailable(fitted) ||
         ((limb === "leftArm" || limb === "rightArm") && fitted.seed?.vanished === true)
         ? undefined : fitted;
     }

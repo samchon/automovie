@@ -6,6 +6,8 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
 import { prepareHumanGuard } from "./prepareHumanGuard";
+import { preparePosedHumanGuard } from "./preparePosedHumanGuard";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 describe("prepareHumanGuard", async () => {
   const body = await humanFixtureBody("m-average");
@@ -24,6 +26,27 @@ describe("prepareHumanGuard", async () => {
     const posture = stance({ x: 0, y: 0, z: 0 }, 0, {});
     const guard = prepareHumanGuard(body, "right")(posture);
     assert.ok(guard.leftArm.point.z > 0 && guard.rightArm.point.z > 0);
+  });
+
+  test("uses the inherited spine turn for both hand targets on a displayed key", () => {
+    const posture = stance({ x: 0, y: 0, z: 0 }, 0, {});
+    const resolve = prepareResolveHumanPosture(body);
+    const stated = {
+      ...posture,
+      joints: { ...posture.joints, spine: [0, 0, 15] as const },
+      limbs: {},
+    };
+    const { spine: _spine, ...other } = stated.joints;
+    const inherited = resolve(
+      { ...stated, joints: other },
+      { base: resolve(stated).pose },
+    ).pose;
+    const expected = prepareHumanGuard(body, "left")(stated);
+    const displayed = preparePosedHumanGuard(body, "left")(inherited);
+    for (const arm of ["leftArm", "rightArm"] as const) {
+      assert.ok(vclose(displayed[arm].point, expected[arm].point, 1e-9));
+      assert.ok(vclose(displayed[arm].bend, expected[arm].bend, 1e-9));
+    }
   });
 
   test("ignores the posture's own arm goals", () => {

@@ -27,6 +27,7 @@ import { prepareChainFitWorkspace } from "../internal/motion-chain/prepareChainF
 import { prepareSeededChainFitLimb as prepareChainFitLimb } from "../internal/motion-chain/prepareSeededChainFitLimb";
 import { prepareSolveChainContinuation } from "../internal/motion-chain/prepareSolveChainContinuation";
 import { prepareSolveChainFit } from "../internal/motion-chain/prepareSolveChainFit";
+import { readFittedChainSeed } from "../internal/motion-chain/readFittedChainSeed";
 import { kinematicsPrepareFitChainToTarget } from "../internal/motion-kinematics/kinematicsPrepareFitChainToTarget";
 import { kinematicsPrepareFitHingedChainCandidate } from "../internal/motion-kinematics/kinematicsPrepareFitHingedChainCandidate";
 import { kinematicsPrepareFitHingedRotationError } from "../internal/motion-kinematics/kinematicsPrepareFitHingedRotationError";
@@ -532,6 +533,20 @@ export namespace AutoMovieCoreMotionKinematics {
     lower: IAutoMovieJointPose,
   ) => IAutoMovieSwivelSeed | null {
     return kinematicsPrepareReadHingedChainSeed(source);
+  }
+
+  /**
+   * Read the swivel at a fit's displayed endpoint using its original workspace.
+   *
+   * The pose must retain the source root and ancestors. Check placement at
+   * the requested point separately before using this seed for playback.
+   * Returns null without a hinged chain or an invertible bend.
+   */
+  export function readFittedSeed(
+    workspace: ISeededChainFitWorkspace,
+    pose: IAutoMoviePose,
+  ): IAutoMovieSwivelSeed | null {
+    return readFittedChainSeed(workspace, pose);
   }
 
   /**

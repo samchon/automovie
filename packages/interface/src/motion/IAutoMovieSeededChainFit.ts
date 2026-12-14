@@ -22,6 +22,14 @@ export interface IAutoMovieSeededChainFit {
   seed: IAutoMovieSwivelSeed | null;
 
   /**
+   * Why the bend solve returned no continuation. An inadmissible chain or
+   * target has no analytic triangle. A missing hinge supplied no swivel
+   * candidate. An alternative won the clamped endpoint comparison against
+   * the hinge and must pass a fresh placement check before playback.
+   */
+  unseeded?: "chain" | "target" | "hinge" | "alternative";
+
+  /**
    * What the answer scored, when it is a hinged candidate fitted with a strain
    * (`prepareFitChainToTarget`'s `strain`): its overshoot in degrees, 0 when it is
    * legal; the hand's rotation error in degrees, the least over the legal

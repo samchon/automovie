@@ -23,6 +23,7 @@ import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { describeUnseededLimb } from "../limb-chain-placement/describeUnseededLimb";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
@@ -34,7 +35,7 @@ import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 /**
  * One key's fit, its goal carried from the input's frame into the world. A fit
  * that refuses refuses the track with the same refusal, its axis prefixed by
- * the key's index; a fit with no seed (a chain that is not hinged) is refused
+ * the key's index. A fit with no replayable hinge is refused
  * as `reach`. Reuse a key's verified swivel and twist when already available.
  *
  * Each kernel a key kind needs is prepared here once, for the kinds the
@@ -79,10 +80,10 @@ export function prepareFitHumanLimbKey(
       : prepareFitHumanLimb(
           body,
           limb,
-          "ordinary",
+          "key",
           pending.length === 1
-            ? prepareProjectHumanLimb(body, limb)
-            : prepareKeyProjection(prepareProjectHumanLimb(body, limb)),
+            ? prepareProjectHumanLimb(body, limb, "key")
+            : prepareKeyProjection(prepareProjectHumanLimb(body, limb, "key")),
         );
   const fixed: ReturnType<typeof prepareFitHumanFixedWrist> | undefined =
     side !== undefined && fixing
@@ -318,6 +319,14 @@ export function prepareFitHumanLimbKey(
         feasible: { kind: "range", minimum: 0, maximum: length, unit: "m" },
         reason: `the ${limb} reaches ${(1000 * length).toFixed(0)} mm from its root and the goal lies ${(1000 * apart).toFixed(0)} mm away`,
         fix: "bring the goal within the limb's length, or move or turn the body toward it first",
+      });
+    if (tried?.unseeded !== undefined)
+      return refuseHumanMotion({
+        kind: "reach",
+        axis,
+        value: goal.point,
+        reason: describeUnseededLimb(limb, tried.unseeded),
+        fix: "move the goal away from the limb root and choose a reachable, clear bend",
       });
     const overshoot: number = tried?.value?.overshoot ?? 0;
     if (overshoot > 0)

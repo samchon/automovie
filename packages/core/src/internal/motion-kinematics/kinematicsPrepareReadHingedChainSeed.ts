@@ -24,12 +24,12 @@ import { hingedGeometryOf } from "./hingedGeometryOf";
  */
 export function kinematicsPrepareReadHingedChainSeed(
   source: Omit<IAutoMovieFitChainToTargetProps, "target">,
+  workspace: IPrepareChainFitWorkspace = prepareChainFit(source),
 ): (
   target: IAutoMovieVector3,
   upper: IAutoMovieJointPose,
   lower: IAutoMovieJointPose,
 ) => IAutoMovieSwivelSeed | null {
-  const workspace: IPrepareChainFitWorkspace = prepareChainFit(source);
   const prepared: IPrepareHingedChainSourceSource | null =
     prepareHingedChainSource(
       { ...source, target: { x: 0, y: 0, z: 0 } },

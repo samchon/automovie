@@ -85,6 +85,17 @@ test("sets a new foot down on the stated stance heading and keeps a planted foot
 
   const planted: IAutoMovieVector3 = { x: toes.x, y: 0, z: toes.z };
   const held: IAutoMovieVector3 = goal(body, turned, preferred, planted, true);
+  let preferredReads: number = 0;
+  const unused: IAutoMovieMotionHumanPosture = {
+    ...preferred,
+    get root(): IAutoMovieVector3 {
+      ++preferredReads;
+      return preferred.root;
+    },
+  };
+  const retained: IAutoMovieVector3 = goal(body, turned, unused, planted, false);
+  assert.equal(preferredReads, 0);
+  assert.ok(nclose(retained.x, held.x) && nclose(retained.z, held.z));
   assert.ok(nclose(held.x - planted.x, kept.x) &&
       nclose(held.z - planted.z, kept.z) &&
       nclose(Math.hypot(kept.x, kept.z), Math.hypot(ahead.x, ahead.z)) &&

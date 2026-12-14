@@ -16,9 +16,10 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
 import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
-import { prepareHumanGuard } from "../body-kinematics/prepareHumanGuard";
+import { preparePosedHumanGuard } from "../body-kinematics/preparePosedHumanGuard";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { describeUnseededLimb } from "../limb-chain-placement/describeUnseededLimb";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 import {
@@ -82,7 +83,7 @@ export function prepareHumanGuardHold<Instant extends string>(
           value: context.entry.posture,
         })
       : prepareHumanBeneathObservation(context, props.phases.end);
-  const guard: ReturnType<typeof prepareHumanGuard> = prepareHumanGuard(
+  const guard: ReturnType<typeof preparePosedHumanGuard> = preparePosedHumanGuard(
     context.body,
     props.lead ?? readHumanGuardStance(context).lead,
     props.style,
@@ -103,12 +104,13 @@ export function prepareHumanGuardHold<Instant extends string>(
       ...sample.value,
       limbs: {},
     };
+    const pose: IAutoMoviePose = resolve(posture);
     keys.push({
       type: time === start || time === end ? "stop" : "pass",
       time,
       posture,
-      pose: resolve(posture),
-      goals: guard(posture),
+      pose,
+      goals: guard(pose),
     });
   }
   if (errors.length !== 0) return { success: false, value: null, errors, warnings };
@@ -126,6 +128,7 @@ export function prepareHumanGuardHold<Instant extends string>(
     const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
       context.body,
       limb,
+      "key",
     );
     const shown: IHumanShownGoalKey[] = [];
     for (const [index, key] of keys.entries()) {
@@ -161,7 +164,7 @@ export function prepareHumanGuardHold<Instant extends string>(
           kind: "reach",
           axis: `keys[${index}].goal`,
           value: key.goals[limb].point,
-          reason: `the ${limb} took no swivel at its guard key`,
+          reason: describeUnseededLimb(limb, fitted.value.unseeded),
           fix: "move the goal within the limb's reach, off its root",
         }], key.time, key.goals[limb].point), { warnings });
       shown.push({

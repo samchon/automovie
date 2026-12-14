@@ -247,6 +247,7 @@ function prepareContacted(
     if (toes === 0) return fitted;
 
     return {
+      ...fitted,
       pose: {
         ...fitted.pose,
         joints: fitted.pose.joints.map(
@@ -256,8 +257,6 @@ function prepareContacted(
               : joint,
         ),
       },
-      seed: fitted.seed,
-      ...(fitted.value === undefined ? {} : { value: fitted.value }),
     };
   };
 }

@@ -148,45 +148,12 @@ export function prepareSupportKeySolved(
         point: points[k]!,
       }),
     );
-    const currentHeels: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = heels(
+    const resolvedHeels: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = heels(
       from,
       preferred,
       placedHeels,
       stancePrefer,
     );
-    // When an authored stance (`stancePrefer`) intentionally rises onto the
-    // ball or toes (lifting the heel above the floor, as when leaning forward
-    // from a backward-heeled crouch into palms-ahead crouch), do not pin the
-    // heel flat to `y = 0` from the predecessor's flat-heeled pose.
-    const intendedHeels:
-      | readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[]
-      | undefined =
-      stancePrefer &&
-      from !== preferred &&
-      currentHeels.some(
-        (target: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
-          target.axes === undefined || target.axes.length === 3,
-      )
-        ? heels(preferred, preferred, placedHeels, true)
-        : undefined;
-    const resolvedHeels: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] =
-      intendedHeels === undefined
-        ? currentHeels
-        : currentHeels.map(
-            (
-              target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
-              j: number,
-            ): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
-              const statedTarget:
-                | IAutoMovieMotionHumanBodyFitTypes.ITarget
-                | undefined = intendedHeels[j];
-              return statedTarget?.axes !== undefined &&
-                statedTarget.axes.length === 1 &&
-                statedTarget.axes[0] === "y"
-                ? statedTarget
-                : target;
-            },
-          );
     const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...forms.map(
         (f: ISupportContactForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>

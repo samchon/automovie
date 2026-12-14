@@ -282,4 +282,5 @@ test("refuses a goal no elbow lays the hand on by its cause, not a degenerate ch
   assert.equal(error.kind, "reach");
   assert.equal(error.axis, "keys[1].goal");
   assert.ok(!error.reason.includes("degenerate"), error.reason);
+  assert.match(error.reason, /no direction from its root/);
 });

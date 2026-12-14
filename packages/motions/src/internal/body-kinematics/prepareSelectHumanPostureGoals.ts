@@ -25,16 +25,26 @@ export function prepareSelectHumanPostureGoals(
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture["limbs"] {
-  const ancestors: AutoMovieHumanoidBone[] = requested.flatMap(
+  const paths: AutoMovieHumanoidBone[][] = requested.map(
     (bone): AutoMovieHumanoidBone[] => lineage(body, bone),
   );
+  const ancestors: AutoMovieHumanoidBone[] = paths.flat();
+  // The trunk is already assembled. Independent legs fit before either
+  // arm, so a subsequent hand contact cannot change an observed foot.
+  // Demand both legs to preserve the prefix when the first leg refuses.
+  const legsOnly: boolean =
+    ancestors.includes("leftUpperLeg") &&
+    ancestors.includes("rightUpperLeg") &&
+    paths.every((path: AutoMovieHumanoidBone[]): boolean =>
+      path.includes("leftUpperLeg") || path.includes("rightUpperLeg"),
+    );
   const choices = HUMAN_POSTURE_LIMBS.map((limb) => {
     const leg: boolean = limb === "leftLeg" || limb === "rightLeg";
     const chain: IAutoMoviePlantChain = humanLimbChain(limb);
     return {
       limb,
       leg,
-      simple: prepareSimple(leg),
+      simple: prepareSimple(leg || legsOnly),
       // Whether a requested bone stands on the chain, or on the leg's toes.
       moves:
         ancestors.includes(chain.upper) ||

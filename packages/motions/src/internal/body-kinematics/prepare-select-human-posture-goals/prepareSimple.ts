@@ -4,7 +4,7 @@ import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
  * Admit only the fields whose free-world independence the selector proves.
  */
 export function prepareSimple(
-  leg: boolean,
+  allowContact: boolean,
 ): (goal: IAutoMovieHumanLimbGoal) => boolean {
   return (goal: IAutoMovieHumanLimbGoal): boolean =>
     goal.elbow === undefined &&
@@ -17,5 +17,5 @@ export function prepareSimple(
     goal.rests === undefined &&
     goal.restsOwn === undefined &&
     goal.clearanceOn === undefined &&
-    (leg || (goal.contact === undefined && goal.planted === undefined));
+    (allowContact || (goal.contact === undefined && goal.planted === undefined));
 }
