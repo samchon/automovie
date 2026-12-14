@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import { bindCollisionIntangible } from "../collision-inspection/bindCollisionIntangible";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { CARTOON_ACTION_UNIT_SET } from "./CARTOON_ACTION_UNIT_SET";
 import { CARTOON_EYE_SPHERE_TEMPLATE } from "./CARTOON_EYE_SPHERE_TEMPLATE";
@@ -17,8 +18,8 @@ import { mountHumanCartoonMark } from "./mountHumanCartoonMark";
  * Add the result to the posed head group once. The group uses head-local
  * metres with +X forward, +Y up and +Z left. Marks follow the shell front and
  * stay inside its projected silhouette. By default the bounds determine their
- * positions. A supplied stock anchor replaces its mark's default site. The
- * marks close as solids and share the head's fitted collision exclusions.
+ * positions. A supplied stock anchor replaces its mark's default site.
+ * A figure uses closed marks with fitted joins. Standalone marks are visual only.
  *
  * The face reads the FACS names in {@link AutoMovieRenderHumanCartoon.ActionUnit}.
  * Gaze moves the pupils, and jaw displacement moves the mouth marks.
@@ -27,6 +28,7 @@ import { mountHumanCartoonMark } from "./mountHumanCartoonMark";
  * @param expression Sided action units; omission means neutral.
  * @param pose Finite eye angles in degrees and jaw displacements in
  *   millimetres.
+ * @param solid True for a figure that binds the fitted head and mark joins.
  * @returns Owned face geometry, explicit unsupported fields and its disposer.
  * @throws {Error} On invalid bounds, duplicate or invalid activations, or a
  *   mark whose front cannot be resolved.
@@ -35,6 +37,7 @@ export function buildHumanCartoonFace(
   head: AutoMovieRenderHumanCartoon.IHeadBounds,
   expression?: AutoMovieRenderHumanCartoon.IExpression,
   pose?: AutoMovieRenderHumanCartoon.IHeadPose,
+  solid: boolean = false,
 ): IBuildHumanCartoonFaceResult {
   const extent: THREE.Vector3 = new THREE.Vector3(...head.max).sub(
     new THREE.Vector3(...head.min),
@@ -211,7 +214,9 @@ export function buildHumanCartoonFace(
     const aperture: number = Math.max(
       0.025,
       (1 +
-        0.8 * au("upperLidRaiser", side) -
+        // Keep the eye and pupil at the same maximum drawing scale. At
+        // 1.3 the eye radius stays below the resting brow's lower edge.
+        0.3 * au("upperLidRaiser", side) -
         0.5 * au("cheekRaiser", side) -
         0.65 * au("lidTightener", side) -
         0.6 * au("lidDroop", side)) *
@@ -263,14 +268,17 @@ export function buildHumanCartoonFace(
         mountHumanCartoonMark(pupil, head);
       },
     );
+    // Lift by one stroke diameter. Larger excursions on the polygon's
+    // tapered forehead shorten the ends against its silhouette.
+    const browRadius: number = 0.018;
+    const inner: number =
+      2 * browRadius * au("innerBrowRaiser", side) - 0.12 * au("browLowerer", side);
+    const outer: number =
+      2 * browRadius * au("outerBrowRaiser", side) + 0.025 * au("browLowerer", side);
     const browPoints: THREE.Vector3[] = Array.from(
       { length: 5 },
       (_: unknown, i: number): THREE.Vector3 => {
         const u: number = i / 4;
-        const inner: number =
-          0.13 * au("innerBrowRaiser", side) - 0.12 * au("browLowerer", side);
-        const outer: number =
-          0.13 * au("outerBrowRaiser", side) + 0.025 * au("browLowerer", side);
         return new THREE.Vector3(
           front + extent.x * 0.018,
           eyeY +
@@ -283,7 +291,7 @@ export function buildHumanCartoonFace(
         );
       },
     );
-    stroke("brow." + name, browPoints, extent.y * 0.018);
+    stroke("brow." + name, browPoints, extent.y * browRadius);
   }
 
   const nose: THREE.Mesh = mesh(
@@ -419,6 +427,7 @@ export function buildHumanCartoonFace(
     dispose();
     throw error;
   }
+  if (!solid) bindCollisionIntangible(object);
   return {
     object,
     unsupported,

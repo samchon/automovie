@@ -19,6 +19,8 @@ export interface IPersistentBroadphasePair {
   readonly first: IPersistentBodyProxy;
   readonly second: IPersistentBodyProxy;
   dirty: boolean;
+  /** Active joint scopes and depths used to grade a cached surface witness. */
+  scope?: string;
   hit: IAutoMovieSceneCollision.IFinding | null;
   unavailable: boolean;
   outcome: CollisionHitResolution | null;

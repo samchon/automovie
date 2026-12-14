@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieRigidTransform } from "@automovie/interface";
 import { test } from "vitest";
 
 import { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
@@ -116,9 +116,33 @@ test("blends sided expression and signed jaw displacement across two cues", (): 
   }
 });
 
+test("trims a hold without moving the next cue or discarding its successors", (): void => {
+  const cues: readonly AutoMovieRenderHumanCartoon.IFaceCue[] = [
+    { at: 0, ease: 0.5, hold: 0.51 },
+    { at: 1, jaw: { opening: 4 } },
+    { at: 2, jaw: { opening: 8 } },
+  ];
+  const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> =
+    AutoMovieRenderHumanCartoon.prepareDriver({ seed: "actor", cues });
+  assert.ok(prepared.success);
+  assert.deepEqual(prepared.warnings?.map(({ severity, path }: IAutoMovieMotionError): string[] => [severity, path]), [
+    ["warning", "$input.cues[0].hold"],
+  ]);
+  assert.equal(cues[0]!.hold, 0.51);
+  assert.equal(prepared.value(2, HEAD).head.jaw?.opening, 8);
+  assert.equal(prepared.value(1, HEAD).head.jaw?.opening, 4);
+  assert.equal(AutoMovieRenderHumanCartoon.prepareDriver({
+    seed: "actor", cues, overlap: "refuse",
+  }).success, false);
+  assert.equal(AutoMovieRenderHumanCartoon.prepareDriver({
+    seed: "actor", cues: [{ at: 0, ease: 2 }, { at: 1 }],
+  }).success, false);
+});
+
 test("retains the admitted cue prefix and reports each unrealized channel at its source", (): void => {
   const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
     seed: "actor",
+    overlap: "refuse",
     cues: [
       { at: 1, ease: 1, hold: 1, units: [{ unit: "lipCornerPuller", side: "left", intensity: 1 }] },
       { at: 2, units: [

@@ -57,7 +57,7 @@ export namespace AutoMovieRenderHumanCartoon {
     /** Transition time in seconds. Omission applies the cue at once. */
     ease?: number;
 
-    /** Minimum time to hold the target after its transition, in seconds. */
+    /** Requested time to hold the target after its transition, in seconds. */
     hold?: number;
 
     /** Target action units. Omitted actions ease toward neutral. */
@@ -91,6 +91,13 @@ export namespace AutoMovieRenderHumanCartoon {
 
     /** Cues in increasing time, with no overlapping transition intervals. */
     cues?: readonly IFaceCue[];
+
+    /**
+     * Trim a hold at the following cue and report a warning by default.
+     * "refuse" keeps the hold and rejects the conflicting cue. Neither
+     * policy shortens a transition or reorders cues.
+     */
+    overlap?: "clamp" | "refuse";
   }
 
   /** A resolved cartoon face pose for one film second. */
@@ -228,7 +235,8 @@ export namespace AutoMovieRenderHumanCartoon {
    * metres with +X forward, +Y up and +Z left. Marks follow the shell front and
    * stay inside its projected silhouette. By default the bounds determine their
    * positions. A supplied stock anchor replaces its mark's default site. The
-   * marks form closed solids with fitted collision exclusions on a figure.
+   * standalone marks are visual only. A polygon figure binds its marks as
+   * closed solids with fitted collision exclusions.
    *
    * Use the FACS names in {@link ActionUnit} and {@link SUPPORTED_UNITS}.
    * Gaze moves the pupils, and jaw displacement moves the mouth marks.

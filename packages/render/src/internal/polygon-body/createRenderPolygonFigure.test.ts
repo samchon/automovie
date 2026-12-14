@@ -23,6 +23,99 @@ function face(figure: AutoMovieRenderHumanPolygon.IFigure): THREE.Object3D | und
 }
 
 describe("createRenderPolygonFigure", (): void => {
+  test("keeps the raised upper lid below the resting eyebrow", (): void => {
+    const figure: AutoMovieRenderHumanPolygon.IFigure =
+      createRenderPolygonFigure({ evaluate: (): typeof fixture => fixture });
+    try {
+      figure.place(fixture, undefined, {
+        units: [{ unit: "upperLidRaiser", side: "both", intensity: 1 }],
+      });
+      const marks: THREE.Object3D = face(figure)!;
+      const eye: THREE.Mesh = marks.getObjectByName("human.cartoon.eye.left") as THREE.Mesh;
+      const brow: THREE.Mesh = marks.getObjectByName("human.cartoon.brow.left") as THREE.Mesh;
+      assert.ok(eye.geometry.boundingBox!.max.y < brow.geometry.boundingBox!.min.y);
+    } finally {
+      figure.dispose();
+    }
+  });
+
+  test("keeps the raised eyebrows legible in front of the hairline", (): void => {
+    const figure: AutoMovieRenderHumanPolygon.IFigure =
+      createRenderPolygonFigure({ evaluate: (): typeof fixture => fixture });
+    try {
+      figure.drawing.attachHair({ style: "bun", color: 0x583628 });
+      figure.place(fixture, undefined, {
+        units: [
+          { unit: "upperLidRaiser", side: "both", intensity: 1 },
+          { unit: "innerBrowRaiser", side: "both", intensity: 1 },
+          { unit: "outerBrowRaiser", side: "both", intensity: 1 },
+        ],
+      });
+      const head: THREE.Group = figure.drawing.head.object;
+      const hair: THREE.Object3D = head.getObjectByName("human.polygon.hair")!;
+      for (const side of ["left", "right"]) {
+        const brow: THREE.Object3D = head.getObjectByName(`human.cartoon.brow.${side}`)!;
+        const eye: THREE.Object3D = head.getObjectByName(`human.cartoon.eye.${side}`)!;
+        const bounds: THREE.Box3 = new THREE.Box3().setFromObject(brow, true);
+        const eyeBounds: THREE.Box3 = new THREE.Box3().setFromObject(eye, true);
+        // The brow should still span the eye centre when raised.
+        const point: THREE.Vector3 = eyeBounds.getCenter(new THREE.Vector3());
+        assert.ok(bounds.min.z < point.z && point.z < bounds.max.z);
+        point.y = bounds.getCenter(new THREE.Vector3()).y;
+        point.x += 1;
+        const ray: THREE.Raycaster = new THREE.Raycaster(point, new THREE.Vector3(-1, 0, 0));
+        assert.equal(ray.intersectObjects([hair, brow], true)[0]?.object.name, brow.name);
+      }
+    } finally {
+      figure.dispose();
+    }
+  });
+
+  test("keeps mounted decorations out of collision and retires only drawing-owned hair", (): void => {
+    const figure: AutoMovieRenderHumanPolygon.IFigure =
+      createRenderPolygonFigure({ evaluate: (): typeof fixture => fixture });
+    const drawing: AutoMovieRenderHumanPolygon.IDrawing = figure.drawing;
+    const badge: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
+    const badgeGeometry: THREE.BufferGeometry = badge.geometry;
+    let disposals: number = 0;
+    badgeGeometry.addEventListener("dispose", (): void => { ++disposals; });
+    try {
+      figure.place(fixture);
+      const prior: THREE.Object3D = face(figure)!;
+      assert.ok(drawing.opaque.has(prior));
+      const detach: () => void = drawing.attachAccessory("chest", badge);
+      assert.equal(badge.parent?.parent, drawing.bones.get("chest"));
+      for (const style of ["crop", "bun"] as const) {
+        const release: () => void = drawing.attachHair({ style, color: 0x583628 });
+        const hair: THREE.Object3D = drawing.head.object.getObjectByName("human.polygon.hair")!;
+        const crown: THREE.Mesh = hair.getObjectByName("crown") as THREE.Mesh;
+        crown.geometry.addEventListener("dispose", (): void => { ++disposals; });
+        assert.equal(hair.getObjectByName("bun") !== undefined, style === "bun");
+        assert.ok(drawing.opaque.has(hair.parent!));
+        figure.place(fixture, { jaw: { opening: 3 } });
+        const collected: AutoMovieRenderInspectionGeometry.IResult =
+          AutoMovieRenderInspectionGeometry.collectCollisionParts(
+            { root: drawing.object, opaque: drawing.opaque }, { posedVertices: 10000 },
+          );
+        assert.equal(collected.parts.length, drawing.parts.size);
+        assert.ok(!drawing.opaque.has(prior));
+        assert.ok(drawing.opaque.has(face(figure)!));
+        release();
+        release();
+      }
+      detach();
+      assert.equal(badge.parent, null);
+      assert.equal(drawing.opaque.size, 1);
+      figure.dispose();
+      assert.equal(disposals, 2);
+      assert.equal(drawing.opaque.size, 0);
+    } finally {
+      figure.dispose();
+      badgeGeometry.dispose();
+      (badge.material as THREE.Material).dispose();
+    }
+  });
+
   test("binds a grip only to the displayed part on its actual joint", (): void => {
     const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({ evaluate: () => fixture });
     const scene: THREE.Group = new THREE.Group();

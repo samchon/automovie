@@ -169,10 +169,13 @@ export function observeLayer(
   }
   const usePairCache: boolean =
     pairCache !== undefined &&
-    allowances.length === 0 &&
     budget.comparisons > 1e12 &&
     budget.surfaceTriangles > 1e12 &&
     budget.posedVertices > 1e12;
+  const namedPairs: Set<string> = new Set();
+  if (usePairCache)
+    for (const entry of allowances)
+      namedPairs.add(pairKey(entry.first, entry.second));
   for (const hit of result.findings) {
     const paths = [hit.first, hit.second];
     const identity: string = key("frame", ...paths);
@@ -182,8 +185,9 @@ export function observeLayer(
       hit.first,
       hit.second,
     );
-    const cacheKey: string | undefined = usePairCache
-      ? `${layer.id}\u0000${pairKey(hit.first, hit.second)}`
+    const pair: string | undefined = usePairCache ? pairKey(hit.first, hit.second) : undefined;
+    const cacheKey: string | undefined = pair !== undefined && !namedPairs.has(pair)
+      ? `${layer.id}\u0000${pair}`
       : undefined;
     const firstSurf:
       | AutoMovieRenderInspectionGeometry.IPartSurface

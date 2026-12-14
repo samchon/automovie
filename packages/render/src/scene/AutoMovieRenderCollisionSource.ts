@@ -3,6 +3,7 @@ import type * as THREE from "three";
 
 import { bindCollisionAssembly } from "../internal/collision-inspection/bindCollisionAssembly";
 import { bindCollisionCord } from "../internal/collision-inspection/bindCollisionCord";
+import { bindCollisionIntangible } from "../internal/collision-inspection/bindCollisionIntangible";
 import { bindCollisionInstances } from "../internal/collision-inspection/bindCollisionInstances";
 import { bindCollisionJointedBody } from "../internal/collision-inspection/bindCollisionJointedBody";
 import { buildCollisionAssemblySource } from "../internal/collision-inspection/buildCollisionAssemblySource";
@@ -19,6 +20,14 @@ import { readCollisionJointedBody } from "../internal/collision-inspection/readC
  * and segments the frame shows.
  */
 export namespace AutoMovieRenderCollisionSource {
+  /**
+   * Mark a decorative subtree such as a painted line as having no solid.
+   * A physical wall or floor still needs separate closed collision geometry.
+   */
+  export function bindIntangible(root: THREE.Object3D): void {
+    bindCollisionIntangible(root);
+  }
+
   /** Drawn members of one instanced batch. */
   export interface IInstances {
     /** Stable path prefix of the members, such as the formation's identity. */

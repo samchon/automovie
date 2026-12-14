@@ -16,7 +16,7 @@ import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionM
 export interface IFilmProductionCollisionCache {
   readonly readings: ICollisionGeometryReadings;
   readonly pairCache: Map<string, IRigidPairCacheEntry>;
-  world?: IPersistentCollisionWorld;
+  readonly worlds: Map<string, IPersistentCollisionWorld>;
   previous?: {
     readonly name: string;
     readonly seconds: number;

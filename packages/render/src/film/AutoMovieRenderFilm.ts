@@ -14,6 +14,7 @@ export namespace AutoMovieRenderFilm {
    * Each mount owns a fresh scene. Shot placement uses its own clock.
    * Review reads the placed performance's preparation findings. Capture and
    * delivery read its full verdicts once for the mount.
+   * A production with humanPerformance requires the verdict reader at mount.
    */
   export function subject<VerdictSource>(
     name: string,
@@ -31,7 +32,8 @@ export namespace AutoMovieRenderFilm {
   /**
    * Expose each named film through the production subject factory.
    *
-   * Apply the readers only to films that supply a human performance.
+   * Films with humanPerformance require a verdict reader at mount.
+   * Other films ignore both readers.
    */
   export function subjects<VerdictSource>(
     films: Readonly<Record<string, IAutoMovieRenderFilm<VerdictSource>>>,

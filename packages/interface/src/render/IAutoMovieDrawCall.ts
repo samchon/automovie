@@ -26,6 +26,9 @@ export interface IAutoMovieDrawCall {
   /** Picture height in pixels. */
   height: number;
 
+  /** Beauty raster scale per axis. Omission uses 2. Guide passes use 1. */
+  supersample?: 1 | 2;
+
   /**
    * Seconds whose drawn boxes frame a fitted view, including the drawn second
    * for a new fit. Ignored by `film`, fixed and subject views.

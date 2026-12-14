@@ -7,6 +7,8 @@ import type {
   IAutoMovieSweptCapsuleCollision,
 } from "@automovie/interface";
 
+import { activeAllowances as indexAllowances } from "../internal/collision-validation/activeAllowances";
+import { classifySceneContact as gradeContact } from "../internal/collision-validation/classifySceneContact";
 import { detectBodyCollision as detectBodyCollisionImplementation } from "../internal/collision-validation/detectBodyCollision";
 import { measurePlacedContact as measurePlacedContactImplementation } from "../internal/collision-validation/measurePlacedContact";
 import { measurePlacedContinuity as measurePlacedContinuityImplementation } from "../internal/collision-validation/measurePlacedContinuity";
@@ -15,6 +17,24 @@ import { measureSweptCapsuleCollision as measureSweptCapsuleCollisionImplementat
 
 /** Detect and measure collisions and contact between placed bodies. */
 export namespace AutoMovieCoreCollision {
+  /** Validate every window and index whole-part depths by ordered pair at a local second. */
+  export function activeAllowances(
+    entries: readonly IAutoMovieSceneCollision.IAllowance[],
+    seconds: number,
+  ): ReadonlyMap<string, ReadonlyMap<string, number>> {
+    return indexAllowances(entries, seconds);
+  }
+
+  /** Regrade a cached contact against the current depth limit. All distances are metres. */
+  export function classifySceneContact(
+    basis: "displayed" | "proxy",
+    penetration: number,
+    margin: number,
+    allowance: number | null,
+  ): IAutoMovieSceneCollision.IFinding["status"] {
+    return gradeContact(basis, penetration, margin, allowance);
+  }
+
   /**
    * Sample two capsule-proxy actors and return overlap advice, contact events
    * and an optional response.

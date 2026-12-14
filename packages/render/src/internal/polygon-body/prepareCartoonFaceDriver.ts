@@ -1,6 +1,7 @@
 import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
+  IAutoMoviePreparationHost,
   IAutoMovieRandom,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -31,6 +32,7 @@ export function prepareCartoonFaceDriver(
   const cues: Required<Pick<AutoMovieRenderHumanCartoon.IFaceCue, "at" | "ease">>[] = [];
   const channels: ICartoonFaceChannels[] = [];
   const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
   for (const [index, cue] of authored.entries()) {
     const path: string = `$input.cues[${index}]`;
     for (const axis of ["at", "ease", "hold"] as const) {
@@ -44,14 +46,30 @@ export function prepareCartoonFaceDriver(
       }, cue.at));
     }
     const prior: AutoMovieRenderHumanCartoon.IFaceCue | undefined = authored[index - 1];
-    if (prior !== undefined && cue.at >= 0 &&
-        (cue.at <= prior.at || cue.at < prior.at + (prior.ease ?? 0) + (prior.hold ?? 0)))
-      errors.push(cartoonCueFinding({
-        kind: "cut", axis: "at", path: `${path}.at`, value: cue.at,
-        expected: "An increasing cue time after the preceding hold and transition.",
-        reason: "Cartoon cues require ordered non-overlapping film intervals",
-        fix: "Move this cue after the previous transition and hold.", feasible: null,
-      }, cue.at));
+    if (prior !== undefined && cue.at >= 0) {
+      const end: number = prior.at + (prior.ease ?? 0);
+      const overlaps: boolean = cue.at < end + (prior.hold ?? 0);
+      if (cue.at <= prior.at || cue.at < end || (overlaps && props.overlap === "refuse"))
+        errors.push(cartoonCueFinding({
+          kind: "cut", axis: "at", path: `${path}.at`, value: cue.at,
+          expected: "An increasing cue time after the preceding hold and transition.",
+          reason: "Cartoon cues require ordered non-overlapping film intervals",
+          fix: "Move this cue after the previous transition and hold.", feasible: null,
+        }, cue.at));
+      // Sampling switches targets at the next onset. Admitting the cue
+      // therefore shortens just the preceding hold, without mutating inputs.
+      else if (overlaps)
+        warnings.push({
+          ...cartoonCueFinding({
+            kind: "cut", axis: "hold", path: `$input.cues[${index - 1}].hold`,
+            value: prior.hold!, expected: "A hold ending by the next cue.",
+            reason: `The following cue trims the hold to ${cue.at - end} seconds`,
+            fix: "Shorten the hold or move the following cue.",
+            feasible: { kind: "range", minimum: 0, maximum: cue.at - end, unit: "s" },
+          }, cue.at),
+          severity: "warning",
+        });
+    }
     const prepared: ReturnType<typeof prepareCartoonFaceChannels> = prepareCartoonFaceChannels(
       cue,
       path,
@@ -62,8 +80,14 @@ export function prepareCartoonFaceDriver(
       channels.push(prepared.value);
     }
   }
+  const notices: Pick<IAutoMovieResult<null, IAutoMovieMotionError>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  if (warnings.length !== 0 || errors.length !== 0) {
+    const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
+    host.__automovieMotionProgress?.({ type: "findings", errors: [...errors, ...warnings] });
+  }
   if (errors.length !== 0 && cues.length === 0 && mode === "none" && gazeAt === undefined)
-    return { success: false, value: null, errors };
+    return { success: false, value: null, errors, ...notices };
 
   const period: number = mode === "none" ? Infinity : 60 / (
     mode === "focused" ? 4.5 : mode === "rest" ? 17 : 26
@@ -149,6 +173,6 @@ export function prepareCartoonFaceDriver(
     return { head: headPose, expression: { units } };
   }
   return errors.length === 0
-    ? { success: true, value: sample }
-    : { success: false, value: sample, errors };
+    ? { success: true, value: sample, ...notices }
+    : { success: false, value: sample, errors, ...notices };
 }
