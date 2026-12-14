@@ -10,6 +10,7 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRende
 import { maskRoots } from "../semantic-mask/maskRoots";
 import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isLine } from "../three-kinds/isLine";
 import { isMaterial } from "../three-kinds/isMaterial";
@@ -169,7 +170,7 @@ export function measureCameraOcclusionPixels(
     if (
       object.constructor !== THREE.Mesh ||
       !nativeRenderCallbacks(object) ||
-      object.geometry.morphAttributes.position?.length ||
+      hasGeometryMorphTargets(object.geometry) ||
       !isBufferAttribute(position) ||
       !isMaterial(material) ||
       !nativeOpaqueMaterial(material)

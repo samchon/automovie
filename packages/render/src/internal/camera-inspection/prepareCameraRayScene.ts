@@ -7,6 +7,7 @@ import {
   type Scene,
 } from "three";
 
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { isLine } from "../three-kinds/isLine";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
@@ -67,7 +68,7 @@ export function prepareCameraRayScene(
       ({ Mesh }: ICameraThreeRuntime): boolean => object.constructor === Mesh,
     ) && hasStockCameraBounds(object, runtimes) &&
       keepsVertices(object.material, runtimes) &&
-      !object.geometry.morphAttributes.position?.length;
+      !hasGeometryMorphTargets(object.geometry);
     if (!stockBounds) {
       candidates.push({ object, triangles: 0 });
       return;

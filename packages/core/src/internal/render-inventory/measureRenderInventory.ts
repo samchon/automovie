@@ -29,12 +29,14 @@ import { resolveShadowProfile } from "../shadow-admission/resolveShadowProfile";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderInventoryPopulation } from "./IMeasureRenderInventoryPopulation";
 import type { IMeasureRenderInventorySimulation } from "./IMeasureRenderInventorySimulation";
+import type { IMeasureRenderMorphsResult } from "./IMeasureRenderMorphsResult";
 import type { IMeasureRenderPassesResult } from "./IMeasureRenderPassesResult";
 import type { IMeasureRenderTexturesResult } from "./IMeasureRenderTexturesResult";
 import { measureInventoryFilmStage } from "./measureInventoryFilmStage";
 import { measureInventoryPopulation } from "./measureInventoryPopulation";
 import { measureInventorySimulation } from "./measureInventorySimulation";
 import { measureRenderGeometryBytes } from "./measureRenderGeometryBytes";
+import { measureRenderMorphs } from "./measureRenderMorphs";
 import { measureRenderPasses } from "./measureRenderPasses";
 import { measureRenderTextures } from "./measureRenderTextures";
 
@@ -278,6 +280,13 @@ export function measureRenderInventory(
     gaps,
   });
 
+  // --- sparse morph GPU textures --------------------------------------------
+  const morphs: IMeasureRenderMorphsResult = measureRenderMorphs({
+    byId,
+    drawnModels,
+    add,
+  });
+
   // --- geometry memory ------------------------------------------------------
   const geometryBytes: number = measureRenderGeometryBytes({
     base: groundBytes + simulatedBytes,
@@ -327,11 +336,11 @@ export function measureRenderInventory(
     textures:
       textureAllocations === null || film.targets === null
         ? null
-        : textureAllocations + feeds.targets + film.targets,
+        : textureAllocations + feeds.targets + film.targets + morphs.textures,
     textureBytes:
       textureBytes === null || film.bytes === null
         ? null
-        : textureBytes + feeds.bytes + film.bytes,
+        : textureBytes + feeds.bytes + film.bytes + morphs.bytes,
     geometryBytes: partial ? null : geometryBytes,
     lights: subject.scene.lights.length,
     shadowMaps,

@@ -2,6 +2,7 @@ import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 
 /**
  * Attach one morph region of a bound skinned part as a child mesh that draws
@@ -25,6 +26,7 @@ export function attachMorphRegionMesh(
     part.material,
     part.method,
   );
+  bindSparseMorphTargets(region);
   region.visible = part.visible;
   region.userData.automovieMorphRegion = true;
   if (driven.length !== 0) region.userData.automovieMorphTargetDrivers = driven;

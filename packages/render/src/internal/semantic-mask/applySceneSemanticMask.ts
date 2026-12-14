@@ -14,8 +14,10 @@ import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
+import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
 import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
+import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IInstanceColorSnapshot } from "./IInstanceColorSnapshot";
@@ -72,9 +74,10 @@ export function applySceneSemanticMask(
     cycle: IAutoMovieRenderFormationCycle | null,
     dual: boolean,
     eight: boolean,
+    sparse: boolean,
   ): THREE.Material {
     // skinning mode changes the vertex stage, so each variant keys apart
-    const key: string = `${dual}:${eight}:${color}`;
+    const key: string = `${dual}:${eight}:${sparse}:${color}`;
     let byCycle:
       | Map<IAutoMovieRenderFormationCycle | null, THREE.Material>
       | undefined = materials.get(key);
@@ -95,6 +98,7 @@ export function applySceneSemanticMask(
       );
     if (eight) applyEightSlotSkinning(material, dual);
     else if (dual) applyDualQuaternionSkinning(material);
+    if (sparse) applySparseMorphMaterial(material);
     byCycle.set(cycle, material);
     return material;
   }
@@ -162,6 +166,7 @@ export function applySceneSemanticMask(
       swaps.push({ mesh, material: mesh.material });
       const dual: boolean = readDualQuaternionSkinning(mesh);
       const eight: boolean = readEightSlotSkinning(mesh);
+      const sparse: boolean = readSparseMorphMesh(mesh);
       if (entry === undefined) {
         ++unaddressed;
         mesh.material = materialOf(
@@ -169,6 +174,7 @@ export function applySceneSemanticMask(
           readBoundFormationCycle(mesh),
           dual,
           eight,
+          sparse,
         );
         return;
       }
@@ -176,21 +182,21 @@ export function applySceneSemanticMask(
       const cycle: IAutoMovieRenderFormationCycle | null =
         readBoundFormationCycle(mesh);
       if (entry.kind !== "instance-set") {
-        mesh.material = materialOf(entry.color, cycle, dual, eight);
+        mesh.material = materialOf(entry.color, cycle, dual, eight, sparse);
         return;
       }
       if (!isInstancedMesh(mesh)) {
-        mesh.material = materialOf(entry.color, cycle, dual, eight);
+        mesh.material = materialOf(entry.color, cycle, dual, eight, sparse);
         return;
       }
       const instanced: THREE.InstancedMesh = mesh;
       const slots: number[] | undefined = instanced.userData.automovieSlots;
       if (slots === undefined || slots.length === 0) {
-        mesh.material = materialOf(entry.color, cycle, dual, eight);
+        mesh.material = materialOf(entry.color, cycle, dual, eight, sparse);
         return;
       }
       // Three multiplies the base material by instanceColor, so white preserves each slot's assigned color under that composition rule.
-      mesh.material = materialOf("#FFFFFF", cycle, dual, eight);
+      mesh.material = materialOf("#FFFFFF", cycle, dual, eight, sparse);
       const previous: THREE.InstancedBufferAttribute | null =
         instanced.instanceColor;
       colors.push({

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
@@ -37,7 +38,7 @@ export function hasStockCameraBounds(
     : skin.computeBoundingBox ===
         PosedSkinnedMesh.prototype.computeBoundingBox &&
         skin.tolerance === PosedSkinnedMesh.prototype.tolerance &&
-        !skin.geometry.morphAttributes.position?.length &&
+        !hasGeometryMorphTargets(skin.geometry) &&
         [
           position,
           skinIndex,

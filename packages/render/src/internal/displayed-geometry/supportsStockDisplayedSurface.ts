@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { AUTHORED_BLEND } from "../material-textures/AUTHORED_BLEND";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
+import { isSparseMorphMaterialHook } from "../skeletal-pose/isSparseMorphMaterialHook";
 import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
@@ -35,6 +36,7 @@ export function supportsStockDisplayedSurface(
     !material.clippingPlanes?.length &&
     !hasMaterialDisplacement(material) &&
     material.side !== THREE.BackSide &&
-    material.onBeforeRender === THREE.Material.prototype.onBeforeRender
+    (material.onBeforeRender === THREE.Material.prototype.onBeforeRender ||
+      isSparseMorphMaterialHook(material.onBeforeRender))
   );
 }

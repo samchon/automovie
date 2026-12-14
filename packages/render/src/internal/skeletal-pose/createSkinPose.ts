@@ -27,6 +27,8 @@ export function createSkinPose(mesh: ISkinPoseMesh): ISkinPose {
     posePosition: null,
     poseMorphs: [],
     poseMorphsRelative: false,
+    poseSparseMorphLayout: null,
+    poseSparseMorphWeights: [],
     enclosure: undefined,
     envelope: new THREE.Sphere(),
   };

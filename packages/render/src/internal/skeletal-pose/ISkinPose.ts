@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import type { ISkinPoseMorph } from "./ISkinPoseMorph";
 import type { ISkinPosePosition } from "./ISkinPosePosition";
@@ -76,6 +77,12 @@ export interface ISkinPose {
 
   /** Whether those morphs were relative. */
   poseMorphsRelative: boolean;
+
+  /** The active sparse morph layout the posed cache was computed with, or null. */
+  poseSparseMorphLayout: ISparseMorphLayout | null;
+
+  /** The live sparse morph weights the posed cache was computed with. */
+  poseSparseMorphWeights: number[];
 
   /**
    * Whether the joint-only sphere is usable, or undefined until computed for

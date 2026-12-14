@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFluidSprayObject } from "../../scene/IAutoMovieRenderFluidSprayObject";
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildFluidSprayObjectProps } from "./IBuildFluidSprayObjectProps";
 import { prepareFluidSurfaceAttribute } from "./prepareFluidSurfaceAttribute";
@@ -59,7 +60,7 @@ export function buildFluidSpray(
     const ages: THREE.TypedArray = reserveAge(particleCount);
     const packed: boolean =
       geometry.getIndex() === null &&
-      geometry.morphAttributes.position === undefined &&
+      !hasGeometryMorphTargets(geometry) &&
       geometry.getAttribute("position").count === particleCount;
     if (packed) bounds.makeEmpty();
     let index: number = 0;

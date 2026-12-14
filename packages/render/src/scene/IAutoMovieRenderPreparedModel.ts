@@ -24,6 +24,9 @@ export interface IAutoMovieRenderPreparedModel {
   /** Original preparation findings by part, shared with every instance. */
   readonly geometryFindings?: ReadonlyMap<string, readonly IAutoMovieGeometryError[]>;
 
+  /** Total declared uncompressed resident GPU texture bytes of sparse morph layouts. */
+  readonly morphBytes?: number;
+
   /**
    * Create an independent posed instance sharing immutable geometries and
    * materials with zero geometry rebuild.

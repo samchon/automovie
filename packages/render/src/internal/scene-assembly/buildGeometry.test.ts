@@ -7,7 +7,10 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
+import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
 import { buildGeometry } from "./buildGeometry";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 function build(input: Parameters<typeof buildGeometry>[0]): THREE.BufferGeometry {
   const result: ReturnType<typeof buildGeometry> = buildGeometry(input);
@@ -99,36 +102,70 @@ describe("buildGeometry", (): void => {
     geometry.dispose();
   });
 
-  test("turns morph targets into named relative deltas with zero normals where a target has none", (): void => {
-    // Dyadic deltas are exact in float32.
+  test("turns morph targets into a named sparse layout with no normal tables when omitted", (): void => {
+    // Dyadic deltas are exact in both Float32 positions and Float16 normals.
     const bend = { name: "bend", positions: [0, 0, 0, 0, 0, 0.5, 0, 0, 0], normals: [0, 0, 0, 0.25, 0, -0.125, 0, 0, 0] };
     const shift = { name: "shift", positions: [0.25, 0, 0, 0.25, 0, 0, 0.25, 0, 0], normals: null };
     const geometry: THREE.BufferGeometry = build({ type: "mesh", mesh: { ...triangle, targets: [bend, shift] } });
-    assert.equal(geometry.morphTargetsRelative, true);
-    const positions = geometry.morphAttributes.position!;
-    const normals = geometry.morphAttributes.normal!;
-    assert.deepEqual(positions.map(({ name }): string => name), ["bend", "shift"]);
-    assert.deepEqual(normals.map(({ name }): string => name), ["bend", "shift"]);
-    assert.deepEqual(array(positions[1]), shift.positions);
-    assert.deepEqual(array(normals[0]), bend.normals);
-    assert.deepEqual(array(normals[1]), new Array(9).fill(0));
+    assert.equal(geometry.morphAttributes.position, undefined);
+    assert.equal(geometry.morphAttributes.normal, undefined);
+    const layout = readSparseMorphLayout(geometry)!;
+    assert.ok(layout !== undefined);
+    assert.deepEqual(layout.names, ["bend", "shift"]);
+    assert.equal(layout.hasNormals, true);
+    assert.equal(layout.posEntryCount, 4);
+    assert.equal(layout.normEntryCount, 1);
+    const point: THREE.Vector3 = new THREE.Vector3();
+    const outShift: number[] = [];
+    const outBendNorm: number[] = [];
+    const outShiftNorm: number[] = [];
+    for (let v: number = 0; v < 3; ++v) {
+      evaluateSparseMorphPosition(layout, v, 0, 0, 0, [0, 1], point);
+      outShift.push(point.x, point.y, point.z);
+      evaluateSparseMorphNormal(layout, v, [1, 0], point.set(0, 0, 0));
+      outBendNorm.push(point.x, point.y, point.z);
+      evaluateSparseMorphNormal(layout, v, [0, 1], point.set(0, 0, 0));
+      outShiftNorm.push(point.x, point.y, point.z);
+    }
+    assert.deepEqual(outShift, shift.positions);
+    assert.deepEqual(outBendNorm, bend.normals);
+    assert.deepEqual(outShiftNorm, new Array(9).fill(0));
     const positionOnly: THREE.BufferGeometry = build({ type: "mesh", mesh: { ...triangle, targets: [shift] } });
-    assert.equal(positionOnly.morphAttributes.normal, undefined);
+    const posOnlyLayout = readSparseMorphLayout(positionOnly)!;
+    assert.equal(posOnlyLayout.hasNormals, false);
+    assert.equal(posOnlyLayout.normEntryTexture, null);
+    assert.equal(posOnlyLayout.normOffsetTexture, null);
     geometry.dispose();
     positionOnly.dispose();
   });
 
-  test("scatters a sparse target to one delta per vertex, as its dense form uploads", (): void => {
+  test("packs a sparse target identically to its dense form without allocating zero entries", (): void => {
     const dense = { name: "bend", positions: [0, 0, 0, 0, 0, 0.5, 0, 0, 0], normals: [0, 0, 0, 0.25, 0, -0.125, 0, 0, 0] };
     const sparse = { name: "bend", indices: [1], positions: [0, 0, 0.5], normals: [0.25, 0, -0.125] };
     const shift = { name: "shift", indices: [0, 2], positions: [0.25, 0, 0, 0.25, 0, 0], normals: null };
     const geometry: THREE.BufferGeometry = build({ type: "mesh", mesh: { ...triangle, targets: [sparse, shift] } });
-    const positions = geometry.morphAttributes.position!;
-    const normals = geometry.morphAttributes.normal!;
-    assert.deepEqual(array(positions[0]), dense.positions);
-    assert.deepEqual(array(normals[0]), dense.normals);
-    assert.deepEqual(array(positions[1]), [0.25, 0, 0, 0, 0, 0, 0.25, 0, 0]);
-    assert.deepEqual(array(normals[1]), new Array(9).fill(0));
+    const layout = readSparseMorphLayout(geometry)!;
+    assert.equal(layout.posEntryCount, 3);
+    assert.equal(layout.normEntryCount, 1);
+    const point: THREE.Vector3 = new THREE.Vector3();
+    const pos0: number[] = [];
+    const norm0: number[] = [];
+    const pos1: number[] = [];
+    const norm1: number[] = [];
+    for (let v: number = 0; v < 3; ++v) {
+      evaluateSparseMorphPosition(layout, v, 0, 0, 0, [1, 0], point);
+      pos0.push(point.x, point.y, point.z);
+      evaluateSparseMorphNormal(layout, v, [1, 0], point.set(0, 0, 0));
+      norm0.push(point.x, point.y, point.z);
+      evaluateSparseMorphPosition(layout, v, 0, 0, 0, [0, 1], point);
+      pos1.push(point.x, point.y, point.z);
+      evaluateSparseMorphNormal(layout, v, [0, 1], point.set(0, 0, 0));
+      norm1.push(point.x, point.y, point.z);
+    }
+    assert.deepEqual(pos0, dense.positions);
+    assert.deepEqual(norm0, dense.normals);
+    assert.deepEqual(pos1, [0.25, 0, 0, 0, 0, 0, 0.25, 0, 0]);
+    assert.deepEqual(norm1, new Array(9).fill(0));
     geometry.dispose();
   });
 });

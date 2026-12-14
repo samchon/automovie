@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isFloat32Array } from "../three-kinds/isFloat32Array";
@@ -23,7 +24,7 @@ export function readDisplayedBox(
     (indices?.count ?? points.count) !== 36 ||
     geometry.drawRange.start !== 0 ||
     geometry.drawRange.count < 36 ||
-    geometry.morphAttributes.position?.length
+    hasGeometryMorphTargets(geometry)
   )
     return null;
   const box: THREE.Box3 = new THREE.Box3().setFromBufferAttribute(points);

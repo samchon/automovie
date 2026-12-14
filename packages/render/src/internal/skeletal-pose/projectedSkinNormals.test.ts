@@ -6,9 +6,11 @@ import { test } from "vitest";
 import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { applySceneExpression } from "./applySceneExpression";
+import { evaluateSparseMorphNormal } from "./evaluateSparseMorphNormal";
 
 for (const method of ["linear", "dual-quaternion"] as const)
   for (const scaled of [false, true])
@@ -100,11 +102,16 @@ for (const method of ["linear", "dual-quaternion"] as const)
             }
             piece.getVertexPosition(k, p).toArray(positions, 3 * v);
             n.set(normal.getX(k), normal.getY(k), normal.getZ(k), 0);
-            for (const [i, delta] of (piece.geometry.morphAttributes.normal ?? []).entries()) {
-              const weight: number = piece.morphTargetInfluences![i]!;
-              n.x += weight * delta.getX(k);
-              n.y += weight * delta.getY(k);
-              n.z += weight * delta.getZ(k);
+            const sparse = readSparseMorphLayout(piece.geometry);
+            if (sparse !== undefined && piece.morphTargetInfluences !== undefined) {
+              evaluateSparseMorphNormal(sparse, k, piece.morphTargetInfluences, n);
+            } else {
+              for (const [i, delta] of (piece.geometry.morphAttributes.normal ?? []).entries()) {
+                const weight: number = piece.morphTargetInfluences![i]!;
+                n.x += weight * delta.getX(k);
+                n.y += weight * delta.getY(k);
+                n.z += weight * delta.getZ(k);
+              }
             }
             piece.applyBoneTransform(k, n);
             p.set(n.x, n.y, n.z).normalize().toArray(normals, 3 * v);

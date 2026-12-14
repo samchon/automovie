@@ -34,8 +34,11 @@ import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
+import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
+import { bindSparseMorphShadowHook } from "../skeletal-pose/bindSparseMorphShadowHook";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
 import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
+import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
@@ -44,6 +47,7 @@ import type { IPreparedShapeRig } from "./IPreparedShapeRig";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { bindPartSkins } from "./bindPartSkins";
+import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 import { buildGeometry } from "./buildGeometry";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
@@ -51,6 +55,7 @@ import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
 import { prepareApplyShape } from "./prepareApplyShape";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
 /**
@@ -78,6 +83,7 @@ export function prepareSceneModel(
 
   const templates: (IPreparedPartTemplate | IUndrawnPartTemplate)[] = [];
   const geometryFindings: Map<string, readonly IAutoMovieGeometryError[]> = new Map();
+  let morphBytes: number = 0;
   try {
     for (const part of model.parts) {
       const skin: IAutoMovieMeshSkin | null =
@@ -109,6 +115,7 @@ export function prepareSceneModel(
       }
       const geo: THREE.BufferGeometry = built.value;
       sharedGeometries.push(geo);
+      morphBytes += readSparseMorphLayout(geo)?.bytes ?? 0;
       const regions: IPreparedRegionTemplate[] = pieces
         .slice(1)
         .map((piece: IAutoMovieMesh): IPreparedRegionTemplate => {
@@ -117,6 +124,7 @@ export function prepareSceneModel(
             mesh: piece,
           }).value!;
           sharedGeometries.push(geometry);
+          morphBytes += readSparseMorphLayout(geometry)?.bytes ?? 0;
           return { geometry, driven: listDrivenMorphTargets(piece.targets) };
         });
       const colored: boolean = geo.hasAttribute("color");
@@ -124,9 +132,15 @@ export function prepareSceneModel(
       const dualQuaternion: boolean =
         (skin ?? partSkin)?.method === "dual-quaternion";
       const eightSlot: boolean = skin?.influences === 8;
+      const sparseMorph: boolean =
+        readSparseMorphLayout(geo) !== undefined ||
+        regions.some(
+          (region: IPreparedRegionTemplate): boolean =>
+            readSparseMorphLayout(region.geometry) !== undefined,
+        );
       const definition: IAutoMovieMaterial | undefined =
         part.material === null ? undefined : definitions.get(part.material);
-      const cacheKey: string = `${part.material ?? "__default__"}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|i8=${eightSlot ? 1 : 0}`;
+      const cacheKey: string = `${part.material ?? "__default__"}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|i8=${eightSlot ? 1 : 0}|sm=${sparseMorph ? 1 : 0}`;
       let mat: THREE.MeshStandardMaterial | undefined =
         materialCache.get(cacheKey);
       if (mat === undefined) {
@@ -135,12 +149,14 @@ export function prepareSceneModel(
           mat.vertexColors = colored;
           if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
           else if (dualQuaternion) applyDualQuaternionSkinning(mat);
+          if (sparseMorph) applySparseMorphMaterial(mat);
         } else {
           mat = buildRenderMaterial(definition, resolveTexture);
           mat.vertexColors = colored;
           if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
           if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
           else if (dualQuaternion) applyDualQuaternionSkinning(mat);
+          if (sparseMorph) applySparseMorphMaterial(mat);
         }
         materialCache.set(cacheKey, mat);
         sharedMaterials.push(mat);
@@ -194,6 +210,9 @@ export function prepareSceneModel(
     },
     get liveInstanceCount(): number {
       return liveInstances.size;
+    },
+    get morphBytes(): number {
+      return morphBytes;
     },
     instantiate(
       jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
@@ -297,17 +316,25 @@ export function prepareSceneModel(
                   deformation.method ?? "linear",
                 )
               : new THREE.Mesh(tpl.geometry, tpl.material);
-          if (tpl.dualQuaternion && tpl.skin === null) {
+          bindSparseMorphTargets(mesh);
+          if ((tpl.dualQuaternion || readSparseMorphMesh(mesh)) && tpl.skin === null) {
             const depth: THREE.MeshDepthMaterial =
               new THREE.MeshDepthMaterial();
             const distance: THREE.MeshDistanceMaterial =
               new THREE.MeshDistanceMaterial();
-            applyDualQuaternionSkinning(depth);
-            applyDualQuaternionSkinning(distance);
+            if (tpl.dualQuaternion) {
+              applyDualQuaternionSkinning(depth);
+              applyDualQuaternionSkinning(distance);
+              mesh.userData.automovieDualQuaternionSkinning = true;
+            }
+            if (readSparseMorphMesh(mesh)) {
+              applySparseMorphMaterial(depth);
+              applySparseMorphMaterial(distance);
+              bindSparseMorphShadowHook(mesh);
+            }
             ownedShadowMaterials.push(depth, distance);
             mesh.customDepthMaterial = depth;
             mesh.customDistanceMaterial = distance;
-            mesh.userData.automovieDualQuaternionSkinning = true;
           }
           mesh.visible = tpl.material.visible;
           mesh.name = tpl.part.name ?? tpl.part.id;
@@ -368,7 +395,8 @@ export function prepareSceneModel(
               contact: restUpdate,
             });
             for (const drawn of skinned) {
-              if (!tpl.dualQuaternion && !tpl.eightSlot) continue;
+              const drawnSparse: boolean = readSparseMorphMesh(drawn);
+              if (!tpl.dualQuaternion && !tpl.eightSlot && !drawnSparse) continue;
               const depth: THREE.MeshDepthMaterial =
                 new THREE.MeshDepthMaterial();
               const distance: THREE.MeshDistanceMaterial =
@@ -376,9 +404,14 @@ export function prepareSceneModel(
               if (tpl.eightSlot) {
                 applyEightSlotSkinning(depth, tpl.dualQuaternion);
                 applyEightSlotSkinning(distance, tpl.dualQuaternion);
-              } else {
+              } else if (tpl.dualQuaternion) {
                 applyDualQuaternionSkinning(depth);
                 applyDualQuaternionSkinning(distance);
+              }
+              if (drawnSparse) {
+                applySparseMorphMaterial(depth);
+                applySparseMorphMaterial(distance);
+                bindSparseMorphShadowHook(drawn);
               }
               ownedShadowMaterials.push(depth, distance);
               drawn.customDepthMaterial = depth;
@@ -428,6 +461,7 @@ export function prepareSceneModel(
       }
 
       if (model.skeleton === null) bindCollisionAssembly(group, parts.values());
+      group.userData.automovieMorphBytes = morphBytes;
 
       const built: IAutoMovieRenderModelObject = {
         object: group,

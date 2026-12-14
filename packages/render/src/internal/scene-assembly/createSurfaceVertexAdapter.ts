@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ISurfaceVertexAdapter } from "./ISurfaceVertexAdapter";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 /**
  * Share one mesh's posed-point queries and inverse skin differential without
@@ -26,13 +27,15 @@ export function createSurfaceVertexAdapter(
     prepareDisplacement: (): ReturnType<
       ISurfaceVertexAdapter["prepareDisplacement"]
     > => {
-      const morph: number = mesh.geometry.morphTargetsRelative
-        ? 1
-        : 1 -
-          (mesh.morphTargetInfluences ?? []).reduce(
-            (sum: number, weight: number): number => sum + weight,
-            0,
-          );
+      const morph: number =
+        mesh.geometry.morphTargetsRelative ||
+        readSparseMorphLayout(mesh.geometry) !== undefined
+          ? 1
+          : 1 -
+            (mesh.morphTargetInfluences ?? []).reduce(
+              (sum: number, weight: number): number => sum + weight,
+              0,
+            );
       const zeroSourceInfluence: boolean = Math.abs(morph) < 1e-12;
       return (index: number, value: IAutoMovieVector3): IAutoMovieVector3 => {
         point.set(value.x, value.y, value.z);

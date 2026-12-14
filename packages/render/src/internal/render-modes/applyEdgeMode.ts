@@ -7,8 +7,10 @@ import { readBoundFormationCycle } from "../formation-instancing/readBoundFormat
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
+import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
 import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
+import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import { EDGE_SHELL_NAME } from "./EDGE_SHELL_NAME";
 import type { IEdgeShell } from "./IEdgeShell";
 import type { RenderModeMesh } from "./RenderModeMesh";
@@ -73,7 +75,8 @@ export function applyEdgeMode(
       readBoundFormationCycle(mesh);
     const dual: boolean = readDualQuaternionSkinning(mesh);
     const eight: boolean = readEightSlotSkinning(mesh);
-    const modeKey: string = `${dual}:${eight}`;
+    const sparse: boolean = readSparseMorphMesh(mesh);
+    const modeKey: string = `${dual}:${eight}:${sparse}`;
     let cache:
       | Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>
       | undefined = shellMaterials.get(modeKey);
@@ -91,6 +94,7 @@ export function applyEdgeMode(
         );
       if (eight) applyEightSlotSkinning(shellMaterial, dual);
       else if (dual) applyDualQuaternionSkinning(shellMaterial);
+      if (sparse) applySparseMorphMaterial(shellMaterial);
       cache.set(cycle, shellMaterial);
     }
     const shell: RenderModeMesh = mesh.clone(false);

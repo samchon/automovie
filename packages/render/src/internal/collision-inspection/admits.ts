@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 import { isFormationCycleMaterial } from "../formation-instancing/isFormationCycleMaterial";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 
 /**
  * Admit stock surfaces drawn by the default program, or by the formation cycle
@@ -24,6 +25,6 @@ export function admits(mesh: THREE.InstancedMesh, cyclic: boolean): boolean {
         : material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile,
     ) &&
     mesh.onBeforeRender === THREE.Object3D.prototype.onBeforeRender &&
-    !mesh.geometry.morphAttributes.position?.length
+    !hasGeometryMorphTargets(mesh.geometry)
   );
 }

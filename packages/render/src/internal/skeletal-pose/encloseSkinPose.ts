@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import type { ISkinPoseSkin } from "./ISkinPoseSkin";
@@ -25,7 +26,7 @@ export function encloseSkinPose(pose: ISkinPose, sphere: THREE.Sphere): boolean 
     return true;
   }
   if (
-    geometry.morphAttributes.position?.length &&
+    hasGeometryMorphTargets(geometry) &&
     mesh.morphTargetInfluences?.some(isNonzeroInfluence)
   ) {
     // A live morph needs admission before we prepare its exact pose.

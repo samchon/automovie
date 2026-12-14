@@ -5,8 +5,13 @@ import type { IAutoMovieRenderSkinReadback } from "../../scene/IAutoMovieRenderS
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ISkinReadbackPiece } from "./ISkinReadbackPiece";
+import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { createSkinReadbackPiece } from "./createSkinReadbackPiece";
+import { syncSparseMorphUniforms } from "./syncSparseMorphUniforms";
+
+/** Largest exact consecutive integer in IEEE-754 binary32 (`2^24 - 1`). */
+const MAX_READBACK_SENTINEL: number = 16777215;
 
 /** Share one floating-point draw target across all skinning inspections. */
 export function prepareSkinReadback(
@@ -40,6 +45,7 @@ export function prepareSkinReadback(
   const pixels: Float32Array = new Float32Array(side * side * 4);
   const camera: THREE.Camera = new THREE.Camera();
   const clear: THREE.Color = new THREE.Color();
+  let sentinel: number = 0;
   let disposed: boolean = false;
   return {
     read(
@@ -60,17 +66,76 @@ export function prepareSkinReadback(
         renderer.autoClear = false;
         renderer.setClearColor(0, 0);
         for (const { part, mesh, points, positions } of pieces) {
+          const outLength: number = positions.length;
+          if (outLength === 0) {
+            visit(part, mesh, positions);
+            continue;
+          }
           points.geometry = mesh.geometry;
           points.morphTargetInfluences = mesh.morphTargetInfluences;
+          const sparseUniforms: ISparseMorphUniforms | undefined =
+            points.material.userData.automovieSparseMorphUniforms as
+              | ISparseMorphUniforms
+              | undefined;
+          if (sparseUniforms !== undefined)
+            syncSparseMorphUniforms(
+              sparseUniforms,
+              mesh.geometry,
+              mesh.morphTargetInfluences,
+            );
+          // Advance the expected alpha sentinel per piece so stale buffer
+          // contents from an earlier piece or a failed readback can never pass
+          // without zeroing the full float32 readback buffer on every piece.
+          sentinel += 1;
+          if (sentinel > MAX_READBACK_SENTINEL) {
+            pixels.fill(0);
+            sentinel = 1;
+          }
+          points.material.uniforms.sentinel!.value = sentinel;
+          points.material.uniformsNeedUpdate = true;
           renderer.clear(true, false, false);
           renderer.render(points, camera);
-          const rows: number = Math.ceil(positions.length / (3 * side));
-          // A failed WebGL read can leave its destination untouched.
-          // A previous piece's coverage must never satisfy this one.
-          pixels.fill(0, 0, rows * side * 4);
-          renderer.readRenderTargetPixels(target, 0, 0, side, rows, pixels);
-          for (let i: number = 0, j: number = 0; i < positions.length; i += 3, j += 4) {
-            if (pixels[j + 3] !== 1)
+          const vertexCount: number = outLength / 3;
+          const rows: number = Math.ceil(vertexCount / side);
+          const width: number = rows === 1 ? vertexCount : side;
+          renderer.readRenderTargetPixels(target, 0, 0, width, rows, pixels);
+          const unrollEnd: number = outLength - (outLength % 12);
+          let i: number = 0;
+          let j: number = 0;
+          for (; i < unrollEnd; i += 12, j += 16) {
+            if (
+              pixels[j + 3] !== sentinel ||
+              pixels[j + 7] !== sentinel ||
+              pixels[j + 11] !== sentinel ||
+              pixels[j + 15] !== sentinel
+            ) {
+              const bad: number =
+                pixels[j + 3] !== sentinel
+                  ? 0
+                  : pixels[j + 7] !== sentinel
+                    ? 1
+                    : pixels[j + 11] !== sentinel
+                      ? 2
+                      : 3;
+              throw new Error(
+                `No skinning output for ${part} vertex ${i / 3 + bad}.`,
+              );
+            }
+            positions[i] = pixels[j]!;
+            positions[i + 1] = pixels[j + 1]!;
+            positions[i + 2] = pixels[j + 2]!;
+            positions[i + 3] = pixels[j + 4]!;
+            positions[i + 4] = pixels[j + 5]!;
+            positions[i + 5] = pixels[j + 6]!;
+            positions[i + 6] = pixels[j + 8]!;
+            positions[i + 7] = pixels[j + 9]!;
+            positions[i + 8] = pixels[j + 10]!;
+            positions[i + 9] = pixels[j + 12]!;
+            positions[i + 10] = pixels[j + 13]!;
+            positions[i + 11] = pixels[j + 14]!;
+          }
+          for (; i < outLength; i += 3, j += 4) {
+            if (pixels[j + 3] !== sentinel)
               throw new Error(`No skinning output for ${part} vertex ${i / 3}.`);
             positions[i] = pixels[j]!;
             positions[i + 1] = pixels[j + 1]!;

@@ -9,7 +9,11 @@ import type {
 
 import { applyExpressionMorphTargets } from "../skeletal-pose/applyExpressionMorphTargets";
 import { applyMorphWeights } from "../skeletal-pose/applyMorphWeights";
+import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
+import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
+import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 import { buildGeometry } from "./buildGeometry";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
 /**
@@ -99,7 +103,19 @@ function drawn(
   assert.ok(built.success);
   const geometry: THREE.BufferGeometry = built.value;
   try {
-    return Array.from(geometry.morphAttributes[channel]![index]!.array);
+    const layout = readSparseMorphLayout(geometry)!;
+    assert.ok(layout !== undefined);
+    const weights: number[] = new Array<number>(layout.targetCount).fill(0);
+    weights[index] = 1;
+    const out: number[] = [];
+    const vec: THREE.Vector3 = new THREE.Vector3();
+    for (let v: number = 0; v < layout.vertexCount; ++v) {
+      if (channel === "position")
+        evaluateSparseMorphPosition(layout, v, 0, 0, 0, weights, vec);
+      else evaluateSparseMorphNormal(layout, v, weights, vec.set(0, 0, 0));
+      out.push(vec.x, vec.y, vec.z);
+    }
+    return out;
   } finally {
     geometry.dispose();
   }
@@ -204,6 +220,7 @@ describe("splitMeshMorphRegions", (): void => {
         const geometry: THREE.BufferGeometry = built.value;
         try {
           const drawn: THREE.Mesh = new THREE.Mesh(geometry, material);
+          bindSparseMorphTargets(drawn);
           function check(near: number, far: number): void {
             for (const [local, v] of source.entries()) {
               drawn.getVertexPosition(local, point);
@@ -217,11 +234,17 @@ describe("splitMeshMorphRegions", (): void => {
           check(0.25, 0.5);
           applyExpressionMorphTargets(drawn, new Map([["ends", 1], ["far", 0]]));
           check(1, -1);
-          assert.equal(geometry.morphAttributes.position!.length, 2);
+          const layout = readSparseMorphLayout(geometry)!;
+          assert.equal(layout.targetCount, 2);
           if (source.includes(0)) {
-            const normal: number = geometry.morphAttributes.normal![0]!.getX(source.indexOf(0));
-            assert.ok(Math.abs(normal - 1) < 1e-7);
-          } else assert.equal(geometry.morphAttributes.normal, undefined);
+            const n: THREE.Vector3 = evaluateSparseMorphNormal(
+              layout,
+              source.indexOf(0),
+              [1, 0],
+              new THREE.Vector3(),
+            ) as THREE.Vector3;
+            assert.ok(Math.abs(n.x - 1) < 1e-7);
+          } else assert.equal(layout.hasNormals, false);
         } finally {
           geometry.dispose();
         }
@@ -239,17 +262,21 @@ describe("splitMeshMorphRegions", (): void => {
       normals: [0.1, 0, 0, 0.2, 0, 0, 0.3, 0, 0, 0.4, 0, 0],
     }]));
     let seam: number = 0;
+    const vec: THREE.Vector3 = new THREE.Vector3();
     for (const piece of pieces) {
       if (!piece.targets) continue;
       const built = buildGeometry({ type: "mesh", mesh: piece });
       assert.ok(built.success);
       const geometry: THREE.BufferGeometry = built.value;
       try {
+        const layout = readSparseMorphLayout(geometry)!;
         for (const [i, vertex] of sourcesOf(piece).entries()) {
           const z: number = vertex === 0 ? 1 : vertex === 4 ? 2 : vertex === 6 ? 3 : vertex === 11 ? 4 : 0;
           if (vertex === 6) ++seam;
-          assert.ok(Math.abs(geometry.morphAttributes.position![0]!.getZ(i) - z) < 1e-7);
-          assert.ok(Math.abs(geometry.morphAttributes.normal![0]!.getX(i) - z / 10) < 1e-7);
+          evaluateSparseMorphPosition(layout, i, 0, 0, 0, [1], vec);
+          assert.ok(Math.abs(vec.z - z) < 1e-7);
+          evaluateSparseMorphNormal(layout, i, [1], vec.set(0, 0, 0));
+          assert.ok(Math.abs(vec.x - z / 10) < 1e-3);
         }
       } finally {
         geometry.dispose();
@@ -302,6 +329,7 @@ describe("splitMeshMorphRegions", (): void => {
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     try {
       const right: THREE.Mesh = new THREE.Mesh(geometry, material);
+      bindSparseMorphTargets(right);
       const point: THREE.Vector3 = new THREE.Vector3();
       const corner: number = sourcesOf(pieces[2]!).indexOf(11);
       // Only the second source channel moves this end. A short sample

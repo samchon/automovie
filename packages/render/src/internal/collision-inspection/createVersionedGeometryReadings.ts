@@ -2,6 +2,7 @@ import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ITopologyInput } from "./ITopologyInput";
 import type { IVersionedRigidGeometry } from "./IVersionedRigidGeometry";
@@ -23,9 +24,7 @@ export function createVersionedGeometryReadings(): ICollisionGeometryReadings {
   const entries: WeakMap<THREE.BufferGeometry, IVersionedRigidGeometry> =
     new WeakMap();
   function readRigid(geometry: THREE.BufferGeometry): IRigidGeometry {
-    const hasMorphTargets: boolean = Boolean(
-      geometry.morphAttributes.position?.length,
-    );
+    const hasMorphTargets: boolean = hasGeometryMorphTargets(geometry);
     const previous: IVersionedRigidGeometry | undefined = entries.get(geometry);
     // A synced proxy reads its geometry every frame, so a hit builds nothing.
     if (

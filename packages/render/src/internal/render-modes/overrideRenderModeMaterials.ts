@@ -8,8 +8,10 @@ import { readBoundFormationCycle } from "../formation-instancing/readBoundFormat
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
+import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
 import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
+import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import type { IMaterialSwap } from "./IMaterialSwap";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { restoreRenderModeState } from "./restoreRenderModeState";
@@ -76,6 +78,7 @@ export function overrideRenderModeMaterials(
         readBoundFormationCycle(mesh);
       const dual: boolean = readDualQuaternionSkinning(mesh);
       const eight: boolean = readEightSlotSkinning(mesh);
+      const sparse: boolean = readSparseMorphMesh(mesh);
       for (const material of made) {
         if (cycle !== null)
           applyFormationCycleMaterial(
@@ -84,6 +87,7 @@ export function overrideRenderModeMaterials(
           );
         if (eight) applyEightSlotSkinning(material, dual);
         else if (dual) applyDualQuaternionSkinning(material);
+        if (sparse) applySparseMorphMaterial(material);
       }
       mesh.material = override;
     }

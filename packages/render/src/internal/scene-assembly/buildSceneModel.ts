@@ -25,7 +25,10 @@ import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
+import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
+import { bindSparseMorphShadowHook } from "../skeletal-pose/bindSparseMorphShadowHook";
 import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
+import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
@@ -34,6 +37,7 @@ import type { IOwnedResource } from "./IOwnedResource";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { bindPartSkins } from "./bindPartSkins";
+import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 import { buildGeometry } from "./buildGeometry";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
@@ -41,6 +45,7 @@ import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
 /**
@@ -227,6 +232,7 @@ export function buildSceneModel(
       > = new Map<string, THREE.Object3D>();
       const partSkins: IPartSkinBinding[] = [];
       const geometryFindings: Map<string, readonly IAutoMovieGeometryError[]> = new Map();
+      let morphBytes: number = 0;
       for (const part of model.parts) {
         const skin: IAutoMovieMeshSkin | null =
           part.attachedBone === null && part.geometry.type === "mesh"
@@ -272,17 +278,27 @@ export function buildSceneModel(
           THREE.NormalBufferAttributes,
           THREE.BufferGeometryEventMap
         > = own(built.value);
+        morphBytes += readSparseMorphLayout(geo)?.bytes ?? 0;
         const colored: boolean = geo.hasAttribute("color");
         // a mesh with relief weights takes its own variant, whose normal map's
         // slopes they scale; one without keeps the material as authored
         const weighted: boolean = geo.hasAttribute("reliefWeight");
         const eightSlot: boolean = skin?.influences === 8;
+        const sparseMorph: boolean =
+          readSparseMorphLayout(geo) !== undefined ||
+          pieces
+            .slice(1)
+            .some(
+              (piece: IAutoMovieMesh): boolean =>
+                (piece.targets?.length ?? 0) > 0,
+            );
         let mat: THREE.MeshStandardMaterial;
         if (definition === undefined) {
           mat = own(createDefaultRenderMaterial());
           mat.vertexColors = colored;
           if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
           else if (dualQuaternion) applyDualQuaternionSkinning(mat);
+          if (sparseMorph) applySparseMorphMaterial(mat);
         } else if (definition.wear !== undefined) {
           // A worn material reads this geometry's own feature edges, so each
           // part gets its own material and its non-indexed geometry.
@@ -291,6 +307,7 @@ export function buildSceneModel(
           if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
           if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
           else if (dualQuaternion) applyDualQuaternionSkinning(mat);
+          if (sparseMorph) applySparseMorphMaterial(mat);
           const worn: IApplyMaterialWearResult = applyWearShading(
             geo,
             mat,
@@ -318,7 +335,7 @@ export function buildSceneModel(
             variants = new Map();
             materials.set(definition.id, variants);
           }
-          const key: string = `${colored}:${weighted}:${dualQuaternion}:${eightSlot}`;
+          const key: string = `${colored}:${weighted}:${dualQuaternion}:${eightSlot}:${sparseMorph}`;
           const cached: THREE.MeshStandardMaterial | undefined =
             variants.get(key);
           if (cached === undefined) {
@@ -328,6 +345,7 @@ export function buildSceneModel(
               applyReliefWeightShading(mat);
             if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
             else if (dualQuaternion) applyDualQuaternionSkinning(mat);
+            if (sparseMorph) applySparseMorphMaterial(mat);
             variants.set(key, mat);
           } else mat = cached;
         }
@@ -372,23 +390,30 @@ export function buildSceneModel(
         > = deformation !== undefined
           ? new PosedSkinnedMesh(geo, mat, deformation.method ?? "linear")
           : new THREE.Mesh(geo, mat);
-        if (dualQuaternion && skin === null) {
+        bindSparseMorphTargets(mesh);
+        if ((dualQuaternion || readSparseMorphMesh(mesh)) && skin === null) {
           // The depth and distance passes would otherwise draw this skin
-          // linearly blended. Three copies the beauty material's alpha, side
-          // and clipping onto a custom shadow material before each draw, so
-          // each mesh keeps its own pair rather than toggling a shared one.
+          // linearly blended or without sparse morphs. Three copies the beauty
+          // material's alpha, side and clipping onto a custom shadow material
+          // before each draw, so each mesh keeps its own pair.
           const depth: THREE.MeshDepthMaterial = own(
             new THREE.MeshDepthMaterial(),
           );
           const distance: THREE.MeshDistanceMaterial = own(
             new THREE.MeshDistanceMaterial(),
           );
-          applyDualQuaternionSkinning(depth);
-          applyDualQuaternionSkinning(distance);
+          if (dualQuaternion) {
+            applyDualQuaternionSkinning(depth);
+            applyDualQuaternionSkinning(distance);
+            mesh.userData.automovieDualQuaternionSkinning = true;
+          }
+          if (readSparseMorphMesh(mesh)) {
+            applySparseMorphMaterial(depth);
+            applySparseMorphMaterial(distance);
+            bindSparseMorphShadowHook(mesh);
+          }
           mesh.customDepthMaterial = depth;
           mesh.customDistanceMaterial = distance;
-          // guide passes that swap the material read this to patch theirs
-          mesh.userData.automovieDualQuaternionSkinning = true;
         }
         mesh.visible = mat.visible;
         mesh.name = part.name ?? part.id;
@@ -443,12 +468,17 @@ export function buildSceneModel(
             ...pieces
               .slice(1)
               .map(
-                (piece: IAutoMovieMesh): PosedSkinnedMesh =>
-                  attachMorphRegionMesh(
+                (piece: IAutoMovieMesh): PosedSkinnedMesh => {
+                  const pieceGeometry: THREE.BufferGeometry = own(
+                    buildGeometry({ type: "mesh", mesh: piece }).value!,
+                  );
+                  morphBytes += readSparseMorphLayout(pieceGeometry)?.bytes ?? 0;
+                  return attachMorphRegionMesh(
                     mesh,
-                    own(buildGeometry({ type: "mesh", mesh: piece }).value!),
+                    pieceGeometry,
                     listDrivenMorphTargets(piece.targets),
-                  ),
+                  );
+                },
               ),
           ];
           if (
@@ -467,11 +497,13 @@ export function buildSceneModel(
             )(skinned);
           for (const drawn of skinned) {
             drawn.normalizeSkinWeights();
-            if (!dualQuaternion && !eightSlot) continue;
+            const drawnSparse: boolean = readSparseMorphMesh(drawn);
+            if (!dualQuaternion && !eightSlot && !drawnSparse) continue;
             // The depth and distance passes would otherwise draw this skin
-            // with stock 4-slot linear blending. Three copies the beauty
-            // material's alpha, side and clipping onto a custom shadow
-            // material before each draw, so each mesh keeps its own pair.
+            // with stock 4-slot linear blending or without sparse morphs. Three
+            // copies the beauty material's alpha, side and clipping onto a
+            // custom shadow material before each draw, so each mesh keeps its
+            // own pair.
             const depth: THREE.MeshDepthMaterial = own(
               new THREE.MeshDepthMaterial(),
             );
@@ -482,9 +514,14 @@ export function buildSceneModel(
               applyEightSlotSkinning(depth, dualQuaternion);
               applyEightSlotSkinning(distance, dualQuaternion);
               drawn.userData.automovieEightSlotSkinning = true;
-            } else {
+            } else if (dualQuaternion) {
               applyDualQuaternionSkinning(depth);
               applyDualQuaternionSkinning(distance);
+            }
+            if (drawnSparse) {
+              applySparseMorphMaterial(depth);
+              applySparseMorphMaterial(distance);
+              bindSparseMorphShadowHook(drawn);
             }
             drawn.customDepthMaterial = depth;
             drawn.customDistanceMaterial = distance;
@@ -519,6 +556,7 @@ export function buildSceneModel(
       // Without a skeleton every part is fixed to the root: one rigid assembly
       // for placed collision checks while its parts keep their built placement.
       if (model.skeleton === null) bindCollisionAssembly(group, parts.values());
+      group.userData.automovieMorphBytes = morphBytes;
 
       return {
         object: group,

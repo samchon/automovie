@@ -1,0 +1,65 @@
+import * as THREE from "three";
+
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { isMesh } from "../three-kinds/isMesh";
+import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
+import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
+import { SPARSE_MORPH_MATERIAL_HOOKS } from "./SPARSE_MORPH_MATERIAL_HOOKS";
+import { SPARSE_MORPH_SHADER_KEY } from "./SPARSE_MORPH_SHADER_KEY";
+import { applySparseMorphVertex } from "./applySparseMorphVertex";
+import { createSparseMorphUniforms } from "./createSparseMorphUniforms";
+import { syncSparseMorphUniforms } from "./syncSparseMorphUniforms";
+
+/**
+ * Patch a material to evaluate CSR sparse GPU morph targets and bind each
+ * drawn mesh's layout and live influences before draw (#5149).
+ *
+ * Multiple morph regions and multiple live model instances can share one
+ * material and one compiled program: Three's `setProgram` skips
+ * `WebGLUniforms.upload` when consecutive draws share `material.id` on a
+ * built-in material, so resetting the bound program via
+ * `renderer.state.useProgram(null)` before `renderBufferDirect` forces
+ * `refreshMaterial = true` and a clean per-draw uniform and texture-unit
+ * upload without recompiling programs or allocating per-region materials.
+ * `ShaderMaterial` sets `uniformsNeedUpdate = true` instead. Idempotent per
+ * material.
+ */
+export function applySparseMorphMaterial(material: THREE.Material): void {
+  if (material.userData.automovieSparseMorphUniforms !== undefined) return;
+  const uniforms: ISparseMorphUniforms = createSparseMorphUniforms();
+  material.userData.automovieSparseMorphUniforms = uniforms;
+  addRenderShaderPatch(material, {
+    key: SPARSE_MORPH_SHADER_KEY,
+    apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = applySparseMorphVertex(shader.vertexShader);
+    },
+  });
+  const previous: THREE.Material["onBeforeRender"] = material.onBeforeRender;
+  const stock: boolean = previous === THREE.Material.prototype.onBeforeRender;
+  const hook: THREE.Material["onBeforeRender"] = (
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    geometry: THREE.BufferGeometry,
+    object: THREE.Object3D,
+    group: THREE.Group,
+  ): void => {
+    if (!stock) previous.call(material, renderer, scene, camera, geometry, object, group);
+    const influences: readonly number[] | undefined = isMesh(object)
+      ? object.morphTargetInfluences
+      : undefined;
+    syncSparseMorphUniforms(uniforms, geometry, influences);
+    if (isShaderMaterial(material)) {
+      material.uniformsNeedUpdate = true;
+    } else {
+      // Built-in materials skip WebGLUniforms.upload when consecutive draws
+      // share material.id; clearing the cached program forces refreshMaterial
+      // inside setProgram on the immediately following renderBufferDirect.
+      renderer.state?.useProgram?.(null as unknown as WebGLProgram);
+    }
+  };
+  if (stock) SPARSE_MORPH_MATERIAL_HOOKS.add(hook);
+  material.onBeforeRender = hook;
+}
