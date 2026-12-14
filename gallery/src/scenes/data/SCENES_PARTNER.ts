@@ -732,6 +732,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("openDoor", {
           door: "car",
           handle: "passengerDoorHandle",
+          hand: "left",
           duration: 0.9,
         }),
         act("walk", { to: to(-0.75, -0.2), face: 270 }),

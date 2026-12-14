@@ -93,7 +93,7 @@ export const SCENES_PLACES: readonly IScene[] = [
     },
     "left-luggage",
     [
-      person("att", "m2", 0, 0.12, 0, [
+      person("att", "m2", 0, 0, 0, [
         act("rubEyes"),
         act("look", {
           recruit: "trunk",

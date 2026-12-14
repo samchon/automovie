@@ -178,7 +178,7 @@ export const SCENES_UPPER: readonly IScene[] = [
     },
     "upper-hammer",
     [
-      person("pat", "f1", 0, 0.12, 0, [
+      person("pat", "f1", 0, 0, 0, [
         act("pickUp", {
           prop: "hammer",
           handle: "grip",

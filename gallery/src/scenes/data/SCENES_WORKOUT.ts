@@ -170,7 +170,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           prop: "pressBar", lead: "left", supportGrip: "gripRight",
           frame: { type: "link", link: "chest" },
           chest: { position: { x: 0, y: 0, z: 0.10 }, rotation: IDENTITY },
-          lockout: { position: { x: 0, y: 0.06, z: 0.49 }, rotation: IDENTITY },
+          lockout: { position: { x: 0, y: 0.06, z: 0.44 }, rotation: IDENTITY },
           enter: 2.1, lower: 0.75, hold: 0.24, press: 0.65,
         }),
       ]),
