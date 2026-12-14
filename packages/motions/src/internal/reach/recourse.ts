@@ -608,7 +608,12 @@ export function recourse(
         if (distance <= reach) {
           if (fixed === undefined) continue;
           const tested: ReturnType<NonNullable<typeof fixedFit>> = fixedFit!(
-            assemble!(posture).pose, fixed, [], context.offset + sampleTime,
+            so.fixedLower === undefined && !context.beneath?.length
+              ? context.entry.pose
+              : assemble!(posture).pose,
+            fixed,
+            trajectory.placedAt?.(baseTime) ?? [],
+            context.offset + sampleTime,
           );
           if (!tested.success) return tested;
           warnings.push(...(tested.warnings ?? []));
@@ -651,6 +656,7 @@ export function recourse(
               worst.gap.reach,
               trajectory.read,
               own ? undefined : worst.fixed.point,
+              trajectory.placedAt?.(worst.baseTime) ?? [],
             );
             if (!part.success) return part;
             warnings.push(...(part.warnings ?? []));

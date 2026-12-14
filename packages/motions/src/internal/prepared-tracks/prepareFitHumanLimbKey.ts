@@ -235,7 +235,7 @@ export function prepareFitHumanLimbKey(
       );
       if (
         close !== undefined &&
-        goal.restsOwn !== undefined &&
+        (goal.restsOwn !== undefined || key.refineContact === true) &&
         goal.contact !== undefined &&
         goal.rotation !== undefined
       ) {

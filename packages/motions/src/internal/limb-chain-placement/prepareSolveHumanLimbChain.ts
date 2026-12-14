@@ -26,7 +26,6 @@ import { humanLimbChain } from "./humanLimbChain";
 import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
-import { replayHumanLimbAlternative } from "./replayHumanLimbAlternative";
 
 /**
  * The fit of a limb's own chain in the pose and frame given, with no mirror
@@ -71,7 +70,7 @@ export function prepareSolveHumanLimbChain(
   const world = prepareHumanLimbGoalWorld(body, limb);
   const fit = prepareHumanLimbFit(body, chain);
   const pass = preparePass(policy, arm);
-  const contact = prepareFitHumanLimbContact(side, !arm);
+  const contact = prepareFitHumanLimbContact(side, !arm, policy === "key");
   const readers: ReturnType<typeof prepareHumanArmObstacleShapes> | undefined =
     arm ? prepareHumanArmObstacleShapes(body, side) : undefined;
   // An unaccompanied reach changes the body's pose, never the forearm
@@ -143,7 +142,7 @@ export function prepareSolveHumanLimbChain(
     const continuation = policy === "continuous"
       ? AutoMovieCoreMotionKinematics.prepareSolveContinuedChainFit(fitter)
       : undefined;
-    const fitted: IAutoMovieSeededChainFit = contact(
+    return contact(
       fitter,
       goal,
       (
@@ -156,17 +155,6 @@ export function prepareSolveHumanLimbChain(
       // the contact (`IAutoMovieSwivelSeed.aim`).
       near,
     );
-    // A contact re-aim or a continued arc owns its own branch and target.
-    if (
-      policy === "key" &&
-      near === undefined &&
-      fitted.unseeded === "alternative" &&
-      goal.contact === undefined
-    )
-      return replayHumanLimbAlternative(fitter, goal.point, fitted);
-    // The caller decides whether the fitted seed can continue its elbow path.
-    // Keep its status through reflection so a refusal names the authored arm.
-    return fitted;
   };
 }
 

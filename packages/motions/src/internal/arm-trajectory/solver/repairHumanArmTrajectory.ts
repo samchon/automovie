@@ -297,11 +297,7 @@ export function repairHumanArmTrajectory(
         const seedEval: IEvaluation = evalLocal(seed);
         const baseSpanClearance: number = clearanceViolation(seedEval);
         if (baseSpanClearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
-        const arcs: number[][][][] = buildHumanArmClearanceArcSeeds(
-          local,
-          seed,
-          seedEval,
-        );
+        let reversed: number[][][] | undefined;
         // When a returning span withdraws to the starting posture after a
         // cleared approach, include the time-reversed approach trajectory as a
         // homotopy-preserving return candidate (MoveIt2 / OMPL symmetric return).
@@ -322,7 +318,7 @@ export function repairHumanArmTrajectory(
             1e-9,
             local.times[local.n - 1]! - locT0,
           );
-          const reversed: number[][][] = seed.map(
+          reversed = seed.map(
             (arm: number[][], a: number): number[][] => {
               const appArm: readonly (readonly number[])[] =
                 clearedApproach!.x[a]!;
@@ -352,15 +348,14 @@ export function repairHumanArmTrajectory(
               });
             },
           );
-          arcs.unshift(reversed);
         }
-        if (arcs.length === 0) {
-          allSpansCleared = false;
-          continue;
+        function* candidates(): Generator<number[][][], void> {
+          if (reversed !== undefined) yield reversed;
+          yield* buildHumanArmClearanceArcSeeds(local, seed, seedEval);
         }
         const ranked: { arc: number[][][]; evaluation: IEvaluation; clearance: number }[] = [];
         let chosen: number[][][] | undefined;
-        for (const arc of arcs) {
+        for (const arc of candidates()) {
           const ev: IEvaluation = evalLocal(arc);
           if (ev.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
             chosen = arc;
@@ -371,6 +366,10 @@ export function repairHumanArmTrajectory(
             evaluation: ev,
             clearance: clearanceViolation(ev),
           });
+        }
+        if (chosen === undefined && ranked.length === 0) {
+          allSpansCleared = false;
+          continue;
         }
         if (chosen === undefined) {
           ranked.sort((a, b) => {
@@ -397,7 +396,6 @@ export function repairHumanArmTrajectory(
               chosen = first.arc;
             }
           } else {
-            const optimiseSpan = prepareOptimise(local);
             const primarySeed: number[][][] | undefined =
               first !== undefined &&
               (first.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
@@ -407,7 +405,11 @@ export function repairHumanArmTrajectory(
                   ? seed
                   : undefined;
             if (primarySeed !== undefined) {
-              const tried = optimiseSpan(primarySeed);
+              const optimiseSpan = prepareOptimise(local, undefined, undefined, false, evalLocal);
+              const tried = optimiseSpan(
+                primarySeed, undefined, undefined,
+                primarySeed === seed ? seedEval : first!.evaluation,
+              );
               if (tried.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
                 chosen = tried.x;
               } else {
@@ -419,7 +421,7 @@ export function repairHumanArmTrajectory(
                   (fallback.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
                     fallback.clearance < baseSpanClearance + 5)
                 ) {
-                  const tried2 = optimiseSpan(fallback.arc);
+                  const tried2 = optimiseSpan(fallback.arc, undefined, undefined, fallback.evaluation);
                   if (tried2.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
                     chosen = tried2.x;
                   } else if (

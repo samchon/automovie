@@ -1,10 +1,11 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
   IAutoMovieSeededChainFit,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -12,6 +13,7 @@ import { test } from "vitest";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { motionHumanBody } from "../test/human/motionHumanBody";
 import { humanLimbChain } from "./humanLimbChain";
+import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { replayHumanLimbAlternative } from "./replayHumanLimbAlternative";
 
@@ -51,5 +53,24 @@ test("a free bend supplies a swivel only when the original target replays clear"
     const blocked = fit(pose, goal, (): number => 1);
     assert.equal(replayHumanLimbAlternative(blocked, goal.point, alternative), alternative);
     assert.equal(replayHumanLimbAlternative(fit(pose, goal), { ...goal.point, z: 5 }, alternative), alternative);
+    if (limb !== "rightArm" && limb !== "leftArm") continue;
+    const contact: IAutoMovieVector3 = { x: 0, y: -0.06, z: 0.02 };
+    const rotation = frames[AutoMovieCoreBoneIndex[chain.effector]]!.worldRotation;
+    const anchor: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      goal.point,
+      AutoMovieCoreQuaternion.rotateVector(rotation, contact),
+    );
+    const socket: IAutoMovieHumanLimbGoal = { ...goal, contact, rotation };
+    const workspace: ReturnType<typeof fit> = fit(pose, socket);
+    const select: ReturnType<typeof prepareFitHumanLimbContact> =
+      prepareFitHumanLimbContact(limb === "leftArm" ? "left" : "right", false, true);
+    const bend = (): IAutoMovieSeededChainFit => alternative;
+    const hit: IAutoMovieSeededChainFit = select(workspace, socket, bend);
+    assert.ok(hit.seed !== null);
+    assert.equal(select(fit(pose, socket, (): number => 1), socket, bend), alternative);
+    assert.equal(select(workspace, socket, bend, { ...hit.seed, tolerance: 0.01 }), alternative);
+    assert.equal(replayHumanLimbAlternative(workspace, goal.point, alternative, {
+      contact, rotation, anchor: { ...anchor, y: anchor.y + 0.01 },
+    }), alternative);
   }
 });

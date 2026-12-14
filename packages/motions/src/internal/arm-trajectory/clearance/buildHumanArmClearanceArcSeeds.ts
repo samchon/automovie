@@ -33,33 +33,26 @@ const SWIVEL_DELTAS: readonly number[] = [0, -35, 35, -70, 70];
  * Parameter evaluation: The evaluation of the failing trajectory on the local window.
  * Returns: Candidate window coordinate arrays ready for admission or SQP polish.
  */
-export function buildHumanArmClearanceArcSeeds(
+export function* buildHumanArmClearanceArcSeeds(
   local: IHumanArmTrajectoryModelContext,
   seed: readonly (readonly number[])[][],
   evaluation: IEvaluation,
-): number[][][][] {
-  if (local.still || local.n < 3) return [];
+): Generator<number[][][], void> {
+  if (local.still || local.n < 3) return;
   const pins: number[] = [0];
   for (let k: number = 1; k < local.n - 1; ++k) {
     if (local.sites.some((sites) => sites[k] !== undefined)) pins.push(k);
   }
   if (!local.open) pins.push(local.n - 1);
-  if (pins.length < 2) return [];
+  if (pins.length < 2) return;
 
   const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
-  const OFFSET_COUNT: number = 14;
-  const candidates: number[][][][] = Array.from(
-    { length: OFFSET_COUNT },
-    (): number[][][] =>
-      seed.map((arm: readonly (readonly number[])[]): number[][] =>
-        arm.map((q: readonly number[]): number[] => [...q]),
-      ),
-  );
-  const changed: boolean[] = Array.from(
-    { length: OFFSET_COUNT },
-    (): boolean => false,
-  );
+  // Each candidate uses the same offset index across all arms and spans.
+  // Bind the stations once, then fill only the candidate being inspected.
+  type Fill = (index: number, candidate: number[][][]) => boolean;
+  const spans: Fill[] = [];
+  let count: number = 0;
 
   for (let a: number = 0; a < local.setups.length; ++a) {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup = local.setups[a]!;
@@ -440,7 +433,8 @@ export function buildHumanArmClearanceArcSeeds(
       // W(u) = (1-u)^2 W0 + 2(1-u)u Wctrl + u^2 W1 with a C^inf smooth
       // sin(pi*u) swivel modulation (MoveIt2 Cartesian interpolator + TrajOpt
       // InitInfo::GIVEN_TRAJ) so endpoints stay smooth and never spike pace.
-      for (let cIdx: number = 0; cIdx < offsets.length; ++cIdx) {
+      count = offsets.length;
+      spans.push((cIdx: number, candidate: number[][][]): boolean => {
         const wCtrl: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           midBase,
           offsets[cIdx]!,
@@ -476,7 +470,7 @@ export function buildHumanArmClearanceArcSeeds(
             if (worst <= 0) break;
           }
         }
-        const armOut: number[][] = candidates[cIdx]![a]!;
+        const armOut: number[][] = candidate[a]!;
         let prevQ: readonly number[] = q0;
         let ok: boolean = true;
         for (const st of stations) {
@@ -513,12 +507,18 @@ export function buildHumanArmClearanceArcSeeds(
           armOut[st.k] = clamped;
           prevQ = clamped;
         }
-        if (ok) changed[cIdx] = true;
-      }
+        return ok;
+      });
     }
   }
 
-  return candidates.filter(
-    (_: number[][][], i: number): boolean => changed[i]!,
-  );
+  for (let index: number = 0; index < count; ++index) {
+    const candidate: number[][][] = seed.map(
+      (arm: readonly (readonly number[])[]): number[][] =>
+        arm.map((q: readonly number[]): number[] => [...q]),
+    );
+    let changed: boolean = false;
+    for (const fill of spans) if (fill(index, candidate)) changed = true;
+    if (changed) yield candidate;
+  }
 }

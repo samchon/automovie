@@ -7,20 +7,32 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieChainBone,
+  IAutoMovieQuaternion,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { TOLERANCE } from "./refine-human-limb-socket-contact/TOLERANCE";
+
+interface IReplaySocket {
+  anchor: IAutoMovieVector3;
+  contact: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+}
+
 /**
- * Read the winning bend's swivel in the fit frame and try it at the original
- * target. Only a fresh, unclamped hinge placement can supply the playback
- * pose. The free-plane score alone says nothing about body clearance.
+ * Replay the winning bend at the target that produced it.
+ *
+ * An offset contact can pivot when its wrist cannot hold the preferred
+ * rotation. Replay must reproduce the selected rotation and place the
+ * original material point. A fixed wrist has no pivot.
  */
 export function replayHumanLimbAlternative(
   workspace: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
   target: IAutoMovieVector3,
   alternative: IAutoMovieSeededChainFit,
+  socket?: IReplaySocket,
 ): IAutoMovieSeededChainFit {
   const { props } = workspace.chain;
   const seed: IAutoMovieSwivelSeed | null =
@@ -45,13 +57,23 @@ export function replayHumanLimbAlternative(
   )
     return alternative;
   const end: IAutoMovieChainBone = workspace.effector(placed.pose);
+  const rotation: IAutoMovieQuaternion | undefined =
+    socket?.rotation ?? props.effectorRotation;
   if (
     AutoMovieCoreVector3.distance(end.worldPosition, target) >
       AutoMovieCoreFilmTolerance.REFINEMENT ||
-    (props.effectorRotation !== undefined &&
-      AutoMovieCoreQuaternion.angle(end.worldRotation, props.effectorRotation) >
+    (rotation !== undefined &&
+      AutoMovieCoreQuaternion.angle(end.worldRotation, rotation) >
         (Math.PI / 180) * AutoMovieCoreRomTolerance)
   )
     return alternative;
+  if (socket !== undefined) {
+    const shown: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      end.worldPosition,
+      AutoMovieCoreQuaternion.rotateVector(end.worldRotation, socket.contact),
+    );
+    if (AutoMovieCoreVector3.distance(shown, socket.anchor) > TOLERANCE)
+      return alternative;
+  }
   return { pose: placed.pose, seed };
 }

@@ -3,6 +3,7 @@ import {
   AutoMovieCoreRigidTransform,
 } from "@automovie/core";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -64,11 +65,12 @@ export function prepareFixedHumanReachLower(
   reach: number,
   read: HumanReachTrajectoryRead,
   fixedPoint: IAutoMovieVector3 | undefined,
+  placed: readonly AutoMovieHumanSide[],
 ) => IAutoMovieResult<IAutoMovieMotionHumanPreparedPart | undefined, IAutoMovieMotionError, null> {
   const { body, entry } = context;
   const assemble = prepareAssembleHumanPosture(body);
   const check = prepareCheckHumanReach(body, `${side}Arm`);
-  return (window, time, baseTime, reach, read, fixedPoint) => {
+  return (window, time, baseTime, reach, read, fixedPoint, placed) => {
     if (entry.base.kind !== "standing") return { success: true, value: undefined };
     const shown = body.poseResolution.resolveMap(entry.pose);
     const support = new Map<"leftLeg" | "rightLeg", IPlant>();
@@ -179,7 +181,7 @@ export function prepareFixedHumanReachLower(
       const checked: ReturnType<typeof wrist> = wrist(
         pose,
         goal.value,
-        [],
+        placed,
         context.offset + time,
       );
       if (!checked.success) return checked;

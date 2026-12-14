@@ -25,6 +25,9 @@ export interface IHumanLimbKey {
   /** Retain the fitted wrist that holds this material contact. */
   retainFittedWrist?: true;
 
+  /** The wrist may turn to keep a link's contact point on its moving frame. */
+  refineContact?: true;
+
   /** The grasp owning this key requires the assigned wrist frame. */
   fixedWrist?: true;
 

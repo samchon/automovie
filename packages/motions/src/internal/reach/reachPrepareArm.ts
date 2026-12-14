@@ -42,8 +42,15 @@ export function reachPrepareArm<Instant extends string>(
   const limb: IAutoMovieMotionHumanReach.Limb =
     props.side === "left" ? "leftArm" : "rightArm";
   const entry: IHumanLimbKey["goal"] = goalAtEntry(context, limb, props.side);
+  // A world target stays still when the supplied base moves the shoulder.
+  // Bind the same base before freezing targets, recourse and key fitting.
+  const beneath: IAutoMovieMotionHumanPreparedPart | undefined = props.beneath;
+  const staged: IAutoMovieMotionHumanActionContext =
+    beneath === undefined || context.beneath?.includes(beneath) === true
+      ? context
+      : withParts(context, [beneath]);
   const observed: ReturnType<typeof prepareReachObservation> = prepareReachObservation(
-    context,
+    staged,
     props,
   );
   if (observed?.success === false) return observed;
@@ -69,14 +76,6 @@ export function reachPrepareArm<Instant extends string>(
         );
       },
     );
-  const beneath: IAutoMovieMotionHumanPreparedPart | undefined =
-    movingSite === undefined && props.keep === undefined && !onRoot
-      ? undefined
-      : props.beneath;
-  const staged: IAutoMovieMotionHumanActionContext =
-    beneath === undefined || context.beneath?.includes(beneath) === true
-      ? context
-      : withParts(context, [beneath]);
   const nominal: IAutoMovieMotionHumanActionContext =
     observation?.nominal ?? staged;
   const frozen: ReturnType<typeof freezeHumanReachTargets<Instant>> =

@@ -183,7 +183,10 @@ export function keyedLimb(
       ...(read.frame === undefined ? {} : { frame: read.frame }),
       pose: assemble === undefined ? context.entry.pose : assemble(posture).pose,
       ...(trajectory.fixedWristKeys?.has(key.time) === true
-        ? { fixedWrist: true }
+        ? {
+            fixedWrist: true,
+            placed: trajectory.placedAt?.(humanOutgoingTrackSecond(key.time, props.end)) ?? [],
+          }
         : {}),
       ...(props.observation === undefined &&
       goal.contact !== undefined &&

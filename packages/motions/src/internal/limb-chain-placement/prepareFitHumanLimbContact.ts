@@ -19,6 +19,7 @@ import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { PASSES } from "./refine-human-limb-socket-contact/PASSES";
 import { TOLERANCE } from "./refine-human-limb-socket-contact/TOLERANCE";
 import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
+import { replayHumanLimbAlternative } from "./replayHumanLimbAlternative";
 
 /**
  * Fit the ankle/wrist and preserve its actual authored offset contact through
@@ -42,6 +43,7 @@ import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
 export function prepareFitHumanLimbContact(
   side: AutoMovieHumanSide,
   leg: boolean,
+  replayColdKey: boolean = false,
 ): (
   fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
   goal: IAutoMovieHumanLimbGoal,
@@ -51,6 +53,7 @@ export function prepareFitHumanLimbContact(
   const contacted: ReturnType<typeof prepareContacted> = prepareContacted(
     side,
     leg,
+    replayColdKey,
   );
   return (
     fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
@@ -58,8 +61,12 @@ export function prepareFitHumanLimbContact(
     fit: Fit,
     continuing?: IAutoMovieSwivelNear,
   ): IAutoMovieSeededChainFit => {
-    if (goal.contact === undefined || goal.rotation === undefined)
-      return fit(goal.point);
+    if (goal.contact === undefined || goal.rotation === undefined) {
+      const fitted: IAutoMovieSeededChainFit = fit(goal.point);
+      return replayColdKey && continuing === undefined && fitted.unseeded === "alternative"
+        ? replayHumanLimbAlternative(fitter, goal.point, fitted)
+        : fitted;
+    }
     if (leg && continuing?.aim !== undefined) {
       const warm: IAutoMovieSeededChainFit = contacted(
         fitter,
@@ -81,6 +88,7 @@ export function prepareFitHumanLimbContact(
       goal.rotation,
       fit,
       goal.point,
+      continuing === undefined,
     );
   };
 }
@@ -139,6 +147,7 @@ function inside(
 function prepareContacted(
   side: AutoMovieHumanSide,
   leg: boolean,
+  replayColdKey: boolean,
 ): (
   fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
   goal: IAutoMovieHumanLimbGoal,
@@ -146,6 +155,7 @@ function prepareContacted(
   asked: IAutoMovieQuaternion,
   fit: Fit,
   start: IAutoMovieVector3,
+  cold?: boolean,
 ) => IAutoMovieSeededChainFit {
   const bone: AutoMovieHumanoidBone =
     side === "left" ? "leftToes" : "rightToes";
@@ -156,6 +166,7 @@ function prepareContacted(
     asked: IAutoMovieQuaternion,
     fit: Fit,
     start: IAutoMovieVector3,
+    cold: boolean = false,
   ): IAutoMovieSeededChainFit => {
     let chosen: IContactPrefix | undefined;
     let { fitted, frame }: ICaptured = captured(fit, start, undefined);
@@ -210,20 +221,34 @@ function prepareContacted(
       point = next;
       ({ fitted, frame } = captured(fit, point, seed));
     }
-    if (!leg)
-      return refineHumanLimbSocketContact(
+    if (!leg) {
+      const selected: ReturnType<typeof refineHumanLimbSocketContact<ICaptured>> =
+        refineHumanLimbSocketContact(
+          anchor,
+          contact,
+          nearestPoint,
+          { fitted: nearest, frame: chosen },
+          (at): ICaptured => captured(fit, at, seed),
+          ({ fitted, frame }) => {
+            if (frame !== undefined)
+              return { position: frame.position(), rotation: frame.rotation };
+            const { worldPosition, worldRotation } = fitter.effector(fitted.pose);
+            return { position: worldPosition, rotation: worldRotation };
+          },
+        );
+      // Refinement may keep an earlier wrist target. Only that target
+      // belongs to the selected bend. A continued arc keeps its own branch.
+      const winner: IAutoMovieSeededChainFit = selected.value.fitted;
+      if (!replayColdKey || !cold || winner.unseeded !== "alternative")
+        return winner;
+      return replayHumanLimbAlternative(fitter, selected.target, winner, {
         anchor,
         contact,
-        nearestPoint,
-        { fitted: nearest, frame: chosen },
-        (at): ICaptured => captured(fit, at, seed),
-        ({ fitted, frame }) => {
-          if (frame !== undefined)
-            return { position: frame.position(), rotation: frame.rotation };
-          const { worldPosition, worldRotation } = fitter.effector(fitted.pose);
-          return { position: worldPosition, rotation: worldRotation };
-        },
-      ).value.fitted;
+        rotation: goal.freedom === undefined
+          ? selected.value.frame?.rotation ?? fitter.rotation(winner.pose)
+          : asked,
+      });
+    }
   // The kept fit's aimed point, in the goal rotation's frame, for a fit that
   // continues this one (`IAutoMovieSwivelSeed.aim`).
     fitted =

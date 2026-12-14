@@ -23,7 +23,7 @@ import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 
-/** Refine a bare hand's own-body point contact with its wrist free to turn. */
+/** Refine a hand's point contact with its wrist free to turn. */
 export function prepareFitHumanLimbKeyContact(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,

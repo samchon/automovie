@@ -44,6 +44,7 @@ import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfac
 import type { IStageLeft } from "./IStageLeft";
 import type { ITrajectory } from "./ITrajectory";
 import type { ITrajectoryKey } from "./ITrajectoryKey";
+import { preparePlacedReachArm } from "./preparePlacedReachArm";
 import { straight } from "./straight";
 
 /**
@@ -532,7 +533,10 @@ export function stages(
       .map((time: number): ITrajectoryKey => ({ time, type: "stop" })),
     followsPath: rests.length !== 0,
     ...(contactKeys === undefined ? {} : { contactKeys }),
-    ...(fixedWristKeys === undefined ? {} : { fixedWristKeys }),
+    ...(fixedWristKeys === undefined ? {} : {
+      fixedWristKeys,
+      placedAt: preparePlacedReachArm(context, side),
+    }),
     relax: back === undefined ? phases.end : holds[holds.length - 1]!.end,
     ...(back === undefined ? {} : { end: back }),
     ...(first.progress === undefined ? {} : { rise: first.progress }),

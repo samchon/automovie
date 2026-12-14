@@ -49,7 +49,7 @@ test("routes around a body corner inside the palm between surface probes", async
     prepareHumanArmTrajectoryEvaluate(context, [false, true, false]);
   const evaluation: IEvaluation = evaluate(seed);
   assert.equal(evaluation.placement.term, "embedded");
-  const arcs: number[][][][] = buildHumanArmClearanceArcSeeds(context, seed, evaluation);
+  const arcs: number[][][][] = [...buildHumanArmClearanceArcSeeds(context, seed, evaluation)];
   assert.ok(arcs.some((arc: number[][][]): boolean => !evaluate(arc).obstructed[1]));
   for (const arc of arcs) {
     assert.deepEqual(arc[0]![0], seed[0]![0]);
@@ -61,7 +61,7 @@ test("routes around a body corner inside the palm between surface probes", async
     resting,
     [false, true, false],
   )(seed);
-  assert.equal(buildHumanArmClearanceArcSeeds(resting, seed, rested).length, 0);
+  assert.equal([...buildHumanArmClearanceArcSeeds(resting, seed, rested)].length, 0);
 });
 
 test("prepares obstacle readers only for the three arc probes", async (): Promise<void> => {
@@ -89,7 +89,7 @@ test("prepares obstacle readers only for the three arc probes", async (): Promis
   ))(seed);
   assert.ok(evaluation.placement.value > 0);
   const prepared: number[] = [];
-  buildHumanArmClearanceArcSeeds({
+  const arcs: ReturnType<typeof buildHumanArmClearanceArcSeeds> = buildHumanArmClearanceArcSeeds({
     ...context,
     linksOf: (a: number, frame: IAutoMovieMotionHumanArmGeometry.IFrame): ReturnType<typeof prepareHumanArmTrajectoryLinks> => {
       const k: number = frames.indexOf(frame);
@@ -97,5 +97,9 @@ test("prepares obstacle readers only for the three arc probes", async (): Promis
       return prepareHumanArmTrajectoryLinks(context, a, k);
     },
   }, seed, evaluation);
+  assert.deepEqual(prepared, []);
+  arcs.next();
+  assert.deepEqual(prepared, [2, 3, 4]);
+  Array.from(arcs);
   assert.deepEqual(prepared, [2, 3, 4]);
 });

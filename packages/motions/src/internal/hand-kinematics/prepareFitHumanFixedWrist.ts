@@ -34,6 +34,7 @@ export function prepareFitHumanFixedWrist(
   fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
     body,
     `${side}Arm`,
+    "key",
   ),
 ): (
   pose: IAutoMoviePose,
