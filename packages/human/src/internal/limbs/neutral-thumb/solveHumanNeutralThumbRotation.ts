@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineSolidFoot,
   AutoMovieEngineSolidVector,
@@ -19,6 +18,7 @@ import { humanSegmentFrameMultiply } from "../../kinematics/segment-frame/humanS
 import { humanSegmentFrameMultiplyVector } from "../../kinematics/segment-frame/humanSegmentFrameMultiplyVector";
 import { humanSegmentFrameTranspose } from "../../kinematics/segment-frame/humanSegmentFrameTranspose";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanNeutralThumbInput } from "./IHumanNeutralThumbInput";
 import { humanMinimalArcRotation } from "./humanMinimalArcRotation";
 
@@ -141,7 +141,9 @@ export function solveHumanNeutralThumbRotation(
       params.footToleranceMm,
     );
     if (foot === null) return false;
-    const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(handSheet!.jet(foot.u, foot.v));
+    const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
+      handSheet!.jet(foot.u, foot.v),
+    );
     const normal: AutoMovieVector3Tuple = humanSegmentFrameUnit(
       AutoMovieEngineSolidVector.cross(jet.u, jet.v),
     );

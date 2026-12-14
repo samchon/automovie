@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Refuse a descent whose feet do not share an actual branch of the named tree. */

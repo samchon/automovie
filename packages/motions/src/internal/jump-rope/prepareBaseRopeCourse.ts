@@ -30,15 +30,15 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import type { IBaseClimbCourse } from "../climbing/IBaseClimbCourse";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
+import type { IBaseClimbCourse } from "../climbing/IBaseClimbCourse";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { UP } from "../reference-frames/UP";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
@@ -136,7 +136,11 @@ export function prepareBaseRopeCourse(
       axis,
       (height - position.y) / axis.y,
     );
-  const preparedHold: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(context, entity, site);
+  const preparedHold: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(
+    context,
+    entity,
+    site,
+  );
   if (!preparedHold.success) return withContactWarnings(preparedHold, placed);
   const held: IOn = preparedHold.value;
   const posed: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
@@ -321,14 +325,23 @@ export function prepareBaseRopeCourse(
     { key: "hang.clearance" },
   );
   const planned: ReturnType<typeof planHumanHang> =
-    planHumanHang(context, clock, (from: IAutoMovieVector3, into: IAutoMovieVector3): IAutoMovieVector3[] => [
-      AutoMovieEngineVector3.addScaled(
-        AutoMovieEngineVector3.prepareLerp(from, into)(0.5),
-        normal,
-        clearance.value,
-      ),
-    ]);
-  const prepared: ReturnType<typeof planHumanHang> = withContactWarnings(planned, placed, preparedHold, timed);
+    planHumanHang(
+      context,
+      clock,
+      (from: IAutoMovieVector3, into: IAutoMovieVector3): IAutoMovieVector3[] => [
+        AutoMovieEngineVector3.addScaled(
+          AutoMovieEngineVector3.prepareLerp(from, into)(0.5),
+          normal,
+          clearance.value,
+        ),
+      ],
+    );
+  const prepared: ReturnType<typeof planHumanHang> = withContactWarnings(
+    planned,
+    placed,
+    preparedHold,
+    timed,
+  );
   const plan: IHumanPlan | null = prepared.value;
   if (plan === null) return noHumanMotionValue(prepared);
   const value: IBaseClimbCourse = {

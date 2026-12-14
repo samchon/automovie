@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanSiteControlsOutline } from "../../calibration/site-controls/humanSiteControlsOutline";
-import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanResultContext } from "../../result/humanResultContext";
+import { humanResultFailure } from "../../result/humanResultFailure";
 
 /** Read the selected source's outward support using the common scalar owner. */
 export function humanArmBreadthMaximum(

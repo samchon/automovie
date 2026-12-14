@@ -12,12 +12,18 @@ export function refuseAcquisition(
   site: string,
   closed: number,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return humanValidationFailure(context, [{
-    kind: "reach",
-    axis: "affordance",
-    value: site,
-    feasible: null,
-    reason: "the displayed fingers cannot take the selected grip",
-    fix: "bring the body within reach or choose another grasp",
-  }], closed);
+  return humanValidationFailure(
+    context,
+    [
+      {
+        kind: "reach",
+        axis: "affordance",
+        value: site,
+        feasible: null,
+        reason: "the displayed fingers cannot take the selected grip",
+        fix: "bring the body within reach or choose another grasp",
+      },
+    ],
+    closed,
+  );
 }

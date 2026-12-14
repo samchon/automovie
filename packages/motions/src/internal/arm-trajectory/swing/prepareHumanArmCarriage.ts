@@ -1,14 +1,15 @@
-import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
 import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
 import { HUMAN_ARM_SWING_SPAN } from "./HUMAN_ARM_SWING_SPAN";
 import type {
@@ -17,7 +18,6 @@ import type {
 import {
   prepareHumanArmSwingClearance as prepareCleared,
 } from "./prepareHumanArmSwingClearance";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * The carriage of a gait's swinging arms: for each named arm, the one
@@ -66,7 +66,9 @@ export function prepareHumanArmCarriage(
     if (!admitted.success)
       return (): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> => admitted;
   }
-  const { write: cleared }: IPreparedSwingClearance = prepareCleared(body)(sides)(cap);
+  const { write: cleared }: IPreparedSwingClearance = prepareCleared(body)(sides)(
+    cap,
+  );
   const left: boolean = sides.some(
     (side: AutoMovieHumanSide): boolean => side === "left",
   );

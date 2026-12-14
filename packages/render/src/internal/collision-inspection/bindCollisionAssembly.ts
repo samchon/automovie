@@ -5,9 +5,9 @@ import { isMesh } from "../three-kinds/isMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
 import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
-import { RECORDED_PART } from "./RECORDED_PART";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
+import { RECORDED_PART } from "./RECORDED_PART";
 import { bindCollisionGeometry } from "./bindCollisionGeometry";
 import { readAssemblyContacts } from "./readAssemblyContacts";
 

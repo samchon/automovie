@@ -2,10 +2,10 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieFurnishingWall,
   IAutoMovieArchetypeError,
-  IAutoMovieResult,
   IAutoMovieFurnishingOverride,
   IAutoMovieFurnishingRelationFacing,
   IAutoMovieFurnishingRelationWall,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -126,11 +126,7 @@ export function resolveFurnishingPieces(
           `${id} ${role} place.distance needs a nonnegative distance`,
           "Give the distance from the target in nonnegative metres.",
         );
-      const located = earlier(
-        role,
-        "target",
-        place.target,
-      );
+      const located = earlier(role, "target", place.target);
       if (!located.success) return located;
       const target: IFurnishingRectPlacement = located.value;
       heading = (headings.get(place.target)! + 180) % 360;

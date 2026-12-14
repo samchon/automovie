@@ -1,15 +1,18 @@
 import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieProjectileState, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieProjectileState,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * Declared breaks, each followed briefly in free flight: an empty beer bottle,
@@ -27,25 +30,31 @@ export function archetypeCaptureBreakage(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
   return {
-    "fracture-beer-bottle": (): IArchetypeCaptureSubject => captureBreakage(
-      "bottle",
-      requireArchetypeFixture(AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 0 })),
-      { energy: 40, momentum: { x: 0.2, y: 0, z: 0 } },
-      AutoMovieArchetypeFrame.upright({ x: 0, y: 1.2, z: 0 }),
-    ),
-    "fracture-wall-breach": (): IArchetypeCaptureSubject => captureBreakage(
-      "wall",
-      requireArchetypeFixture(AutoMovieArchetypeWall.create({
-        kind: "full",
-        height: 2.5,
-        length: 2.4384,
-        thickness: 0.2,
-        breach: { centre: 0, bottom: 0.8, width: 0.9, height: 0.85 },
-        fractureEnergy: 2000,
-      })),
-      { energy: 2000, momentum: { x: 0, y: 0, z: -400 } },
-      AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-    ),
+    "fracture-beer-bottle": (): IArchetypeCaptureSubject =>
+      captureBreakage(
+        "bottle",
+        requireArchetypeFixture(
+          AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 0 }),
+        ),
+        { energy: 40, momentum: { x: 0.2, y: 0, z: 0 } },
+        AutoMovieArchetypeFrame.upright({ x: 0, y: 1.2, z: 0 }),
+      ),
+    "fracture-wall-breach": (): IArchetypeCaptureSubject =>
+      captureBreakage(
+        "wall",
+        requireArchetypeFixture(
+          AutoMovieArchetypeWall.create({
+            kind: "full",
+            height: 2.5,
+            length: 2.4384,
+            thickness: 0.2,
+            breach: { centre: 0, bottom: 0.8, width: 0.9, height: 0.85 },
+            fractureEnergy: 2000,
+          }),
+        ),
+        { energy: 2000, momentum: { x: 0, y: 0, z: -400 } },
+        AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
+      ),
   };
 }
 

@@ -9,10 +9,13 @@ import type {
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
-import { refuseVehicleDrive, type VehicleDriveRefusal } from "./refuseVehicleDrive";
 import type { IFrame } from "./prepareVehicleSlides-operations/IFrame";
 import type { ISlides } from "./prepareVehicleSlides-operations/ISlides";
 import type { IWindow } from "./prepareVehicleSlides-operations/IWindow";
+import {
+  refuseVehicleDrive,
+  type VehicleDriveRefusal,
+} from "./refuseVehicleDrive";
 import {
   sampleVehicleRollGrid,
   type IVehicleRollGridInput,
@@ -80,7 +83,9 @@ export function prepareVehicleSlides<Link extends string>(
           exceeded.add(error.cause);
           errors.push({
             ...error,
-            path: error.cause === "angle" ? `$input.slips[${index}].angle` : error.path,
+            path: error.cause === "angle"
+              ? `$input.slips[${index}].angle`
+              : error.path,
             location: { filmTime: time },
             reason: `slide ${index} at ${station} m exceeds its ${error.cause} limit. ${error.reason}`,
           });
@@ -107,7 +112,10 @@ export function prepareVehicleSlides<Link extends string>(
         for (const error of baseline.errors) {
           if (exceeded.has(error.cause)) continue;
           exceeded.add(error.cause);
-          errors.push({ ...error, location: { filmTime: time, ...error.location } });
+          errors.push({
+            ...error,
+            location: { filmTime: time, ...error.location },
+          });
         }
         continue;
       }

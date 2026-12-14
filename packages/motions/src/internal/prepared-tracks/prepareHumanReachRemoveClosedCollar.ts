@@ -96,5 +96,9 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
     ),
     events: [...grip.events, { name: "collarClear", time: times.clear }],
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

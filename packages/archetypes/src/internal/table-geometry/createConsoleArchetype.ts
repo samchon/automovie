@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CONSOLE_BANDS } from "./CONSOLE_BANDS";
 import { CONSOLE_DATA_CONSOLE } from "./CONSOLE_DATA_CONSOLE";
 import { CONSOLE_SIZES } from "./CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "./CONSOLE_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Build a console with two end panels and a recessed equipment body.

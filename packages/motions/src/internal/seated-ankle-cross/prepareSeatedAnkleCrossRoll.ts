@@ -1,4 +1,8 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
@@ -38,14 +42,20 @@ export function prepareSeatedAnkleCrossRoll(
     prepareWriteStandFeet(body)(prepareStandFeet(body)(entry, posture.yaw));
   function read(share: number): IAutoMovieMotionHumanPosture {
     const pitch: number = posture.pitch - incline * share;
-    const at: IAutoMovieVector3 = root(seat, { yaw: posture.yaw, pitch, roll: posture.roll });
+    const at: IAutoMovieVector3 = root(seat, {
+      yaw: posture.yaw,
+      pitch,
+      roll: posture.roll,
+    });
     return feet({ ...posture, pitch, root: at }, 0);
   }
   const settled: IAutoMovieMotionHumanPosture = read(1);
   const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     prepareResolveHumanPosture(body)(settled);
   if (resolved.admission?.success === false) return undefined;
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(resolved.pose);
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    resolved.pose,
+  );
   for (const side of ["left", "right"] as const)
     if (AutoMovieEngineVector3.distance(
       bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,

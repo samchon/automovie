@@ -6,12 +6,12 @@ import {
   IAutoMovieBuiltSpace,
   IAutoMovieBuiltSurface,
   IAutoMovieClearanceBox,
+  IAutoMovieConstraintValidation,
   IAutoMoviePropBox,
   IAutoMoviePropRelationTarget,
   IAutoMoviePropSpec,
   IAutoMovieStageSetPiece,
   IAutoMovieTransform,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   type IAutoMovieFootprint,
   type IAutoMovieForgedProp,
@@ -51,14 +51,14 @@ import { validatePlacement } from "../internal/prop-staging/validatePlacement";
 import { validatePropPlacementGeometry } from "../internal/prop-staging/validatePropPlacementGeometry";
 import { validatePropSupportCycles } from "../internal/prop-staging/validatePropSupportCycles";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { appendNested } from "../internal/validation-shared/appendNested";
+import { toValidation } from "../internal/validation-shared/toValidation";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { appendNested } from "../internal/validation-shared/appendNested";
-import { toValidation } from "../internal/validation-shared/toValidation";
 import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 
@@ -424,7 +424,9 @@ export namespace AutoMovieEngineProp {
     const contains = subtree.map((space) => {
       let read: ((point: IAutoMovieVector3) => boolean) | undefined;
       return (point: IAutoMovieVector3): boolean =>
-        (read ??= AutoMovieEngineBuiltEnvironment.prepareSpaceContainsPoint(space))(point);
+        (read ??= AutoMovieEngineBuiltEnvironment.prepareSpaceContainsPoint(space))(
+          point,
+        );
     });
     const min: IAutoMovieVector3 = props.bounds.min;
     const max: IAutoMovieVector3 = props.bounds.max;

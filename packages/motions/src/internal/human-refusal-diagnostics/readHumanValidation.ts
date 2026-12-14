@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
 import { span } from "../action-placement/span";
-import { recordHumanRefusal } from "./recordHumanRefusal";
+import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
 import { isHumanMotionAbort } from "./humanMotionAbort";
+import { recordHumanRefusal } from "./recordHumanRefusal";
 
 /** Read an authored measurement while preserving located motion findings. */
 export function readHumanValidation<T>(
@@ -25,7 +25,9 @@ export function readHumanValidation<T>(
     const diagnostics: IAutoMovieMotionError[] = [];
     recordHumanRefusal(
       { diagnostics },
-      context === undefined ? error : error.locate({ performer: context.subject, act: "", instance: 0 }),
+      context === undefined
+        ? error
+        : error.locate({ performer: context.subject, act: "", instance: 0 }),
       context === undefined ? undefined : context.offset + time,
     );
     return { success: false, value: null, errors: diagnostics };

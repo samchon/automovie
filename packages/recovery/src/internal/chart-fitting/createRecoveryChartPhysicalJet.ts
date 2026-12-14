@@ -15,7 +15,8 @@ export function createRecoveryChartPhysicalJet(
 ): IAutoMovieResult<IAutoMovieRecoveryChartPhysicalJet.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, value,
+      path,
+      value,
       "A positive, representable physical tangent observation and affine leaf.",
       reason,
       "Use a noncollapsed source triangle and a chart scale that retains both tangent directions.",
@@ -136,11 +137,22 @@ export function createRecoveryChartPhysicalJet(
       ],
     };
   }
-  const first: IRecoveryChartPhysicalJetDirectionResult | null = direction(t00, t10, q1);
-  const second: IRecoveryChartPhysicalJetDirectionResult | null = direction(t01, t11, q2);
+  const first: IRecoveryChartPhysicalJetDirectionResult | null = direction(
+    t00,
+    t10,
+    q1,
+  );
+  const second: IRecoveryChartPhysicalJetDirectionResult | null = direction(
+    t01,
+    t11,
+    q2,
+  );
   if (first === null || second === null)
     return refuse("$input.lengthMm", { lengthMm: input.lengthMm, hu, hv }, "A nonzero physical derivative weight is not representable");
-  const directions: IAutoMovieRecoveryChartPhysicalJet.IResult["directions"] = [first, second];
+  const directions: IAutoMovieRecoveryChartPhysicalJet.IResult["directions"] = [
+    first,
+    second,
+  ];
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
     sourceAreaMm2 <= 0 ||
@@ -158,7 +170,13 @@ export function createRecoveryChartPhysicalJet(
     return refuse("$input", { sourceAreaMm2, tangentScaleRatio, reconstructionErrorMm }, "The physical tangent observation is not representable");
   return {
     success: true,
-    value: { directions, sourceAreaMm2, determinantUv, tangentScaleRatio, reconstructionErrorMm },
+    value: {
+      directions,
+      sourceAreaMm2,
+      determinantUv,
+      tangentScaleRatio,
+      reconstructionErrorMm,
+    },
   };
 }
 

@@ -1,7 +1,10 @@
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A capture record could not supply diagnostic observations. */
-export interface IAutoMovieCaptureObservationError extends IAutoMovieErrorBase<"inspection", "capture-record"> {
+export interface IAutoMovieCaptureObservationError extends IAutoMovieErrorBase<
+  "inspection",
+  "capture-record"
+> {
   /** The record is being read for recorded inspection observations. */
   readonly type: "observation";
 

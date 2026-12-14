@@ -1,14 +1,13 @@
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -21,6 +20,7 @@ import {
   AutoMovieMotionHumanVariation,
 } from "../../../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import type { ContactResponseInstant } from "../ContactResponseInstant";
 import { FAR } from "./FAR";
 import { TILT } from "./TILT";

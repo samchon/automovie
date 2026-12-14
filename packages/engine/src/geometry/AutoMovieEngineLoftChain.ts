@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/loft/engineLoftChain";
 import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
+import * as implementation from "../internal/loft/engineLoftChain";
 
 /**
  * Read a chain from its immutable principal values and explicit
@@ -107,7 +107,10 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): IAutoMovieLoftSectionFrame {
-    const frame: ReturnType<typeof implementation.frame> = implementation.frame(chain, s);
+    const frame: ReturnType<typeof implementation.frame> = implementation.frame(
+      chain,
+      s,
+    );
     if (!frame.success) throw new Error(readGeometryFailureReason(frame));
     return frame.value;
   }
@@ -125,7 +128,10 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): [number, number, number] {
-    const axis: ReturnType<typeof implementation.axis> = implementation.axis(chain, s);
+    const axis: ReturnType<typeof implementation.axis> = implementation.axis(
+      chain,
+      s,
+    );
     if (!axis.success) throw new Error(readGeometryFailureReason(axis));
     return axis.value;
   }

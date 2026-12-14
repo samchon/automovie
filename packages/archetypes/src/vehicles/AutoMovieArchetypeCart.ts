@@ -754,8 +754,14 @@ export namespace AutoMovieArchetypeCart {
       "the wrist centre's height above the floor, ANSUR II stylion height less 1.5 mm: women's mean 793 mm, men's 846 mm (packages/human/docs/anatomy/skeleton.md, after the ANSUR II working databases)",
   };
 
-  const chariotRail: ICartDimensionRange = spreadCartFigures(MODELS.figures.chariot, "railHeight");
-  const carriageWheelbase: ICartDimensionRange = spreadCartFigures(MODELS.figures.carriage, "wheelbase");
+  const chariotRail: ICartDimensionRange = spreadCartFigures(
+    MODELS.figures.chariot,
+    "railHeight",
+  );
+  const carriageWheelbase: ICartDimensionRange = spreadCartFigures(
+    MODELS.figures.carriage,
+    "wheelbase",
+  );
 
   /**
    * The band of each free dimension of a cart, by kind, with the source it was

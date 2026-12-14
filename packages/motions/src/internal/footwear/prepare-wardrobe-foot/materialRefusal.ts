@@ -1,6 +1,7 @@
-import type { IWardrobeFootMaterialWitness } from "../IWardrobeFootMaterialWitness";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type { IWardrobeFootMaterialWitness } from "../IWardrobeFootMaterialWitness";
 
 /** Report the actual material obstruction of a candidate shoe path. */
 export function materialRefusal(

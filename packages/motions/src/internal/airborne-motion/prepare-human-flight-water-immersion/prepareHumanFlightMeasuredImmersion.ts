@@ -11,8 +11,14 @@ export function prepareHumanFlightMeasuredImmersion(
   profile: Omit<IPrepareHumanFlightWaterImmersionFootProfile, "lead">,
   offset: number,
 ): ReturnType<typeof prepareImmersion> {
-  return prepareImmersion(release, entry, clock, {
-    lead: "foot",
-    ...profile,
-  }, offset);
+  return prepareImmersion(
+    release,
+    entry,
+    clock,
+    {
+      lead: "foot",
+      ...profile,
+    },
+    offset,
+  );
 }

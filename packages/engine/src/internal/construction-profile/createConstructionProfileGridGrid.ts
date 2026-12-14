@@ -34,7 +34,9 @@ export function createConstructionProfileGridGrid(
           : [];
   const middle = createConstructionProfileGridMiddle(first, last);
   if (!middle.success) return middle;
-  let stations: number[] = poles.length > 0 ? [first, middle.value, last] : [first, last];
+  let stations: number[] = poles.length > 0
+    ? [first, middle.value, last]
+    : [first, last];
   if (poles.length === 2) {
     const subdivisions = createConstructionProfileGridInterleave(stations);
     if (!subdivisions.success) return subdivisions;
@@ -42,7 +44,9 @@ export function createConstructionProfileGridGrid(
   }
   const phases: Map<string, number[]> = new Map();
   for (const piece of loop.pieces) {
-    const start: number = piece.direction === 1 ? piece.clock.start : piece.clock.end;
+    const start: number = piece.direction === 1
+      ? piece.clock.start
+      : piece.clock.end;
     const scale: number = piece.direction * (piece.clock.end - piece.clock.start);
     const marks: Set<number> = new Set(
       prepared.surfaces.get(piece.id)!.period === undefined
@@ -67,9 +71,7 @@ export function createConstructionProfileGridGrid(
       row = new Map();
       cache.set(station, row);
     }
-    let curve: Map<number, AutoMovieVector3Tuple> | undefined = row.get(
-      piece,
-    );
+    let curve: Map<number, AutoMovieVector3Tuple> | undefined = row.get(piece);
     if (curve === undefined) {
       curve = new Map();
       row.set(piece, curve);
@@ -136,11 +138,7 @@ export function createConstructionProfileGridGrid(
             { path: `loops.${loop.id}.grid`, value: { station, piece: loop.pieces[i]!.id } },
           );
       if (poles.includes(station)) {
-        const point: AutoMovieVector3Tuple = at(
-          loop.pieces[0]!.id,
-          station,
-          0,
-        );
+        const point: AutoMovieVector3Tuple = at(loop.pieces[0]!.id, station, 0);
         for (const piece of loop.pieces)
           for (const phase of samples.get(piece.id)!)
             if (!createConstructionProfileGridSame(point, at(piece.id, station, phase)))

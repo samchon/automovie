@@ -19,12 +19,16 @@ export function prepareTravelPeers(
   let prepared: Map<string, IAutoMovieMotionHumanActionContext.ITravelPeer | null> | undefined;
   return (asked: readonly string[] | "all"): readonly IAutoMovieMotionHumanActionContext.ITravelPeer[] => {
     const names: readonly string[] = asked === "all"
-      ? self.people.map(({ performer }: IAutoMovieMotionHumanSegment.IPerson): string => performer.subject)
+      ? self.people.map(
+          ({ performer }: IAutoMovieMotionHumanSegment.IPerson): string => performer.subject,
+        )
       : asked;
     const peers: IAutoMovieMotionHumanActionContext.ITravelPeer[] = [];
     const saved: Map<string, IAutoMovieMotionHumanActionContext.ITravelPeer | null> =
       prepared ??= new Map();
-    for (const name of [...new Set(names)].sort(AutoMovieEngineText.compareCodeUnits)) {
+    for (const name of [...new Set(names)].sort(
+      AutoMovieEngineText.compareCodeUnits,
+    )) {
       if (name === subject) continue;
       const cached: IAutoMovieMotionHumanActionContext.ITravelPeer | null | undefined =
         saved.get(name);
@@ -71,7 +75,12 @@ export function prepareTravelPeers(
           ),
         ],
       );
-      const peer: IAutoMovieMotionHumanActionContext.ITravelPeer = { subject: name, body: person.performer.body, root: read, knots };
+      const peer: IAutoMovieMotionHumanActionContext.ITravelPeer = {
+        subject: name,
+        body: person.performer.body,
+        root: read,
+        knots,
+      };
       saved.set(name, peer);
       peers.push(peer);
     }

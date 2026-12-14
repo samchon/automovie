@@ -1,9 +1,12 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanTrunkPoseKneeAngles } from "./IHumanTrunkPoseKneeAngles";
 import { humanTrunkPoseFlexionLimit } from "./humanTrunkPoseFlexionLimit";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A knee crouch's leg angles at its lowest pose: the shank tilts forward by
@@ -48,6 +51,9 @@ export function prepareHumanTrunkPoseKneeAngles(
         reason: `a knee flexion of ${knee} degrees needs ${thighTilt.toFixed(0)} degrees of hip flexion before the trunk inclines, past the ${hipRange} degree range; with ${heel === 0 ? "flat heels" : "these heels"} the knee flexion must stay under ${(hipRange + shankTilt).toFixed(0)} degrees`,
         fix: `crouch less deep${heel === 0 ? ", or raise the heels" : ""}`,
       }, filmTime);
-    return { success: true, value: { dorsiflexion, shankTilt, thighTilt, hipRange } };
+    return {
+      success: true,
+      value: { dorsiflexion, shankTilt, thighTilt, hipRange },
+    };
   };
 }

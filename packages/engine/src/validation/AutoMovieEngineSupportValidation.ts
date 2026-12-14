@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieDetectFreeFall,
   IAutoMovieDetectSupportToppling,
   IAutoMovieFreeFallResult,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieValidateBalanceSupport,
   IAutoMovieValidateFootSkate,
   IAutoMovieValidateGroundContact,
-  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { detectFreeFall as internalDetectFreeFall } from "../internal/support-validation/detectFreeFall";

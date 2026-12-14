@@ -19,16 +19,16 @@ import {
   prepareAssembleHumanPosture,
 } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { SIDES } from "../../reference-frames/SIDES";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { polynomialThroughReads } from "../polynomialThroughReads";
 import {
   prepareBernsteinHumanSegment,
 } from "../prepareBernsteinHumanSegment";
 import { unsupported } from "./unsupported";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bound hip-to-ankle distance on each world leg path after moving its root. */
 export function certifyLegs(
@@ -53,7 +53,9 @@ export function certifyLegs(
   const rootAt = prepareReadPreparedVector(root.position);
   const offsetAt = prepareReadPreparedVector(offset.position);
   const observed: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
-    prepareHumanBeneathObservation({ ...context, beneath: [base] }, end)(offset.start);
+    prepareHumanBeneathObservation({ ...context, beneath: [base] }, end)(
+      offset.start,
+    );
   if (!observed.success) return observed;
   const opening: typeof observed.value = observed.value;
   const pose = prepareAssembleHumanPosture(context.body)(opening).pose;

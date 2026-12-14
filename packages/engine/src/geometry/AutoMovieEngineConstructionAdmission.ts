@@ -1,4 +1,8 @@
-import type { IAutoMovieConstructionNode, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionNode,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { admitConstruction } from "../internal/solid-construction/admitConstruction";
 

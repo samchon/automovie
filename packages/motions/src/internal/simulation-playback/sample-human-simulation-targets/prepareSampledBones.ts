@@ -9,7 +9,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-
 /**
  * Bind the bones the simulation consumes before sampling the grid.
  *
@@ -47,7 +46,9 @@ export function prepareSampledBones(
       start + step / rate,
     );
   }
-  const ordinary: ReturnType<typeof displayed.prepareBones> = displayed.prepareBones(required);
+  const ordinary: ReturnType<typeof displayed.prepareBones> = displayed.prepareBones(
+    required,
+  );
   const extras: Set<AutoMovieHumanoidBone> = new Set();
   const extended: boolean[] = [];
   for (const [step, sites] of demands)

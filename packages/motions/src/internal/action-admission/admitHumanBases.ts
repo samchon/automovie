@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPartRefusal } from "./IHumanPartRefusal";
-
 
 /**
  * Refuse two parts that end the motion on different bases.

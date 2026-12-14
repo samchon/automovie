@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanSelectiveSetDown } from "../../handling/AutoMovieMotionHumanSelectiveSetDown";
-import { prepare } from "./prepare";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepare } from "./prepare";
 
 /**
  * Stage the named episode for its performer. The native motion carries its

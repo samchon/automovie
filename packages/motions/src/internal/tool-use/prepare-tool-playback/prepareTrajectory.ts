@@ -20,6 +20,7 @@ import { motionHumanArmBase } from "../../arm-motion-phrases/motionHumanArmBase"
 import { prepareHumanArmObservationSite } from "../../arm-observation/prepareHumanArmObservationSite";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { flip as humanArmMirrorFlip } from "../../arm-trajectory/human-arm-mirror/flip";
+import type { IWorst } from "../../arm-trajectory/human-arm-trajectory-model/IWorst";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../../arm-trajectory/human-arm-trajectory/IProblem";
 import { humanArmTrajectoryGrid } from "../../arm-trajectory/humanArmTrajectoryGrid";
 import { inspectHumanArmFaceTrajectory } from "../../arm-trajectory/kinematics/inspectHumanArmFaceTrajectory";
@@ -32,12 +33,11 @@ import {
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IPrepareToolPlaybackProps } from "./IPrepareToolPlaybackProps";
 import type { IWaypoint } from "./IWaypoint";
 import { prepareArmGoal } from "./prepareArmGoal";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
-import type { IWorst } from "../../arm-trajectory/human-arm-trajectory-model/IWorst";
 
 /**
  * Lay the native trajectory and refine only intervals with a measured face miss.
@@ -49,7 +49,9 @@ export function prepareTrajectory(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPosture.IPlacement["placed"] | undefined, IAutoMovieMotionError, null> {
   const { body, side, ready, recover, clock, plan, work }: IPrepareToolPlaybackProps = props;
   const tool: typeof plan.wields = plan.wields;
-  const hand: AutoMovieHumanoidBone = side === "left" ? "leftHand" : "rightHand";
+  const hand: AutoMovieHumanoidBone = side === "left"
+    ? "leftHand"
+    : "rightHand";
   if (
     work === undefined ||
     tool?.side !== side ||
@@ -74,7 +76,9 @@ export function prepareTrajectory(
     )
   )
     return { success: true, value: undefined };
-  const posedAt: ReturnType<typeof preparePosedHumanFrame> = preparePosedHumanFrame(body);
+  const posedAt: ReturnType<typeof preparePosedHumanFrame> = preparePosedHumanFrame(
+    body,
+  );
   const channels: readonly AutoMovieHumanLimb[] = [
     side === "left" ? "leftArm" : "rightArm",
   ];
@@ -96,7 +100,9 @@ export function prepareTrajectory(
     knots: clock.instants.map((event) => event.time),
   });
   function at(time: number): IAutoMovieResult<IWaypoint, IAutoMovieMotionError, null> {
-    const goal: ReturnType<typeof goalOf> = goalOf(postureAt(time, body.projection).limbs);
+    const goal: ReturnType<typeof goalOf> = goalOf(
+      postureAt(time, body.projection).limbs,
+    );
     if (goal === undefined || goal.on !== undefined)
       return refuseHumanMotion({
         kind: "reach",
@@ -105,7 +111,9 @@ export function prepareTrajectory(
         reason: "the tool's working face has no fixed world goal",
         fix: "place the work on a stationary support",
       }, segment.offset + time);
-    const pose: IAutoMoviePose = posedAt(shownAt(segment.offset + time).posture);
+    const pose: IAutoMoviePose = posedAt(
+      shownAt(segment.offset + time).posture,
+    );
     // The knots at both joins of the work carry its site: the trajectory
     // passes each of them once, and the pieces on both sides share it.
     const target: IWaypoint["site"] =
@@ -155,11 +163,14 @@ export function prepareTrajectory(
       ),
       ratio: (t) => reaching(t) - recovering(t),
     };
-    const laid: IAdmittedHumanArmTrajectory = prepareAdmittedHumanArmTrajectory(problem, [
-      knots.map(({ pose, site }) =>
-        site === undefined ? undefined : anglesOf(pose),
-      ),
-    ]);
+    const laid: IAdmittedHumanArmTrajectory = prepareAdmittedHumanArmTrajectory(
+      problem,
+      [
+        knots.map(({ pose, site }) =>
+          site === undefined ? undefined : anglesOf(pose),
+        ),
+      ],
+    );
     if (!laid.admitted) {
       const worst: IWorst = laid.read.evaluation!.worst;
       const refusal: IAutoMovieMotionError = toHumanMotionError({
@@ -178,7 +189,9 @@ export function prepareTrajectory(
     return { success: true, value: laid };
   }
   const mirrored: boolean = side === "left";
-  const contact: IAutoMovieVector3 = mirrored ? humanArmMirrorFlip(work.contact) : work.contact;
+  const contact: IAutoMovieVector3 = mirrored
+    ? humanArmMirrorFlip(work.contact)
+    : work.contact;
   const face: typeof work.face = mirrored
     ? (t: number): IAutoMovieVector3 => humanArmMirrorFlip(work.face(t))
     : work.face;

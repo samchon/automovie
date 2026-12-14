@@ -93,7 +93,12 @@ export function prepare(
   const bendAt: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     stroke.elbow === undefined
       ? AutoMovieMotionHumanBend.prepareHang(body, side, stroke.out + elbow)
-      : AutoMovieMotionHumanBend.prepareArm(body, side, stroke.elbow, stroke.out + elbow);
+      : AutoMovieMotionHumanBend.prepareArm(
+          body,
+          side,
+          stroke.elbow,
+          stroke.out + elbow,
+        );
   const emit: ReturnType<typeof prepareHumanArmTargetSidedTarget> =
     prepareHumanArmTargetSidedTarget(body, side, stroke.surface, stroke.shape);
   const fingers: IGestureHandsPrepared["fingers"] = (

@@ -1,19 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeGolfClub } from "../../sport/AutoMovieArchetypeGolfClub";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
 import { GOLF_CLUB_GRIP_LENGTH } from "./GOLF_CLUB_GRIP_LENGTH";
 import { GOLF_CLUB_HEAD_HEIGHT } from "./GOLF_CLUB_HEAD_HEIGHT";
 import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 import { splitTwoHandGrip } from "./splitTwoHandGrip";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /** A golf club: a driver, an iron or a putter. */
 export function createGolfClubArchetype(

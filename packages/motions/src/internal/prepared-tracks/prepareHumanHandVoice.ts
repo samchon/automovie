@@ -1,4 +1,3 @@
-import type { IVoiceTrackBinding } from "./IVoiceTrackBinding";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
@@ -39,10 +38,11 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHumanHandVoice } from "../gesture-vocabulary/phrases/measure-human-hand-voice/IHumanHandVoice";
 import { digitName as measureHumanHandVoiceDigitName } from "../gesture-vocabulary/phrases/measure-human-hand-voice/digitName";
 import { instrumentDigits } from "../gesture-vocabulary/phrases/measure-human-hand-voice/instrumentDigits";
 import { measure as measureHumanHandVoiceMeasure } from "../gesture-vocabulary/phrases/measure-human-hand-voice/measure";
@@ -51,6 +51,8 @@ import { arrangeHumanVoiceCrossings } from "../gesture-vocabulary/phrases/prepar
 import { prepareAuthoredVoiceKeyStroke } from "../gesture-vocabulary/phrases/prepare-human-hand-voice-timing/prepareAuthoredVoiceKeyStroke";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IWornInstrumentVoice } from "../instrument-performance/IWornInstrumentVoice";
 import type { IHumanVoiceStrum as IPrepareHumanVoiceStrumHumanVoiceStrum } from "../instrument-performance/prepare-human-voice-strum/IHumanVoiceStrum";
 import type { IHumanVoiceStrumTail as IPrepareHumanVoiceStrumHumanVoiceStrumTail } from "../instrument-performance/prepare-human-voice-strum/IHumanVoiceStrumTail";
@@ -60,23 +62,21 @@ import type { IInstrumentDigit as IPrepareInstrumentDigitFitsInstrumentDigit } f
 import { prepare as prepareInstrumentDigitFitsPrepare } from "../instrument-performance/prepare-instrument-digit-fits/prepare";
 import { prepareInstrumentStringContact } from "../instrument-performance/prepareInstrumentStringContact";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { FORWARD as ACROSS } from "../reference-frames/FORWARD";
+import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
+import { locateHumanFrameFailure } from "../reference-frames/locateHumanFrameFailure";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
-import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
+import type { IVoiceTrackBinding } from "./IVoiceTrackBinding";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { locateHumanFrameFailure } from "../reference-frames/locateHumanFrameFailure";
-import type { IHumanHandVoice } from "../gesture-vocabulary/phrases/measure-human-hand-voice/IHumanHandVoice";
 
 /** Prepare wrist, digit and drive curves for an admitted instrument score. */
 export function prepareHumanHandVoice<Instant extends string>(
@@ -106,7 +106,11 @@ export function prepareHumanHandVoice<Instant extends string>(
       reason: "the score must have an approach and its last release must fit before the return",
       fix: "start earlier or lengthen the phases or return window",
     }], start);
-  const windows: ReturnType<typeof prepareHumanVoiceStrumPrepare> = prepareHumanVoiceStrumPrepare(props, { start, origin, end }, context);
+  const windows: ReturnType<typeof prepareHumanVoiceStrumPrepare> = prepareHumanVoiceStrumPrepare(
+    props,
+    { start, origin, end },
+    context,
+  );
   if (!windows.success) return windows;
   const strums: ReadonlyMap<number, IPrepareHumanVoiceStrumHumanVoiceStrum> | undefined =
     windows.value;
@@ -127,9 +131,15 @@ export function prepareHumanHandVoice<Instant extends string>(
     }], start);
   const binding: IVoiceTrackBinding = mounting === undefined
     ? { type: "input", input, frame: prepareHumanFrame(context, target)().at }
-    : { type: "mounted", on: mounting.bone, place: prepareHumanPostureLinkFrame(context.body, mounting.bone) };
+    : {
+        type: "mounted",
+        on: mounting.bone,
+        place: prepareHumanPostureLinkFrame(context.body, mounting.bone),
+      };
   const mounted: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
-    mounting === undefined ? undefined : AutoMovieEngineRigidTransform.prepareCompose(mounting.offset);
+    mounting === undefined
+      ? undefined
+      : AutoMovieEngineRigidTransform.prepareCompose(mounting.offset);
   const strings: Map<string, IAutoMovieAffordance> = new Map<string, IAutoMovieAffordance>(
     prop.prop.affordances?.map(
       (item: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
@@ -152,21 +162,35 @@ export function prepareHumanHandVoice<Instant extends string>(
   for (const site of sites) {
     const material: IAutoMovieAffordance | undefined = strings.get(site);
     const point: IAutoMovieMotionHumanPropReader["prop"]["points"][string] | undefined =
-      material === undefined && prop.prepareSite === undefined ? prop.prop.points[site] : undefined;
+      material === undefined && prop.prepareSite === undefined
+        ? prop.prop.points[site]
+        : undefined;
     const local: IAutoMovieRigidTransform | undefined = mounted !== undefined && material !== undefined
-      ? { position: material.frame.translation, rotation: material.frame.rotation }
-      : point === undefined ? undefined : {
-          position: point.point,
-          rotation: AutoMovieEngineMath.rotationBetween(UP, point.normal),
-        };
+      ? {
+          position: material.frame.translation,
+          rotation: material.frame.rotation,
+        }
+      : point === undefined
+        ? undefined
+        : {
+            position: point.point,
+            rotation: AutoMovieEngineMath.rotationBetween(UP, point.normal),
+          };
     if (local === undefined) {
-      frames.set(site, prepareHumanFrame(context, { type: "site", entity: instrument.prop, site })().at);
+      frames.set(
+        site,
+        prepareHumanFrame(context, { type: "site", entity: instrument.prop, site })().at,
+      );
       continue;
     }
     const relative: IAutoMovieRigidTransform = mounted?.(local) ?? local;
-    frames.set(site, (_time: number, root: IAutoMovieRigidTransform): ReturnType<IStroke["frame"]> => ({
-      success: true, value: AutoMovieEngineRigidTransform.prepareCompose(root)(relative),
-    }));
+    frames.set(
+      site,
+      (_time: number, root: IAutoMovieRigidTransform): ReturnType<IStroke["frame"]> => ({
+        success: true,
+        value: AutoMovieEngineRigidTransform.prepareCompose(root)(relative),
+      }),
+    );
   }
   const stringTravel = instrument.type !== "fretted"
     ? undefined
@@ -191,7 +215,10 @@ export function prepareHumanHandVoice<Instant extends string>(
     const sound: number | undefined = clock.sound === undefined
       ? undefined
       : origin + clock.sound;
-    events.push({ event: { name: `note${index + 1}`, time: sound ?? at }, note: index });
+    events.push({
+      event: { name: `note${index + 1}`, time: sound ?? at },
+      note: index,
+    });
     if (attack !== undefined && released !== undefined) events.push(
       { event: { name: `keyAttack${index + 1}`, time: attack }, note: index },
       { event: { name: `keyDown${index + 1}`, time: at }, note: index },
@@ -199,16 +226,27 @@ export function prepareHumanHandVoice<Instant extends string>(
       { event: { name: `keyUp${index + 1}`, time: released }, note: index },
     );
     const declared: number | undefined = strings.get(site)?.travel;
-    let travel: number = instrument.type === "keys" ? instrument.travel : (stringTravel?.value ?? 0);
+    let travel: number = instrument.type === "keys"
+      ? instrument.travel
+      : (stringTravel?.value ?? 0);
     if (instrument.type === "keys" && declared !== undefined) {
       const rest: number = keyRest?.[site] ?? 0;
-      const depth: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("instrument.travel", travel, {
-        kind: "range", minimum: rest, maximum: declared, unit: "m",
-      });
+      const depth: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+        "instrument.travel",
+        travel,
+        {
+          kind: "range",
+          minimum: rest,
+          maximum: declared,
+          unit: "m",
+        },
+      );
       if (!depth.success) return humanValidationFailure(context, depth.errors, at);
       travel = depth.value - rest;
     }
-    const stringContact: ReturnType<typeof prepareInstrumentStringContact> | undefined = stringContacts.get(site);
+    const stringContact: ReturnType<typeof prepareInstrumentStringContact> | undefined = stringContacts.get(
+      site,
+    );
     if (voiced.digit !== undefined) {
       const fret: number | undefined = voiced.fret;
       const stop: IAutoMovieResult<number, IAutoMovieMotionError, null> = fret === undefined
@@ -239,7 +277,9 @@ export function prepareHumanHandVoice<Instant extends string>(
       const side: AutoMovieHumanSide = voiced.side === "left"
         ? "right"
         : "left";
-      const sounded: IAutoMovieResult<number, IAutoMovieMotionError, null> = stringContact!.sound(context.offset + (sound ?? at));
+      const sounded: IAutoMovieResult<number, IAutoMovieMotionError, null> = stringContact!.sound(
+        context.offset + (sound ?? at),
+      );
       if (!sounded.success) return sounded;
       const crossing: IStroke = stroke(
         index,
@@ -256,7 +296,11 @@ export function prepareHumanHandVoice<Instant extends string>(
   }
   if (instrument.type === "fretted" && sounding.length > 0) {
     const chord: ReturnType<typeof soundFretted> = soundFretted(
-      context, sounding, instrument, instrumentDigits(context, sounding[0]!.side), strums,
+      context,
+      sounding,
+      instrument,
+      instrumentDigits(context, sounding[0]!.side),
+      strums,
     );
     if (!chord.success) return chord;
     strokes.push(...chord.value);
@@ -282,7 +326,9 @@ export function prepareHumanHandVoice<Instant extends string>(
   const warnings: IAutoMovieMotionError[] = [];
   const refused: Set<AutoMovieHumanSide> = new Set();
   for (const side of SIDES) {
-    const own: readonly IPreparedStroke[] = playback.filter((item: IPreparedStroke): boolean => item.side === side);
+    const own: readonly IPreparedStroke[] = playback.filter(
+      (item: IPreparedStroke): boolean => item.side === side,
+    );
     if (own.length === 0) continue;
     const ready: ReturnType<typeof admitHumanEntryFreeHand> | undefined = requireFree
       ? admitHumanEntryFreeHand(context, { side, axis: "sides" })
@@ -290,7 +336,15 @@ export function prepareHumanHandVoice<Instant extends string>(
     warnings.push(...(ready?.warnings ?? []));
     const hand: ReturnType<typeof prepareHand> = ready?.success === false
       ? ready
-      : prepareHand(context, side, binding, own, start, end, props.end !== undefined);
+      : prepareHand(
+          context,
+          side,
+          binding,
+          own,
+          start,
+          end,
+          props.end !== undefined,
+        );
     warnings.push(...(ready?.success === false ? [] : (hand.warnings ?? [])));
     if (hand.success) hands.push(hand.value);
     else {
@@ -298,10 +352,18 @@ export function prepareHumanHandVoice<Instant extends string>(
       errors.push(...hand.errors);
     }
   }
-  const notes: Pick<IAutoMovieResult<never, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<IAutoMovieResult<never, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (errors.length !== 0 && hands.length === 0) return { success: false, value: null, errors, ...notes };
-  const admitted: readonly IPreparedStroke[] = playback.filter((item: IPreparedStroke): boolean => !refused.has(item.side));
-  const unvoiced: ReadonlySet<number> = new Set(playback.filter((item: IPreparedStroke): boolean => refused.has(item.side)).map((item: IPreparedStroke): number => item.index));
+  const admitted: readonly IPreparedStroke[] = playback.filter(
+    (item: IPreparedStroke): boolean => !refused.has(item.side),
+  );
+  const unvoiced: ReadonlySet<number> = new Set(
+    playback.filter((item: IPreparedStroke): boolean => refused.has(item.side)).map(
+      (item: IPreparedStroke): number => item.index,
+    ),
+  );
   const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts(hands);
   const contacts: IAutoMovieMotionHumanPreparedContact[] = admitted.map(
     (item: IPreparedStroke): IAutoMovieMotionHumanPreparedContact => ({
@@ -329,7 +391,9 @@ export function prepareHumanHandVoice<Instant extends string>(
       ...(stringTravel === undefined ? [] : [stringTravel.use]),
     ],
   };
-  return errors.length === 0 ? { success: true, value, ...notes } : { success: false, value, errors, ...notes };
+  return errors.length === 0
+    ? { success: true, value, ...notes }
+    : { success: false, value, errors, ...notes };
 }
 
 interface IVoiceCue {
@@ -399,7 +463,9 @@ function prepareHand(
   const wrist = side === "left" ? "leftHand" : "rightHand";
   const elbow = side === "left" ? "leftLowerArm" : "rightLowerArm";
   const frameBones = preparePoseBones(body, [wrist, elbow]);
-  const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(context);
+  const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+    context,
+  );
   const warnings: IAutoMovieMotionError[] = [];
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body, entry.pose);
   const hover = AutoMovieMotionHumanDefaults.number(context, {
@@ -465,7 +531,12 @@ function prepareHand(
     active = active.filter((item: IPreparedStroke): boolean => time <= item.end);
     while (starts[opening] !== undefined && starts[opening]!.start <= time)
       active.push(starts[opening++]!);
-    const measured: ReturnType<typeof readGoals> = readGoals(active, time, hover.value, frame);
+    const measured: ReturnType<typeof readGoals> = readGoals(
+      active,
+      time,
+      hover.value,
+      frame,
+    );
     if (!measured.success) return withContactWarnings(measured, { warnings });
     if (measured.warnings !== undefined) warnings.push(...measured.warnings);
     const close: IGoal[] = measured.value;
@@ -527,17 +598,21 @@ function prepareHand(
     });
   }
   function prepareArm(limbKeys: readonly IHumanLimbKey[]): ReturnType<typeof prepareHumanLimbTrackResult> {
-    const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-      body,
-      limb,
-      ...(binding.type === "mounted" ? {} : { input: binding.input.name }),
-      start,
-      end,
-      keys: limbKeys,
-      command: "AutoMovieMotionHumanHand.voice",
-      ...(context.work === undefined ? {} : { work: context.work }),
-    });
-    return !fitted.success || binding.type === "input" ? fitted : { ...fitted, value: { ...fitted.value, on: binding.on } };
+    const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+      {
+        body,
+        limb,
+        ...(binding.type === "mounted" ? {} : { input: binding.input.name }),
+        start,
+        end,
+        keys: limbKeys,
+        command: "AutoMovieMotionHumanHand.voice",
+        ...(context.work === undefined ? {} : { work: context.work }),
+      },
+    );
+    return !fitted.success || binding.type === "input"
+      ? fitted
+      : { ...fitted, value: { ...fitted.value, on: binding.on } };
   }
   const fit = prepareFitHumanDigits(body);
   let pointFit: ReturnType<typeof verify.preparePointFit> | undefined;
@@ -545,16 +620,18 @@ function prepareHand(
     arm: IAutoMovieMotionHumanPreparedLimb,
     previous?: readonly IFittedKey[],
   ): IAutoMovieResult<readonly IFittedKey[], IAutoMovieMotionError, null> {
-    const placed: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation({
-      ...context,
-      beneath: [
-        ...(context.beneath ?? []),
-        prepareHumanPart({
-          inputs: binding.type === "mounted" ? [] : [binding.input],
-          tracks: [{ ...arm, end: Infinity }],
-        }),
-      ],
-    });
+    const placed: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+      {
+        ...context,
+        beneath: [
+          ...(context.beneath ?? []),
+          prepareHumanPart({
+            inputs: binding.type === "mounted" ? [] : [binding.input],
+            tracks: [{ ...arm, end: Infinity }],
+          }),
+        ],
+      },
+    );
     const fitted: IFittedKey[] = [];
     for (const [index, key] of keys.entries()) {
       const { limb: { time }, goals, settlesFrom }: IKey = key;
@@ -572,38 +649,38 @@ function prepareHand(
         continue;
       }
       const seed: IAutoMoviePose = {
-          ...resolved,
-          joints: resolved.joints.map(
-            (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-              const digit: AutoMovieHumanDigit | undefined = joints.get(
-                joint.bone,
-              );
-              const angles = digit !== undefined && goals[digit] !== undefined
-                ? ready[joint.bone]
-                : undefined;
-              return angles === undefined
-                ? joint
-                : {
-                    ...joint,
-                    flexion: angles[0],
-                    abduction: angles[1],
-                    twist: angles[2],
-                  };
-            },
-          ),
-        };
-        context.work?.({
-          kind: "fit",
-          operation: "fitHumanDigits",
-          command: "AutoMovieMotionHumanHand.voice",
-        });
-        let pose: IAutoMoviePose = fit(seed, goals);
-        let misses: IFittedKey["misses"] = verify.misses(pose, goals);
-        if (misses.length !== 0) {
-          pointFit ??= verify.preparePointFit();
-          pose = pointFit(pose, goals, misses);
-          misses = verify.misses(pose, goals);
-        }
+        ...resolved,
+        joints: resolved.joints.map(
+          (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
+            const digit: AutoMovieHumanDigit | undefined = joints.get(
+              joint.bone,
+            );
+            const angles = digit !== undefined && goals[digit] !== undefined
+              ? ready[joint.bone]
+              : undefined;
+            return angles === undefined
+              ? joint
+              : {
+                  ...joint,
+                  flexion: angles[0],
+                  abduction: angles[1],
+                  twist: angles[2],
+                };
+          },
+        ),
+      };
+      context.work?.({
+        kind: "fit",
+        operation: "fitHumanDigits",
+        command: "AutoMovieMotionHumanHand.voice",
+      });
+      let pose: IAutoMoviePose = fit(seed, goals);
+      let misses: IFittedKey["misses"] = verify.misses(pose, goals);
+      if (misses.length !== 0) {
+        pointFit ??= verify.preparePointFit();
+        pose = pointFit(pose, goals, misses);
+        misses = verify.misses(pose, goals);
+      }
       fitted.push({ pose, misses });
     }
     return { success: true, value: fitted };
@@ -649,7 +726,11 @@ function prepareHand(
     if (misses.length === 0) continue;
     const { limb: { time }, goals, axes }: IKey = keys[index]!;
     const contact: ReturnType<typeof verify.verify> = verify.verify(
-      pose, time, goals, (digit: AutoMovieHumanDigit): string => axes[digit]!, misses,
+      pose,
+      time,
+      goals,
+      (digit: AutoMovieHumanDigit): string => axes[digit]!,
+      misses,
     );
     warnings.push(...(contact.warnings ?? []));
     if (!contact.success) errors.push(...contact.errors);
@@ -681,9 +762,16 @@ function prepareHand(
         ),
       }),
   );
-  const certified: ReturnType<typeof verify.certify> = verify.certify(tracks, poses, start, end);
+  const certified: ReturnType<typeof verify.certify> = verify.certify(
+    tracks,
+    poses,
+    start,
+    end,
+  );
   warnings.push(...(certified.warnings ?? []));
-  const notes: Pick<typeof certified, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<typeof certified, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!certified.success) return { ...certified, ...notes };
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [arm.value, ...tracks],
@@ -715,10 +803,15 @@ function readGoals(
       continue;
     }
     const frame: IAutoMovieRigidTransform = placed.value;
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP);
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      UP,
+    );
     const depth: number = stroke.depth(time);
     let point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      frame.position, normal, hover * (stroke.gap?.(time) ?? (1 - depth)) - stroke.travel * depth,
+      frame.position,
+      normal,
+      hover * (stroke.gap?.(time) ?? (1 - depth)) - stroke.travel * depth,
     );
     if (time > stroke.at && stroke.mode === "pluck")
       point = AutoMovieEngineVector3.addScaled(
@@ -726,8 +819,12 @@ function readGoals(
       );
     goals.push({ stroke, point, normal });
   }
-  const notes: Pick<ReturnType<typeof readGoals>, "warnings"> = warnings.length ? { warnings } : {};
-  return errors.length ? { success: false, value: null, errors, ...notes } : { success: true, value: goals, ...notes };
+  const notes: Pick<ReturnType<typeof readGoals>, "warnings"> = warnings.length
+    ? { warnings }
+    : {};
+  return errors.length
+    ? { success: false, value: null, errors, ...notes }
+    : { success: true, value: goals, ...notes };
 }
 
 /**
@@ -773,10 +870,12 @@ function prepareStrokes(
       const after: IStroke | undefined = group[index + 1];
       const site: IWindow | undefined = windows.get(item);
       const previous: number = Math.max(
-        before?.sweepEnd ?? before?.released ?? before?.release ?? start, site?.after ?? start,
+        before?.sweepEnd ?? before?.released ?? before?.release ?? start,
+        site?.after ?? start,
       );
       const next: number = Math.min(
-        after?.sweepStart ?? after?.attack ?? after?.at ?? end, site?.before ?? end,
+        after?.sweepStart ?? after?.attack ?? after?.at ?? end,
+        site?.before ?? end,
       );
       const contact: number = item.attack ?? item.at;
       const clear: number = item.released ?? item.release;
@@ -796,8 +895,12 @@ function prepareStrokes(
             reason: "placing the key stroke collapsed its ordered times on the action clock",
             fix: "separate the authored attack and release boundaries by more time",
           }], contact);
-        prepared.push({ ...item, start: from, end: to,
-          ...prepareAuthoredVoiceKeyStroke(from, item.attack, item.at, item.release, item.released, to) });
+        prepared.push({
+          ...item,
+          start: from,
+          end: to,
+          ...prepareAuthoredVoiceKeyStroke(from, item.attack, item.at, item.release, item.released, to),
+        });
         continue;
       }
       const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [];
@@ -814,7 +917,9 @@ function prepareStrokes(
         keys,
         depth: keys.length === 1
           ? (): number => 1
-          : prepareReadPreparedScalar(prepareHumanCurve({ type: "scalar", keys })),
+          : prepareReadPreparedScalar(
+              prepareHumanCurve({ type: "scalar", keys }),
+            ),
       });
     }
   }
@@ -888,7 +993,13 @@ function soundFretted(
       const envelope: IPrepareHumanVoiceStrumHumanVoiceStrum | undefined = strums.get(
         at,
       );
-      const checked: ReturnType<typeof checkHumanVoiceStrum> = checkHumanVoiceStrum(envelope, first.at, last.at, previous, context);
+      const checked: ReturnType<typeof checkHumanVoiceStrum> = checkHumanVoiceStrum(
+        envelope,
+        first.at,
+        last.at,
+        previous,
+        context,
+      );
       if (!checked.success) return checked;
       previous = checked.value;
       if (envelope !== undefined) {
@@ -943,10 +1054,13 @@ function offsetFrame(frame: IStroke["frame"], x: number): IStroke["frame"] {
     const placed: ReturnType<IStroke["frame"]> = frame(time, root);
     if (!placed.success) return placed;
     const at: IAutoMovieRigidTransform = placed.value;
-    return { ...placed, value: {
-      position: AutoMovieEngineRigidTransform.preparePoint(at)(offset),
-      rotation: at.rotation,
-    } };
+    return {
+      ...placed,
+      value: {
+        position: AutoMovieEngineRigidTransform.preparePoint(at)(offset),
+        rotation: at.rotation,
+      },
+    };
   };
 }
 

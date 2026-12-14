@@ -26,7 +26,10 @@ export function prepareStairClimb<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IClimb<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const measured: ReturnType<typeof climbStairsStepTiming> = climbStairsStepTiming(context.body, props);
+  const measured: ReturnType<typeof climbStairsStepTiming> = climbStairsStepTiming(
+    context.body,
+    props,
+  );
   if (!measured.success) return humanValidationFailure(context, measured.errors);
   function read(key: IAutoMovieMotionHumanDefault.INumericValue["key"]): IAutoMovieMotionHumanDefault.INumbered {
     return AutoMovieMotionHumanDefaults.number(context, { key });
@@ -49,17 +52,21 @@ export function prepareStairClimb<Instant extends string>(
         repeat: j,
       }),
   );
-  const planned: ReturnType<typeof planHumanClimb<Instant>> = planHumanClimb(context, props, {
-    count: measured.value.count,
-    clearance: clearance.value,
-    edge: edge.value,
-    swing: swing.value,
-    lean: lean.value,
-    start: start.value,
-    durations: durations.map(
-      (d: IAutoMovieMotionHumanVariation.IQuantified): number => d.value,
-    ),
-  });
+  const planned: ReturnType<typeof planHumanClimb<Instant>> = planHumanClimb(
+    context,
+    props,
+    {
+      count: measured.value.count,
+      clearance: clearance.value,
+      edge: edge.value,
+      swing: swing.value,
+      lean: lean.value,
+      start: start.value,
+      durations: durations.map(
+        (d: IAutoMovieMotionHumanVariation.IQuantified): number => d.value,
+      ),
+    },
+  );
   const plan = planned.value;
   if (plan === null) return noHumanMotionValue(planned);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(

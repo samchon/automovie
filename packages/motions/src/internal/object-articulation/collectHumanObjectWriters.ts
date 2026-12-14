@@ -1,8 +1,8 @@
 import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionError,
 } from "@automovie/interface";
 
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";

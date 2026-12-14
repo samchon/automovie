@@ -6,8 +6,8 @@ import {
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPreparedContact,
@@ -21,8 +21,11 @@ import type {
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanMeetingLink } from "../meeting-contacts/prepareHumanMeetingLink";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { SIDES } from "../reference-frames/SIDES";
 import { ZERO } from "../reference-frames/ZERO";
@@ -32,15 +35,12 @@ import type { IPlacedWalk } from "./prepare-human-meeting-link-pair/IPlacedWalk"
 import type { IRootCorrection } from "./prepare-human-meeting-link-pair/IRootCorrection";
 import { certifyLegs } from "./prepare-human-meeting-link-pair/certifyLegs";
 import { prepareIndependentWalk } from "./prepare-human-meeting-link-pair/prepareIndependentWalk";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareReader } from "./prepare-human-meeting-link-pair/prepareReader";
 import { unsupported } from "./prepare-human-meeting-link-pair/unsupported";
 import { withReader } from "./prepare-human-meeting-link-pair/withReader";
 import { writesBearing } from "./prepare-human-meeting-link-pair/writesBearing";
 import { admitStepGround } from "./prepare-step-footwork/admitStepGround";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare both gait roots, retaining their world-space foot tracks. */
 export function prepareHumanMeetingLinkPair<Instant extends string>(
@@ -67,19 +67,41 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
       fix: "give both actors an action that covers the whole hold",
     });
   const delay = admitHumanNumericRange("compliance.delay", compliance.delay, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
   });
   if (!delay.success) return delay;
-  const damping = admitHumanNumericRange("compliance.damping", compliance.damping, {
-    kind: "range", minimum: 0, maximum: null, unit: "", open: "minimum",
-  });
+  const damping = admitHumanNumericRange(
+    "compliance.damping",
+    compliance.damping,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "",
+      open: "minimum",
+    },
+  );
   if (!damping.success) return damping;
-  const frequency = admitHumanNumericRange("compliance.frequency", compliance.frequency, {
-    kind: "range", minimum: 0, maximum: 1 / (4 * HUMAN_KEY_FINEST), unit: "Hz", open: "minimum",
-  });
+  const frequency = admitHumanNumericRange(
+    "compliance.frequency",
+    compliance.frequency,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: 1 / (4 * HUMAN_KEY_FINEST),
+      unit: "Hz",
+      open: "minimum",
+    },
+  );
   if (!frequency.success) return frequency;
   const height = admitHumanNumericRange("restOffset.y", restOffset.y, {
-    kind: "range", minimum: 0, maximum: 0, unit: "m",
+    kind: "range",
+    minimum: 0,
+    maximum: 0,
+    unit: "m",
   });
   if (!height.success) return height;
   for (const context of [first, second]) {
@@ -167,7 +189,9 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
     contacts: [...waitingFeet, ...lagged.contacts],
   };
 
-  const origin: ReturnType<typeof leaderAt.observe> = leaderAt.observe(second.offset + start);
+  const origin: ReturnType<typeof leaderAt.observe> = leaderAt.observe(
+    second.offset + start,
+  );
   if (!origin.success) return withContactWarnings({ ...origin, value: pair(nominal, followWalk) }, follow);
   const spring: IAutoMovieMotionOscillator.IPairResponse =
     AutoMovieEngineMotionOscillator.preparePair({
@@ -175,9 +199,7 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
       damping: compliance.damping,
       restOffset,
       first: {
-        value: AutoMovieEngineVector3.horizontal(
-          origin.value.root,
-        ),
+        value: AutoMovieEngineVector3.horizontal(origin.value.root),
         rate: ZERO,
         mass: first.body.measure.mass,
       },
@@ -261,9 +283,19 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
   if (!fittedKeys.success) return withContactWarnings({ ...fittedKeys, value: pair(nominal, followWalk) }, follow, origin);
   const times: readonly number[] = fittedKeys.value;
   const [leaderRoot, followerRoot] = rootTracks(times);
-  const firstFit: ReturnType<typeof certifyLegs> = certifyLegs(first, nominal, leaderRoot, leader.phases.end);
+  const firstFit: ReturnType<typeof certifyLegs> = certifyLegs(
+    first,
+    nominal,
+    leaderRoot,
+    leader.phases.end,
+  );
   if (!firstFit.success) return withContactWarnings({ ...firstFit, value: pair(nominal, followWalk) }, follow, origin, fittedKeys);
-  const secondFit: ReturnType<typeof certifyLegs> = certifyLegs(second, followWalk, followerRoot, follower.phases.end);
+  const secondFit: ReturnType<typeof certifyLegs> = certifyLegs(
+    second,
+    followWalk,
+    followerRoot,
+    follower.phases.end,
+  );
   if (!secondFit.success) return withContactWarnings({ ...secondFit, value: pair(nominal, followWalk) }, follow, origin, fittedKeys, firstFit);
   const firstPart: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     nominal,
@@ -274,7 +306,11 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
     ...(second.beneath ?? []),
     prepareHumanPart({ tracks: [followerRoot] }),
   ]);
-  const receiver: ReturnType<typeof prepareReader> = prepareReader(first, firstPart, leader.phases.end);
+  const receiver: ReturnType<typeof prepareReader> = prepareReader(
+    first,
+    firstPart,
+    leader.phases.end,
+  );
   const linked: IAutoMovieMotionHumanActionContext = withReader(
     { ...second, beneath: [followerBase] },
     first.subject,
@@ -293,17 +329,37 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
     events,
     receiver.prepareObservedBones,
   );
-  return withContactWarnings(hold.success
-    ? { ...hold, value: pair(firstPart, joinHumanParts([followerBase, hold.value])) }
-    : { ...hold, value: pair(nominal, followWalk) }, follow, origin, fittedKeys, firstFit, secondFit);
+  return withContactWarnings(
+    hold.success
+      ? {
+          ...hold,
+          value: pair(firstPart, joinHumanParts([followerBase, hold.value])),
+        }
+      : { ...hold, value: pair(nominal, followWalk) },
+    follow,
+    origin,
+    fittedKeys,
+    firstFit,
+    secondFit,
+  );
 
   function pair(
     leaderPart: IAutoMovieMotionHumanPreparedPart,
     followerPart: IAutoMovieMotionHumanPreparedPart,
   ): IAutoMovieMotionHumanMeeting.IPreparedLinkPair {
     return {
-      leader: { subject: first.subject, body: first.body, offset: first.offset, part: leaderPart },
-      follower: { subject: second.subject, body: second.body, offset: second.offset, part: followerPart },
+      leader: {
+        subject: first.subject,
+        body: first.body,
+        offset: first.offset,
+        part: leaderPart,
+      },
+      follower: {
+        subject: second.subject,
+        body: second.body,
+        offset: second.offset,
+        part: followerPart,
+      },
     };
   }
 }

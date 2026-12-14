@@ -5,11 +5,11 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -125,7 +125,9 @@ export function bend(
   const knots: IOperateHandKnot[] = [start, end];
   function refine(a: IOperateHandKnot, b: IOperateHandKnot): IOperateHandKnot[] {
     if (b.ratio - a.ratio <= OPERATE_HAND_FINEST) return [];
-    const middle: IOperateHandKnot | undefined = solved((a.ratio + b.ratio) / 2);
+    const middle: IOperateHandKnot | undefined = solved(
+      (a.ratio + b.ratio) / 2,
+    );
     if (middle === undefined) return [];
     const carried: IAutoMovieVector3 = world(
       shoulder,
@@ -171,5 +173,9 @@ export function bend(
         : 0;
     return world(shoulderOf(posture), wrist, segment.place(u));
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

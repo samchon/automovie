@@ -31,7 +31,10 @@ export function prepareBaseClimb<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IClimb<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IHumanClimbPrefix | null> {
-  const clock = readHumanValidation(context, () => ({ start: props.phases.time(props.start), end: props.phases.time(props.end) }));
+  const clock = readHumanValidation(context, () => ({
+    start: props.phases.time(props.start),
+    end: props.phases.time(props.end),
+  }));
   if (!clock.success) return clock;
   const { start, end } = clock.value;
   if (!(0 <= start && start < end && end <= props.phases.end))
@@ -46,11 +49,19 @@ export function prepareBaseClimb<Instant extends string>(
   const plan: IClimbPlan = prepared.value!;
   const short = end - start < plan.end - 1e-9
     ? refuseHumanMotion({
-      kind: "parameter", axis: "end", value: end,
-      feasible: { kind: "range", minimum: start + plan.end, maximum: props.phases.end, unit: "s" },
-      reason: "the allotted seconds shorten the fitted course",
-      fix: "end the climb at or after its measured duration",
-    }) : undefined;
+        kind: "parameter",
+        axis: "end",
+        value: end,
+        feasible: {
+          kind: "range",
+          minimum: start + plan.end,
+          maximum: props.phases.end,
+          unit: "s",
+        },
+        reason: "the allotted seconds shorten the fitted course",
+        fix: "end the climb at or after its measured duration",
+      })
+    : undefined;
 
   const complete = prepared.success && short === undefined;
   const sourceEnd = complete ? plan.end : Math.min(end - start, plan.end);
@@ -65,8 +76,14 @@ export function prepareBaseClimb<Instant extends string>(
     .map(({ name, time }): IAutoMovieMotionEvent => ({ name, time: placed(time) }));
   const { base: _base, ...prefix } = plan;
   const mapped: ReturnType<typeof retimeBasePhasePlan> = retimeBasePhasePlan(
-    complete ? plan : { ...prefix,
-      contacts: plan.contacts.filter(({ start }) => start * plan.end <= sourceEnd) },
+    complete
+      ? plan
+      : {
+          ...prefix,
+          contacts: plan.contacts.filter(
+            ({ start }) => start * plan.end <= sourceEnd,
+          ),
+        },
     [
       { time: start, source: 0 },
       { time: filmEnd, source: sourceEnd },

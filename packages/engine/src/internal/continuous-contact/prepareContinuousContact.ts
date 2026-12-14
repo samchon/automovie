@@ -1,21 +1,21 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResult,
   IAutoMovieResolveContactEvents,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineCompositionContact } from "../../composition/AutoMovieEngineCompositionContact";
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
-import { admitKernelResult } from "../validation-shared/admitKernelResult";
 import { prepareTimeOfImpact } from "../motion-speed-bounds/prepareTimeOfImpact";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
+import { refuseKernel } from "../motion-validation/refuseKernel";
+import { admitKernelResult } from "../validation-shared/admitKernelResult";
 import type { IContinuousContactActiveWindow } from "./IContinuousContactActiveWindow";
 import type { IContinuousContactFixedPair } from "./IContinuousContactFixedPair";
 import type { IContinuousContactPair } from "./IContinuousContactPair";
 import { invalidContinuousContactTime } from "./invalidContinuousContactTime";
 import { readContinuousContactPairs } from "./readContinuousContactPairs";
-import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /** Prepare pair orientation, activity and geometry before binding paths. */
 export function prepareContinuousContact(

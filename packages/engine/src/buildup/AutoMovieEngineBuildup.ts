@@ -5,7 +5,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareBuildup, resolveBuildup } from "../internal/buildup/resolveBuildup";
+import {
+  prepareBuildup,
+  resolveBuildup,
+} from "../internal/buildup/resolveBuildup";
 
 /** Answers about what a staged build-up shows at each stage. */
 export namespace AutoMovieEngineBuildup {

@@ -13,13 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../foot-support/HUMAN_FOOT_ROTATION_PITCH";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import type { IPlacement } from "./IPlacement";
 import type { IPlate } from "./IPlate";
 import type { IPlateFrame } from "./IPlateFrame";
 import type { IRocker } from "./IRocker";
 import { pedalReach } from "./pedalReach";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Bind the ball's circle about the heel or ankle. The circle-plane equation is
@@ -67,7 +67,12 @@ export function prepareRocker(
   );
   const step: number =
     4 * Math.asin(Math.sqrt(Math.min(1, AutoMovieEngineFilmTolerance.REFINEMENT / (2 * radius))));
-  const entered: ReturnType<IRocker["admit"]> = admit(foot.ankle, foot.rotation, resting, 0);
+  const entered: ReturnType<IRocker["admit"]> = admit(
+    foot.ankle,
+    foot.rotation,
+    resting,
+    0,
+  );
   if (!entered.success) return entered;
   const rest: IPlacement = {
     ankle: foot.ankle,
@@ -98,8 +103,15 @@ export function prepareRocker(
       pivot,
       AutoMovieEngineQuaternion.rotateVector(rotation, heel),
     );
-    const admitted: ReturnType<IRocker["admit"]> = admit(ankle, rotation, frame, time);
-    return admitted.success ? { ...admitted, value: { ankle, rotation, pitch, plate: frame } } : admitted;
+    const admitted: ReturnType<IRocker["admit"]> = admit(
+      ankle,
+      rotation,
+      frame,
+      time,
+    );
+    return admitted.success
+      ? { ...admitted, value: { ankle, rotation, pitch, plate: frame } }
+      : admitted;
   }
 
   function admit(

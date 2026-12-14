@@ -38,11 +38,26 @@ export function admitGuide<Instant extends string>(
   draw: IZipSlider,
   filmTime?: number,
 ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
-  const opening: ReturnType<typeof fastenSite> = fastenSite(reader, props.mouth, "mouth", filmTime);
+  const opening: ReturnType<typeof fastenSite> = fastenSite(
+    reader,
+    props.mouth,
+    "mouth",
+    filmTime,
+  );
   if (!opening.success) return opening;
-  const seated: ReturnType<typeof fastenSite> = fastenSite(reader, props.seat, "seat", filmTime);
+  const seated: ReturnType<typeof fastenSite> = fastenSite(
+    reader,
+    props.seat,
+    "seat",
+    filmTime,
+  );
   if (!seated.success) return seated;
-  const docked: ReturnType<typeof fastenSite> = fastenSite(reader, props.dock, "dock", filmTime);
+  const docked: ReturnType<typeof fastenSite> = fastenSite(
+    reader,
+    props.dock,
+    "dock",
+    filmTime,
+  );
   if (!docked.success) return docked;
   const mouth: IAutoMovieAffordance = opening.value;
   const seat: IAutoMovieAffordance = seated.value;

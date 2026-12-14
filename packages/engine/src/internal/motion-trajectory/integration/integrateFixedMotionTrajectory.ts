@@ -178,11 +178,7 @@ export function integrateFixedMotionTrajectory<Finding extends IAutoMovieError>(
         : AutoMovieEngineQuaternion.normalize(
             turnMotionTrajectoryQuaternion(q, step)!,
           );
-    const kn = retained(
-      next,
-      xn,
-      qn,
-    );
+    const kn = retained(next, xn, qn);
     if (kn === null) break;
 
     // The first event that crosses in its direction within this step ends
@@ -270,5 +266,9 @@ export function integrateFixedMotionTrajectory<Finding extends IAutoMovieError>(
       oriented,
     });
   if (failure !== undefined) return { ...failure, value: trajectory, ...advisories };
-  return { success: true, value: stopped === undefined ? trajectory : { ...trajectory, stopped }, ...advisories };
+  return {
+    success: true,
+    value: stopped === undefined ? trajectory : { ...trajectory, stopped },
+    ...advisories,
+  };
 }

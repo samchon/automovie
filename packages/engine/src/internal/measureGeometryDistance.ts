@@ -1,15 +1,15 @@
 import {
   IAutoMovieGeometryResult,
-  type IAutoMovieGeometryError,
-  type IAutoMovieResult,
   type IAutoMovieGeometryActorReader,
+  type IAutoMovieGeometryError,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryDistance,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { refuseGeometry } from "./geometry-result/refuseGeometry";
 
 /**
  * Measure Euclidean distance in world metres between point, landmark or

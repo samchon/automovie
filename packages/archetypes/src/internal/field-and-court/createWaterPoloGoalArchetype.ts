@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../sport/AutoMovieArchetypeWaterPoloGoal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { WATER_POLO_GOAL_BANDS } from "./WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
 import { WATER_POLO_GOAL_UNITS } from "./WATER_POLO_GOAL_UNITS";
 import type { WaterPoloGoalBuild } from "./WaterPoloGoalBuild";
 import { buildWaterPoloGoalNet } from "./buildWaterPoloGoalNet";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** One floating water polo goal for deep water. */
 export function createWaterPoloGoalArchetype(

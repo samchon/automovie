@@ -24,8 +24,8 @@ import {
 } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { refuseMovingGrip } from "../../grasp/refuseMovingGrip";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { prepareLayPreparedLimb } from "../prepareLayPreparedLimb";
 import { prepareReadPreparedRotation } from "../prepareReadPreparedRotation";
@@ -90,7 +90,15 @@ export function gripArrivalRates(
     const seed: IAutoMovieSwivelSeed | null = fitted.value.seed;
     return seed !== null && !seed.unreached
       ? withContactWarnings({ ...fitted, value: seed }, lower)
-      : withContactWarnings(refuseMovingGrip(context, closed + delta, "the wrist cannot keep its attitude through the moving key"), lower, fitted);
+      : withContactWarnings(
+          refuseMovingGrip(
+            context,
+            closed + delta,
+            "the wrist cannot keep its attitude through the moving key",
+          ),
+          lower,
+          fitted,
+        );
   }
   const left: ReturnType<typeof at> = at(-step, closure, under(closed - step));
   const forward: ReturnType<typeof under> = under(closed + step);
@@ -114,7 +122,9 @@ export function gripArrivalRates(
     ),
   };
   const elapsed: number = Math.min(step, Math.cbrt(Number.EPSILON));
-  const sample: ReturnType<typeof under> = elapsed === step ? forward : under(closed + elapsed);
+  const sample: ReturnType<typeof under> = elapsed === step
+    ? forward
+    : under(closed + elapsed);
   if (!sample.success) return withContactWarnings(sample, center, left, right);
   const value: IGripArrivalRates = refineGripArrivalRates(
     context,
@@ -128,5 +138,11 @@ export function gripArrivalRates(
     elapsed,
     rates,
   );
-  return withContactWarnings({ success: true, value }, center, left, right, elapsed === step ? undefined : sample);
+  return withContactWarnings(
+    { success: true, value },
+    center,
+    left,
+    right,
+    elapsed === step ? undefined : sample,
+  );
 }

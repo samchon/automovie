@@ -1,11 +1,11 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieLoftPhaseSource,
-  IAutoMovieViewConic,
   IAutoMovieGeometryError,
+  IAutoMovieLoftPhaseSource,
   IAutoMovieResult,
+  IAutoMovieViewConic,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { readLoftSeamCurvatures } from "../loftSeamSpline/readLoftSeamCurvatures";
 import { readLoftSeamSlopes } from "../loftSeamSpline/readLoftSeamSlopes";
 import { finiteWeights } from "./finiteWeights";

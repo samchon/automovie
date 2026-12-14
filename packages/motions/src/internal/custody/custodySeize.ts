@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -8,9 +7,10 @@ import type {
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { transferEvent } from "./transferEvent";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Take a prop from a partner who does not give it: the taker's grip closes at
@@ -23,7 +23,11 @@ export function custodySeize<Instant extends string>(
 ): ReturnType<typeof AutoMovieMotionHumanGrip.on<Instant>> {
   const time: number = props.phases.time(props.time);
   const film: number = context.offset + time;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop, time);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+    time,
+  );
   if (!binding.success) return binding;
   const reader: IAutoMovieMotionHumanPropReader = binding.value;
   const holder: string | undefined = reader.holderAt === undefined
@@ -63,22 +67,37 @@ export function custodySeize<Instant extends string>(
       reason: "the prop has no taking site",
       fix: "declare a grip site on the prop",
     }, film);
-  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(context, {
+  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
+    context,
+    {
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: site.id },
       side: props.hand,
       time: props.time,
       take: true,
       ...(props.grip === undefined ? {} : { grip: props.grip }),
-  });
+    },
+  );
   if (!grip.success) return grip;
-  const events: ReturnType<typeof transferEvent> = transferEvent(props.phases.events(), "taken", time, film);
-  const warnings: readonly import("@automovie/interface").IAutoMovieMotionError[] = [...(grip.warnings ?? []), ...(events.warnings ?? [])];
+  const events: ReturnType<typeof transferEvent> = transferEvent(
+    props.phases.events(),
+    "taken",
+    time,
+    film,
+  );
+  const warnings: readonly import("@automovie/interface").IAutoMovieMotionError[] = [
+    ...(grip.warnings ?? []),
+    ...(events.warnings ?? []),
+  ];
   if (!events.success) return { ...events, warnings };
-  return { success: true, warnings, value: joinHumanParts([
-    grip.value,
-    prepareHumanPart({
-      events: events.value,
-    }),
-  ]) };
+  return {
+    success: true,
+    warnings,
+    value: joinHumanParts([
+      grip.value,
+      prepareHumanPart({
+        events: events.value,
+      }),
+    ]),
+  };
 }

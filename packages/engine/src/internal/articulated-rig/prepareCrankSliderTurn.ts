@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /*
  * A crank-slider's crank, radians past its dead centre, from its slider, on

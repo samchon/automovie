@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -37,10 +37,16 @@ export function slidingSeatCatch(
   const front: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
     support.prop.point?.(seat)?.(context.offset, state);
   if (front?.rotation === undefined) return undefined;
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(front.rotation, FORWARD);
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    front.rotation,
+    FORWARD,
+  );
   const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     forward,
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(front.point, bearing), forward),
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(front.point, bearing),
+      forward,
+    ),
   );
   const hips: ReturnType<ReturnType<typeof prepareHipJoints>> = prepareHipJoints(context.body)(
     AutoMovieEngineVector3.add(riding.root, shift),
@@ -56,10 +62,18 @@ export function slidingSeatCatch(
     if (plate?.rotation === undefined) continue;
     const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       plate.point,
-      AutoMovieEngineQuaternion.rotateVector(plate.rotation, prepareHumanFootOffset(context.body, side, "ball")()),
+      AutoMovieEngineQuaternion.rotateVector(
+        plate.rotation,
+        prepareHumanFootOffset(context.body, side, "ball")(),
+      ),
     );
     const flexion: number = hipFlexion(
-      context.body, hips[side], ankle, AutoMovieEngineVector3.add(ankle, UP), riding.yaw, riding.pitch,
+      context.body,
+      hips[side],
+      ankle,
+      AutoMovieEngineVector3.add(ankle, UP),
+      riding.yaw,
+      riding.pitch,
     );
     tilt = Math.max(tilt, flexion - hipRange(context.body, side));
   }

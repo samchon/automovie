@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BAR_BANDS } from "./BAR_BANDS";
 import { BAR_GAP } from "./BAR_GAP";
 import { BAR_UNITS } from "./BAR_UNITS";
 import { BAR_WALLS } from "./BAR_WALLS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A horizontal bar a person holds or hangs from: a high bar on two posts, a

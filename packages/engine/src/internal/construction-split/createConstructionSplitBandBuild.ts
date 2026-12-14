@@ -1,17 +1,17 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieConstructionSplitSeam,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
 /** Build one band on exactly `input.count` columns. */

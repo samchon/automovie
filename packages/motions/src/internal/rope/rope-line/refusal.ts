@@ -13,11 +13,14 @@ export function refusal(
   reason: string,
   filmTime?: number,
 ): ReturnType<typeof refuseHumanMotion> {
-  return refuseHumanMotion({
-    kind: "reach",
-    axis,
-    value,
-    reason,
-    fix: "stage a longer rope or a nearer landing",
-  }, filmTime);
+  return refuseHumanMotion(
+    {
+      kind: "reach",
+      axis,
+      value,
+      reason,
+      fix: "stage a longer rope or a nearer landing",
+    },
+    filmTime,
+  );
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieAnalysisTarget, IAutoMovieConstraintError } from "@automovie/interface";
+import type {
+  IAutoMovieAnalysisTarget,
+  IAutoMovieConstraintError,
+} from "@automovie/interface";
 
 import { collectAnalysisTargetFindings } from "./collectAnalysisTargetFindings";
 

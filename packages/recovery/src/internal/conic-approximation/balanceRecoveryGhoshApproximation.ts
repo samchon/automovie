@@ -100,7 +100,10 @@ export function balanceRecoveryGhoshApproximation(
       positive = Math.max(positive, d);
       negative = Math.min(negative, d);
     }
-    return { signedSum: positive + negative, maximum: Math.max(positive, -negative) };
+    return {
+      signedSum: positive + negative,
+      maximum: Math.max(positive, -negative),
+    };
   }
 
   /**

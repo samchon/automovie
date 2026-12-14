@@ -1,13 +1,16 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
   IAutoMovieResult,
 } from "@automovie/interface";
+
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-
 
 /** Measure the portion of the window spent looking at a person. */
 export function readHumanGazeShare(
@@ -20,7 +23,9 @@ export function readHumanGazeShare(
   const duration: number = props.end - props.start;
   if (AutoMovieEngineMath.overflowsBinary64(duration)) {
     // The endpoint farther from zero consumes the greater share of the span.
-    const axis: "start" | "end" = Math.abs(props.start) > Math.abs(props.end) ? "start" : "end";
+    const axis: "start" | "end" = Math.abs(props.start) > Math.abs(props.end)
+      ? "start"
+      : "end";
     return refuseHumanMotion({
       kind: "parameter",
       axis,

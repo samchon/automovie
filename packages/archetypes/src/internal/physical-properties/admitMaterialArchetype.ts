@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { MATERIAL_KINDS } from "./MATERIAL_KINDS";
 

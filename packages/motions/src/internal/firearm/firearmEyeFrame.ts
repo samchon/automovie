@@ -1,11 +1,11 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,7 +40,9 @@ export function firearmEyeFrame(
   target: IAutoMovieMotionTarget | undefined,
 ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
   const aimed: ReturnType<ReturnType<typeof context.prepareAim>> | undefined =
-    target === undefined ? undefined : context.prepareAim(target)(context.offset);
+    target === undefined
+      ? undefined
+      : context.prepareAim(target)(context.offset);
   if (aimed?.success === false) return aimed;
   const value: IAutoMovieMotionFrameTarget = {
     type: "aimed",
@@ -61,5 +63,9 @@ export function firearmEyeFrame(
           },
     roll: { type: "world", transform: { position: ORIGIN, rotation: UP } },
   };
-  return { success: true, value, ...(aimed?.warnings === undefined ? {} : { warnings: aimed.warnings }) };
+  return {
+    success: true,
+    value,
+    ...(aimed?.warnings === undefined ? {} : { warnings: aimed.warnings }),
+  };
 }

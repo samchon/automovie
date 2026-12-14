@@ -1,9 +1,13 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -36,11 +40,16 @@ export function aim(
   if (kind === "dribbleRelease" || target === undefined) {
     const g: number = AutoMovieEngineGravity.STANDARD;
     const opening: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
-      readHumanValidation(context, (): IAutoMovieRigidTransform => ball.reader.frame(context.offset));
+      readHumanValidation(context, (): IAutoMovieRigidTransform =>
+        ball.reader.frame(context.offset),
+      );
     if (!opening.success) return opening;
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       opening.value.position,
-      AutoMovieEngineQuaternion.rotateVector(opening.value.rotation, ball.sphere.centre),
+      AutoMovieEngineQuaternion.rotateVector(
+        opening.value.rotation,
+        ball.sphere.centre,
+      ),
     );
     const drop: number = centre.y - ball.sphere.radius;
     if (drop < 0)
@@ -58,7 +67,10 @@ export function aim(
       restitution !== undefined && restitution > 0 && restitution < 1
         ? Math.sqrt(2 * g * drop * (1 / restitution ** 2 - 1))
         : 1.3 * Math.sqrt(g * arm);
-    return { ...opening, value: { type: "velocity", velocity: { x: 0, y: -push, z: 0 } } };
+    return {
+      ...opening,
+      value: { type: "velocity", velocity: { x: 0, y: -push, z: 0 } },
+    };
   }
   return {
     success: true,

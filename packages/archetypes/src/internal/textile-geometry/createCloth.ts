@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -163,7 +163,10 @@ export function createCloth(
     arealMass: d.arealMass,
     hoist: null,
   });
-  return { success: true, value: builder.build(d.arealMass * d.width * d.length) };
+  return {
+    success: true,
+    value: builder.build(d.arealMass * d.width * d.length),
+  };
 }
 
 /** A loose cloth's corners: id, the side along `+X` and the end along `+Z`. */

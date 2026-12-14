@@ -10,8 +10,8 @@ import type { IClaim } from "./IClaim";
 import type { IDeriveSemanticMaskSlots } from "./IDeriveSemanticMaskSlots";
 import { SEMANTIC_MASK_PROTOCOL } from "./SEMANTIC_MASK_PROTOCOL";
 import { SEMANTIC_MASK_VERSION } from "./SEMANTIC_MASK_VERSION";
-import { allocate } from "./allocate";
 import { admitSemanticMaskCapacity } from "./admitSemanticMaskCapacity";
+import { allocate } from "./allocate";
 import { collectClaims } from "./collectClaims";
 import { collectSlotClaims } from "./collectSlotClaims";
 import { digestSemanticMask } from "./digestSemanticMask";
@@ -63,5 +63,8 @@ export function deriveSemanticMask(
     entries,
     unaddressed: slots.unaddressed,
   };
-  return { success: true, value: { ...payload, digest: digestSemanticMask(payload) } };
+  return {
+    success: true,
+    value: { ...payload, digest: digestSemanticMask(payload) },
+  };
 }

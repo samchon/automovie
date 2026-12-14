@@ -7,19 +7,19 @@ import {
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieConstraintError,
+  IAutoMovieConstraintValidation,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyDomain,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createHumanCordRestParticles } from "./createHumanCordRestParticles";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { createHumanCordRestParticles } from "./createHumanCordRestParticles";
 
 /** Build a world-space soft-body cord from a model span and tether its particles along the declared length. */
 export function createHumanObjectCord(
@@ -71,21 +71,32 @@ export function createHumanObjectCord(
     }, 0);
 
   function mapFinding(source: IAutoMovieArchetypeError | IAutoMovieConstraintError, axis: string): IAutoMovieMotionError {
-    return toHumanMotionError({
-      performer: props.subject,
-      kind: "parameter",
-      axis,
-      value: source.value,
-      feasible: source.feasible ?? null,
-      reason: source.reason,
-      fix: source.fix,
-      source,
-    }, source.location?.filmTime ?? 0, source.location?.point, source.severity);
+    return toHumanMotionError(
+      {
+        performer: props.subject,
+        kind: "parameter",
+        axis,
+        value: source.value,
+        feasible: source.feasible ?? null,
+        reason: source.reason,
+        fix: source.fix,
+        source,
+      },
+      source.location?.filmTime ?? 0,
+      source.location?.point,
+      source.severity,
+    );
   }
-  const span: ReturnType<IAutoMovieMotionHumanObject.SpanReader> = model.span(id);
-  const warnings: IAutoMovieMotionError[] = (span.warnings ?? []).map((source) => mapFinding(source, "span"));
+  const span: ReturnType<IAutoMovieMotionHumanObject.SpanReader> = model.span(
+    id,
+  );
+  const warnings: IAutoMovieMotionError[] = (span.warnings ?? []).map(
+    (source) => mapFinding(source, "span"),
+  );
   function finish(result: ReturnType<typeof createHumanObjectCord>): ReturnType<typeof createHumanObjectCord> {
-    return warnings.length === 0 ? result : { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
+    return warnings.length === 0
+      ? result
+      : { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
   }
   if (!span.success) return finish({ success: false, value: null, errors: span.errors.map((source) => mapFinding(source, "span")) });
   const ends: IAutoMovieMotionHumanObject.ISpanEnds = span.value;
@@ -164,7 +175,10 @@ export function createHumanObjectCord(
   const validation: IAutoMovieConstraintValidation =
     AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
   function mapDomain(source: IAutoMovieConstraintError): IAutoMovieMotionError {
-    const field: string = source.path.replace(/^\$input\.?/, "").replace(/^domain(?:\.|$)/, "");
+    const field: string = source.path.replace(/^\$input\.?/, "").replace(
+      /^domain(?:\.|$)/,
+      "",
+    );
     return mapFinding(source, field === "" ? "cord" : `cord.${field}`);
   }
   warnings.push(...(validation.warnings ?? []).map(mapDomain));

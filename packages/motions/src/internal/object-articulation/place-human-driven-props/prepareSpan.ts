@@ -1,7 +1,7 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedProp,
@@ -91,7 +91,9 @@ export function prepareSpan(
     : prepareExternalHumanFrame(action.context, fixed).at(0);
   if (placed?.success === false) return placed;
   const compose: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
-    fixed === undefined ? undefined : AutoMovieEngineRigidTransform.prepareCompose(placed!.value);
+    fixed === undefined
+      ? undefined
+      : AutoMovieEngineRigidTransform.prepareCompose(placed!.value);
   const position: (t: number) => IAutoMovieVector3 =
     prepareReadPreparedVector(track.position);
   const rotation: (t: number) => IAutoMovieQuaternion =

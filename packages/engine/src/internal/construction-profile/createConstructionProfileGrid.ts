@@ -1,7 +1,7 @@
 import type {
   IAutoMovieConstructionProfileGrid,
-  IAutoMoviePreparedConstructionProfile,
   IAutoMovieGeometryError,
+  IAutoMoviePreparedConstructionProfile,
   IAutoMovieResult,
 } from "@automovie/interface";
 

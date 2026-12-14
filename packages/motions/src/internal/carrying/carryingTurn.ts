@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -17,6 +16,7 @@ import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { INTERRUPTS } from "./INTERRUPTS";
 import type { Instant } from "./Instant";
 
@@ -30,17 +30,37 @@ export function carryingTurn(
 ): ReturnType<typeof prepareHumanSupportedAction> {
   const { prop, leftSite, rightSite, facing, seconds, hold }: AutoMovieMotionHumanCarrying.ITurn =
     context.params;
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!entered.success) return entered;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
-  const travel: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("seconds", seconds, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-  });
+  const travel: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "seconds",
+    seconds,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
+    },
+  );
   if (!travel.success) return travel;
-  const resting: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", hold ?? 0, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const resting: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    hold ?? 0,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!resting.success) return resting;
   const pose: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> =
     AutoMovieMotionHumanFrame.prepareRelative(context, {
@@ -64,7 +84,14 @@ export function carryingTurn(
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   const support: ReturnType<typeof AutoMovieMotionHumanStep.locomote<Instant>> = AutoMovieMotionHumanStep.locomote<Instant>(
     context,
-    { phases, start: "travel", end: "arrive", mode: "walk", facing, turn: "step" },
+    {
+      phases,
+      start: "travel",
+      end: "arrive",
+      mode: "walk",
+      facing,
+      turn: "step",
+    },
   );
   return prepareHumanSupportedAction(context, phases, withContactWarnings(support, pose, clock), (
     base: IAutoMovieMotionHumanPreparedPart,

@@ -1,5 +1,5 @@
-import type { AutoMovieViolationKind } from "./AutoMovieViolationKind";
 import type { IAutoMovieError } from "../errors/IAutoMovieError";
+import type { AutoMovieViolationKind } from "./AutoMovieViolationKind";
 
 /**
  * One deterministic constraint violation: the unit of feedback a direct

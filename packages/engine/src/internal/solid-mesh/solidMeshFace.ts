@@ -1,18 +1,18 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieGridSolidMeshGrid,
   IAutoMovieOpenSolidMeshResult,
+  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { gridSolidMesh } from "../solid-chart-mesh/gridSolidMesh";
 import { openSolidMesh } from "../solid-chart-mesh/openSolidMesh";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshIncidence } from "./solidMeshIncidence";
 import { solidMeshMembership } from "./solidMeshMembership";
 import { solidMeshPlanTriangulate } from "./solidMeshPlanTriangulate";

@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -26,7 +29,9 @@ export function admitFitGeometry(
   for (const goal of goals)
     for (const landmark of goal.at)
       for (const point of landmark) demand.add(point.bone);
-  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [...demand])(seed);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [...demand])(
+    seed,
+  );
   for (const [index, goal] of goals.entries()) {
     const before: number = errors.length;
     for (const [which, landmark] of goal.at.entries()) {
@@ -47,9 +52,17 @@ export function admitFitGeometry(
       IAutoMovieMotionHumanFitGoals.Landmark,
       IAutoMovieMotionHumanFitGoals.Landmark,
     ] = goal.at;
-    const vertex: IAutoMovieVector3 = prepareHumanFitGoalsLandmark(centre)(bones);
-    const first: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(prepareHumanFitGoalsLandmark(a)(bones), vertex);
-    const last: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(prepareHumanFitGoalsLandmark(b)(bones), vertex);
+    const vertex: IAutoMovieVector3 = prepareHumanFitGoalsLandmark(centre)(
+      bones,
+    );
+    const first: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      prepareHumanFitGoalsLandmark(a)(bones),
+      vertex,
+    );
+    const last: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      prepareHumanFitGoalsLandmark(b)(bones),
+      vertex,
+    );
     if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(first, last)) > 0) continue;
     errors.push(toHumanMotionError({
       kind: "parameter",

@@ -74,9 +74,18 @@ export function createHumanSectionWaveCues(
     return {
       success: false,
       value: track.length === 0 ? null : track,
-      errors: [toHumanMotionError({
-        kind: "parameter", axis: `${field}[${index}]`, value, reason, fix,
-      }, time)],
+      errors: [
+        toHumanMotionError(
+          {
+            kind: "parameter",
+            axis: `${field}[${index}]`,
+            value,
+            reason,
+            fix,
+          },
+          time,
+        ),
+      ],
     };
   }
 }

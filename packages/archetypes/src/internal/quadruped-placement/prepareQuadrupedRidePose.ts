@@ -15,28 +15,28 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IQuadrupedForeAttachment } from "../quadruped-anatomy/IQuadrupedForeAttachment";
 import type { IQuadrupedForeSolution } from "../quadruped-anatomy/IQuadrupedForeSolution";
 import type { IQuadrupedLimbFold } from "../quadruped-anatomy/IQuadrupedLimbFold";
-import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IQuadrupedLimbRange } from "../quadruped-anatomy/IQuadrupedLimbRange";
 import type { IQuadrupedPelvisHip } from "../quadruped-anatomy/IQuadrupedPelvisHip";
+import type { IQuadrupedRootCircle } from "../quadruped-anatomy/IQuadrupedRootCircle";
 import type { IQuadrupedRootRangeConstraint } from "../quadruped-anatomy/IQuadrupedRootRangeConstraint";
+import type { IQuadrupedRootRangeRange } from "../quadruped-anatomy/IQuadrupedRootRangeRange";
 import type { IQuadrupedRootRangeRelaxed } from "../quadruped-anatomy/IQuadrupedRootRangeRelaxed";
 import type { IQuadrupedScapulaJoint } from "../quadruped-anatomy/IQuadrupedScapulaJoint";
 import { QUADRUPED_PELVIS_BONE } from "../quadruped-anatomy/QUADRUPED_PELVIS_BONE";
 import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import type { QuadrupedScapulaBone } from "../quadruped-anatomy/QuadrupedScapulaBone";
-import type { IQuadrupedRootRangeRange } from "../quadruped-anatomy/IQuadrupedRootRangeRange";
 import { boundsQuadrupedRootRange } from "../quadruped-anatomy/boundsQuadrupedRootRange";
-import type { IQuadrupedRootCircle } from "../quadruped-anatomy/IQuadrupedRootCircle";
-import { cutsQuadrupedForeTravel } from "../quadruped-anatomy/cutsQuadrupedForeTravel";
 import { cutsQuadrupedForeRoot } from "../quadruped-anatomy/cutsQuadrupedForeRoot";
+import { cutsQuadrupedForeTravel } from "../quadruped-anatomy/cutsQuadrupedForeTravel";
 import { glenoidQuadrupedScapula } from "../quadruped-anatomy/glenoidQuadrupedScapula";
 import { leastQuadrupedScapula } from "../quadruped-anatomy/leastQuadrupedScapula";
-import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { quadrupedPelvisHip } from "../quadruped-anatomy/quadrupedPelvisHip";
+import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { relaxQuadrupedRootRange } from "../quadruped-anatomy/relaxQuadrupedRootRange";
 import { solveQuadrupedForeAttachment } from "../quadruped-anatomy/solveQuadrupedForeAttachment";
 import { turnQuadrupedPelvis } from "../quadruped-anatomy/turnQuadrupedPelvis";
@@ -95,16 +95,20 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           const limit: IAutoMovieAngleRange | undefined = flexion(
             AutoMovieArchetypeQuadrupedBody.BONES[limb][0],
           );
-          return limit === undefined ? [] : [[QUADRUPED_SCAPULA_BONES[limb], limit]];
+          return limit === undefined
+            ? []
+            : [[QUADRUPED_SCAPULA_BONES[limb], limit]];
         },
       ),
     );
   const uppers: Readonly<Record<QuadrupedScapulaBone, IAutoMovieVector3>> = {
     leftForeScapula: AutoMovieEngineVector3.subtract(
-      source.limbs.leftFore[1]!, source.limbs.leftFore[0]!,
+      source.limbs.leftFore[1]!,
+      source.limbs.leftFore[0]!,
     ),
     rightForeScapula: AutoMovieEngineVector3.subtract(
-      source.limbs.rightFore[1]!, source.limbs.rightFore[0]!,
+      source.limbs.rightFore[1]!,
+      source.limbs.rightFore[0]!,
     ),
   };
   const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
@@ -134,12 +138,15 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         (each: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number]): boolean => each.bone === bone,
       )?.joint;
     const range: IAutoMovieAngleRange | undefined = joint?.type === "spherical" && joint.limit.type === "clinical"
-      ? joint.limit.constraint.flexion ?? undefined
+      ? (joint.limit.constraint.flexion ?? undefined)
       : undefined;
     if (range === undefined) return undefined;
     // The fitted angles are decomposed again when the pose is emitted.
     // Keep representable room inside the measured limits for that round trip.
-    const inset: number = Math.min((range.max - range.min) / 4, 64 * Number.EPSILON * 180);
+    const inset: number = Math.min(
+      (range.max - range.min) / 4,
+      64 * Number.EPSILON * 180,
+    );
     return { min: range.min + inset, max: range.max - inset };
   }
   const leftFore = end("leftFore");
@@ -251,7 +258,11 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       if (selection !== undefined) return selection;
       let settled: IQuadrupedRidePoseTypesSettled = settle(goals, nod);
       const fore: readonly IQuadrupedRideForeTarget[] = prepareFore(settled);
-      let root: IQuadrupedRidePoseSelection["root"] = foreRoot(settled, preferredRoot, fore);
+      let root: IQuadrupedRidePoseSelection["root"] = foreRoot(
+        settled,
+        preferredRoot,
+        fore,
+      );
       let shift: number = 0;
       // In double fore support, a trailing humerus can reach its limit
       // before the leading foot admits the required body height. Search
@@ -277,7 +288,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         const basePreview: IQuadrupedPosePlanState = settled.preview;
         const baseFloor: number = settled.floor;
         const travel: IQuadrupedForeRootFit<Pick<IQuadrupedRidePoseSelection, "settled" | "root">> | undefined = nearestQuadrupedForeRoot(
-          0, { minimum, maximum }, cutsQuadrupedForeTravel(circles),
+          0,
+          { minimum, maximum },
+          cutsQuadrupedForeTravel(circles),
           Math.max(1e-6, 256 * Number.EPSILON * settled.coordinateScale),
           (z: number): Pick<IQuadrupedRidePoseSelection, "settled" | "root"> | undefined => {
             let trial: IQuadrupedRidePoseTypesSettled;
@@ -287,8 +300,14 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
               if (error instanceof RangeError) return undefined;
               throw error;
             }
-            const fit: IQuadrupedRidePoseSelection["root"] = foreRoot(trial, preferredRoot, prepareFore(trial));
-            return fit.fit.size === fore.length ? { settled: trial, root: fit } : undefined;
+            const fit: IQuadrupedRidePoseSelection["root"] = foreRoot(
+              trial,
+              preferredRoot,
+              prepareFore(trial),
+            );
+            return fit.fit.size === fore.length
+              ? { settled: trial, root: fit }
+              : undefined;
           },
         );
         if (travel !== undefined) {
@@ -356,7 +375,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         : nod === 0 && shift === 0
           ? neutral
           : pose.read(
-              shift === 0 ? undefined : AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: shift }),
+              shift === 0
+                ? undefined
+                : AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: shift }),
               axial,
             );
     const targets: QuadrupedRidePoseTypesTargets = {
@@ -611,7 +632,11 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     fore: readonly IQuadrupedRideForeTarget[],
   ): IQuadrupedForeRootFit<ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution>> {
     const { targets, range, coordinateScale, floor }: IQuadrupedRidePoseTypesSettled = settled;
-    const height: number = chooseQuadrupedBodyRoot(range, preferredRoot, coordinateScale);
+    const height: number = chooseQuadrupedBodyRoot(
+      range,
+      preferredRoot,
+      coordinateScale,
+    );
     type Fits = ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution>;
     const nominal: Fits = at(height, false);
     if (nominal.size === fore.length || fore.some(({ input }): boolean =>
@@ -647,10 +672,17 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     if (adjusted.size === fore.length) return { height, fit: adjusted };
     const free: ReadonlySet<"leftFore" | "rightFore"> = new Set(
       (["leftFore", "rightFore"] as const).filter((limb) =>
-        fore.some(({ target }): boolean => target === targets[limb] && target.adjustSwing),
+        fore.some(
+          ({ target }): boolean => target === targets[limb] && target.adjustSwing,
+        ),
       ),
     );
-    const movable: IQuadrupedRootRangeRange = boundsQuadrupedRootRange(constraints, floor, free, true);
+    const movable: IQuadrupedRootRangeRange = boundsQuadrupedRootRange(
+      constraints,
+      floor,
+      free,
+      true,
+    );
     return nearestQuadrupedForeRoot(
       height,
       movable,
@@ -680,7 +712,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
             { minimum: middle - span, maximum: middle + span },
             cutsQuadrupedForeRoot(input, y),
             Math.max(1e-6, input.margin),
-            (position: number): IQuadrupedForeSolution | undefined => fit(y, position),
+            (position: number): IQuadrupedForeSolution | undefined =>
+              fit(y, position),
           );
           if (swung !== undefined) fitted.set(target, swung.fit);
         }

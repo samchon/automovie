@@ -60,7 +60,8 @@ export function createRecoveryChartBoundary(
   ): ReturnType<IAutoMovieRecoveryChartBoundary.IResult["get"]> => {
     function refuse(path: string, observed: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
       return refuseRecoveryAdmission(
-        path, observed,
+        path,
+        observed,
         "A complete private boundary with consistent physical observations and strict normalized phases.",
         reason,
         "Supply consistent private identities and distinct neighboring physical observations.",

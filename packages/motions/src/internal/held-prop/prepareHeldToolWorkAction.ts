@@ -1,10 +1,8 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -15,7 +13,9 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import type { AutoMovieMotionHumanHeldTool } from "../../handling/AutoMovieMotionHumanHeldTool";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Prepare actuation and return while preserving the displayed tool grip. */
 export function prepareHeldToolWorkAction(
@@ -26,25 +26,29 @@ export function prepareHeldToolWorkAction(
   const approach: ReturnType<typeof admitHumanNumericRange> | undefined = position === undefined
     ? undefined
     : admitHumanNumericRange("position.seconds", position.seconds, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      });
   if (approach?.success === false) return approach;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     "start" | "approach" | "squeeze" | "actuated" | "release" | "end"
   >, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      {
-        name: "approach",
-        length: approach?.value ?? 0,
-        fixed: true,
-        event: false,
-      },
-      { name: "squeeze", length: squeeze, fixed: true },
-      { name: "actuated", length: dwell, fixed: true },
-      { name: "release", length: release, fixed: true },
-    ],
-  });
+      phases: [
+        {
+          name: "approach",
+          length: approach?.value ?? 0,
+          fixed: true,
+          event: false,
+        },
+        { name: "squeeze", length: squeeze, fixed: true },
+        { name: "actuated", length: dwell, fixed: true },
+        { name: "release", length: release, fixed: true },
+      ],
+    });
   if (!clock.success) return withContactWarnings(clock, approach);
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | "squeeze" | "actuated" | "release" | "end"

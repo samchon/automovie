@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -40,17 +40,20 @@ export function holdHangContact(
       AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
     if (!measured.success) return measured;
     const ground: IAutoMovieRigidTransform = measured.value;
-    return { ...measured, value: {
-      part: hangHoldPart(hold.effector),
-      target: {
-        kind: "point",
-        frame: "world",
-        at: ground.position,
-        normal: AutoMovieEngineQuaternion.rotateVector(ground.rotation, UP),
+    return {
+      ...measured,
+      value: {
+        part: hangHoldPart(hold.effector),
+        target: {
+          kind: "point",
+          frame: "world",
+          at: ground.position,
+          normal: AutoMovieEngineQuaternion.rotateVector(ground.rotation, UP),
+        },
+        kind,
+        ...(hold.step === true ? { step: true } : {}),
       },
-      kind,
-      ...(hold.step === true ? { step: true } : {}),
-    } };
+    };
   }
   if (anchor.entity === undefined || anchor.entity === context.subject)
     return refuseHumanMotion({
@@ -69,10 +72,13 @@ export function holdHangContact(
       frame: AutoMovieMotionHumanFrame.prepareAt(context, { target }),
     });
   }
-  return { success: true, value: {
-    part: hangHoldPart(hold.effector),
-    target: { kind: "prop", subject: anchor.entity, point: name },
-    kind,
-    ...(hold.step === true ? { step: true } : {}),
-  } };
+  return {
+    success: true,
+    value: {
+      part: hangHoldPart(hold.effector),
+      target: { kind: "prop", subject: anchor.entity, point: name },
+      kind,
+      ...(hold.step === true ? { step: true } : {}),
+    },
+  };
 }

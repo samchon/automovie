@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IGestureBase } from "./IGestureBase";
 import type { IAdmittedGesture } from "./IAdmittedGesture";
+import type { IGestureBase } from "./IGestureBase";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import type { IMovingGestureArm } from "./IMovingGestureArm";
 

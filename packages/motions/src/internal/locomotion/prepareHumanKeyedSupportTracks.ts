@@ -23,12 +23,22 @@ export function prepareHumanKeyedSupportTracks(keys: readonly IKey[], end: numbe
   const position: AutoMovieEngineMotionKeyCurve.IVectorKey[] = keys.filter((key: IKey): boolean => key.aloft !== true).map(
     ({ time, type, root, flown }: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey =>
       flown !== undefined
-        ? { time, type: "velocity", value: flown.position, velocity: flown.velocity }
+        ? {
+            time,
+            type: "velocity",
+            value: flown.position,
+            velocity: flown.velocity,
+          }
         : { time, type, value: root.position },
   );
-  const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader({ type: "vector", keys: position });
+  const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader({
+    type: "vector",
+    keys: position,
+  });
   if (!read.success) return read;
-  const posed: readonly IKey[] = keys.filter((key: IKey): boolean => key.rootOnly !== true);
+  const posed: readonly IKey[] = keys.filter(
+    (key: IKey): boolean => key.rootOnly !== true,
+  );
   const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
   for (const { posture } of posed)
     for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) bones.add(bone);

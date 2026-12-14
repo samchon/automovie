@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { count as humanFormationCount } from "../ensemble/human-formation/count";
-import { plan as humanManoeuvrePlan } from "../locomotion/human-manoeuvre/plan";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { plan as humanManoeuvrePlan } from "../locomotion/human-manoeuvre/plan";
 
 /**
  * Plan each member's move from one formation to another.

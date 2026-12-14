@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IShowcaseModelFigures } from "./IShowcaseModelFigures";
 import { SHOWCASE_CASE as CASE } from "./SHOWCASE_CASE";
 import { SHOWCASE_MODELS } from "./SHOWCASE_MODELS";
 import { SHOWCASE_UNITS } from "./SHOWCASE_UNITS";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build a closed display-case model from a Full Vision catalogue entry. */
 export function createShowcaseArchetype(

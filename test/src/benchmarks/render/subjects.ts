@@ -20,7 +20,9 @@ export const subjects: AutoMovieRenderDrawSubjects = (): Readonly<
       const ride: IAutoMovieRenderDrawScene = await trolley.create();
       if (ride.durationSeconds < END) {
         ride.dispose();
-        throw new Error("The stock ride-trolley subject ends before the benchmark window");
+        throw new Error(
+          "The stock ride-trolley subject ends before the benchmark window",
+        );
       }
       return {
         scene: ride.scene,

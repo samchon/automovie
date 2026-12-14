@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseTrajectory } from "../timing/refuseTrajectory";
 import type { IMotionTrajectoryPathCursor } from "./IMotionTrajectoryPathCursor";

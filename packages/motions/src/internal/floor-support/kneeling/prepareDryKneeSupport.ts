@@ -5,36 +5,36 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
-import { readSupportObservation } from "../../carrier-support/readSupportObservation";
-import type { IHumanPreparedMaterialContactSite } from "../../material-contact/site/IHumanPreparedMaterialContactSite";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { readSupportObservation } from "../../carrier-support/readSupportObservation";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../material-contact/geometry/IHumanMaterialContactSite";
 import { prepareHumanMaterialContactBody } from "../../material-contact/geometry/prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactFloorBones } from "../../material-contact/geometry/prepareHumanMaterialContactFloorBones";
 import { prepareHumanMaterialContactWorld } from "../../material-contact/geometry/prepareHumanMaterialContactWorld";
+import type { IHumanPreparedMaterialContactSite } from "../../material-contact/site/IHumanPreparedMaterialContactSite";
 import {
   prepareHumanMaterialContact,
 } from "../../material-contact/site/prepareHumanMaterialContact";
@@ -146,7 +146,11 @@ export function prepareDryKneeSupport(
   const notices: Pick<ReturnType<typeof prepareDryKneeSupport>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   if (errors.length !== 0) return { success: false, value: null, errors, ...notices };
-  return { success: true, value: correctKnees(context, plan, candidates), ...notices };
+  return {
+    success: true,
+    value: correctKnees(context, plan, candidates),
+    ...notices,
+  };
 }
 
 /** Reuse admitted faces when the source plan binds its final posture. */
@@ -244,7 +248,10 @@ function correctKnees(
             contact.start <= clamped && clamped < contact.end,
         );
     if (active.length === 0) return 0;
-    const raw: IAutoMovieMotionHumanPosture = activeLegsOnly(knees(clamped), active);
+    const raw: IAutoMovieMotionHumanPosture = activeLegsOnly(
+      knees(clamped),
+      active,
+    );
     let offset: number = 0;
     for (let i: number = 0; i < 3; ++i) {
       const moved: IAutoMovieMotionHumanPosture = translate(raw, offset);
@@ -264,13 +271,9 @@ function correctKnees(
       if (Math.abs(offset) > context.body.measure.shankRadius) return 0;
     }
     const fade: number =
-      approach === 0
-        ? 1
-        : ease((t - first + approach) / approach);
+      approach === 0 ? 1 : ease((t - first + approach) / approach);
     const end: number =
-      release === 0
-        ? 1
-        : 1 - ease((t - last) / release);
+      release === 0 ? 1 : 1 - ease((t - last) / release);
     return offset * fade * end;
   }
   // Adaptive piecewise-linear curve over contact-window marks so smooth crawl
@@ -352,7 +355,9 @@ function correctKnees(
     let open: number | undefined = before <= 0 ? start : undefined;
     const found: IHumanMaterialContactInterval[] = [];
     for (let k: number = 1; k <= count; ++k) {
-      const high: number = k === count ? end : start + ((end - start) * k) / count;
+      const high: number = k === count
+        ? end
+        : start + ((end - start) * k) / count;
       const after: number = gap(high);
       const entering: boolean = after <= 0;
       if ((before <= 0) !== entering) {

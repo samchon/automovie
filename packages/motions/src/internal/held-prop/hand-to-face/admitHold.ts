@@ -9,5 +9,7 @@ import type {
 export function admitHold(
   input: IAutoMovieMotionHumanHandToFace.HoldInput,
 ): IAutoMovieMotionHumanHandToFaceHold {
-  return typeof input === "number" ? { type: "seconds", duration: input } : input;
+  return typeof input === "number"
+    ? { type: "seconds", duration: input }
+    : input;
 }

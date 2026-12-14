@@ -2,31 +2,31 @@ import { AutoMovieEngineMotionFrame } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
-  IAutoMovieResult,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanFrameDifference } from "./prepareHumanFrameDifference";
+import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import type { EntityStage } from "./EntityStage";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanFrameDelay } from "./HumanFrameDelay";
-import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import type { HumanPostureAt } from "./HumanPostureAt";
-import type { IHumanFrameScope } from "./IHumanFrameScope";
 import type { IEntityReader } from "./IEntityReader";
-import type { EntityStage } from "./EntityStage";
+import type { IHumanFrameScope } from "./IHumanFrameScope";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
+import { prepareHumanFrameDifference } from "./prepareHumanFrameDifference";
 import { prepareHumanFrameEntity } from "./prepareHumanFrameEntity";
 import { prepareHumanFrameScope } from "./prepareHumanFrameScope";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
-import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Bind an authored target for reads at action seconds.
@@ -46,8 +46,8 @@ export function prepareHumanFrameReader(
   return (before?: HumanFrameBefore): IPreparedHumanFrameReader => {
     const scope: IHumanFrameScope = scoped(before);
     const read: IEntityReader = entity({ before, scope, delay: delay ?? 0 });
-    const at: () => HumanFrameAtResult = prepareFirstHumanBinding((): HumanFrameAtResult =>
-      prepareFrameTargetTransform(scope, read),
+    const at: () => HumanFrameAtResult = prepareFirstHumanBinding(
+      (): HumanFrameAtResult => prepareFrameTargetTransform(scope, read),
     );
     // Lookup distinguishes a missing performance subject from structural
     // corruption. Locate a missing subject at the requested film second.
@@ -70,9 +70,14 @@ export function prepareHumanFrameReader(
         if (read.fixed !== undefined) {
           type Sample = ReturnType<ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample<HumanPostureAt>>>;
           const fixed: () => Sample = prepareFirstHumanBinding((): Sample =>
-            AutoMovieEngineMotionFrame.prepareSample(scope, read.shape)(read.fixed!));
+            AutoMovieEngineMotionFrame.prepareSample(scope, read.shape)(
+              read.fixed!,
+            ),
+          );
           return (t: number, input?: HumanPostureAt): ReturnType<IPreparedHumanFrameReader["sample"]> =>
-            observe(t, (): IAutoMovieMotionFrameSample => fixed()(offset + t, input));
+            observe(t, (): IAutoMovieMotionFrameSample =>
+              fixed()(offset + t, input),
+            );
         }
         return prepareHumanFrameDifference(offset, atFilm);
       });

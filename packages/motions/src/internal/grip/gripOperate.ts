@@ -26,7 +26,10 @@ export function prepareGripOperate(
   });
   if (planned.value === null) return noHumanMotionValue(planned);
   const action: IAutoMovieMotionHumanActionPlan = planned.value;
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(planned, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    planned,
+    context,
+  );
   if (placed.value === null) return noHumanMotionValue(placed);
   const motion: typeof placed.value = placed.value;
   const channels: IAutoMovieMotionHumanActionPlan["channels"] =

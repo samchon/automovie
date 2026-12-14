@@ -1,16 +1,15 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTipHat,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -19,8 +18,9 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { requireHatHand } from "./requireHatHand";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { requireHatHand } from "./requireHatHand";
 
 /**
  * Lift a stiff hat briefly by its brim and set it back on the head (Emily
@@ -74,7 +74,10 @@ export function tipHat(
     target: { type: "root", entity: params.prop },
   })(0);
   if (!opening.success) return withContactWarnings(opening, admitted);
-  const seated: IAutoMovieMotionFrameTarget = { type: "world", transform: opening.value };
+  const seated: IAutoMovieMotionFrameTarget = {
+    type: "world",
+    transform: opening.value,
+  };
   const lifted: IAutoMovieMotionFrameTarget = {
     type: "offset",
     of: seated,
@@ -91,15 +94,22 @@ export function tipHat(
   })(0);
   if (!measured.success) return withContactWarnings(measured, admitted, opening);
   const reach: number = measured.value.travel;
-  const width: ReturnType<typeof AutoMovieMotionHumanGrip.width> = AutoMovieMotionHumanGrip.width(context, {
-    target: brim,
-    side,
-  });
+  const width: ReturnType<typeof AutoMovieMotionHumanGrip.width> = AutoMovieMotionHumanGrip.width(
+    context,
+    {
+      target: brim,
+      side,
+    },
+  );
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(admitted.warnings ?? []),
-    ...(opening.warnings ?? []), ...(measured.warnings ?? []), ...(width.warnings ?? []),
+    ...(opening.warnings ?? []),
+    ...(measured.warnings ?? []),
+    ...(width.warnings ?? []),
   ];
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!width.success) return { ...width, ...findings };
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, string>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {

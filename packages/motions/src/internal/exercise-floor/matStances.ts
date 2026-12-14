@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IMatKey } from "./IMatKey";
+import type { IMatSalutationPoses } from "./IMatSalutationPoses";
 import { MAT_POSES } from "./MAT_POSES";
 import type { MatFamily } from "./MatFamily";
-import type { IMatSalutationPoses } from "./IMatSalutationPoses";
 
 /**
  * The seconds of one move between two keyed stances of a mat exercise: a
@@ -188,7 +188,13 @@ export namespace matStances {
    * @param key The key.
    */
   export function once(key: IMatKey): Stance {
-    return stance(key.name, key.contacts, key.prefer, key.free, key.seconds ?? MOVE);
+    return stance(
+      key.name,
+      key.contacts,
+      key.prefer,
+      key.free,
+      key.seconds ?? MOVE,
+    );
   }
 
   /**

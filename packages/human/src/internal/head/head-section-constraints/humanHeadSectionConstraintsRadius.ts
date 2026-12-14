@@ -1,6 +1,7 @@
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
 import type { IAutoMovieHumanHeadSectionConstraints } from "@automovie/interface";
+
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 
 /**
  * Radius of the engine-owned original section; no validity fallback changes

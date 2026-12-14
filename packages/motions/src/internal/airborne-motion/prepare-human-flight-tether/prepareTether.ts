@@ -14,6 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { ZERO } from "../../reference-frames/ZERO";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
@@ -21,8 +23,6 @@ import type { IElastic as IPrepareHumanFlightTetherElastic } from "./IElastic";
 import type { IState as IPrepareHumanFlightTetherState } from "./IState";
 import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
 import { prepareFree as prepareHumanFlightTetherPrepareFree } from "./prepareFree";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Combine a slack ballistic leg and the existing exact oscillator at tension switches. */
 export function prepareTether(
@@ -34,10 +34,15 @@ export function prepareTether(
   const { length, stiffness } = props;
   const damping: number = props.damping ?? 0.1;
   for (const [axis, value, maximum, unit, open] of [
-    ["length", length, null, "m", "minimum"], ["stiffness", stiffness, null, "N/m", "minimum"],
+    ["length", length, null, "m", "minimum"],
+    ["stiffness", stiffness, null, "N/m", "minimum"],
     ["damping", damping, 1, "", undefined],
   ] as const) {
-    const admitted = admitHumanNumericRange(axis, value, { kind: "range", minimum: 0, maximum, unit,
+    const admitted = admitHumanNumericRange(axis, value, {
+      kind: "range",
+      minimum: 0,
+      maximum,
+      unit,
       ...(open === undefined ? {} : { open }),
     });
     if (!admitted.success) return admitted;
@@ -47,7 +52,9 @@ export function prepareTether(
   if (!entered.success) return entered;
   const entry: IAutoMovieMotionHumanPosture = entered.value;
   const pivot: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.anchor })(start);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.anchor })(
+      start,
+    );
   if (!pivot.success) return withContactWarnings(pivot, entered);
   const anchor: IAutoMovieVector3 = pivot.value.position;
   const level: number = anchor.y - length;
@@ -115,15 +122,30 @@ export function prepareTether(
       const next = taut + 2 * (through - taut);
       through = next > through ? next : Infinity;
     }
-    const limit = entry.root.y <= 0 || !Number.isFinite(through) ? 0 : AutoMovieEngineMath.bracketedRoot(
-      height, 0, through, AutoMovieEngineFilmTolerance.REFINEMENT / Math.max(1, caught.speed),
+    const limit = entry.root.y <= 0 || !Number.isFinite(through)
+      ? 0
+      : AutoMovieEngineMath.bracketedRoot(
+          height,
+          0,
+          through,
+          AutoMovieEngineFilmTolerance.REFINEMENT / Math.max(1, caught.speed),
+        );
+    const rejected = refuseHumanMotion(
+      {
+        kind: "reach",
+        axis: "anchor",
+        value: level - deepest,
+        reason: "the virtual root's lowest point passes the scene floor",
+        fix: "raise the staged root and anchor or revise the virtual cord",
+      },
+      context.offset + start + (Number.isFinite(lowest) ? lowest : limit),
+      { ...entry.root, y: level - deepest },
     );
-    const rejected = refuseHumanMotion({
-      kind: "reach", axis: "anchor", value: level - deepest,
-      reason: "the virtual root's lowest point passes the scene floor",
-      fix: "raise the staged root and anchor or revise the virtual cord",
-    }, context.offset + start + (Number.isFinite(lowest) ? lowest : limit), { ...entry.root, y: level - deepest });
-    return withContactWarnings({ ...rejected, value: limit > 0 ? { ...prepared, limit } : null }, entered, pivot);
+    return withContactWarnings(
+      { ...rejected, value: limit > 0 ? { ...prepared, limit } : null },
+      entered,
+      pivot,
+    );
   }
   return withContactWarnings({ ...pivot, value: prepared }, entered);
 

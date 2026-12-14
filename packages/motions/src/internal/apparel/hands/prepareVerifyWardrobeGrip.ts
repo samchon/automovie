@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";

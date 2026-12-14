@@ -1,22 +1,22 @@
 import type {
-  IAutoMovieMotionTrajectory,
-  IAutoMovieResult,
   IAutoMovieFollowPathMotion,
   IAutoMovieKeyframe,
+  IAutoMovieMotionTrajectory,
   IAutoMoviePathFrame,
   IAutoMoviePathLocomotion,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { refuseTrajectory } from "../../motion-path/timing/refuseTrajectory";
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { FOLLOW_PATH_TURN_WINDOW } from "./FOLLOW_PATH_TURN_WINDOW";
 import type { IFollowPathSegment } from "./IFollowPathSegment";
 import { MOTION_ROOT_IDENTITY_ROTATION } from "./MOTION_ROOT_IDENTITY_ROTATION";
 import { MOTION_ROOT_IDENTITY_SCALE } from "./MOTION_ROOT_IDENTITY_SCALE";
 import { MOTION_ROOT_WORLD_UP } from "./MOTION_ROOT_WORLD_UP";
-import { refuseTrajectory } from "../../motion-path/timing/refuseTrajectory";
 import { buildFollowPathSegments } from "./buildFollowPathSegments";
 import { prepareFollowPathCornerHalfWindows } from "./prepareFollowPathCornerHalfWindows";
 import { prepareFollowPathGroundHeight } from "./prepareFollowPathGroundHeight";
@@ -54,15 +54,31 @@ export function prepareFollowPathMotion(
     const duration: number = cycles * props.gait.duration;
     if (duration <= 0 || duration === Infinity) {
       const refused = duration <= 0
-        ? refuseTrajectory("gait.duration", duration, "path duration must be positive", "Use a gait with a representable cycle duration.")
-        : refuseTrajectory("gait.duration", duration, "path duration overflows binary64", "Shorten the path or use a faster gait.");
+        ? refuseTrajectory(
+            "gait.duration",
+            duration,
+            "path duration must be positive",
+            "Use a gait with a representable cycle duration.",
+          )
+        : refuseTrajectory(
+            "gait.duration",
+            duration,
+            "path duration overflows binary64",
+            "Shorten the path or use a faster gait.",
+          );
       const errors: readonly IAutoMovieMotionTrajectory.IError[] = prepared.success
         ? refused.errors
         : [...prepared.errors, ...refused.errors];
-      return { ...refused, errors, ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }) };
+      return {
+        ...refused,
+        errors,
+        ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
+      };
     }
     const speed: number = length / duration;
-    const locate: (s: number) => number = prepareFollowPathSegmentIndex(segments);
+    const locate: (s: number) => number = prepareFollowPathSegmentIndex(
+      segments,
+    );
     const yaws: readonly ((s: number) => number)[] = prepareFollowPathYaws(
       segments,
       prepareFollowPathCornerHalfWindows(segments, turnWindow),

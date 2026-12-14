@@ -4,8 +4,6 @@ import type {
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
-
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
@@ -13,6 +11,7 @@ import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
 
@@ -26,7 +25,10 @@ export function prepareDeclinedHandshake(
   const offerer: ReturnType<typeof readHumanPerformerBinding> | undefined =
     offers ? undefined : readHumanPerformerBinding(context, partner);
   if (offerer?.success === false) return offerer;
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(offerer?.value ?? context, context.params.hand);
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    offerer?.value ?? context,
+    context.params.hand,
+  );
   const result: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
     AutoMovieMotionHumanMeeting.share(context, {
       kind: "handshake",
@@ -69,15 +71,18 @@ export function prepareDeclinedHandshake(
       })
     : undefined;
   // The offering arm takes over its entry bearings when it has tracks to play.
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "handshake",
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      family: "handshake",
       phases,
-      ...(offered !== undefined && offered.value !== null ? { releaseArm: side } : {}),
-    }),
-    parts: offered === undefined ? [] : [offered],
-    interrupts: HANDSHAKE_INTERRUPTS,
-  });
+      base: AutoMovieMotionHumanBase.entered(context, {
+        phases,
+        ...(offered !== undefined && offered.value !== null ? { releaseArm: side } : {}),
+      }),
+      parts: offered === undefined ? [] : [offered],
+      interrupts: HANDSHAKE_INTERRUPTS,
+    },
+  );
   return withContactWarnings(prepared, result, clock);
 }

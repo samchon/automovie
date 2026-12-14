@@ -9,8 +9,8 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanReach,
-  IAutoMovieResult,
   IAutoMoviePlanarPoint,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

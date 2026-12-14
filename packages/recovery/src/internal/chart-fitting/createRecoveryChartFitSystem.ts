@@ -60,7 +60,10 @@ export function createRecoveryChartFitSystem(
         "Chart-local point correspondences are required",
         "Supply the original observation for this prepared fit.",
       );
-    for (const result of streamRecoveryChartFitRows(sample, `$input.observations[${index}]`)) {
+    for (const result of streamRecoveryChartFitRows(
+      sample,
+      `$input.observations[${index}]`,
+    )) {
       if (!result.success) return result;
       const row: NonNullable<typeof result.value> = result.value;
       if (row.kind === "physical-gradient") physicalJetRows++;

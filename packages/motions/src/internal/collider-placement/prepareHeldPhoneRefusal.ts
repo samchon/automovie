@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
+
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Locate a displayed phone-to-ear contact finding on the film's clock. */
@@ -21,13 +22,18 @@ export function prepareHeldPhoneRefusal(
     reason: string,
     value: number | null,
   ): readonly IAutoMovieMotionError[] =>
-    [toHumanMotionError({
-      kind: "reach",
-      performer: context.subject,
-      act: "handToFace",
-      axis: "region",
-      value,
-      reason: `${reason} at ${t.toFixed(3)} s`,
-      fix,
-    }, t)];
+    [
+      toHumanMotionError(
+        {
+          kind: "reach",
+          performer: context.subject,
+          act: "handToFace",
+          axis: "region",
+          value,
+          reason: `${reason} at ${t.toFixed(3)} s`,
+          fix,
+        },
+        t,
+      ),
+    ];
 }

@@ -16,7 +16,11 @@ export function standingExerciseStrideContact(
   end: string,
 ): IAutoMovieMotionHumanBase.ISupportContact<string> {
   return {
-    effector: { type: "foot", side: stride.lead, point: stride.step.point ?? "ball" },
+    effector: {
+      type: "foot",
+      side: stride.lead,
+      point: stride.step.point ?? "ball",
+    },
     target: stride.step.target,
     start,
     end,

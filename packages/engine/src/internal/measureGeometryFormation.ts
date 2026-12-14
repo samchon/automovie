@@ -1,29 +1,29 @@
 import {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryResult,
-  type IAutoMovieGeometryError,
-  type IAutoMovieResult,
   IAutoMovieVector3,
   type IAutoMovieDeliveryCrop,
   type IAutoMovieFormationBounds,
   type IAutoMovieFormationLodSelection,
   type IAutoMovieFormationSlotPlacement,
   type IAutoMovieGeometryActorReader,
+  type IAutoMovieGeometryError,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryFormation,
   type IAutoMovieProjectToNdc,
   type IAutoMovieReadGeometryGround,
   type IAutoMovieResolvedCamera,
+  type IAutoMovieResult,
   type IAutoMovieSampledFormationMotion,
   type IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { AutoMovieEngineBeat } from "../film/AutoMovieEngineBeat";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineProjection } from "../film/AutoMovieEngineProjection";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { prepareGeometryGround } from "./prepareGeometryGround";
 
 /**
@@ -352,39 +352,39 @@ export function measureGeometryFormation(
 
   let heroVisible: number = 0;
   for (const hero of runtime.heroes) {
-      const node:
+    const node:
         | IAutoMovieCompiledShotSource["scene"]["nodes"][number]
         | undefined = compiled.scene.nodes.find(
         (
           candidate: IAutoMovieCompiledShotSource["scene"]["nodes"][number],
         ): boolean => candidate.id === hero.actor,
       );
-      if (node === undefined) continue;
-      const found = reader.find(
-        hero.actor,
-        compiled.shot.id,
-      );
-      if (!found.success) return found;
-      const sampled = reader.prepareSpatial(found.value)(sampledTime);
-      if (!sampled.success) return sampled;
-      const source = sampled.value;
-      const formed: IAutoMovieTransform = AutoMovieEnginePopulationFormation.prepareComposeFormationHeroTransform(
+    if (node === undefined) continue;
+    const found = reader.find(hero.actor, compiled.shot.id);
+    if (!found.success) return found;
+    const sampled = reader.prepareSpatial(found.value)(sampledTime);
+    if (!sampled.success) return sampled;
+    const source = sampled.value;
+    const formed: IAutoMovieTransform = AutoMovieEnginePopulationFormation.prepareComposeFormationHeroTransform(
         hero.transform,
         runtime.anchor,
         runtime.facingDeg,
       )(source.nodeTransform, sampledMotion);
-      const point: IAutoMovieVector3 =
+    const point: IAutoMovieVector3 =
         source.poseRoot === null
           ? formed.translation
-          : AutoMovieEngineBeat.placeTransformedPoint(formed, source.poseRoot.translation);
-      const projectionRadius: number =
+          : AutoMovieEngineBeat.placeTransformedPoint(
+              formed,
+              source.poseRoot.translation,
+            );
+    const projectionRadius: number =
         runtime.projectionRadius *
         Math.max(
           Math.abs(formed.scale.x),
           Math.abs(formed.scale.y),
           Math.abs(formed.scale.z),
         );
-      if (sphereVisible(point, projectionRadius)) heroVisible++;
+    if (sphereVisible(point, projectionRadius)) heroVisible++;
   }
 
   return {

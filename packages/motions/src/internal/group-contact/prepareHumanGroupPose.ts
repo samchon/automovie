@@ -1,11 +1,11 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

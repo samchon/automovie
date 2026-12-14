@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { FURNISHING_RECT_EPSILON } from "./FURNISHING_RECT_EPSILON";

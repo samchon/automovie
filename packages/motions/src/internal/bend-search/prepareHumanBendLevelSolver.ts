@@ -1,5 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type {
   IHumanBendCarried as ICarried,
@@ -14,7 +19,6 @@ import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
 import {
   prepareSearchHumanBendSearch,
 } from "./prepareSearchHumanBendSearch";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Choose an admitted elbow by target height and its stable tie score. */
 export function prepareHumanBendLevelSolver(

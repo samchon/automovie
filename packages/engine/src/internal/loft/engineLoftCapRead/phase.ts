@@ -1,16 +1,16 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftCapSource,
   IAutoMovieLoftChain,
   IAutoMovieLoftPhaseReading,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionNative,
   IAutoMovieLoftViewRead,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { place } from "../../surface-frame/engineLoftFrame/place";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { place } from "../../surface-frame/engineLoftFrame/place";
 import { at as capAt } from "../engineLoftCapSource/at";
 import { phase as reliefPhase } from "../engineLoftReliefCompose/phase";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";

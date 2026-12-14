@@ -48,17 +48,40 @@ export function prepareStepUp(
       reason: "a step-up steps onto a raised surface",
       fix: "name the surface the set steps onto, such as a box's top",
     });
-  const pause: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("tempo.bottomPauseDuration", tempo.bottomPauseDuration, {
-    kind: "range", minimum: 0, maximum: 0, unit: "s",
-  });
+  const pause: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "tempo.bottomPauseDuration",
+    tempo.bottomPauseDuration,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: 0,
+      unit: "s",
+    },
+  );
   if (!pause.success) return pause;
-  const rising: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("tempo.concentricDuration", tempo.concentricDuration, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-  });
+  const rising: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "tempo.concentricDuration",
+    tempo.concentricDuration,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
+    },
+  );
   if (!rising.success) return rising;
-  const lowering: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("tempo.eccentricDuration", tempo.eccentricDuration, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-  });
+  const lowering: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "tempo.eccentricDuration",
+    tempo.eccentricDuration,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
+    },
+  );
   if (!lowering.success) return lowering;
   const up: number = rising.value / 2;
   const down: number = lowering.value / 2;
@@ -78,15 +101,18 @@ export function prepareStepUp(
     },
   ).flat();
   // The performer's clock times each move, the manner varying it.
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
-    phases: moves.map(
-      (_, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
-        name: `move${i}`,
-        length: i % 4 < 2 ? up : down,
-      }),
-    ),
-    ...(manner === undefined ? {} : { manner }),
-  });
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(
+    context,
+    {
+      phases: moves.map(
+        (_, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
+          name: `move${i}`,
+          length: i % 4 < 2 ? up : down,
+        }),
+      ),
+      ...(manner === undefined ? {} : { manner }),
+    },
+  );
   if (!timing.success) return timing;
   const clock: IAutoMovieMotionHumanPhases<string> = timing.value;
   const stances: IAutoMovieMotionHumanSupport.IStance[] = moves.map(
@@ -99,11 +125,15 @@ export function prepareStepUp(
       ),
     }),
   );
-  const placed: ReturnType<typeof AutoMovieMotionHumanTerrain.support> = AutoMovieMotionHumanTerrain.support({
-    ...context,
-    params: { stances, on, ...(balance === undefined ? {} : { balance }) },
-  });
-  return timing.warnings === undefined ? placed : { ...placed, warnings: [...timing.warnings, ...(placed.warnings ?? [])] };
+  const placed: ReturnType<typeof AutoMovieMotionHumanTerrain.support> = AutoMovieMotionHumanTerrain.support(
+    {
+      ...context,
+      params: { stances, on, ...(balance === undefined ? {} : { balance }) },
+    },
+  );
+  return timing.warnings === undefined
+    ? placed
+    : { ...placed, warnings: [...timing.warnings, ...(placed.warnings ?? [])] };
 }
 
 type Part = IAutoMovieMotionHumanSupport.Part;
@@ -117,7 +147,9 @@ const INSET: number = 0.5;
 
 /** A foot bearing where it bore, or set down anew on the floor. */
 function bear(part: Part, step?: boolean): IAutoMovieMotionHumanSupport.IContact {
-  return step === true ? { part, kind: "bear", step: true } : { part, kind: "bear" };
+  return step === true
+    ? { part, kind: "bear", step: true }
+    : { part, kind: "bear" };
 }
 
 /** A foot set down anew on the raised surface ahead. */

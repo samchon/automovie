@@ -51,7 +51,9 @@ export function prepareRecoveryOpenSlabGraph(
       "Open slab aliases must have identical positions and scalar heights",
       "Use an independent canonical address for a distinct source point.");
   }
-  const sheet: ReturnType<typeof prepareRecoverySlabGraph> = prepareRecoverySlabGraph(source);
+  const sheet: ReturnType<typeof prepareRecoverySlabGraph> = prepareRecoverySlabGraph(
+    source,
+  );
   if (!sheet.success) return sheet;
   const observeSheet: (typeof sheet)["value"] = sheet.value;
   const invalid: Set<number> = new Set();

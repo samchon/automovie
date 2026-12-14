@@ -1,8 +1,8 @@
 import type {
-  IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSimulationError,
-  IAutoMovieRigidTransform,
+  IAutoMoviePhysicalSimulationInput,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -124,6 +124,10 @@ export function preparePhysicalSpanPose(
         };
       if (!fitted.success) return { ...fitted, value: out, warnings };
     }
-    return { success: true, value: out, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value: out,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   };
 }

@@ -33,13 +33,23 @@ export function prepareHangingArmPenetration(
         ),
     );
   const placeArms: ReturnType<typeof prepareHumanColliderPlacementPlace<number>> =
-    prepareHumanColliderPlacementPlace(arms, (_segment, index: number): number => index);
+    prepareHumanColliderPlacementPlace(
+      arms,
+      (_segment, index: number): number => index,
+    );
   const placeTrunk: ReturnType<typeof prepareHumanColliderPlacementPlace<number>> =
-    prepareHumanColliderPlacementPlace(trunk, (_segment, index: number): number => index);
+    prepareHumanColliderPlacementPlace(
+      trunk,
+      (_segment, index: number): number => index,
+    );
   const armBounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[][] =
-    arms.map(({ shapes }) => shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds));
+    arms.map(({ shapes }) =>
+      shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
+    );
   const trunkBounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[][] =
-    trunk.map(({ shapes }) => shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds));
+    trunk.map(({ shapes }) =>
+      shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
+    );
   const pairs: ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact>[][][][] =
     arms.map((arm: IAutoMovieMotionHumanColliders.ISegment) =>
       trunk.map((core: IAutoMovieMotionHumanColliders.ISegment) =>
@@ -55,7 +65,9 @@ export function prepareHangingArmPenetration(
       placeTrunk(trunkBones);
     const bounds: IAutoMoviePhysicalShapeBounds.IResult[][] = placed.map(
       (core: IHumanColliderPlacementPlaced<number>): IAutoMoviePhysicalShapeBounds.IResult[] =>
-        trunkBounds[core.prepared]!.map((read): IAutoMoviePhysicalShapeBounds.IResult => read(core.pose)),
+        trunkBounds[core.prepared]!.map(
+          (read): IAutoMoviePhysicalShapeBounds.IResult => read(core.pose),
+        ),
     );
     return (bones: IAutoMovieResolvedBones): boolean =>
       placeArms(bones).some((arm: IHumanColliderPlacementPlaced<number>): boolean =>

@@ -1,15 +1,15 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanFallPart } from "../prepared-tracks/prepareHumanFallPart";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanFallPart } from "../prepared-tracks/prepareHumanFallPart";
 import type { IPreparedFallAt } from "./IPreparedFallAt";
 import { prepareFallAt } from "./prepareFallAt";
 import { readFallClock } from "./readFallClock";
@@ -28,7 +28,11 @@ export function flightFall<Instant extends string>(
   const clock: ReturnType<typeof readFallClock<Instant>> =
     readFallClock(context, props, start);
   if (!clock.success) return withContactWarnings(clock, release);
-  const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(context, props, start);
+  const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(
+    context,
+    props,
+    start,
+  );
   if (fall.value === null) return withContactWarnings(noHumanMotionValue(fall), release, clock);
   const { entry, path }: IPreparedFallAt = fall.value;
   const placed: ReturnType<typeof prepareHumanFallPart<Instant>> = prepareHumanFallPart(
@@ -39,9 +43,14 @@ export function flightFall<Instant extends string>(
     path,
   );
   if (fall.success) return withContactWarnings(placed, release, clock, fall);
-  return withContactWarnings({
-    ...placed,
-    success: false,
-    errors: [...fall.errors, ...(placed.success ? [] : placed.errors)],
-  }, release, clock, fall);
+  return withContactWarnings(
+    {
+      ...placed,
+      success: false,
+      errors: [...fall.errors, ...(placed.success ? [] : placed.errors)],
+    },
+    release,
+    clock,
+    fall,
+  );
 }

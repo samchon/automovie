@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { EntityStage } from "./EntityStage";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { EntityStage } from "./EntityStage";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Turn the base using the two bound direction readers at the same film second. */
 export function prepareTurnFrameTarget(

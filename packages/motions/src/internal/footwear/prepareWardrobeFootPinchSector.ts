@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWardrobeFootHandEnvelope } from "./prepare-wardrobe-foot-hand-envelope/IWardrobeFootHandEnvelope";
 import type { IWardrobeFootPinchSector } from "./IWardrobeFootPinchSector";
+import type { IWardrobeFootHandEnvelope } from "./prepare-wardrobe-foot-hand-envelope/IWardrobeFootHandEnvelope";
 
 /**
  * Prepare a floor-clear heel-wall contact sector on the wrist's roll circle.
@@ -35,10 +35,14 @@ export function prepareWardrobeFootPinchSector(
   );
   const outward = AutoMovieEngineVector3.scale(contact, -1);
   const radial = AutoMovieEngineVector3.addScaled(
-    outward, normal, -AutoMovieEngineVector3.dot(outward, normal),
+    outward,
+    normal,
+    -AutoMovieEngineVector3.dot(outward, normal),
   );
   const towardUp = AutoMovieEngineVector3.addScaled(
-    up, normal, -AutoMovieEngineVector3.dot(up, normal),
+    up,
+    normal,
+    -AutoMovieEngineVector3.dot(up, normal),
   );
   const zenith = (180 / Math.PI) * Math.atan2(
     AutoMovieEngineVector3.dot(normal, AutoMovieEngineVector3.cross(radial, towardUp)),
@@ -48,10 +52,14 @@ export function prepareWardrobeFootPinchSector(
   const spin = AutoMovieEngineQuaternion.prepareAxisAngle(normal);
   function at(degrees: number): IAutoMovieMotionHumanHand.IWrist {
     if (degrees === 0) return wrist;
-    const rotation = AutoMovieEngineQuaternion.multiply(wrist.rotation, spin(degrees));
+    const rotation = AutoMovieEngineQuaternion.multiply(
+      wrist.rotation,
+      spin(degrees),
+    );
     return {
       point: AutoMovieEngineVector3.subtract(
-        pivot, AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+        pivot,
+        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
       ),
       rotation,
     };
@@ -74,7 +82,11 @@ export function prepareWardrobeFootPinchSector(
   function edge(endpoint: number): number {
     if (clears(endpoint)) return endpoint;
     return AutoMovieEngineMath.bracketedBisection(
-      clears, seed!, endpoint, AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE, "lower",
+      clears,
+      seed!,
+      endpoint,
+      AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+      "lower",
     );
   }
   return {

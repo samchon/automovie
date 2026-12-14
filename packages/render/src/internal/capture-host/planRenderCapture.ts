@@ -99,7 +99,9 @@ export function planRenderCapture(
 
   // Views: well-formed, and a named one offered by the subject.
   for (const [index, view] of request.views.entries()) {
-    const read: ReturnType<typeof readInspectionView> = readInspectionView(view);
+    const read: ReturnType<typeof readInspectionView> = readInspectionView(
+      view,
+    );
     if (!read.success)
       return { ...read, errors: read.errors.map((error) => ({ ...error, path: `request.views[${index}]` })) };
     warnings.push(...(read.warnings ?? []));
@@ -129,9 +131,7 @@ export function planRenderCapture(
 
   // Selections: the request's own, or each swept unit alone and with its neighbours.
   const swept: ReturnType<typeof planCaptureSweep> | undefined =
-    request.sweep === null
-      ? undefined
-      : planCaptureSweep(request, subject);
+    request.sweep === null ? undefined : planCaptureSweep(request, subject);
   if (swept !== undefined && !swept.success) return swept;
   warnings.push(...(swept?.warnings ?? []));
   const selections: IAutoMovieCaptureSelection[] =
@@ -279,5 +279,9 @@ export function planRenderCapture(
     cells,
     layout: layout.value,
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

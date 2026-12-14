@@ -17,6 +17,7 @@ import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
 import { ZERO } from "../../reference-frames/ZERO";
 import type { IHipOffset as IPrepareHumanFlightDiveLineupHipOffset } from "./IHipOffset";
@@ -26,7 +27,6 @@ import type { ISpan as IPrepareHumanFlightDiveLineupSpan } from "./ISpan";
 import type { PlaceLineup as PrepareHumanFlightDiveLineupPlaceLineup } from "./PlaceLineup";
 import { direct as prepareHumanFlightDiveLineupDirect } from "./direct";
 import { jointTravel as prepareHumanFlightDiveLineupJointTravel } from "./jointTravel";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Bind a measured flight to a preparer of dry line-up parts. */
 export function prepareLineupReader(
@@ -43,7 +43,11 @@ export function prepareLineupReader(
     end: number, keys: readonly IPrepareHumanFlightDiveLineupShapeKey[] = [], placedHips?: IAutoMovieVector3,
   ): ReturnType<PrepareHumanFlightDiveLineupPlaceLineup> {
     const ending = admitHumanNumericRange("line-up", end, {
-      kind: "range", minimum: release, maximum: entryTime, unit: "s", open: "both",
+      kind: "range",
+      minimum: release,
+      maximum: entryTime,
+      unit: "s",
+      open: "both",
     });
     if (!ending.success) return ending;
     const hips: IAutoMovieVector3 = placedHips ?? hipsAt(end);
@@ -64,9 +68,17 @@ export function prepareLineupReader(
     for (let i: number = 1; i < stops.length; ++i) {
       const first: IPrepareHumanFlightDiveLineupShapeKey = stops[i - 1]!;
       const next: IPrepareHumanFlightDiveLineupShapeKey = stops[i]!;
-      const width = admitHumanNumericRange("shape key interval", next.time - first.time, {
-        kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-      });
+      const width = admitHumanNumericRange(
+        "shape key interval",
+        next.time - first.time,
+        {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+      );
       if (!width.success) return decline(width, next.time);
       if (a === undefined) {
         const entered = prepareHumanFlightDiveLineupDirect(first.posture);
@@ -131,30 +143,37 @@ export function prepareLineupReader(
         ...refusal,
         value: prior === undefined ? null : part(prior.end, false),
         errors: refusal.errors.map((error) => ({
-          ...error, location: { filmTime: offset + time, ...error.location },
+          ...error,
+          location: { filmTime: offset + time, ...error.location },
         })),
       };
     }
 
     function part(through: number, complete: boolean): IAutoMovieMotionHumanPreparedPart {
       const firstAfter = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-        spans.length, (i: number): number => spans[i]!.end,
+        spans.length,
+        (i: number): number => spans[i]!.end,
       );
       return prepareHumanPart({
-        tracks: [{
-          type: "posture",
-          name: `flightDiveLineup:${release}:${through}`,
-          slot: 0,
-          start: release,
-          end: through,
-          over: true,
-          channels: HUMAN_CHANNEL_ORDER,
-          driven: HUMAN_CHANNEL_ORDER,
-          read: (t: number): IAutoMovieMotionHumanPosture =>
-            spans[Math.min(firstAfter(t), spans.length - 1)]!.at(t),
-        }],
+        tracks: [
+          {
+            type: "posture",
+            name: `flightDiveLineup:${release}:${through}`,
+            slot: 0,
+            start: release,
+            end: through,
+            over: true,
+            channels: HUMAN_CHANNEL_ORDER,
+            driven: HUMAN_CHANNEL_ORDER,
+            read: (t: number): IAutoMovieMotionHumanPosture =>
+              spans[Math.min(firstAfter(t), spans.length - 1)]!.at(t),
+          },
+        ],
         events: complete
-          ? [{ name: "takeoff", time: release }, { name: "lineup", time: through }]
+          ? [
+              { name: "takeoff", time: release },
+              { name: "lineup", time: through },
+            ]
           : [{ name: "takeoff", time: release }],
       });
     }

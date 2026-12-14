@@ -7,8 +7,8 @@ import type {
 
 import { prepareHumanLimbBeneathGoal } from "../action-preparation/prepareHumanLimbBeneathGoal";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
-import { prepareHumanLimbHolds } from "./prepareHumanLimbHolds";
 import type { IHold } from "./prepare-human-limb-beneath/IHold";
+import { prepareHumanLimbHolds } from "./prepareHumanLimbHolds";
 
 /**
  * What a part beneath holds a limb by: the last of the context's `beneath`

@@ -3,9 +3,9 @@ import type {
   IAutoMovieConstraintError,
   IAutoMoviePlaybackEntry,
   IAutoMoviePlaybackEvent,
+  IAutoMovieResult,
   IAutoMovieSequence,
   IAutoMovieShot,
-  IAutoMovieResult,
 } from "@automovie/interface";
 import { isDeepStrictEqual } from "node:util";
 
@@ -120,8 +120,18 @@ export function verifyMotionTakeEditPrefix(
   return { success: true, value: null };
 
   function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-    return { success: false, value: null, errors: [motionTakeConstraint(`$input.branch.${path}`, value,
-      "The original shared editorial prefix and source placement.", reason,
-      "Keep the source edit unchanged through the continuation seam.")] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        motionTakeConstraint(
+          `$input.branch.${path}`,
+          value,
+          "The original shared editorial prefix and source placement.",
+          reason,
+          "Keep the source edit unchanged through the continuation seam.",
+        ),
+      ],
+    };
   }
 }

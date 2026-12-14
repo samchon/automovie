@@ -5,16 +5,17 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
   IAutoMovieError,
   IAutoMovieMotionProp,
   IAutoMovieProjectile,
   IAutoMovieProjectileState,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
@@ -23,7 +24,6 @@ import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/Archetyp
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * Museum armour pieces, both siege engines/arm swings and a field-gun launch.
@@ -67,20 +67,20 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
   };
   for (const kind of AutoMovieArchetypeSiegeEngine.KINDS)
     subjects[`siege-${kind}-throw`] = (): IArchetypeCaptureSubject => {
-      const engine: Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
+    const engine: Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeSiegeEngine.create({
           kind,
         }));
       // The pin is drawn over half a second on the minimum-jerk profile, then
       // the arm swings for one exact period of its pendulum.
-      const release: number = 0.5;
-      const swing: IAutoMovieMotionProp.ITrack<AutoMovieArchetypeSiegeEngine.Affordance> =
+    const release: number = 0.5;
+    const swing: IAutoMovieMotionProp.ITrack<AutoMovieArchetypeSiegeEngine.Affordance> =
         AutoMovieArchetypeSiegeEngine.swing(engine, release);
-      if (swing.profile.type !== "pendulum")
+    if (swing.profile.type !== "pendulum")
         throw new RangeError("A siege engine's arm swings as a pendulum.");
-      const arm: IAutoMovieResult<AutoMovieEngineMotionProfile.IPendulumPlan, IAutoMovieError, null> =
+    const arm: IAutoMovieResult<AutoMovieEngineMotionProfile.IPendulumPlan, IAutoMovieError, null> =
         AutoMovieEngineMotionProfile.prepare(swing.profile);
-      const pin: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
+    const pin: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
         AutoMovieEngineMotionProfile.prepare({
           type: "minimum-jerk",
           from: 0,
@@ -88,10 +88,10 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
           start: 0,
           end: release,
         });
-      if (!arm.success) throw new AggregateError(arm.errors, "The capture requires an admitted pendulum profile.");
-      if (!pin.success) throw new AggregateError(pin.errors, "The capture requires an admitted minimum-jerk profile.");
-      const end: number = release + arm.value.period;
-      return {
+    if (!arm.success) throw new AggregateError(arm.errors, "The capture requires an admitted pendulum profile.");
+    if (!pin.success) throw new AggregateError(pin.errors, "The capture requires an admitted minimum-jerk profile.");
+    const end: number = release + arm.value.period;
+    return {
         duration: end,
         instants: [
           { time: release, label: "pin-release" },
@@ -109,7 +109,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
           },
         ],
       };
-    };
+  };
   subjects["cannon-launch"] = (): IArchetypeCaptureSubject => {
     const gun: Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeCannon.create({

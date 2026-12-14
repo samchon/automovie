@@ -18,6 +18,10 @@ export function preparePlantedSpringSwing(
     samples,
     end: last.time,
     at: (t: number): AutoMovieEngineMotionPlantedSpring.ISample =>
-      t <= 0 ? samples[0]! : t >= last.time ? last : advance(samples[segment(t)]!, t),
+      t <= 0
+        ? samples[0]!
+        : t >= last.time
+          ? last
+          : advance(samples[segment(t)]!, t),
   };
 }

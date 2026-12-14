@@ -5,14 +5,14 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IBall } from "./IBall";
 import type { IPlaced } from "./IPlaced";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * A ball as a law that meets it reads it: its centre and its radius, from the
@@ -50,18 +50,21 @@ export function preparePlaced(
       fix: "name a ball whose grip is its centre with its diameter as the aperture, as createBall declares",
     }, filmTime);
   const radius: number = grip.aperture! / 2;
-  return { success: true, value: {
-    grip: grip.frame.translation,
-    radius,
-    read: (frame: IAutoMovieRigidTransform): IBall => ({
-      centre: AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          frame.rotation,
-          grip.frame.translation,
-        ),
-      ),
+  return {
+    success: true,
+    value: {
+      grip: grip.frame.translation,
       radius,
-    }),
-  } };
+      read: (frame: IAutoMovieRigidTransform): IBall => ({
+        centre: AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            grip.frame.translation,
+          ),
+        ),
+        radius,
+      }),
+    },
+  };
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IMotionTrajectoryPathCursor } from "./IMotionTrajectoryPathCursor";
 import type { IMotionTrajectoryPathLaid } from "./IMotionTrajectoryPathLaid";

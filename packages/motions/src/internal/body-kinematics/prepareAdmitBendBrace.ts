@@ -15,11 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { KNEE } from "./prepare-admit-bend-brace/KNEE";
 import { THIGH } from "./prepare-admit-bend-brace/THIGH";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Admit a bend's bracing palm on its thigh at the deepest second. A point-only

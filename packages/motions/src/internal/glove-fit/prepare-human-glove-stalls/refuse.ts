@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
@@ -9,11 +12,15 @@ export function refuse(
   time?: number,
   point?: IAutoMovieVector3,
 ): IAutoMovieMotionError {
-  return toHumanMotionError({
-    kind: "affordance",
-    axis: "opening",
-    value,
-    reason,
-    fix: "stage five unobstructed stalls on the displayed digits' passage",
-  }, time, point);
+  return toHumanMotionError(
+    {
+      kind: "affordance",
+      axis: "opening",
+      value,
+      reason,
+      fix: "stage five unobstructed stalls on the displayed digits' passage",
+    },
+    time,
+    point,
+  );
 }

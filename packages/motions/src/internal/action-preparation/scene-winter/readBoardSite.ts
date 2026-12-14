@@ -6,7 +6,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-
 /** Read a binding or edge once at its observation time, preserving site findings. */
 export function readBoardSite(
   context: IAutoMovieMotionHumanActionContext,

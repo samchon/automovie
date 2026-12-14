@@ -41,7 +41,8 @@ export function prepareCustodyStrikeRebound(
       fix: "give the deflection or the prop a restitution between zero and one",
     }, film);
   const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "aim.restitution", restitution,
+    "aim.restitution",
+    restitution,
     { kind: "range", minimum: 0, maximum: 1, unit: "" },
   );
   if (!admitted.success) return admitted;

@@ -1,9 +1,9 @@
 import {
   IAutoMovieClip,
   IAutoMovieInteractionEvent,
-  type IAutoMovieMotion,
   type IAutoMovieAttachJob,
   type IAutoMovieCoupleObjects,
+  type IAutoMovieMotion,
   type IAutoMovieStagedSet,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -24,9 +24,11 @@ export function coupleObjects(
 ): IAutoMovieCoupleObjects.IResult {
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
-  const claimed: Set<string> = new Set(props.attachments.flatMap(
-    (job: IAutoMovieAttachJob): string[] => childrenOf(job.action),
-  ));
+  const claimed: Set<string> = new Set(
+    props.attachments.flatMap((job: IAutoMovieAttachJob): string[] =>
+      childrenOf(job.action),
+    ),
+  );
   const mounts: IAutoMovieStagedSet.IMount[] = props.mounts.filter(
     (mount: IAutoMovieStagedSet.IMount): boolean => !claimed.has(mount.node),
   );

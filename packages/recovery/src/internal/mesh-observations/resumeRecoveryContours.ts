@@ -1,7 +1,5 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
-  IAutoMovieRecoveryError,
-  IAutoMovieResult,
   AutoMovieRecoveryCurveFormat,
   IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
@@ -9,6 +7,7 @@ import type {
   IAutoMovieRecoveryContourResume,
   IAutoMovieRecoveryContourResumeInput,
   IAutoMovieRecoveryContourResumePolicy,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
@@ -16,14 +15,12 @@ import type {
   IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySectionObservation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
-import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
@@ -34,6 +31,9 @@ import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlan
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import {
   bindRecoverySavedSectionCuts,
@@ -67,7 +67,9 @@ export function resumeRecoveryContours<
       return interruptedRecovery(operator, recoveryCancellation("contour-resume-admission"));
 
     function checkpoint(phase: string = "contour-resume-cuts"): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
-      return pollRecoveryCancellation(cancellation) ? recoveryCancellation(phase) : undefined;
+      return pollRecoveryCancellation(cancellation)
+        ? recoveryCancellation(phase)
+        : undefined;
     }
     function progress(phase: string, done: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
       const before: ReturnType<typeof checkpoint> = checkpoint(phase);
@@ -109,7 +111,11 @@ export function resumeRecoveryContours<
             `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           ],
         );
-    let stopped: ReturnType<typeof progress> = progress("contour-resume-cuts", 0, input.savedSections.length);
+    let stopped: ReturnType<typeof progress> = progress(
+      "contour-resume-cuts",
+      0,
+      input.savedSections.length,
+    );
     if (stopped?.success === false) return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
@@ -409,13 +415,9 @@ export function resumeRecoveryContours<
     );
     return publish(partial ? "partial" : "complete");
   } catch (failure: unknown) {
-    return terminateRecovery(
-      operator,
-      "failed",
-      [
-        failure instanceof Error ? failure.message : String(failure),
-      ],
-    );
+    return terminateRecovery(operator, "failed", [
+      failure instanceof Error ? failure.message : String(failure),
+    ]);
   }
 }
 

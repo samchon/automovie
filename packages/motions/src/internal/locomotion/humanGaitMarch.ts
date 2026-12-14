@@ -5,22 +5,22 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { walkCadenceBeats } from "../walk-cadence/walkCadenceBeats";
-import { walkCadencePeriod } from "../walk-cadence/walkCadencePeriod";
 import { planHumanGait } from "../gait-admission/planHumanGait";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { IHumanStyledGait } from "./IHumanStyledGait";
+import { walkCadenceBeats } from "../walk-cadence/walkCadenceBeats";
+import { walkCadencePeriod } from "../walk-cadence/walkCadencePeriod";
 import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
 import type { IDOUBLEItem } from "./IDOUBLEItem";
-import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
-import { walkStationResolve } from "./walkStationResolve";
-import { finishWalkStation } from "./finishWalkStation";
-import { walkWalking } from "./walkWalking";
+import type { IHumanStyledGait } from "./IHumanStyledGait";
 import type { IPreparedWalkStation } from "./IPreparedWalkStation";
 import type { IResolvedWalkStation } from "./IResolvedWalkStation";
+import { finishWalkStation } from "./finishWalkStation";
+import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
+import { walkStationResolve } from "./walkStationResolve";
+import { walkWalking } from "./walkWalking";
 
 /**
  * A march: the drill step at the drill cadence, the arms swung straight.

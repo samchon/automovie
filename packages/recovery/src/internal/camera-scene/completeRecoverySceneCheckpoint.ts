@@ -139,7 +139,11 @@ export function completeRecoverySceneCheckpoint(
         sum + landmark.observations.length,
       0,
     );
-    const proposed: ReturnType<typeof onProposal> = onProposal(proposal.landmarks.length, count, lastJoint);
+    const proposed: ReturnType<typeof onProposal> = onProposal(
+      proposal.landmarks.length,
+      count,
+      lastJoint,
+    );
     if (proposed?.success === false) return refuse(proposed.errors, count);
     const capacity: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
       execution,
@@ -148,7 +152,12 @@ export function completeRecoverySceneCheckpoint(
       proposal.landmarks.length,
     );
     if (!capacity.success) return refuse(capacity.errors, count);
-    const charged: ReturnType<typeof spendRecoverySceneWork> = spendRecoverySceneWork(work, execution, "jointFits", 1);
+    const charged: ReturnType<typeof spendRecoverySceneWork> = spendRecoverySceneWork(
+      work,
+      execution,
+      "jointFits",
+      1,
+    );
     if (!charged.success) return refuse(charged.errors, count);
     const compact: IAutoMovieRecoveryMapLandmark[] = proposal.landmarks.map(
       (
@@ -208,7 +217,11 @@ export function completeRecoverySceneCheckpoint(
         joint: lastJoint,
       }),
     );
-    const reported: ReturnType<typeof onProposal> = onProposal(proposal.landmarks.length, count, lastJoint);
+    const reported: ReturnType<typeof onProposal> = onProposal(
+      proposal.landmarks.length,
+      count,
+      lastJoint,
+    );
     if (reported?.success === false) return refuse(reported.errors, count);
     const nextPoses: (IAutoMovieRecoveryMapPose | null)[] = poses.map(
       (): null => null,

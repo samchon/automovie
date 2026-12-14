@@ -33,7 +33,9 @@ export function compileCameraClearanceReports(
 ): IAutoMovieCameraClearanceReport[] | undefined {
   const baseline: number = props.out.items.length;
   function refused(): boolean {
-    return props.out.items.slice(baseline).some((item) => item.severity === "error");
+    return props.out.items.slice(baseline).some(
+      (item) => item.severity === "error",
+    );
   }
   const takes: ITake[] = [];
   function addTake(
@@ -67,7 +69,12 @@ export function compileCameraClearanceReports(
     props.hero.camera,
   );
   props.coverage.forEach((take: IAutoMovieShotCoverage, index: number): void =>
-    addTake(take.camera, `$input.coverage[${index}].camera`, take.cameraMotion, `$input.coverage[${index}].cameraMotion`),
+    addTake(
+      take.camera,
+      `$input.coverage[${index}].camera`,
+      take.cameraMotion,
+      `$input.coverage[${index}].cameraMotion`,
+    ),
   );
   if (refused() || takes.length === 0) return undefined;
   const runtime: IAutoMovieCameraClearanceRuntime | undefined = props.runtime;
@@ -159,7 +166,10 @@ export function compileCameraClearanceReports(
         obstacles.push({ node: obstacle.node.id, bounds: obstacle.bounds });
         continue;
       }
-      const derived: ReturnType<ReturnType<typeof prepareMovingBounds>> = movers[place]!(sampled, time);
+      const derived: ReturnType<ReturnType<typeof prepareMovingBounds>> = movers[place]!(
+        sampled,
+        time,
+      );
       if (!derived.success) return derived;
       obstacles.push({ node: obstacle.node.id, bounds: derived.value });
     }
@@ -242,15 +252,18 @@ export function compileCameraClearanceReports(
         });
       }
       if (samples.length !== scheduledTake.clock.length) continue;
-      const evaluated = evaluateCameraClearanceOutcome({
-        camera: take.camera.id,
-        envelope: take.camera.clearance!,
-        revision: runtime.revision,
-        currentRevision: runtime.currentRevision,
-        sampleRate: runtime.sampleRate,
-        duration: props.duration,
-        samples,
-      }, prepared.fixed);
+      const evaluated = evaluateCameraClearanceOutcome(
+        {
+          camera: take.camera.id,
+          envelope: take.camera.clearance!,
+          revision: runtime.revision,
+          currentRevision: runtime.currentRevision,
+          sampleRate: runtime.sampleRate,
+          duration: props.duration,
+          samples,
+        },
+        prepared.fixed,
+      );
       if (!evaluated.success) {
         props.out.items.push(...evaluated.errors.map((error) => ({
           ...error,

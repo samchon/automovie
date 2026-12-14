@@ -1,15 +1,15 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortBand,
   IAutoMovieConstructionPortField,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import { CONSTRUCTION_PORT_BAND_REFLECTED } from "./CONSTRUCTION_PORT_BAND_REFLECTED";
 import { CREATE_CONSTRUCTION_PORT_BAND_DIRECT } from "./CREATE_CONSTRUCTION_PORT_BAND_DIRECT";
@@ -56,10 +56,7 @@ export function createConstructionPortBand(
     if (!near.success) return near;
     const h = near.value;
     const station: number = child.rail.at(childPhases[k]!)[0];
-    const distant = child.surface.jet(
-      station,
-      childPhases[k]!,
-    );
+    const distant = child.surface.jet(station, childPhases[k]!);
     if (!distant.success) return distant;
     const far = distant.value;
     const chord: number = AutoMovieEngineSolidVector.norm(
@@ -242,7 +239,12 @@ export function createConstructionPortBand(
       return { success: true, value: { u, v } };
     },
     clock: (target: number): number =>
-      invertConstructionRailPhase((clock) => phase(clock)[0], sense, turn, target),
+      invertConstructionRailPhase(
+        (clock) => phase(clock)[0],
+        sense,
+        turn,
+        target,
+      ),
   };
   return { success: true, value };
 }

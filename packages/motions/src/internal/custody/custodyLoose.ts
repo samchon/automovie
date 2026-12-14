@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -17,6 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -39,7 +39,11 @@ export function custodyLoose<Instant extends string>(
       fix: "give the launcher's launch speed in metres per second",
     });
   const release: number = props.phases.time(props.time);
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop, release);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+    release,
+  );
   if (!binding.success) return binding;
   const reader: IAutoMovieMotionHumanPropReader = binding.value;
   function local(axis: "from" | "to", name: string): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
@@ -64,10 +68,7 @@ export function custodyLoose<Instant extends string>(
   const from: ReturnType<typeof local> = local("from", props.from);
   if (!from.success) return from;
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
-      to.value,
-      from.value,
-    ),
+    AutoMovieEngineVector3.subtract(to.value, from.value),
   );
   const frame: IAutoMovieRigidTransform = reader.frame(
     context.offset + release,

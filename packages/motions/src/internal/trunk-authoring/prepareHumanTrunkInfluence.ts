@@ -18,11 +18,15 @@ export function prepareHumanTrunkInfluence<Instant extends string>(
     | IAutoMovieMotionHumanTrunk.ICrouch<Instant>
     | IAutoMovieMotionHumanTrunk.ILean<Instant>,
 ): IAutoMovieResult<ReturnType<typeof prepareHumanTrunkLedInfluence>, IAutoMovieMotionError, null> {
-  const window: ReturnType<typeof props.phases.influence> = props.phases.influence(props);
+  const window: ReturnType<typeof props.phases.influence> = props.phases.influence(
+    props,
+  );
   if (!window.success) return window;
   return withContactWarnings(
-    readHumanValidation(context, (): ReturnType<typeof prepareHumanTrunkLedInfluence> =>
-      prepareHumanTrunkLedInfluence(context, props, window.value),
+    readHumanValidation(
+      context,
+      (): ReturnType<typeof prepareHumanTrunkLedInfluence> =>
+        prepareHumanTrunkLedInfluence(context, props, window.value),
     ),
     window,
   );

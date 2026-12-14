@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionPhraseDurations,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
@@ -25,16 +25,28 @@ export function motionClockPhrase(
 ): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> {
   const { prepare, delay = 0, attack, follow = 0, hold = 0, retract }: IAutoMovieMotionPhraseDurations = durations;
   const errors: IAutoMovieMotionError[] = [];
-  for (const [name, length] of Object.entries({ prepare, delay, attack, follow, hold, retract })) {
+  for (const [name, length] of Object.entries({
+    prepare,
+    delay,
+    attack,
+    follow,
+    hold,
+    retract,
+  })) {
     if (length >= 0) continue;
-    errors.push(toHumanMotionError({
-      kind: "parameter",
-      axis: name,
-      value: length,
-      feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-      reason: `the ${name} phase has a negative length`,
-      fix: "give the phase a nonnegative duration in seconds",
-    }, filmTime));
+    errors.push(
+      toHumanMotionError(
+        {
+          kind: "parameter",
+          axis: name,
+          value: length,
+          feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
+          reason: `the ${name} phase has a negative length`,
+          fix: "give the phase a nonnegative duration in seconds",
+        },
+        filmTime,
+      ),
+    );
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
   const ready: number = prepare;
@@ -42,11 +54,15 @@ export function motionClockPhrase(
   const stroke: number = strokeStart + attack;
   const strokeEnd: number = stroke + follow;
   const relax: number = strokeEnd + hold;
-  return motionClockResult(relax + retract, [
-    { name: "ready", time: ready },
-    { name: "strokeStart", time: strokeStart },
-    { name: "stroke", time: stroke },
-    { name: "strokeEnd", time: strokeEnd },
-    { name: "relax", time: relax },
-  ], filmTime);
+  return motionClockResult(
+    relax + retract,
+    [
+      { name: "ready", time: ready },
+      { name: "strokeStart", time: strokeStart },
+      { name: "stroke", time: stroke },
+      { name: "strokeEnd", time: strokeEnd },
+      { name: "relax", time: relax },
+    ],
+    filmTime,
+  );
 }

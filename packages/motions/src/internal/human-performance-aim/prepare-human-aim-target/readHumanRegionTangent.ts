@@ -1,13 +1,13 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieResult,
-  IAutoMovieMotionError,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The surface frame a tangent offset lays beside a region of a body: the point

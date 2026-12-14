@@ -40,7 +40,11 @@ export function plantingPrepareChainPlant(
   const upperIndex: number = AutoMovieEngineBoneIndex[chain.upper];
   const lowerIndex: number = AutoMovieEngineBoneIndex[chain.lower];
   const effectorIndex: number = AutoMovieEngineBoneIndex[chain.effector];
-  const requested: AutoMovieHumanoidBone[] = [chain.upper, chain.lower, chain.effector];
+  const requested: AutoMovieHumanoidBone[] = [
+    chain.upper,
+    chain.lower,
+    chain.effector,
+  ];
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
     poseResolution?.prepareBones(requested);
   const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =

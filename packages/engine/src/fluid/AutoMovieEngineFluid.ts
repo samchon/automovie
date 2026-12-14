@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieFluidBudget,
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpraySample,
@@ -9,7 +10,6 @@ import type {
   IAutoMovieSampleFluidSpray,
   IAutoMovieValidateFluidDomain,
   IAutoMovieValidateWaterFeatures,
-  IAutoMovieConstraintValidation,
   IAutoMovieWaterFeatureFrame,
 } from "@automovie/interface";
 

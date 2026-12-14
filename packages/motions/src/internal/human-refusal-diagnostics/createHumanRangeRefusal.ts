@@ -1,7 +1,7 @@
-import { describeHumanRefusalFeasible } from "./describeHumanRefusalFeasible";
 import type { IAutoMovieErrorRange } from "@automovie/interface";
-import type { IHumanMotionAbortProps } from "./IHumanMotionAbortProps";
 
+import type { IHumanMotionAbortProps } from "./IHumanMotionAbortProps";
+import { describeHumanRefusalFeasible } from "./describeHumanRefusalFeasible";
 
 /** Give numeric parameter failures one spelling and the exact rejected value. */
 export function createHumanRangeRefusal<Finding>(

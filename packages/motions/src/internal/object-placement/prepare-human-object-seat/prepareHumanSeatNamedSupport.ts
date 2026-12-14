@@ -11,8 +11,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanSeatNamedSupport } from "./IHumanSeatNamedSupport";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanSeatNamedSupport } from "./IHumanSeatNamedSupport";
 
 /**
  * One affordance a seat names for a side of its sitter, resolved once; none

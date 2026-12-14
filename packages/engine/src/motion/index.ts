@@ -1,3 +1,4 @@
+export type * from "./AutoMovieEngineChainContinuationObserver";
 export * from "./AutoMovieEngineEnvelope";
 export * from "./AutoMovieEngineMotionAirborneRotation";
 export * from "./AutoMovieEngineMotionAirborneTakeoff";
@@ -5,11 +6,10 @@ export * from "./AutoMovieEngineMotionCrowd";
 export * from "./AutoMovieEngineMotionHydrodynamics";
 // The chain preparation and planting operations are exported by their owner.
 export * from "./AutoMovieEngineMotionJointProjection";
-export * from "./AutoMovieEngineMotionKinematics";
-export * from "./AutoMovieEngineMotionPlanting";
-export type * from "./AutoMovieEngineChainContinuationObserver";
 export type * from "./AutoMovieEngineMotionJointProjectionPairReader";
 export type * from "./AutoMovieEngineMotionJointProjectionReader";
+export * from "./AutoMovieEngineMotionKinematics";
+export * from "./AutoMovieEngineMotionPlanting";
 export type * from "./AutoMovieEngineMotionWristChord";
 
 // Prepared chain effector resolution is part of the Planting owner.
@@ -66,6 +66,7 @@ export * from "./AutoMovieEngineMotionVehicle";
 export * from "./AutoMovieEngineMotionWarp";
 export * from "./AutoMovieEngineMotionWing";
 export * from "./AutoMovieEnginePlantResidualEpsilon";
+export type * from "./IAutoMovieEngineKernelError";
 export type * from "./IAutoMovieEngineMotionChainAlong";
 export type * from "./IAutoMovieEngineMotionChainCrack";
 export type * from "./IAutoMovieEngineMotionChainHinges";
@@ -88,4 +89,3 @@ export type * from "./IAutoMovieEngineMotionRetargetChainsForward";
 export type * from "./IAutoMovieEngineMotionRetargetChainsInverse";
 export type * from "./IAutoMovieEngineMotionRetargetChainsPelvis";
 export type * from "./IAutoMovieEngineMotionRetargetChainsPlant";
-export type * from "./IAutoMovieEngineKernelError";

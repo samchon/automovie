@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -10,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionInfluence,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,12 +19,15 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import { readHumanHeadTargetTolerance } from "../head-placement/readHumanHeadTargetTolerance";
 import { rightHumanHeadPlacement } from "../head-placement/rightHumanHeadPlacement";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
+import type { IInterval } from "../trunk-pose/IInterval";
 import { prepareHumanTrunkPoseHingeRanges } from "../trunk-pose/prepareHumanTrunkPoseHingeRanges";
 import { prepareHumanTrunkPoseLean } from "../trunk-pose/prepareHumanTrunkPoseLean";
 import { HUMAN_TRUNK_BACK_HINGE } from "./HUMAN_TRUNK_BACK_HINGE";
@@ -38,9 +41,6 @@ import { prepareHumanTrunkWithinHinge } from "./prepareHumanTrunkWithinHinge";
 import { prepareHumanTrunkWithinTuck } from "./prepareHumanTrunkWithinTuck";
 import { readHumanTrunkLeanKey } from "./readHumanTrunkLeanKey";
 import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { IInterval } from "../trunk-pose/IInterval";
 
 /**
  * Leans the trunk by the least forward hinge about the hip joints that keeps
@@ -171,7 +171,9 @@ export function prepareHumanTrunkWithinReach(
       ),
       context.subject,
       (i: number): string => `leans[${i}].goal.target`,
-      props.leans.some((lean: IAutoMovieMotionHumanTrunk.IWithinLean): boolean => lean.goal.effector.type === "back")
+      props.leans.some(
+        (lean: IAutoMovieMotionHumanTrunk.IWithinLean): boolean => lean.goal.effector.type === "back",
+      )
         ? HUMAN_TRUNK_BACK_HINGE
         : 0,
     );
@@ -242,7 +244,9 @@ export function prepareHumanTrunkWithinReach(
         readers.push(undefined);
         continue;
       }
-      const goal: ReturnType<typeof wrist> = wrist(Math.min(key.time, readHumanTrunkLeanKey(lean)));
+      const goal: ReturnType<typeof wrist> = wrist(
+        Math.min(key.time, readHumanTrunkLeanKey(lean)),
+      );
       if (!goal.success) return withContactWarnings(goal, { warnings });
       if (goal.warnings !== undefined) warnings.push(...goal.warnings);
       readers.push(goal.value);
@@ -270,14 +274,19 @@ export function prepareHumanTrunkWithinReach(
       beneath,
     );
     const held: readonly (IHumanTrunkPoseWrist | undefined)[] = readers.map(
-      (wrist: typeof readers[number]): IHumanTrunkPoseWrist | undefined => wrist?.(carried),
+      (wrist: typeof readers[number]): IHumanTrunkPoseWrist | undefined =>
+        wrist?.(carried),
     );
-    const ranges: ReturnType<ReturnType<typeof shared>> = shared(carried)(held, context.offset + key.time);
+    const ranges: ReturnType<ReturnType<typeof shared>> = shared(carried)(
+      held,
+      context.offset + key.time,
+    );
     if (!ranges.success) return withContactWarnings(ranges, { warnings });
-    const [low, high]: IInterval = ranges.value.reduce((nearest: IInterval, next: IInterval): IInterval =>
-      Math.abs(clampClosestTrunkHinge(next)) < Math.abs(clampClosestTrunkHinge(nearest))
-        ? next
-        : nearest,
+    const [low, high]: IInterval = ranges.value.reduce(
+      (nearest: IInterval, next: IInterval): IInterval =>
+        Math.abs(clampClosestTrunkHinge(next)) < Math.abs(clampClosestTrunkHinge(nearest))
+          ? next
+          : nearest,
     );
     fitted.push({ key, beneath, carried, held, low, high });
   }

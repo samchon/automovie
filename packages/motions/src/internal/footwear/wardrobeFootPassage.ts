@@ -33,6 +33,7 @@ import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanTrunkPoseBend } from "../trunk-pose/prepareHumanTrunkPoseBend";
@@ -47,7 +48,6 @@ import type { IWardrobeFootprint } from "./IWardrobeFootprint";
 import { WARDROBE_FOOT_AIR } from "./WARDROBE_FOOT_AIR";
 import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
 import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";
-import type { wardrobeFootMaterial } from "./wardrobeFootMaterial";
 import type { IFootPose } from "./wardrobe-foot-passage/IFootPose";
 import type { IFooting } from "./wardrobe-foot-passage/IFooting";
 import type { IShell } from "./wardrobe-foot-passage/IShell";
@@ -62,8 +62,8 @@ import { preparePlaced } from "./wardrobe-foot-passage/preparePlaced";
 import { prepareReadFootBones } from "./wardrobe-foot-passage/prepareReadFootBones";
 import { prepareWardrobeFootLegFeasible } from "./wardrobe-foot-passage/prepareWardrobeFootLegFeasible";
 import { without } from "./wardrobe-foot-passage/without";
+import type { wardrobeFootMaterial } from "./wardrobeFootMaterial";
 import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Keep the seat and other foot fixed while the working foot passes into or out
@@ -262,7 +262,9 @@ export function wardrobeFootPassage(
       : prepareWardrobeFootOutboard(body, side, shoulderAtEntry, lateral);
   const span: number = body.measure.upperArm + body.measure.forearm;
   const preferred: number = BEND_LOWER_REACH * span;
-  const legFeasible = material === undefined ? undefined : prepareWardrobeFootLegFeasible(body, material);
+  const legFeasible = material === undefined
+    ? undefined
+    : prepareWardrobeFootLegFeasible(body, material);
   const spineRoom: number = prepareHumanTrunkPoseBendRoom(body, 0, weights)(
     start,
     1,
@@ -418,7 +420,9 @@ export function wardrobeFootPassage(
     };
     const toe: IAutoMovieVector3 = aroundHeel(toe0!.point);
     const bend: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      bent[kneeIndex]!.worldPosition, UP, exchangeHeight,
+      bent[kneeIndex]!.worldPosition,
+      UP,
+      exchangeHeight,
     );
     const wearing: IAutoMovieMotionHumanPosture = withFoot(upright, worn, bend);
     const placed: IAutoMovieRigidTransform = underWear(fitted(wearing));
@@ -495,12 +499,16 @@ export function wardrobeFootPassage(
       rotation: placed.rotation,
     };
     const seatedWrist: IAutoMovieVector3 = seatedHand.point;
-    const besideGrip: ReturnType<typeof wrist> | undefined = rolled ? undefined : wrist(beside);
+    const besideGrip: ReturnType<typeof wrist> | undefined = rolled
+      ? undefined
+      : wrist(beside);
     const warnings: readonly IAutoMovieMotionError[] = [
       ...(placedGrip.warnings ?? []),
       ...(besideGrip?.warnings ?? []),
     ];
-    const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+    const findings: { warnings?: typeof warnings } = warnings.length === 0
+      ? {}
+      : { warnings };
     if (besideGrip?.success === false) return { ...besideGrip, ...findings };
     const besideWrist: IAutoMovieVector3 = besideGrip === undefined
       ? AutoMovieEngineVector3.add(
@@ -528,12 +536,14 @@ export function wardrobeFootPassage(
     );
     // During a same-side reach, lower the arm beside the working leg. The
     // Read the outboard shoulder clearance at each reach's actual lean.
-    const requiredOffset: number = outboard === undefined ? 0 : Math.max(
-      outboard(wearing, seatedWrist),
-      outboard(toesPlanted, seatedWrist),
-      outboard(hovering, seatedWrist),
-      outboard(hovering, besideWrist),
-    );
+    const requiredOffset: number = outboard === undefined
+      ? 0
+      : Math.max(
+          outboard(wearing, seatedWrist),
+          outboard(toesPlanted, seatedWrist),
+          outboard(hovering, seatedWrist),
+          outboard(hovering, besideWrist),
+        );
     const bends = new Map<number, number>();
     function sideBend(pitch: number): number {
       if (outboard === undefined) return crossBend;
@@ -608,9 +618,7 @@ export function wardrobeFootPassage(
     presentation: IWardrobeFootPresentation,
     yaw: number = 0,
   ): IAutoMovieResult<IWardrobeFootPassage, IAutoMovieMotionError, null> {
-    let hips: ReturnType<typeof footings.get> = footings.get(
-      presentation.knee,
-    );
+    let hips: ReturnType<typeof footings.get> = footings.get(presentation.knee);
     if (hips === undefined) {
       hips = new Map();
       footings.set(presentation.knee, hips);
@@ -631,27 +639,39 @@ export function wardrobeFootPassage(
       function readHeight(height: number): ReturnType<typeof footing> {
         const known: ReturnType<typeof heights.get> = heights.get(height);
         if (known !== undefined) return known;
-        const measured: ReturnType<typeof footing> = footing(presentation.knee, presentation.abduction, yaw, height);
+        const measured: ReturnType<typeof footing> = footing(
+          presentation.knee,
+          presentation.abduction,
+          yaw,
+          height,
+        );
         heights.set(height, measured);
         return measured;
       }
       const high = body.measure.shank;
-      const legalHeight: number = readHeight(high).success ? high :
-        AutoMovieEngineMath.bracketedBisection((height) => readHeight(height).success,
-          0, high, AutoMovieEngineFilmTolerance.REFINEMENT, "lower");
+      const legalHeight: number = readHeight(high).success
+        ? high
+        : AutoMovieEngineMath.bracketedBisection(
+            (height) => readHeight(height).success,
+            0,
+            high,
+            AutoMovieEngineFilmTolerance.REFINEMENT,
+            "lower",
+          );
       const distance = (height: number): number => {
         const candidate = readHeight(height);
         return candidate.success ? nearestWrist(candidate.value) : Infinity;
       };
       // Leave room for the elbow to turn after the wrist enters reach.
       const reserved = preferred - body.measure.forearmRadius;
-      const nearest = legalHeight === 0 ? undefined :
-        AutoMovieEngineMath.bracketedMinimum(
-          distance,
-          0,
-          legalHeight,
-          AutoMovieEngineFilmTolerance.REFINEMENT,
-        );
+      const nearest = legalHeight === 0
+        ? undefined
+        : AutoMovieEngineMath.bracketedMinimum(
+            distance,
+            0,
+            legalHeight,
+            AutoMovieEngineFilmTolerance.REFINEMENT,
+          );
       const onFloor = distance(0);
       if (nearest !== undefined && nearest.value < onFloor) {
         exchangeHeight =
@@ -850,7 +870,11 @@ export function wardrobeFootPassage(
           w: 1,
         }),
     };
-    return { success: true, value, ...(warnings === undefined ? {} : { warnings }) };
+    return {
+      success: true,
+      value,
+      ...(warnings === undefined ? {} : { warnings }),
+    };
   }
 
   function legRefusal(time?: number): ReturnType<typeof refuseHumanMotion> {

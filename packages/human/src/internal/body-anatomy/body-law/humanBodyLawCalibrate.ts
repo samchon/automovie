@@ -24,9 +24,7 @@ import { humanBodyLawDefine } from "./humanBodyLawDefine";
 export function humanBodyLawCalibrate(
   params: IAutoMovieHumanParameters,
 ): IAutoMovieResult<IAutoMovieHumanBodyLaw.IOutput, IAutoMovieGeometryError, null> {
-  const authored = humanBodyLawDefine(
-    params,
-  );
+  const authored = humanBodyLawDefine(params);
   if (!authored.success) return authored;
   const definition = authored.value;
   const { standing, head: headLane, skeleton } = definition;

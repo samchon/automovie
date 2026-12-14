@@ -1,9 +1,9 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanSurfaceBoundary,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_BODY_SURFACE_POLES_ASPECT } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_ASPECT";
@@ -11,11 +11,11 @@ import { HUMAN_BODY_SURFACE_POLES_DOME } from "../internal/body-surface/body-sur
 import { HUMAN_BODY_SURFACE_POLES_DOME_MOST } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_DOME_MOST";
 import { HUMAN_BODY_SURFACE_POLES_DOME_TURN } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_DOME_TURN";
 import { HUMAN_BODY_SURFACE_POLES_FLOOR } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_FLOOR";
+import { humanBodySurfacePolePoint } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolePoint";
 import { humanBodySurfacePolesBoundary } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesBoundary";
 import { humanBodySurfacePolesCells } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesCells";
 import { humanBodySurfacePolesDomeBase } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesDomeBase";
 import { humanBodySurfacePolesDomed } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesDomed";
-import { humanBodySurfacePolePoint } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolePoint";
 import { humanBodySurfacePolesPole } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesPole";
 import { humanBodySurfacePolesZipped } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesZipped";
 
@@ -49,7 +49,11 @@ export namespace AutoMovieHumanBodySurfacePoles {
     ring: number[],
     domes: DomeNormals,
   ): IAutoMovieResult<null, IAutoMovieGeometryError> {
-    const point: ReturnType<typeof humanBodySurfacePolePoint> = humanBodySurfacePolePoint(context, target, end);
+    const point: ReturnType<typeof humanBodySurfacePolePoint> = humanBodySurfacePolePoint(
+      context,
+      target,
+      end,
+    );
     if (!point.success) return point;
     humanBodySurfacePolesPole(context, target, end, ring, domes, point.value);
     return { ...point, value: null };

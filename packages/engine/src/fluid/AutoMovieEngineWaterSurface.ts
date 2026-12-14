@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionGround,
+  IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieWaterSurfaceGerstner,
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
 
-import { prepareWaterSurface } from "../internal/water-surface/prepareWaterSurface";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import { prepareWaterSurface } from "../internal/water-surface/prepareWaterSurface";
 import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 
 /**

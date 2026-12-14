@@ -13,6 +13,12 @@ export function fastenSite(reader: IAutoMovieMotionHumanPropReader, id: string, 
     (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
   );
   return site === undefined
-    ? fastenAffordance(axis, id, "the prop has no affordance with this id", "name one of its affordances", filmTime)
+    ? fastenAffordance(
+        axis,
+        id,
+        "the prop has no affordance with this id",
+        "name one of its affordances",
+        filmTime,
+      )
     : { success: true, value: site };
 }

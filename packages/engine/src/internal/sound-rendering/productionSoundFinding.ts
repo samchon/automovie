@@ -9,5 +9,14 @@ export function productionSoundFinding(
   reason: string,
   fix: string,
 ): IAutoMovieConstraintError {
-  return { domain: "constraint", severity: "error", kind, path, value, expected, reason, fix };
+  return {
+    domain: "constraint",
+    severity: "error",
+    kind,
+    path,
+    value,
+    expected,
+    reason,
+    fix,
+  };
 }

@@ -22,8 +22,8 @@ import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAl
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
 import { prepareSurfaceContainsPoint } from "../internal/world-surface-height/prepareSurfaceContainsPoint";
-import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
 import { prepareWorldHeightfield } from "../internal/world-surface-height/prepareWorldHeightfield";
+import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 
@@ -151,7 +151,9 @@ export namespace AutoMovieEngineWorld {
   export function heightfield(
     input: IAutoMovieWorldHeightfield.IInput,
   ): IAutoMovieWorldSurface {
-    const result: ReturnType<typeof prepareWorldHeightfield> = prepareWorldHeightfield(input);
+    const result: ReturnType<typeof prepareWorldHeightfield> = prepareWorldHeightfield(
+      input,
+    );
     if (result.success) return result.value;
     const first: IAutoMovieConstraintError = result.errors[0]!;
     if (first.path === "$input") throw new RangeError(first.reason);

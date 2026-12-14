@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
-import type { IHumanMeetingLinkedFollow } from "./IHumanMeetingLinkedFollow";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
+import type { IHumanMeetingLinkedFollow } from "./IHumanMeetingLinkedFollow";
 
 /** Prepare the follower on a complete leader walk before fitting its hands. */
 export function prepareHumanMeetingLinkedFollow<Instant extends string>(

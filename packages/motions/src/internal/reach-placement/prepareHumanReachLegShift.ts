@@ -19,17 +19,17 @@ import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChan
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
-import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import type { ILegShiftTrajectory } from "./prepare-human-reach-leg-shift/ILegShiftTrajectory";
 import { observeHumanReach } from "./observeHumanReach";
+import type { ILegShiftTrajectory } from "./prepare-human-reach-leg-shift/ILegShiftTrajectory";
 import type { IReachDisc } from "./prepare-human-reach-leg-shift/IReachDisc";
 import { nearestInDiscs } from "./prepare-human-reach-leg-shift/nearestInDiscs";
 import { reachDisc } from "./prepare-human-reach-leg-shift/reachDisc";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare a level shift and close the opposite leg on its entry plant. */
 export function prepareHumanReachLegShift(
@@ -73,7 +73,11 @@ export function prepareHumanReachLegShift(
     const base: IAutoMovieMotionHumanPosture = observed.value;
     let root: IAutoMovieVector3 = base.root;
     if (time !== trajectory.start && time !== trajectory.end) {
-      const aimed: ReturnType<NonNullable<typeof trajectory.read.observe>> = observeHumanReach(trajectory.read, base, time);
+      const aimed: ReturnType<NonNullable<typeof trajectory.read.observe>> = observeHumanReach(
+        trajectory.read,
+        base,
+        time,
+      );
       if (!aimed.success) return withContactWarnings(aimed, { warnings });
       warnings.push(...(aimed.warnings ?? []));
       const goal: IAutoMovieVector3 = aimed.value.point;
@@ -126,7 +130,9 @@ export function prepareHumanReachLegShift(
       changed: { ...base, root },
     });
   }
-  const notes: Pick<ReturnType<typeof prepareHumanReachLegShift>, "warnings"> = warnings.length ? { warnings } : {};
+  const notes: Pick<ReturnType<typeof prepareHumanReachLegShift>, "warnings"> = warnings.length
+    ? { warnings }
+    : {};
   if (!shifted || plant === undefined) return { ...notes, success: true, value: undefined };
   const stand: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
     context.body,
@@ -140,10 +146,14 @@ export function prepareHumanReachLegShift(
     ...prepareHumanRootChange(changes, trajectory.start, end),
     ...prepareHumanLegChange(context, changes, standing, trajectory.start, end),
   ];
-  return { ...notes, success: true, value: prepareHumanPart({
-    tracks,
-    contacts: [
-      { ...plant, start: trajectory.start / actionEnd, end: end / actionEnd },
-    ],
-  }) };
+  return {
+    ...notes,
+    success: true,
+    value: prepareHumanPart({
+      tracks,
+      contacts: [
+        { ...plant, start: trajectory.start / actionEnd, end: end / actionEnd },
+      ],
+    }),
+  };
 }

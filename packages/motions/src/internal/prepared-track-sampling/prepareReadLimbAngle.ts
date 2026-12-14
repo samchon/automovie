@@ -25,8 +25,12 @@ export function prepareReadLimbAngle(
     // entry 0 keeps O(1) playback while remaining live under in-place edits.
     const live: readonly number[] | undefined =
       stops !== undefined
-        ? (stops.length === 1 ? stops : undefined)
-        : (coefficients.length === 1 ? coefficients : undefined);
+        ? stops.length === 1
+          ? stops
+          : undefined
+        : coefficients.length === 1
+          ? coefficients
+          : undefined;
     return {
       read: live === undefined ? (): number => value : (): number => live[0]!,
       constant: value,

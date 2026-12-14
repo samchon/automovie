@@ -16,10 +16,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { readHumanEffectorProp } from "../readHumanEffectorProp";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { wears } from "./wears";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanEffectorProp } from "../readHumanEffectorProp";
+import { wears } from "./wears";
 
 /**
  * A held or worn prop's point in the arm's hand frame at the entry: the
@@ -71,19 +71,24 @@ export function held(
     rotation: shown.worldRotation,
   };
   const located: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
-    carried === undefined ? readHumanEffectorProp(context, effector) : { success: true, value: carried };
+    carried === undefined
+      ? readHumanEffectorProp(context, effector)
+      : { success: true, value: carried };
   if (!located.success) return located;
   const point: IAutoMovieRigidTransform = located.value;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,
   );
-  return { ...located, value: {
-    position: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(point.position, hand.position),
-    ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(inverse, point.rotation),
-    ),
-  } };
+  return {
+    ...located,
+    value: {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point.position, hand.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(inverse, point.rotation),
+      ),
+    },
+  };
 }

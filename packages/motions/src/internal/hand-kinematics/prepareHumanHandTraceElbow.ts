@@ -6,31 +6,31 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { locateHumanBend } from "../bend-search/locateHumanBend";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
+import { locateHumanBend } from "../bend-search/locateHumanBend";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanJointRom } from "../body-kinematics/prepareHumanJointRom";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
-import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 
 /**
  * Bind an explicit elbow rule to the wrist and hand surface Trace displays.
@@ -48,7 +48,10 @@ export function prepareHumanHandTraceElbow(
   const { body } = context;
   const limb = `${side}Arm` as const;
   const chain = body.chains[limb]!.chain;
-  const fitWrist: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb);
+  const fitWrist: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+    body,
+    limb,
+  );
   const upper: number = AutoMovieEngineBoneIndex[chain.upper];
   const lower: number = AutoMovieEngineBoneIndex[chain.lower];
   const hand: number = AutoMovieEngineBoneIndex[chain.effector];
@@ -98,7 +101,9 @@ export function prepareHumanHandTraceElbow(
     if (placed?.success === false) return placed;
     const hint: IAutoMovieVector3 | undefined =
       preset?.(posture) ?? placed?.value.position;
-    const rank: ReturnType<NonNullable<typeof strain>> | undefined = strain?.({ posture });
+    const rank: ReturnType<NonNullable<typeof strain>> | undefined = strain?.({
+      posture,
+    });
     function bend({ position, rotation }: IAutoMovieRigidTransform): ReturnType<typeof locateHumanBend> {
       if (hint !== undefined) return { success: true, value: hint };
       return locateHumanBend(rank?.({ point: position, rotation }) ??

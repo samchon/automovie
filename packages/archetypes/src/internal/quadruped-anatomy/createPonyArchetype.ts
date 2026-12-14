@@ -1,8 +1,9 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
 import { PONY_RECIPE_ARCHETYPE } from "./PONY_RECIPE_ARCHETYPE";
 import { PONY_RECIPE_MEASURES } from "./PONY_RECIPE_MEASURES";
@@ -39,7 +40,9 @@ export function createPonyArchetype(
     PONY_RECIPE_MEASURES,
   );
   return equidEquineArchetype(
-    breed.name === undefined ? undefined : profilePonyRecipe(breed.name, breed.figures),
+    breed.name === undefined
+      ? undefined
+      : profilePonyRecipe(breed.name, breed.figures),
     params,
     draw,
     errors,

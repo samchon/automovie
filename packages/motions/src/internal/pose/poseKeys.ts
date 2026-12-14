@@ -23,6 +23,8 @@ import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadin
 import { prepareHumanFloorRest } from "../body-kinematics/prepareHumanFloorRest";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 import type { IPrepareHumanFloorRestRest } from "../floor-support/IPrepareHumanFloorRestRest";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanPoseSupportCurve } from "../posture-curves/prepareHumanPoseSupportCurve";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
@@ -33,26 +35,27 @@ import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack"
 import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IViaPoints } from "./IViaPoints";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { QUARTER_TURN } from "./QUARTER_TURN";
 import { admitRanges } from "./admitRanges";
 import { prepareViaPoints } from "./prepareViaPoints";
 import { preparePoseKeyTimes } from "./timed";
 import { unwrapped } from "./unwrapped";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Fit whole-body key postures and return the first inadmissible key or interval. */
 export function poseKeysResult<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPose.IKeys<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const clock: ReturnType<typeof preparePoseKeyTimes<Instant>> = preparePoseKeyTimes(props.phases, props.keys);
+  const clock: ReturnType<typeof preparePoseKeyTimes<Instant>> = preparePoseKeyTimes(
+    props.phases,
+    props.keys,
+  );
   if (!clock.success) return humanValidationFailure(context, clock.errors);
   const times: readonly number[] = clock.value;
   const first: IAutoMovieMotionHumanPosture = props.keys[0]!.posture;
   const lain: boolean = props.keys[0]!.lying !== undefined;
   for (const [i, key] of props.keys.entries()) {
-      if ((key.lying !== undefined) !== lain)
+    if ((key.lying !== undefined) !== lain)
         return humanValidationFailure(context, [{
           kind: "parameter",
           axis: `keys[${i}].lying`,
@@ -62,7 +65,7 @@ export function poseKeysResult<Instant extends string>(
             : "this key states a lying attitude and the first does not",
           fix: "give a lying attitude in every key or in none",
         }], times[i]);
-      for (const field of ["limbs", "rotation", "digits"] as const)
+    for (const field of ["limbs", "rotation", "digits"] as const)
         if (
           JSON.stringify(key.posture[field] ?? null) !==
           JSON.stringify(first[field] ?? null)
@@ -122,10 +125,22 @@ export function poseKeysResult<Instant extends string>(
     (key: IAutoMovieMotionHumanPose.IKey<Instant>, k: number): "stop" | "pass" =>
       k === 0 || k === last || key.stop === true ? "stop" : "pass",
   );
-  const fitted: ReturnType<typeof prepareViaPoints> = prepareViaPoints(times, coordinates, types, context);
+  const fitted: ReturnType<typeof prepareViaPoints> = prepareViaPoints(
+    times,
+    coordinates,
+    types,
+    context,
+  );
   if (!fitted.success) return fitted;
   const spline: IViaPoints = fitted.value;
-  const ranged: ReturnType<typeof admitRanges> = admitRanges(context.body, times, spline, bones, props.keys, context.offset);
+  const ranged: ReturnType<typeof admitRanges> = admitRanges(
+    context.body,
+    times,
+    spline,
+    bones,
+    props.keys,
+    context.offset,
+  );
   if (!ranged.success) return withContactWarnings(ranged, fitted);
   const channels: readonly AutoMovieMotionHumanChannel[] =
     props.channels ?? HUMAN_CHANNEL_ORDER;
@@ -189,7 +204,10 @@ export function poseKeysResult<Instant extends string>(
   const start: number = times[0]!;
   const end: number = times[last]!;
   const roots: IAutoMovieMotionHumanPreparedRoot[] = [];
-  const warnings: IAutoMovieMotionError[] = [...(fitted.warnings ?? []), ...(ranged.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(fitted.warnings ?? []),
+    ...(ranged.warnings ?? []),
+  ];
   if (channels.includes("root")) {
     const root: IAutoMovieMotionHumanPreparedRoot = prepareHumanRootTrack({
       start,
@@ -237,7 +255,9 @@ export function poseKeysResult<Instant extends string>(
         times.filter((_time: number, i: number): boolean => types[i] === "stop"),
         root.rotation.times,
         (t: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
-          const frame: ReturnType<NonNullable<typeof support>> | undefined = support?.(t);
+          const frame: ReturnType<NonNullable<typeof support>> | undefined = support?.(
+            t,
+          );
           if (frame?.success === false) return frame;
           const posture: IAutoMovieMotionHumanPosture = displayed(t);
           const rested: IPrepareHumanFloorRestRest = rest(posture);
@@ -245,7 +265,9 @@ export function poseKeysResult<Instant extends string>(
             success: true,
             value: {
               x: posture.root.x - (rested.pivot?.x ?? 0),
-              y: frame === undefined ? posture.root.y : rested.floor + frame.value.position.y,
+              y: frame === undefined
+                ? posture.root.y
+                : rested.floor + frame.value.position.y,
               z: posture.root.z - (rested.pivot?.z ?? 0),
             },
             ...(frame?.warnings === undefined ? {} : { warnings: frame.warnings }),
@@ -299,5 +321,9 @@ export function poseKeysResult<Instant extends string>(
       ),
     ],
   });
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

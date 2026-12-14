@@ -4,15 +4,15 @@ import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeStageHandBowProp } from "../../weapons/AutoMovieArchetypeStageHandBowProp";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { BOW_BRACE } from "./BOW_BRACE";
 import { BOW_DRAW_LENGTH } from "./BOW_DRAW_LENGTH";
 import { BOW_RISER } from "./BOW_RISER";
 import { BOW_STRING } from "./BOW_STRING";
 import type { IStageHandBowPropWood } from "./IStageHandBowPropWood";
+import { STAGE_HAND_BOW_PROP_KINDS } from "./STAGE_HAND_BOW_PROP_KINDS";
 import { bowLimbs } from "./bowLimbs";
 import { buildStageBowConstruction } from "./buildStageBowConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { STAGE_HAND_BOW_PROP_KINDS } from "./STAGE_HAND_BOW_PROP_KINDS";
 
 /** Hand-held bow silhouette for screen staging. */
 export function createStageHandBowPropArchetype(

@@ -43,7 +43,10 @@ export function gripped(
           event: false,
         },
         { name: "strokeStart", length: hold, still: true },
-        { name: "relax", length: { type: "transport", reach: travel.value.travel } },
+        {
+          name: "relax",
+          length: { type: "transport", reach: travel.value.travel },
+        },
       ],
       names: { strokeStart: "ready", relax: "strokeEnd" },
     });

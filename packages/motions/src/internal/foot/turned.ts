@@ -17,13 +17,13 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import type { ITurning } from "./ITurning";
 import { prepareSplit } from "./prepareSplit";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A planted foot turned about one sole socket, as a leg track keyed in the
@@ -141,5 +141,7 @@ export function turned<Instant extends string>(
       },
     ),
   });
-  return track.success ? { ...track, value: prepareHumanPart({ tracks: [track.value] }) } : track;
+  return track.success
+    ? { ...track, value: prepareHumanPart({ tracks: [track.value] }) }
+    : track;
 }

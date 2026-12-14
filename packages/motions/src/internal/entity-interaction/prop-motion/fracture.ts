@@ -36,10 +36,19 @@ export function fracture<Link extends string>(
   function refuse(
     cause: "time" | "entity" | "geometry", finding: IPropMotionFinding,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionProp.IError<"time" | "entity" | "geometry">> {
-    return refusePropMotion(source.entity.id, "fracture", null, cause, finding,
+    return refusePropMotion(
+      source.entity.id,
+      "fracture",
+      null,
+      cause,
+      finding,
       cause === "time"
         ? { filmTime: time }
-        : { filmTime: time, point: (source.root ? source.root(time) : source.pose(time).root).position });
+        : {
+            filmTime: time,
+            point: (source.root ? source.root(time) : source.pose(time).root).position,
+          },
+    );
   }
   if (time < source.start || time > source.end)
     return refuse("time", {
@@ -82,7 +91,12 @@ export function fracture<Link extends string>(
   const frame = { position: { ...position }, rotation: { ...rotation } };
   const locate = (error: IAutoMovieGeometryError): IAutoMovieGeometryError => ({
     ...error,
-    location: { subject: source.entity.id, filmTime: time, point: position, ...error.location },
+    location: {
+      subject: source.entity.id,
+      filmTime: time,
+      point: position,
+      ...error.location,
+    },
   });
   const warnings = partition.warnings === undefined
     ? {}

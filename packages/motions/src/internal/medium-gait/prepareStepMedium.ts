@@ -17,6 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWater";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { ZERO } from "../reference-frames/ZERO";
@@ -27,8 +29,6 @@ import { CLEARANCE as HUMAN_MEDIUM_WALK_DATA_CLEARANCE } from "./human-medium-wa
 import { humanMediumTerrainPace } from "./humanMediumTerrainPace";
 import { keepStepMediumPlan } from "./keepStepMediumPlan";
 import { prepareHumanWadePace } from "./prepareHumanWadePace";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Bind the entry body and media for a level route. Soft ground and water set
@@ -62,11 +62,21 @@ export function prepareStepMedium(
       wind.push(medium);
       continue;
     }
-    const maximum: number = medium.type === "water" ? measure.shoulderHeight
-      : medium.type === "ice" ? 0 : measure.shank;
-    const admitted: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange("medium.depth", medium.depth, {
-      kind: "range", minimum: 0, maximum, unit: "m",
-    });
+    const maximum: number = medium.type === "water"
+      ? measure.shoulderHeight
+      : medium.type === "ice"
+        ? 0
+        : measure.shank;
+    const admitted: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
+      "medium.depth",
+      medium.depth,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum,
+        unit: "m",
+      },
+    );
     if (!admitted.success) errors.push(...admitted.errors);
     if (medium.type === "water") {
       if (admitted.success && medium.depth > 0) water.push(medium);

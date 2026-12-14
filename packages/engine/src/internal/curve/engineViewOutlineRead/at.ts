@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieViewOutline,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewOutline,
 } from "@automovie/interface";
 
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { derivative as derivativeViewHermite } from "../engineViewHermite/derivative";
 import { read as readViewHermite } from "../engineViewHermite/read";
 import { at as atViewParameter } from "../engineViewParameter/at";

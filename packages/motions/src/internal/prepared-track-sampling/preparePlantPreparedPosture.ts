@@ -246,7 +246,8 @@ export function preparePlantPreparedPosture(
           ...(fitted.admission.success ? [] : fitted.admission.errors),
         ];
         const warnings: readonly IAutoMovieMotionError[] = [
-          ...(admission?.warnings ?? []), ...(fitted.admission.warnings ?? []),
+          ...(admission?.warnings ?? []),
+          ...(fitted.admission.warnings ?? []),
         ];
         admission = errors.length === 0
           ? { success: true, value: null, warnings }

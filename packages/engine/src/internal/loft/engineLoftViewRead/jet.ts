@@ -1,13 +1,13 @@
-import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieViewOutline,
-  IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewOutline,
+  IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
 import { at } from "../../curve/engineViewOutlineRead/at";
+import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /** Read an outline's required second-order station jet, never inferred. */
 export function jet(
@@ -28,5 +28,8 @@ export function jet(
       `${name}: physical source2 is unavailable (${reading.stationJetStatus}).`,
       { path: "$input.station", value: station },
     );
-  return { ...result, value: [reading.value, reading.stationJet[0], reading.stationJet[1]] };
+  return {
+    ...result,
+    value: [reading.value, reading.stationJet[0], reading.stationJet[1]],
+  };
 }

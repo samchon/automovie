@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConicArc,
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
-  IAutoMoviePolarSector,
   IAutoMovieGeometryError,
+  IAutoMoviePolarSector,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/conic/engineConicHermite";

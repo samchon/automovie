@@ -17,6 +17,8 @@ import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHuma
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
+import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHumanMotionFinding";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { SIDES } from "../../reference-frames/SIDES";
 import { humanMountOffPlan } from "../../rider-placement/mount-transfers/humanMountOffPlan";
 import { popliteal as seatedPopliteal } from "../../seated-placement/seated/popliteal";
@@ -25,8 +27,6 @@ import { plan as sitPlan } from "../../seated-placement/sit/plan";
 import { HUMAN_BIKE_TRANSFER_INTERVALS } from "../HUMAN_BIKE_TRANSFER_INTERVALS";
 import { prepareHumanBikeTransferLine } from "../prepareHumanBikeTransferLine";
 import { prepareStoppedBicycle } from "../prepareStoppedBicycle";
-import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHumanMotionFinding";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Enter or leave the same stopped bicycle at a race boundary, using the
@@ -259,7 +259,13 @@ export function planHumanBikeTransfer(
     return {
       success: false,
       value: fallback,
-      errors: [toHumanMotionError({ ...finding, performer: context.subject }, time, point)],
+      errors: [
+        toHumanMotionError(
+          { ...finding, performer: context.subject },
+          time,
+          point,
+        ),
+      ],
     };
   }
 }

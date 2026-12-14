@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseBuildingInput } from "./refuseBuildingInput";
 

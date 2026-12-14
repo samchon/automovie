@@ -1,13 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LONG_GUN_FORE_END } from "./LONG_GUN_FORE_END";
 import { LONG_GUN_NAMES } from "./LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "./LONG_GUN_TRIGGER";
@@ -16,8 +18,6 @@ import { boltLongGunLock } from "./boltLongGunLock";
 import { leverLongGunLock } from "./leverLongGunLock";
 import { musketLongGunLock } from "./musketLongGunLock";
 import { swellLongGunLock } from "./swellLongGunLock";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun, a

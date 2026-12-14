@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionError,
+  AutoMovieHumanLimb,
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanChannelClaim,
-  AutoMovieHumanLimb,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
@@ -23,7 +23,9 @@ export function requireYielded(
 ): readonly IAutoMovieMotionError[] {
   if (span.end <= span.start) return [];
   const offered: readonly AutoMovieMotionHumanChannelClaim[] = carrier.motion.yields ?? [];
-  let first: number = channels.some((channel) => !humanChannelClaims(offered, channel))
+  let first: number = channels.some(
+    (channel) => !humanChannelClaims(offered, channel),
+  )
     ? span.start
     : Infinity;
   const support: AutoMovieMotionHumanChannelClaim[] = [];
@@ -33,9 +35,13 @@ export function requireYielded(
     const limb: AutoMovieHumanLimb | undefined =
       findHumanContactLimb(contact.part);
     if (limb !== "leftArm" && limb !== "rightArm") continue;
-    const start: number = Math.max(span.start, carrier.offset + contact.start * carrier.motion.end);
+    const start: number = Math.max(
+      span.start,
+      carrier.offset + contact.start * carrier.motion.end,
+    );
     // A terminal contact persists while its carrier holds the final pose.
-    const end: number = contact.end === 1 ? span.end
+    const end: number = contact.end === 1
+      ? span.end
       : Math.min(span.end, carrier.offset + contact.end * carrier.motion.end);
     if (start >= end) continue;
     const claims: AutoMovieMotionHumanChannelClaim[] =

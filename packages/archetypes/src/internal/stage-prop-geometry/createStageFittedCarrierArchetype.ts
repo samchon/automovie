@@ -1,13 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeStageFittedCarrier } from "../../props/AutoMovieArchetypeStageFittedCarrier";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IStageFittedCarrierEnvelope } from "./IStageFittedCarrierEnvelope";
 import { STAGE_FITTED_CARRIER_GAP } from "./STAGE_FITTED_CARRIER_GAP";

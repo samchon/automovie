@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanFittedKeyPath } from "./IHumanFittedKeyPath";
 

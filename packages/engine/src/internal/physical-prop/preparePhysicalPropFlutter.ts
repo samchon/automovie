@@ -9,12 +9,12 @@ import type {
 
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
 import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
@@ -41,11 +41,19 @@ export function preparePhysicalPropFlutter(
     const rotation: IAutoMovieQuaternion = { ...props.from.rotation };
     return {
       success: false,
-      value: { type: "partial", start, end: start, instants: [], at: () => holdPhysicalProp(position, rotation) },
-      errors: [{
-        ...describeKernelRefusal(refusal),
-        location: { filmTime: start, point: { ...position } },
-      }],
+      value: {
+        type: "partial",
+        start,
+        end: start,
+        instants: [],
+        at: () => holdPhysicalProp(position, rotation),
+      },
+      errors: [
+        {
+          ...describeKernelRefusal(refusal),
+          location: { filmTime: start, point: { ...position } },
+        },
+      ],
     };
   }
   if (chord <= 0) return refuse(refuseKernel("size", "chord", chord, "give a positive chord"));
@@ -215,18 +223,26 @@ export function preparePhysicalPropFlutter(
       }],
     };
   }
-  const rest: IAutoMovieQuaternion = rotation(Math.round(touch[4]! / Math.PI) * Math.PI);
+  const rest: IAutoMovieQuaternion = rotation(
+    Math.round(touch[4]! / Math.PI) * Math.PI,
+  );
   const final: IAutoMovieVector3 = position(duration, touch[0]!, thickness / 2);
   return {
     success: true,
     value: {
       type: "landed",
-      start, end, landing: end, rest: { ...rest },
+      start,
+      end,
+      landing: end,
+      rest: { ...rest },
       regime: readPhysicalPropFlutterRegime(trajectory, angle),
       instants: [{ time: end, label: "landing" }],
-      at: (t: number): IAutoMovieMotionFrameSample => t < start
-        ? holdPhysicalProp(origin, initial)
-        : t >= end ? holdPhysicalProp(final, rest) : sampleAt(t),
+      at: (t: number): IAutoMovieMotionFrameSample =>
+        t < start
+          ? holdPhysicalProp(origin, initial)
+          : t >= end
+            ? holdPhysicalProp(final, rest)
+            : sampleAt(t),
     },
   };
 }

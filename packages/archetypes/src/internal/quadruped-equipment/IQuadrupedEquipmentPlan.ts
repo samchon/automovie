@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";

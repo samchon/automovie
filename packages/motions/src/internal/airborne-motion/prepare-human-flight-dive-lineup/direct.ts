@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPosture, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
@@ -13,5 +17,8 @@ export function direct(posture: IAutoMovieMotionHumanPosture): IAutoMovieResult<
     posture,
   );
   const { rotation: _, ...rest } = posture;
-  return { success: true, value: { ...rest, root: position, ...humanPostureHeadingAngles(rotation) } };
+  return {
+    success: true,
+    value: { ...rest, root: position, ...humanPostureHeadingAngles(rotation) },
+  };
 }

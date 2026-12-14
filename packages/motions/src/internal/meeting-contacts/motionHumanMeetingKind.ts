@@ -5,11 +5,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionMeetingKind,
@@ -78,7 +78,7 @@ export function motionHumanMeetingKind(
   fixed?: IAutoMovieVector3,
 ): IAutoMovieResult<IAutoMovieMotionMeetingKind, IAutoMovieMotionError, null> {
   for (const [i, role] of props.roles.entries()) {
-      if (
+    if (
         !entry.roles.some(
           (declared: IAutoMovieMotionHumanMeeting.IKindRole): boolean =>
             declared.name === role.name,
@@ -193,8 +193,18 @@ export function motionHumanMeetingKind(
       function lift(at: number): readonly [number, number] {
         const contact: IAutoMovieVector3 = contactAt(at, share(at));
         return [
-          humanMeetingKindElevation(pa.point, a.role.body.measure.upperArm, lowerA, contact),
-          humanMeetingKindElevation(pb.point, b.role.body.measure.upperArm, lowerB, contact),
+          humanMeetingKindElevation(
+            pa.point,
+            a.role.body.measure.upperArm,
+            lowerA,
+            contact,
+          ),
+          humanMeetingKindElevation(
+            pb.point,
+            b.role.body.measure.upperArm,
+            lowerB,
+            contact,
+          ),
         ];
       }
       if (comfortable(lift(mean))) return mean;
@@ -224,14 +234,20 @@ export function motionHumanMeetingKind(
       }
       if (discomfort(low) <= 0) {
         const boundary = AutoMovieEngineMath.bracketedCrossing({
-          f: discomfort, past: (value: number) => value > 0, low, high: mean,
+          f: discomfort,
+          past: (value: number) => value > 0,
+          low,
+          high: mean,
           tolerance: AutoMovieEngineFilmTolerance.RIGID,
         });
         if (discomfort(boundary.low) <= 0) return boundary.low;
       }
       if (discomfort(high) <= 0) {
         const boundary = AutoMovieEngineMath.bracketedCrossing({
-          f: discomfort, past: (value: number) => value <= 0, low: mean, high,
+          f: discomfort,
+          past: (value: number) => value <= 0,
+          low: mean,
+          high,
           tolerance: AutoMovieEngineFilmTolerance.RIGID,
         });
         if (discomfort(boundary.high) <= 0) return boundary.high;
@@ -265,7 +281,9 @@ export function motionHumanMeetingKind(
 
   // A role with what the kind declares of it.
   function definition(role: IAutoMovieMotionMeetingRole): IHumanMeetingKindDeclared {
-    return declared.find(({ name }: IHumanMeetingKindDeclared): boolean => name === role.name)!;
+    return declared.find(
+      ({ name }: IHumanMeetingKindDeclared): boolean => name === role.name,
+    )!;
   }
   function met(role: IAutoMovieMotionMeetingRole): IHumanMeetingKindMet {
     const kind: IHumanMeetingKindDeclared = definition(role);

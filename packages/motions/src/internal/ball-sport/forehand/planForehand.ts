@@ -15,8 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -25,11 +23,12 @@ import {
   AutoMovieMotionHumanWeapon,
 } from "../../../authoring/index";
 import { admitHumanEntryHeld } from "../../action-entry/requireHumanEntryHeld";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { readBallStrikeDirection } from "../readBallStrikeDirection";
 import { FOREHAND_PEAK } from "./FOREHAND_PEAK";
 import { FOREHAND_TIMING } from "./FOREHAND_TIMING";
-import { readBallStrikeDirection } from "../readBallStrikeDirection";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a one-handed forehand return of a live ball: the held racket's face is
@@ -108,11 +107,14 @@ export function planForehand(
           : "give a lift of 0 or more",
     }, context.entry.time);
   // The hand that holds the racket, or the named hand, which must hold it.
-  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
-    prop: p.tool,
-    ...(p.hand === undefined ? {} : { side: p.hand }),
-    axis: "tool",
-  });
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    {
+      prop: p.tool,
+      ...(p.hand === undefined ? {} : { side: p.hand }),
+      axis: "tool",
+    },
+  );
   if (!held.success) return held;
   const side: AutoMovieHumanSide = held.value;
   const read: ReturnType<typeof readHumanPropBinding> =
@@ -140,7 +142,12 @@ export function planForehand(
     },
   };
   const direction: ReturnType<typeof readBallStrikeDirection> = readBallStrikeDirection(
-    context, centre, p.target, p.impact, shape.radius, "return",
+    context,
+    centre,
+    p.target,
+    p.impact,
+    shape.radius,
+    "return",
   );
   if (!direction.success) return withContactWarnings(direction, held, read);
   const line: IAutoMovieVector3 = direction.value;
@@ -190,20 +197,23 @@ export function planForehand(
     | "end"
     | "ready"
     | "relax"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      {
-        name: "backswing",
-        length: p.impact - FOREHAND_TIMING.swing,
-        fixed: true,
-        event: false,
-      },
-      { name: "strokeStart", length: FOREHAND_TIMING.swing, fixed: true },
-      { name: "stroke", length: FOREHAND_TIMING.follow, fixed: true },
-      { name: "strokeEnd", length: p.recovery },
-    ],
-    names: { start: "ready", end: "relax" },
-  });
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        {
+          name: "backswing",
+          length: p.impact - FOREHAND_TIMING.swing,
+          fixed: true,
+          event: false,
+        },
+        { name: "strokeStart", length: FOREHAND_TIMING.swing, fixed: true },
+        { name: "stroke", length: FOREHAND_TIMING.follow, fixed: true },
+        { name: "strokeEnd", length: p.recovery },
+      ],
+      names: { start: "ready", end: "relax" },
+    },
+  );
   if (!clock.success) return withContactWarnings(clock, held, read, direction);
   const phases: typeof clock.value = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
@@ -255,13 +265,16 @@ export function planForehand(
         },
       }),
     );
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts,
-    family: "forehand",
-    decisive: "stroke",
-    interrupts: {},
-  });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base,
+      parts,
+      family: "forehand",
+      decisive: "stroke",
+      interrupts: {},
+    },
+  );
   return withContactWarnings(prepared, held, read, direction, clock);
 }

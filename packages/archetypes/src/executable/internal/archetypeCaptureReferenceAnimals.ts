@@ -1,6 +1,5 @@
-import type { IAutoMovieResult } from "@automovie/interface";
-
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
@@ -10,16 +9,16 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { buildCamelBody } from "../../internal/quadruped-anatomy/buildCamelBody";
 import { buildDeerBody } from "../../internal/quadruped-anatomy/buildDeerBody";
 import { buildOxBody } from "../../internal/quadruped-anatomy/buildOxBody";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * Reference species, equipment and authored faster-gait consumers.
@@ -32,7 +31,11 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
 > {
   const entries: Record<string, ArchetypeCaptureSubjectFactory> = {
     "reference-quadrupeds": (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({ ox: ox(), camel: camel(), deer: deer() }),
+      createStillArchetypeCaptureSubject({
+        ox: ox(),
+        camel: camel(),
+        deer: deer(),
+      }),
     "equipped-quadrupeds": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         "yoked-packed-led-ox": equippedOx(),
@@ -78,8 +81,8 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     ["gallop", 4],
   ] as const)
     entries[`ride-deer-${gait}`] = (): IArchetypeCaptureSubject => {
-      const animal: ReturnType<typeof deer> = deer();
-      return createMovingArchetypeCaptureSubject(
+    const animal: ReturnType<typeof deer> = deer();
+    return createMovingArchetypeCaptureSubject(
         "deer",
         readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
           animal,
@@ -98,47 +101,46 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
         )),
         animal,
       );
-    };
+  };
   return entries;
 
   /** Prepare one reference animal walking at its selected speed. */
   function walk(name: string, animal: AutoMovieArchetype, speed: number): IArchetypeCaptureSubject {
     return createMovingArchetypeCaptureSubject(
       name,
-      readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
-        animal,
-        {
-          start: { x: 0, z: 0, heading: 0 },
-          legs: [{ kind: "straight", length: 12 }],
-          cruise: speed,
-          startSpeed: speed,
-          endSpeed: speed,
-        },
-        "walk",
-      )),
+      readArchetypeOperation(
+        AutoMovieArchetypeQuadruped.ride(
+          animal,
+          {
+            start: { x: 0, z: 0, heading: 0 },
+            legs: [{ kind: "straight", length: 12 }],
+            cruise: speed,
+            startSpeed: speed,
+            endSpeed: speed,
+          },
+          "walk",
+        ),
+      ),
       animal,
     );
   }
 
   function ox(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
-    return requireArchetypeFixture(AutoMovieArchetypeOx.create(
-      AutoMovieArchetypeOx.REFERENCE,
-      73,
-    ));
+    return requireArchetypeFixture(
+      AutoMovieArchetypeOx.create(AutoMovieArchetypeOx.REFERENCE, 73),
+    );
   }
 
   function camel(): Extract<ReturnType<typeof AutoMovieArchetypeCamel.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
-    return requireArchetypeFixture(AutoMovieArchetypeCamel.create(
-      AutoMovieArchetypeCamel.REFERENCE,
-      73,
-    ));
+    return requireArchetypeFixture(
+      AutoMovieArchetypeCamel.create(AutoMovieArchetypeCamel.REFERENCE, 73),
+    );
   }
 
   function deer(): Extract<ReturnType<typeof AutoMovieArchetypeDeer.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
-    return requireArchetypeFixture(AutoMovieArchetypeDeer.create(
-      AutoMovieArchetypeDeer.REFERENCE,
-      73,
-    ));
+    return requireArchetypeFixture(
+      AutoMovieArchetypeDeer.create(AutoMovieArchetypeDeer.REFERENCE, 73),
+    );
   }
 
   function equippedOx(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
@@ -150,40 +152,44 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
 
     // Explicit gallery dimensions derived from the rest landmarks, not maker or population data.
     const beam: number = oxRig.neckRadius / 8;
-    return requireArchetypeFixture(AutoMovieArchetypeOx.create(
-      {
-        ...AutoMovieArchetypeOx.REFERENCE,
-        lead: lead(oxRig),
-        equipment: {
-          pack: pack(oxRig),
-          yoke: {
-            width: 4 * oxRig.neckRadius,
-            radius: beam,
-            neckAt: neckLength / 2,
-            clearance: beam,
-            hook: {
-              radius: beam / 2,
-              opening: oxRig.neckRadius,
-              depth: oxRig.neckRadius / 2,
+    return requireArchetypeFixture(
+      AutoMovieArchetypeOx.create(
+        {
+          ...AutoMovieArchetypeOx.REFERENCE,
+          lead: lead(oxRig),
+          equipment: {
+            pack: pack(oxRig),
+            yoke: {
+              width: 4 * oxRig.neckRadius,
+              radius: beam,
+              neckAt: neckLength / 2,
+              clearance: beam,
+              hook: {
+                radius: beam / 2,
+                opening: oxRig.neckRadius,
+                depth: oxRig.neckRadius / 2,
+              },
             },
           },
         },
-      },
-      73,
-    ));
+        73,
+      ),
+    );
   }
 
   function equippedCamel(): Extract<ReturnType<typeof AutoMovieArchetypeCamel.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
     const camelRig: AutoMovieArchetypeQuadrupedBody.IRig =
       AutoMovieArchetypeQuadrupedBody.rig(buildCamelBody(), camel().dimensions);
-    return requireArchetypeFixture(AutoMovieArchetypeCamel.create(
-      {
-        ...AutoMovieArchetypeCamel.REFERENCE,
-        lead: lead(camelRig),
-        equipment: { pack: pack(camelRig) },
-      },
-      73,
-    ));
+    return requireArchetypeFixture(
+      AutoMovieArchetypeCamel.create(
+        {
+          ...AutoMovieArchetypeCamel.REFERENCE,
+          lead: lead(camelRig),
+          equipment: { pack: pack(camelRig) },
+        },
+        73,
+      ),
+    );
   }
 
   function equippedDeer(): Extract<ReturnType<typeof AutoMovieArchetypeDeer.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {

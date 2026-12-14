@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { CONSTRUCTION_PORT_BAND_REFLECTED } from "./CONSTRUCTION_PORT_BAND_REFLECTED";

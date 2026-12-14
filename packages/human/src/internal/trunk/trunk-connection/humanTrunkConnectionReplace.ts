@@ -8,8 +8,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { HumanTrunkConnectionScalar } from "./HumanTrunkConnectionScalar";
 import { humanResultReason } from "../../result/humanResultReason";
+import type { HumanTrunkConnectionScalar } from "./HumanTrunkConnectionScalar";
 
 /**
  * Reproduce every old polynomial span by its value/two jets, changing only this

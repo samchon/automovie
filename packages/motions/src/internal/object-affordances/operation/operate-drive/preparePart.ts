@@ -13,6 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../../../perform/AutoMovieMotionHumanObject";
+import { readHumanPropBinding } from "../../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { locateHumanObjectFinding } from "../../../object-articulation/locateHumanObjectFinding";
 import { prepareHumanObjectAffordance } from "../../../object-articulation/prepareHumanObjectAffordance";
 import { readHumanObjectArticulation } from "../../../object-articulation/readHumanObjectArticulation";
 import type { IContext as IOperateDriveContext } from "./IContext";
@@ -21,9 +24,6 @@ import { KINDS as OPERATE_DRIVE_KINDS } from "./KINDS";
 import { contactFrame as operateDriveContactFrame } from "./contactFrame";
 import { place as operateDrivePlace } from "./place";
 import { surface as operateDriveSurface } from "./surface";
-import { readHumanPropBinding } from "../../../human-performance-reading/readHumanPropBinding";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
-import { locateHumanObjectFinding } from "../../../object-articulation/locateHumanObjectFinding";
 
 /*
  * The part an operation moves on a prop that articulates, and the drive the
@@ -62,7 +62,10 @@ export function preparePart(
 ): IAutoMovieResult<IOperateDrivePart | undefined, IAutoMovieMotionError, null> {
   if (at.kind !== "prop") return { success: true, value: undefined };
   const subject: string = at.subject;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!binding.success) return binding;
   const held: IAutoMovieMotionHumanPropReader = binding.value;
   if (held.prop.articulate === undefined) return { ...binding, value: undefined };
@@ -146,12 +149,19 @@ export function preparePart(
     return (state: Readonly<Record<string, number>>, shown: IAutoMovieRigidTransform, time: number): SiteResult => {
       const nearby: IAutoMovieAffordance | undefined = narrow?.(id, state);
       if (nearby !== undefined) return { success: true, value: nearby };
-      const posed: ReturnType<typeof readHumanObjectArticulation> = readHumanObjectArticulation(held.prop, { ...unrelated, ...state });
-      const found: IAutoMovieAffordance | undefined = site.posed(posed.value.affordances);
+      const posed: ReturnType<typeof readHumanObjectArticulation> = readHumanObjectArticulation(
+        held.prop,
+        { ...unrelated, ...state },
+      );
+      const found: IAutoMovieAffordance | undefined = site.posed(
+        posed.value.affordances,
+      );
       function locate(source: IAutoMovieArchetypeError): IAutoMovieMotionError {
         return locateHumanObjectFinding(source, time, shown.position);
       }
-      const warnings: readonly IAutoMovieMotionError[] | undefined = posed.warnings?.map(locate);
+      const warnings: readonly IAutoMovieMotionError[] | undefined = posed.warnings?.map(
+        locate,
+      );
       if (!posed.success) return {
         success: false, value: found ?? null, errors: posed.errors.map(locate),
         ...(warnings === undefined ? {} : { warnings }),
@@ -164,7 +174,11 @@ export function preparePart(
           reason: `the posed ${subject} does not expose its declared contact`,
           fix: "keep this contact in the prop's articulation reader",
         }, time, shown.position), ...(warnings === undefined ? {} : { warnings }) };
-      return { success: true, value: found, ...(warnings === undefined ? {} : { warnings }) };
+      return {
+        success: true,
+        value: found,
+        ...(warnings === undefined ? {} : { warnings }),
+      };
     };
   }
   const contactAt: ReturnType<typeof prepareSite> = prepareSite(
@@ -212,7 +226,10 @@ export function preparePart(
     const contact: SiteResult = contactAt(state, shown, t ?? context.offset);
     if (!contact.success)
       return { ...contact, value: contact.value === null ? null : operateDriveContactFrame(shown, contact.value) };
-    return { ...contact, value: operateDriveContactFrame(shown, contact.value) };
+    return {
+      ...contact,
+      value: operateDriveContactFrame(shown, contact.value),
+    };
   }
   const value: IOperateDrivePart = {
     prop: at.subject,

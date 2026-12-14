@@ -15,8 +15,8 @@ import { prepareCarryPreparedFrame } from "./prepareCarryPreparedFrame";
 import { prepareClosePreparedLimb } from "./prepareClosePreparedLimb";
 import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
-import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
 import { prepareReadLimbAngle } from "./prepareReadLimbAngle";
+import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 
@@ -50,7 +50,11 @@ export function prepareWritePreparedLimb(
   const parent: ReturnType<typeof preparePlacePreparedBone> =
     preparePlacePreparedBone(body, body.chains[track.limb]!.parent!);
   const close: ReturnType<typeof prepareClosePreparedLimb> =
-    prepareClosePreparedLimb(body, track.limb, constant === undefined ? 0 : (constant * 180) / Math.PI);
+    prepareClosePreparedLimb(
+      body,
+      track.limb,
+      constant === undefined ? 0 : (constant * 180) / Math.PI,
+    );
   const chain: IAutoMoviePlantChain = body.chains[track.limb]!.chain;
   const upperBone: IAutoMoviePlantChain["upper"] = chain.upper;
   const lowerBone: IAutoMoviePlantChain["lower"] = chain.lower;
@@ -121,7 +125,9 @@ export function prepareWritePreparedLimb(
     inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
     posture: IAutoMovieMotionHumanPosture,
   ): void => {
-    const closed: IPreparedLimbJoints = world ? closeWorld(t, posture) : closeLive(t, inputs, posture);
+    const closed: IPreparedLimbJoints = world
+      ? closeWorld(t, posture)
+      : closeLive(t, inputs, posture);
     const whole: number = weight(t);
     const joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
     joints[upperBone] = upper(

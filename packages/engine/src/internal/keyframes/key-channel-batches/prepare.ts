@@ -1,12 +1,13 @@
 import type { IAutoMovieResult } from "@automovie/interface";
+
 import type {
   AutoMovieEngineMotionKeyChannels,
 } from "../../../motion/AutoMovieEngineMotionKeyChannels";
 import type {
   AutoMovieEngineMotionKeyCurve as Curve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
-import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import type { IAutoMovieEngineKernelError } from "../../../motion/IAutoMovieEngineKernelError";
+import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { describeKernelRefusal } from "../../validation-shared/describeKernelRefusal";
 import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";
 import type { IMotionKeySourcePaths } from "../key-segments/IMotionKeySourcePaths";

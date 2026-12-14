@@ -26,16 +26,25 @@ export function prepareStepLunge<Instant extends string>(
   const ground = admitStepGround(context);
   if (!ground.success) return ground;
   const distance = admitHumanNumericRange("travel", travel, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
   });
   if (!distance.success) return distance;
   const clock = readHumanValidation(context, () => ({
-    liftAt: phases.time(start), land: phases.time(time),
+    liftAt: phases.time(start),
+    land: phases.time(time),
   }));
   if (!clock.success) return clock;
   const { liftAt, land } = clock.value;
   const landing = admitHumanNumericRange("time", land, {
-    kind: "range", minimum: liftAt, maximum: null, open: "minimum", unit: "s",
+    kind: "range",
+    minimum: liftAt,
+    maximum: null,
+    open: "minimum",
+    unit: "s",
   });
   if (!landing.success) return landing;
   const out: (t: number) => number = phases.linear(start, time);
@@ -53,7 +62,11 @@ export function prepareStepLunge<Instant extends string>(
     if (!reading.success) return reading;
     const returned: number = reading.value;
     const retreat = admitHumanNumericRange("back", returned, {
-      kind: "range", minimum: land, maximum: null, open: "minimum", unit: "s",
+      kind: "range",
+      minimum: land,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
     });
     if (!retreat.success) return retreat;
     const returnLift: number = Math.max(land, returned - (land - liftAt));

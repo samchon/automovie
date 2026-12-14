@@ -1,6 +1,6 @@
 import type { IAutoMovieSequence } from "../cinematics/IAutoMovieSequence";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMoviePlaybackTimeline } from "./IAutoMoviePlaybackTimeline";
 
 /**

@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlatformDive,
@@ -12,8 +12,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Prepare a hands-first dive from a platform (`IAutoMovieMotionHumanPlatformDive`).
@@ -32,9 +32,17 @@ export function aerialPlatformDive(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlatformDive.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const p: IAutoMovieMotionHumanPlatformDive.IParams = context.params;
-  const stopping: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("stop", p.stop, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const stopping: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "stop",
+    p.stop,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!stopping.success) return stopping;
   const solved: ReturnType<typeof AutoMovieMotionHumanFlight.solve> = AutoMovieMotionHumanFlight.solve(
     context,
@@ -87,9 +95,17 @@ export function aerialPlatformDive(
   );
   if (!measured.success) return takeoffOnly({ ...measured, value: null });
   const dive: IAutoMovieMotionHumanFlight.IPreparedDive = measured.value;
-  const opening: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("lineup", p.lineup, {
-    kind: "range", minimum: 0, maximum: dive.entry.time - release, unit: "s", open: "both",
-  });
+  const opening: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "lineup",
+    p.lineup,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: dive.entry.time - release,
+      unit: "s",
+      open: "both",
+    },
+  );
   if (!opening.success) return takeoffOnly(withContactWarnings(opening, measured));
   const lineup: number = opening.value;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
@@ -114,7 +130,10 @@ export function aerialPlatformDive(
     "start" | "launch" | "gather" | "lined" | "waterEntry" | "end"
   > = clock.value;
   const dry: ReturnType<typeof dive.prepareLineup> = withContactWarnings(
-    dive.prepareLineup({ phases, end: "lined" }), measured, opening, clock,
+    dive.prepareLineup({ phases, end: "lined" }),
+    measured,
+    opening,
+    clock,
   );
   if (!dry.success)
     return withContactWarnings(takeoff.compose({
@@ -122,17 +141,26 @@ export function aerialPlatformDive(
     }), solved, launchClock);
   const immersed: ReturnType<typeof dive.entry.prepareImmersion> =
     dive.entry.prepareImmersion({ phases, start: "lined", stop: "end" });
-  return withContactWarnings(takeoff.compose({
-    phases,
-    parts: [dry, immersed],
-    decisive: "waterEntry",
-  }), solved, launchClock);
+  return withContactWarnings(
+    takeoff.compose({
+      phases,
+      parts: [dry, immersed],
+      decisive: "waterEntry",
+    }),
+    solved,
+    launchClock,
+  );
 
   function takeoffOnly(
     declined: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
   ): ReturnType<typeof takeoff.compose> {
-    return withContactWarnings(takeoff.compose({
-      phases: launch, parts: [declined],
-    }), solved, launchClock);
+    return withContactWarnings(
+      takeoff.compose({
+        phases: launch,
+        parts: [declined],
+      }),
+      solved,
+      launchClock,
+    );
   }
 }

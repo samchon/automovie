@@ -31,6 +31,7 @@ import type { IPreparedStrokeLean } from "../../balance-reading/IPreparedStrokeL
 import { prepareHumanLeanInto } from "../../balance-reading/prepareHumanLeanInto";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { readBalanceWindow } from "../../law/human-physics/readBalanceWindow";
 import { HUMAN_OPERATE_DWELL } from "../../object-affordances/operation/HUMAN_OPERATE_DWELL";
@@ -40,11 +41,11 @@ import { HUMAN_OPERATE_REACH } from "../../object-affordances/operation/HUMAN_OP
 import { HUMAN_OPERATE_STOOP } from "../../object-affordances/operation/HUMAN_OPERATE_STOOP";
 import { HUMAN_OPERATE_UPRIGHT } from "../../object-affordances/operation/HUMAN_OPERATE_UPRIGHT";
 import { HUMAN_OPERATE_WIDTH } from "../../object-affordances/operation/HUMAN_OPERATE_WIDTH";
+import type { IPart as IOperateDrivePart } from "../../object-affordances/operation/operate-drive/IPart";
 import { amount as operateDriveAmount } from "../../object-affordances/operation/operate-drive/amount";
 import { drive as operateDriveDrive } from "../../object-affordances/operation/operate-drive/drive";
 import { hinge as operateDriveHinge } from "../../object-affordances/operation/operate-drive/hinge";
 import { hingeStrokeDuration } from "../../object-affordances/operation/operate-drive/hingeStrokeDuration";
-import type { IPart as IOperateDrivePart } from "../../object-affordances/operation/operate-drive/IPart";
 import { preparePart as operateDrivePreparePart } from "../../object-affordances/operation/operate-drive/preparePart";
 import { radius as operateDriveRadius } from "../../object-affordances/operation/operate-drive/radius";
 import type { IRouted as IOperateInsertRouteRouted } from "../../object-affordances/operation/operate-insert-route/IRouted";
@@ -52,9 +53,10 @@ import { operateCorrection } from "../../object-affordances/operation/operateCor
 import { operateHand } from "../../object-affordances/operation/operateHand";
 import { operateInsertRoute } from "../../object-affordances/operation/operateInsertRoute";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
-import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
+import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { HUMAN_REACH_LEAN_LIMIT } from "../../reach-range/HUMAN_REACH_LEAN_LIMIT";
 import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
 import { travel as operateInsertTravel } from "../../striking-held/operate-insert/travel";
@@ -63,24 +65,19 @@ import { prepareHumanArmTargetOrigin } from "../prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../prepareHumanArmTargetPoint";
 import type { IPlanStroke } from "./IPlanStroke";
 import { balance as operateBalance } from "./balance";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-
-type IOperationResult = IAutoMovieResult<
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionPlan | null
->;
 
 /** Prepare the mechanism plan and keep the composition's located findings. */
 export function prepareOperatePlan(
   entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
 ): IOperationResult {
-  const route: ReturnType<typeof operateInsertRoute> = operateInsertRoute(entered, {
-    reach: HUMAN_OPERATE_REACH,
-    pace: HUMAN_OPERATE_PACE.slide,
-    width: HUMAN_OPERATE_WIDTH.insert,
-  });
+  const route: ReturnType<typeof operateInsertRoute> = operateInsertRoute(
+    entered,
+    {
+      reach: HUMAN_OPERATE_REACH,
+      pace: HUMAN_OPERATE_PACE.slide,
+      width: HUMAN_OPERATE_WIDTH.insert,
+    },
+  );
   if (!route.success) return route;
   const routed: IOperateInsertRouteRouted = route.value;
   if (routed.plan !== undefined) return withContactWarnings(routed.plan, route);
@@ -101,7 +98,9 @@ export function prepareOperatePlan(
   const modifiers: IAutoMovieMotionManner.IModifiers = styled.value;
   const at: IAutoMovieMotionTarget =
     mechanism.kind === "insert" ? mechanism.into : mechanism.at;
-  const aimed: ReturnType<ReturnType<typeof context.prepareAim>> = context.prepareAim(at)(context.offset);
+  const aimed: ReturnType<ReturnType<typeof context.prepareAim>> = context.prepareAim(at)(
+    context.offset,
+  );
   if (!aimed.success) return withContactWarnings(aimed, route, styled);
   const place: IAutoMovieMotionHumanPerformanceAim.IResult = aimed.value;
 
@@ -154,7 +153,13 @@ export function prepareOperatePlan(
   })();
   const timed: ReturnType<typeof hingeStrokeDuration> | undefined =
     mechanism.kind === "hinge" && mechanism.load !== undefined
-      ? hingeStrokeDuration(mechanism, mechanism.load, part, radius, context.offset)
+      ? hingeStrokeDuration(
+          mechanism,
+          mechanism.load,
+          part,
+          radius,
+          context.offset,
+        )
       : undefined;
   if (timed?.success === false) return withContactWarnings(timed, route, styled, aimed, drive, hinged);
   const minimum: number = timed?.value ?? 0;
@@ -205,15 +210,21 @@ export function prepareOperatePlan(
     before!.use,
     after!.use,
   ];
-  const phrase: ReturnType<typeof motionClockPhrase> = motionClockPhrase({
+  const phrase: ReturnType<typeof motionClockPhrase> = motionClockPhrase(
+    {
       prepare: reach,
       delay: before!.value,
       attack: operating,
       hold: after!.value,
       retract: reach,
-    }, context.offset);
+    },
+    context.offset,
+  );
   if (!phrase.success) return withContactWarnings(phrase, route, styled, aimed, drive, hinged, timed);
-  const clock: IAutoMovieMotionClock = motionMannerTime(phrase.value, modifiers);
+  const clock: IAutoMovieMotionClock = motionMannerTime(
+    phrase.value,
+    modifiers,
+  );
   const end: number = clock.end;
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, end);
   const preparedHand: ReturnType<typeof operateHand> = operateHand(context, {
@@ -272,7 +283,10 @@ export function prepareOperatePlan(
   if (!lean.uprightStroke) {
     const strokeStart: number = clock.time("strokeStart");
     const strokeEnd: number = clock.time("strokeEnd");
-    const progress: (t: number) => number = clock.ratio("strokeStart", "strokeEnd");
+    const progress: (t: number) => number = clock.ratio(
+      "strokeStart",
+      "strokeEnd",
+    );
     // The live writer samples the stroke boundaries at zero weight. Only
     // active contact follows the scene outside the stroke itself.
     const samples: Set<number> = new Set();
@@ -365,10 +379,7 @@ export function prepareOperatePlan(
       base,
       clock,
       contact: "strokeEnd",
-      primitives: [
-        ...(adjusted === undefined ? [] : [adjusted]),
-        arm,
-      ],
+      primitives: [...(adjusted === undefined ? [] : [adjusted]), arm],
     });
   }
   const composed: ReturnType<typeof composeMotionHumanAction> = compose(
@@ -403,5 +414,22 @@ export function prepareOperatePlan(
             })),
         }),
   };
-  return withContactWarnings({ ...composed, value }, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
+  return withContactWarnings(
+    { ...composed, value },
+    route,
+    styled,
+    aimed,
+    drive,
+    hinged,
+    timed,
+    phrase,
+    preparedHand,
+    { warnings: pitchWarnings },
+  );
 }
+
+type IOperationResult = IAutoMovieResult<
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan | null
+>;

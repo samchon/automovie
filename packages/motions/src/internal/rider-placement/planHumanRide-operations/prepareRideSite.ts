@@ -50,10 +50,13 @@ export function prepareRideSite(
       first.value.prepareSites?.([left.site, right.site]);
     if (pair !== undefined)
       return (t: number): ISample => {
-        const sample: ReturnType<typeof pair> = pair(context.offset + t);
-        if (sample.success) return { ...sample, value: mean(sample.value) };
-        return { ...sample, value: sample.value === null ? null : mean(sample.value) };
+      const sample: ReturnType<typeof pair> = pair(context.offset + t);
+      if (sample.success) return { ...sample, value: mean(sample.value) };
+      return {
+        ...sample,
+        value: sample.value === null ? null : mean(sample.value),
       };
+    };
   }
   const footLeft: Site = single(left, first);
   const footRight: Site = single(right, shared ? first : bind(right));
@@ -66,6 +69,10 @@ export function prepareRideSite(
         value: a.value === null || b.value === null ? null : mean([a.value, b.value]),
         errors: [...(a.success ? [] : a.errors), ...(b.success ? [] : b.errors)],
       }, a, b);
-    return withContactWarnings({ success: true, value: mean([a.value, b.value]) }, a, b);
+    return withContactWarnings(
+      { success: true, value: mean([a.value, b.value]) },
+      a,
+      b,
+    );
   };
 }

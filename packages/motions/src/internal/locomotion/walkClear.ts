@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanObstacleBlocking } from "../object-obstacles/prepareHumanObstacleBlocking";
 import type { IWalkClearContext } from "./IWalkClearContext";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuses a walked way that goes through something solid: a wall with no

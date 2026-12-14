@@ -6,12 +6,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { lean as humanLoadLean } from "../human-load/lean";
 import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBones";
 import {
   prepareHumanCarriedCouplingLoad,
 } from "./prepare-human-carried-coupling-load-bearable/prepareHumanCarriedCouplingLoad";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * The weight a coupled carry puts on its bearers: the bearing contacts' shares

@@ -1,22 +1,22 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanDuck,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import type { IAngles } from "./IAngles";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { BOWED } from "./BOWED";
+import type { IAngles } from "./IAngles";
 import type { IKey } from "./IKey";
 import { duckPrepareDepth } from "./duckPrepareDepth";
 import { prepareDucked } from "./prepareDucked";
@@ -49,10 +49,13 @@ export function duckUnder<Instant extends string>(
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const edge: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.edge });
-  const depth: ReturnType<typeof duckPrepareDepth> = duckPrepareDepth(context.body, {
-    posture: entry,
-    margin,
-  });
+  const depth: ReturnType<typeof duckPrepareDepth> = duckPrepareDepth(
+    context.body,
+    {
+      posture: entry,
+      margin,
+    },
+  );
   const ducked: (
     duck: IAutoMovieMotionHumanDuck.IDuck,
   ) => IAutoMovieMotionHumanPosture = prepareDucked(context.body, entry);
@@ -63,7 +66,9 @@ export function duckUnder<Instant extends string>(
     ? [start + ramp]
     : [start + ramp, end - ramp];
   for (const time of times) {
-    const frame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = edge(time);
+    const frame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = edge(
+      time,
+    );
     if (frame.warnings !== undefined) warnings.push(...frame.warnings);
     if (!frame.success) {
       errors.push(...frame.errors);
@@ -134,5 +139,9 @@ export function duckUnder<Instant extends string>(
         numbered === undefined ? [] : [numbered.use],
     ),
   });
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

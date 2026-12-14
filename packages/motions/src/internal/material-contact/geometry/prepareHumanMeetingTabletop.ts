@@ -5,7 +5,6 @@ import {
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -40,6 +39,8 @@ import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHu
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 import { prepareReach as humanHandPrepareReach } from "../../hand-placement/human-hand/prepareReach";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanMaterialContact } from "../site/prepareHumanMaterialContact";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
@@ -53,7 +54,6 @@ import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactP
 import { prepareHumanMaterialContactWorld } from "./prepareHumanMaterialContactWorld";
 import { refuseTabletopCast } from "./refuseTabletopCast";
 import { refuseTabletopReach } from "./refuseTabletopReach";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the authored tabletop geometry to the shared meeting clock. */
 export function prepareHumanMeetingTabletop(
@@ -203,7 +203,11 @@ export function prepareHumanMeetingTabletop(
       }, instants.stroke);
     }
     const bound: ReturnType<typeof readHumanPropBinding> =
-      readHumanPropBinding(context, support.prop, instants.stroke - context.offset);
+      readHumanPropBinding(
+        context,
+        support.prop,
+        instants.stroke - context.offset,
+      );
     warnings.push(...(bound.warnings ?? []));
     if (!bound.success)
       return {
@@ -303,7 +307,10 @@ export function prepareHumanMeetingTabletop(
         elbow: "placed",
       };
       const opposite: AutoMovieHumanSide = side === "left" ? "right" : "left";
-      const fitArm: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb);
+      const fitArm: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+        body,
+        limb,
+      );
       const enteredWrist: IAutoMovieVector3 | undefined =
         entered[AutoMovieEngineBoneIndex[hand]]?.worldPosition;
       // The displayed hinge already closes at this wrist. Prescribe its
@@ -338,12 +345,19 @@ export function prepareHumanMeetingTabletop(
       if (seed?.twist !== undefined && !reachesKey(bones, palm)) {
         // Let the forearm share a turn the wrist alone cannot take. The same
         // hinge branch and swivel still locate the bearing, which is read back.
-        const shared: ReturnType<typeof fitArm> = fitArm(role.entry.pose, goal, [opposite], undefined, {
-          swivel: seed.swivel,
-          branch: seed.branch,
-          prescribed: true,
-          tolerance: AutoMovieEngineRomTolerance,
-        }, instants.stroke);
+        const shared: ReturnType<typeof fitArm> = fitArm(
+          role.entry.pose,
+          goal,
+          [opposite],
+          undefined,
+          {
+            swivel: seed.swivel,
+            branch: seed.branch,
+            prescribed: true,
+            tolerance: AutoMovieEngineRomTolerance,
+          },
+          instants.stroke,
+        );
         warnings.push(...(shared.warnings ?? []));
         if (!shared.success) return shared;
         fit = shared.value;
@@ -374,7 +388,10 @@ export function prepareHumanMeetingTabletop(
           joint?.twist ?? 0,
         ]);
       });
-      const materialKey: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = material.value(bones, face.frame);
+      const materialKey: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = material.value(
+        bones,
+        face.frame,
+      );
       const score: IAutoMovieSeededChainFit["value"] = fit.value;
       if (
         (score?.overshoot ?? 0) > 0 ||
@@ -420,7 +437,10 @@ export function prepareHumanMeetingTabletop(
     }
     const segments: readonly IHumanColliderPlacementPlaced[] =
       prepareHumanColliderPlacementPlace(body.colliders.segments)(bones);
-    return { success: true, value: { support: face.frame, palm, hand, pose, segments } };
+    return {
+      success: true,
+      value: { support: face.frame, palm, hand, pose, segments },
+    };
 
     function reachesKey(
       shown: IAutoMovieResolvedBones,

@@ -15,7 +15,9 @@ export function quadrupedPelvisHip(
   const { goal, reach } = constraint;
   return {
     joint: constraint.pelvis!,
-    goal: shorten ? { ...goal, y: slackQuadrupedRootRange(goal.y, constraint) } : goal,
+    goal: shorten
+      ? { ...goal, y: slackQuadrupedRootRange(goal.y, constraint) }
+      : goal,
     reach,
   };
 }

@@ -1,7 +1,7 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { HUMAN_TRUNK_NECK_SEAT_COUNT } from "./HUMAN_TRUNK_NECK_SEAT_COUNT";
 
 /**

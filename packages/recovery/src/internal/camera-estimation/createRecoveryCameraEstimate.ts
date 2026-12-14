@@ -7,8 +7,8 @@ import type {
   IAutoMovieRecoveryCameraPoseSelection,
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryEpipolarConsensusFitting,
-  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEpipolarErrorsMeasurement,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryHomographyConsensusFitting,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
@@ -225,7 +225,11 @@ export function createRecoveryCameraEstimate(
     (at: number): [number, number] => second[at]!,
   );
   let pose: IAutoMovieRecoveryCameraPoseSelection.IResult | null = null;
-  const qualifying: ReturnType<typeof checkpoint> = checkpoint("camera-qualification", 0, 1);
+  const qualifying: ReturnType<typeof checkpoint> = checkpoint(
+    "camera-qualification",
+    0,
+    1,
+  );
   if (qualifying?.success === false) return interrupted(qualifying, consensus);
   if (epipolar.matrix !== null && indices.length >= 8) {
     try {
@@ -402,7 +406,11 @@ export function createRecoveryCameraEstimate(
       consensus,
       pose: null,
     };
-  const finished: ReturnType<typeof checkpoint> = checkpoint("camera-qualification", 1, 1);
+  const finished: ReturnType<typeof checkpoint> = checkpoint(
+    "camera-qualification",
+    1,
+    1,
+  );
   if (finished?.success === false)
     return { ...finished, value: result, errors: [...findings, ...finished.errors] };
   return findings.length === 0

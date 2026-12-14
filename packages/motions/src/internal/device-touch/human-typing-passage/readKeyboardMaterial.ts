@@ -26,7 +26,9 @@ export function readKeyboardMaterial(
   if (driven.size === 0)
     return { success: true, value: { frame: read.frame(time), covers: [] } };
 
-  const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined = read.snapshot?.(time);
+  const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined = read.snapshot?.(
+    time,
+  );
   const prop: IAutoMovieMotionHumanProp = read.prop;
   let shapes: readonly IAutoMoviePhysicalShape[] | undefined = snapshot?.posed.shapes;
   const warnings: IAutoMovieMotionError[] = [];
@@ -40,10 +42,16 @@ export function readKeyboardMaterial(
     if (prop.poseAt === undefined && prop.articulate === undefined) shapes = prop.shapes;
     else {
       const state: Readonly<Record<string, number>> = read.state?.(time) ?? {};
-      const posed: IAutoMovieMotionHumanProp.IPosed | undefined = prop.poseAt?.(time, state);
+      const posed: IAutoMovieMotionHumanProp.IPosed | undefined = prop.poseAt?.(
+        time,
+        state,
+      );
       if (posed !== undefined) shapes = posed.shapes;
       else if (prop.articulate !== undefined) {
-        const articulation: IAutoMovieMotionHumanProp.ArticulationResult = readHumanObjectArticulation(prop, state);
+        const articulation: IAutoMovieMotionHumanProp.ArticulationResult = readHumanObjectArticulation(
+          prop,
+          state,
+        );
         warnings.push(...(articulation.warnings ?? []).map(report));
         if (articulation.success) shapes = articulation.value.shapes;
         else errors.push(...articulation.errors.map(report));
@@ -56,17 +64,26 @@ export function readKeyboardMaterial(
   const covers: IAutoMoviePhysicalShape[] = (shapes ?? []).filter(
     (shape: IAutoMoviePhysicalShape): boolean => driven.has(shape.id),
   );
-  return { success: true, value: { frame: snapshot?.frame ?? read.frame(time), covers }, ...notices };
+  return {
+    success: true,
+    value: { frame: snapshot?.frame ?? read.frame(time), covers },
+    ...notices,
+  };
 
   function report(finding: IAutoMovieArchetypeError): IAutoMovieMotionError {
-    return toHumanMotionError({
-      kind: "affordance",
-      axis: finding.path,
-      value: finding.value,
-      feasible: finding.feasible,
-      reason: finding.reason,
-      fix: finding.fix,
-      source: finding,
-    }, finding.location?.filmTime ?? time, finding.location?.point, finding.severity);
+    return toHumanMotionError(
+      {
+        kind: "affordance",
+        axis: finding.path,
+        value: finding.value,
+        feasible: finding.feasible,
+        reason: finding.reason,
+        fix: finding.fix,
+        source: finding,
+      },
+      finding.location?.filmTime ?? time,
+      finding.location?.point,
+      finding.severity,
+    );
   }
 }

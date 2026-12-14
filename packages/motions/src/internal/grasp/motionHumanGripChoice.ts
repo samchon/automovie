@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineRigidTransform,
@@ -32,6 +31,8 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { GRASP_USE_TILTS } from "./GRASP_USE_TILTS";
 import { GRASP_USE_TURNS } from "./GRASP_USE_TURNS";
@@ -48,7 +49,6 @@ import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
 import { prepareHumanGripPalmClear } from "./prepareHumanGripPalmClear";
 import { selectGripClosingWrist } from "./selectGripClosingWrist";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
@@ -79,14 +79,22 @@ export function prepareHumanGripChoice(
   const { body } = context;
   const { side } = props;
   const closure: number = context.offset + props.time;
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop, props.time);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+    props.time,
+  );
   if (!bound.success) return bound;
   const reader: ReturnType<typeof context.prop> = bound.value;
   const affordances: typeof reader.prop.affordances = reader.prop.affordances;
   const affordance: IAutoMovieAffordance | undefined = affordances?.find(
     (a: IAutoMovieAffordance): boolean => a.id === props.site,
   );
-  const admitted: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(reader.prop, affordance ?? props.site, closure);
+  const admitted: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
+    reader.prop,
+    affordance ?? props.site,
+    closure,
+  );
   if (!admitted.success) return admitted;
   const frame: IAutoMovieRigidTransform = reader.frame(closure);
   const target: IAutoMovieMotionHumanGrasp.ITarget = admitted.value.at(frame);
@@ -135,7 +143,10 @@ export function prepareHumanGripChoice(
     affordances?.some(({ id, kind }) => id === "wear" && kind === "socket")
   ) {
     const declaredWrist: IAutoMovieMotionHumanHand.IWrist = wristAt(0, 0);
-    const peek: ReturnType<ReturnType<typeof prepareHumanGripPalmClear>> = prepareHumanGripPalmClear(body, side, target)(declaredWrist, closure);
+    const peek: ReturnType<ReturnType<typeof prepareHumanGripPalmClear>> = prepareHumanGripPalmClear(body, side, target)(
+      declaredWrist,
+      closure,
+    );
     if (!peek.success) return peek;
     const clearWrist: IAutoMovieMotionHumanHand.IWrist = peek.value;
     if (clearWrist !== declaredWrist)
@@ -148,9 +159,11 @@ export function prepareHumanGripChoice(
   )(posture);
   const use: typeof props.use = props.use;
   const request: Parameters<typeof prepareGraspUse>[0] | undefined = use === undefined
-    ? undefined : { context, prop: props.prop, handle: props.site, side, use };
+    ? undefined
+    : { context, prop: props.prop, handle: props.site, side, use };
   const geometry: ReturnType<typeof prepareGraspUseGeometry> | undefined = request === undefined
-    ? undefined : prepareGraspUseGeometry(request, frame);
+    ? undefined
+    : prepareGraspUseGeometry(request, frame);
   if (geometry?.success === false) return admitted.warnings === undefined ? geometry
     : { ...geometry, warnings: [...admitted.warnings, ...(geometry.warnings ?? [])] };
   const material: NonNullable<NonNullable<typeof geometry>["value"]> | undefined = geometry?.value;
@@ -277,8 +290,12 @@ export function prepareHumanGripChoice(
   const tolerance: number =
     HUMAN_ARM_TRAJECTORY_TOLERANCE + AutoMovieEngineRomTolerance;
   const leftSide: boolean = side === "left";
-  const upperBone: AutoMovieHumanoidBone = leftSide ? "leftUpperArm" : "rightUpperArm";
-  const lowerBone: AutoMovieHumanoidBone = leftSide ? "leftLowerArm" : "rightLowerArm";
+  const upperBone: AutoMovieHumanoidBone = leftSide
+    ? "leftUpperArm"
+    : "rightUpperArm";
+  const lowerBone: AutoMovieHumanoidBone = leftSide
+    ? "leftLowerArm"
+    : "rightLowerArm";
   const handBone: AutoMovieHumanoidBone = leftSide ? "leftHand" : "rightHand";
   const upperIdx: number = AutoMovieEngineBoneIndex[upperBone];
   const lowerIdx: number = AutoMovieEngineBoneIndex[lowerBone];
@@ -296,7 +313,9 @@ export function prepareHumanGripChoice(
   const shoulder: IAutoMovieVector3 = preparePoseBones(body, [upperBone])(
     prepareResolveHumanPosture(body, [upperBone])(posture).pose,
   )[upperIdx]!.worldPosition;
-  const targetAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(target.axis);
+  const targetAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    target.axis,
+  );
   const toShoulder: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     shoulder,
     target.point,
@@ -315,7 +334,10 @@ export function prepareHumanGripChoice(
   const shoulderLen: number = AutoMovieEngineVector3.length(perpShoulder);
   let thetaStar: number | undefined;
   if (approachLen > 1e-6 && shoulderLen > 1e-6) {
-    const a0: IAutoMovieVector3 = AutoMovieEngineVector3.scale(perpApproach, 1 / approachLen);
+    const a0: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      perpApproach,
+      1 / approachLen,
+    );
     const a1: IAutoMovieVector3 = AutoMovieEngineVector3.cross(targetAxis, a0);
     thetaStar =
       (Math.atan2(
@@ -344,7 +366,9 @@ export function prepareHumanGripChoice(
     return worst;
   }
   const declaredWrist0: IAutoMovieMotionHumanHand.IWrist | undefined =
-    prepareUse === undefined && stroke === undefined ? wristAt(0, 0) : undefined;
+    prepareUse === undefined && stroke === undefined
+      ? wristAt(0, 0)
+      : undefined;
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
     declaredWrist0 !== undefined &&
     reachLowerBoundMm(declaredWrist0) <= tolerance &&
@@ -480,7 +504,11 @@ export function prepareHumanGripChoice(
       for (const tilt of triedTilts) {
         const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(turn, tilt);
         if (reachLowerBoundMm(wrist) > tolerance) continue;
-        const placement: IHumanGraspPlacement = graspPlacement(turn, tilt, wrist);
+        const placement: IHumanGraspPlacement = graspPlacement(
+          turn,
+          tilt,
+          wrist,
+        );
         reachable.push(placement);
         if (facingFront) front.push(placement);
       }
@@ -553,8 +581,13 @@ export function prepareHumanGripChoice(
     closes,
   );
   const selected: IHumanGripChoiceChosen = chosen(wrist, around(reached.turn));
-  return geometry?.warnings === undefined ? { ...admitted, value: selected }
-    : { ...admitted, value: selected, warnings: [...(admitted.warnings ?? []), ...geometry.warnings] };
+  return geometry?.warnings === undefined
+    ? { ...admitted, value: selected }
+    : {
+        ...admitted,
+        value: selected,
+        warnings: [...(admitted.warnings ?? []), ...geometry.warnings],
+      };
 
   function chosen(
     wrist: IAutoMovieMotionHumanHand.IWrist,

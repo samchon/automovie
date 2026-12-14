@@ -31,7 +31,11 @@ export function prepareHumanTrunkStanceKeys(
       errors.push(...sample.errors);
       continue;
     }
-    keys.push({ ...key, beneath: sample.value, changed: change(sample.value, key.time) });
+    keys.push({
+      ...key,
+      beneath: sample.value,
+      changed: change(sample.value, key.time),
+    });
   }
   return errors.length === 0
     ? { success: true, value: keys, warnings }

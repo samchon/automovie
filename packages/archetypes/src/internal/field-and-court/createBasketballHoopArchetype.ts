@@ -11,7 +11,11 @@ export function createBasketballHoopArchetype(
   AutoMovieArchetypeBasketballHoop.Affordance,
   AutoMovieArchetypeBasketballHoop.Dimension
 > {
-  const admitted = drawGoalBuild<AutoMovieArchetypeBasketballHoop.Affordance>("basketballHoop", params, seed);
+  const admitted = drawGoalBuild<AutoMovieArchetypeBasketballHoop.Affordance>(
+    "basketballHoop",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   buildBasketballHoop(builder, d);

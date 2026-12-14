@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { BASES } from "./BASES";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { BASES } from "./BASES";
 
 /**
  * Whether a floor law is entered standing, refusing a base it has no way down

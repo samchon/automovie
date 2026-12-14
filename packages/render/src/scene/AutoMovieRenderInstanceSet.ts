@@ -30,10 +30,15 @@ export namespace AutoMovieRenderInstanceSet {
   export function buildInstancedInstanceSet(
     input: IAutoMovieRenderBuildInstancedInstanceSetProps,
   ): IAutoMovieRenderInstanceSetViewerObject {
-    const built: ReturnType<typeof buildInstancedInstanceSetInternal> = buildInstancedInstanceSetInternal(input);
+    const built: ReturnType<typeof buildInstancedInstanceSetInternal> = buildInstancedInstanceSetInternal(
+      input,
+    );
     if (built.success) return built.value;
     const error: Error = new Error(built.errors[0]!.reason);
-    reportSceneRetirement(built.value === null ? [] : [(): void => built.value!.dispose()], { error });
+    reportSceneRetirement(
+      built.value === null ? [] : [(): void => built.value!.dispose()],
+      { error },
+    );
     throw error;
   }
 

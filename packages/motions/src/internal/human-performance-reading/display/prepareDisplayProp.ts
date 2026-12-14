@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { Prop } from "../Prop";
 import type { IPropDemand } from "./IPropDemand";

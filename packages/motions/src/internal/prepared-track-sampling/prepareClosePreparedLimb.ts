@@ -77,7 +77,9 @@ export function prepareClosePreparedLimb(
   // Only the default rig reader belongs to the body. Nonzero constants
   // belong to their individual authored tracks.
   const reusable: boolean = Object.is(preferredTwist, 0);
-  const existing: ClosePreparedLimb | undefined = reusable ? cache.readers[limb] : undefined;
+  const existing: ClosePreparedLimb | undefined = reusable
+    ? cache.readers[limb]
+    : undefined;
   if (existing !== undefined) return existing;
 
   const constants: IAutoMoviePrepareChainConstants.IConstants =
@@ -91,7 +93,11 @@ export function prepareClosePreparedLimb(
   const projectValues: IAutoMovieMotionHumanBody["projection"]["values"] =
     body.projection.values;
   const reader: ClosePreparedLimb = prepareBendPreparedLimb(
-    body, limb, preferredTwist, true, finish,
+    body,
+    limb,
+    preferredTwist,
+    true,
+    finish,
   );
   if (reusable) cache.readers[limb] = reader;
   return reader;

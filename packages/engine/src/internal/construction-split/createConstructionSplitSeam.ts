@@ -1,13 +1,13 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitSeam,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { GAUSS_LEGENDRE_8_NODES } from "../numeric-integration/GAUSS_LEGENDRE_8_NODES";
 import { GAUSS_LEGENDRE_8_WEIGHTS } from "../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
 import type { ICreateConstructionSplitSeamSpanResult } from "./ICreateConstructionSplitSeamSpanResult";
@@ -18,14 +18,8 @@ export function createConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.ICreateInput,
   matchCurvature: boolean = false,
 ): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError, null> {
-  const a = input.host.jet(
-    input.station,
-    input.seam.startPhaseRad,
-  );
-  const b = input.host.jet(
-    input.station,
-    input.seam.endPhaseRad,
-  );
+  const a = input.host.jet(input.station, input.seam.startPhaseRad);
+  const b = input.host.jet(input.station, input.seam.endPhaseRad);
   if (!a.success) return a;
   if (!b.success) return b;
   const first: IAutoMovieSolidSurface.IJet = a.value;

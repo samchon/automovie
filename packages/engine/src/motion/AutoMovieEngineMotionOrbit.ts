@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -9,9 +9,9 @@ import { orbitDock } from "../internal/motion-orbit/orbitDock";
 import { orbitLand } from "../internal/motion-orbit/orbitLand";
 import { prepareKeplerOrbit } from "../internal/orbit/prepareKeplerOrbit";
 import { prepareReadOrbitalElements } from "../internal/orbit/prepareReadOrbitalElements";
-import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
+import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 
 /**
  * A spacecraft's path: orbit, launch, powered landing and docking.

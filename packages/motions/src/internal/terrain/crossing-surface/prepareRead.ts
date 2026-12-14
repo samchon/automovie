@@ -40,7 +40,10 @@ export function prepareRead(
   frame: IHumanFramePrepared,
 ): (ref: IAutoMovieMotionHumanCrossing.ISurface) => IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError, null> {
   return (ref: IAutoMovieMotionHumanCrossing.ISurface): IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError, null> => {
-    const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, ref.prop);
+    const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+      context,
+      ref.prop,
+    );
     if (reader === undefined)
       return crossingSurfaceRefusal(context, "surface.prop", ref.prop, "the crossing surface has no prop in the scene");
     const prop: IAutoMovieMotionHumanProp = reader.prop;
@@ -97,12 +100,15 @@ export function prepareRead(
       ref.point,
       "the top must be level and square to the crossing path",
     );
-    return { success: true, value: {
-      left: center.x - surface.width / 2,
-      right: center.x + surface.width / 2,
-      near: center.z - surface.depth / 2,
-      far: center.z + surface.depth / 2,
-      height: center.y,
-    } };
+    return {
+      success: true,
+      value: {
+        left: center.x - surface.width / 2,
+        right: center.x + surface.width / 2,
+        near: center.z - surface.depth / 2,
+        far: center.z + surface.depth / 2,
+        height: center.y,
+      },
+    };
   };
 }

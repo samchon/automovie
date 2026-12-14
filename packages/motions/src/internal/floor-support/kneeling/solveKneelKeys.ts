@@ -108,16 +108,19 @@ export function solveKneelKeys(
   );
   const standingHips: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     hipsAt(standing.root, humanFrameTurn(yaw));
-  const placed: ReturnType<typeof kneelPlace> = kneelPlace({
-    body,
-    hip: standingHips[k],
-    front: frontAnkle,
-    forward,
-    behind,
-    height: hipY,
-    across: AutoMovieEngineVector3.subtract(rest[f], rest[k]),
-    ...(at === undefined ? {} : { at }),
-  }, filmTime);
+  const placed: ReturnType<typeof kneelPlace> = kneelPlace(
+    {
+      body,
+      hip: standingHips[k],
+      front: frontAnkle,
+      forward,
+      behind,
+      height: hipY,
+      across: AutoMovieEngineVector3.subtract(rest[f], rest[k]),
+      ...(at === undefined ? {} : { at }),
+    },
+    filmTime,
+  );
   if (!placed.success) return placed;
   const hipK: IAutoMovieVector3 = placed.value;
   const rootKneel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -189,7 +192,9 @@ export function solveKneelKeys(
   // A staggered stance puts the ankles at different distances from the
   // hips. Use each flat key's ankle and the same knee limit as the planted
   // posture, so the swinging leg arrives at its own standing height.
-  const limit: number = prepareSolveHumanPostureReach(body)(HUMAN_POSTURE_KNEE).limit;
+  const limit: number = prepareSolveHumanPostureReach(body)(
+    HUMAN_POSTURE_KNEE,
+  ).limit;
   function reach(side: AutoMovieHumanSide): number {
     const ankle: IAutoMovieVector3 = ankleOf(side, foot0[side]);
     return Math.min(

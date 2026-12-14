@@ -4,9 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -43,7 +43,9 @@ export function prepareBaseSwimPath(
   type IPathResult = ReturnType<typeof prepareBaseSwimPath>;
   const { body, entry }: typeof context = context;
   const { water: declaredWater, stroke } = props;
-  const plane: ReturnType<typeof admitSurfaceSwimWater> = admitSurfaceSwimWater(declaredWater);
+  const plane: ReturnType<typeof admitSurfaceSwimWater> = admitSurfaceSwimWater(
+    declaredWater,
+  );
   if (!plane.success) return plane;
   const water: number = plane.value;
   const surface: boolean = stroke === "frontCrawl" || stroke === "butterfly";
@@ -58,8 +60,13 @@ export function prepareBaseSwimPath(
     }, context.offset, entry.posture.root);
   const last: IAutoMovieVector3 | undefined = path.at(-1);
   if (last === undefined) return refuse(path, "the path has no destination");
-  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, ["hips"]);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body, ["hips"]);
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    "hips",
+  ]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
+    body,
+    ["hips"],
+  );
   const hips: IAutoMovieVector3 =
     bones(entry.pose)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const distance: number = Math.hypot(last.x - hips.x, last.z - hips.z);
@@ -73,7 +80,10 @@ export function prepareBaseSwimPath(
   )
     return refuse(distance, "the terminal point must finish a whole number of stroke cycles");
 
-  const styled: ReturnType<typeof readMotionManner> = readMotionManner(context, undefined);
+  const styled: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    undefined,
+  );
   if (!styled.success) return styled;
   const tempo: number = styled.value.tempo;
   // The crawl's speed is its stroke length over this swimmer's cycle.
@@ -95,8 +105,13 @@ export function prepareBaseSwimPath(
   });
   const motion: IHumanPlan | null = planned.value;
   if (motion === null) return noHumanMotionValue(planned);
-  const warnings: IAutoMovieMotionError[] = [...(styled.warnings ?? []), ...(planned.warnings ?? [])];
-  const notices: Pick<IPathResult, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: IAutoMovieMotionError[] = [
+    ...(styled.warnings ?? []),
+    ...(planned.warnings ?? []),
+  ];
+  const notices: Pick<IPathResult, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(at(motion, 0), hips),
   ) > AutoMovieEngineFilmTolerance.SITE)
@@ -115,7 +130,11 @@ export function prepareBaseSwimPath(
     preceding = time;
   }
   return planned.success
-    ? { ...planned, value: { motion, measure: { cycles, duration: motion.end } }, ...notices }
+    ? {
+        ...planned,
+        value: { motion, measure: { cycles, duration: motion.end } },
+        ...notices,
+      }
     : { ...planned, value: { motion }, ...notices };
 
   function at(motion: IHumanPlan, time: number): IAutoMovieVector3 {
@@ -125,10 +144,15 @@ export function prepareBaseSwimPath(
       .worldPosition;
   }
   function outside(value: unknown, reason: string): IPathResult {
-    const failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> = refuse(value, reason);
+    const failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> = refuse(
+      value,
+      reason,
+    );
     return {
       ...failure,
-      errors: planned.success ? failure.errors : [...planned.errors, ...failure.errors],
+      errors: planned.success
+        ? failure.errors
+        : [...planned.errors, ...failure.errors],
       ...notices,
     };
   }

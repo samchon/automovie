@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { measureHumanReachFootwear } from "../../footwear/measureHumanReachFootwear";
 import { prepareHumanThreadSleeve as prepareSleeve } from "../hands/prepareHumanThreadSleeve";

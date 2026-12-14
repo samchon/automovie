@@ -1,9 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanContactWindow, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import type { IBoardContext as IHumanSupportFrameBoardContext } from "./IBoardContext";
 import { entered as humanSupportFrameEntered } from "./entered";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Refuse stepping from the ground onto a moving prop faster than the gait can

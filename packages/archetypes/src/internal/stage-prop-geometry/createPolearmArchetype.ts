@@ -1,19 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IPolearmModel } from "./IPolearmModel";
 import { POLEARM_BANDS } from "./POLEARM_BANDS";
 import { POLEARM_HEAD_THICKNESS } from "./POLEARM_HEAD_THICKNESS";
 import { POLEARM_LANCE_LENGTH } from "./POLEARM_LANCE_LENGTH";
 import { POLEARM_MODELS } from "./POLEARM_MODELS";
 import { POLEARM_UNITS } from "./POLEARM_UNITS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A weapon on a long shaft: a staff or a spear held in two hands, or a cavalry

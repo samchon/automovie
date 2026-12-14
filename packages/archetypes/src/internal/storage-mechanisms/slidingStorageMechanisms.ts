@@ -14,7 +14,11 @@ export function slidingStorageMechanisms(
   params: Omit<AutoMovieArchetypeStorage.IParams, "kind">,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<StorageMechanismsSlidingContact, AutoMovieArchetypeStorage.Dimension> {
-  const admitted = drawStorageMechanisms<StorageMechanismsSlidingContact>(kind, params, seed);
+  const admitted = drawStorageMechanisms<StorageMechanismsSlidingContact>(
+    kind,
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   drawersStorageConstruction(builder, d, STORAGE_CONSTRUCTION_DRAWERS[kind]);

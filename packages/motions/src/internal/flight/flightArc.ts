@@ -1,8 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
@@ -16,13 +16,13 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { LAND_TOLERANCE } from "./LAND_TOLERANCE";
 import { prepareArcRotation } from "./prepareArcRotation";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The body's ballistic arc from `start` to `end`: the root moves as the
@@ -39,10 +39,13 @@ export function flightArc<Instant extends string>(
   props: IAutoMovieMotionHumanFlight.IArc<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const clock: IAutoMovieResult<IAutoMovieMotionInterval, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): IAutoMovieMotionInterval => ({
-      start: props.phases.time(props.start),
-      end: props.phases.time(props.end),
-    }));
+    readHumanValidation(
+      context,
+      (): IAutoMovieMotionInterval => ({
+        start: props.phases.time(props.start),
+        end: props.phases.time(props.end),
+      }),
+    );
   if (!clock.success) return clock;
   const { start, end }: IAutoMovieMotionInterval = clock.value;
   if (end <= start)
@@ -95,7 +98,9 @@ export function flightArc<Instant extends string>(
     target: IAutoMovieMotionFrameTarget,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
     const launched: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-      prepareHumanFrame(context, props.takeoff ?? { type: "root" })((): IAutoMovieMotionHumanPosture => takeoff).at(start);
+      prepareHumanFrame(context, props.takeoff ?? { type: "root" })((): IAutoMovieMotionHumanPosture => takeoff).at(
+        start,
+      );
     warnings.push(...(launched.warnings ?? []));
     if (!launched.success) return launched;
     const flying: IAutoMovieVector3 = launched.value.position;
@@ -130,10 +135,15 @@ export function flightArc<Instant extends string>(
     g > 0 &&
     props.velocity !== undefined &&
     props.land === undefined;
-  const rotation: ReturnType<typeof prepareArcRotation> = parts.length !== 0 ? prepareArcRotation(start, end, heading, beneath, parts) : {
-    success: true as const,
-    value: prepareHumanCurve({ type: "rotation", keys: [{ type: "stop", time: start, value: heading }] }),
-  };
+  const rotation: ReturnType<typeof prepareArcRotation> = parts.length !== 0
+    ? prepareArcRotation(start, end, heading, beneath, parts)
+    : {
+        success: true as const,
+        value: prepareHumanCurve({
+          type: "rotation",
+          keys: [{ type: "stop", time: start, value: heading }],
+        }),
+      };
   const errors: IAutoMovieMotionError[] = [
     ...(landing?.errors ?? []),
     ...(rotation.success ? [] : rotation.errors),

@@ -38,10 +38,7 @@ export const RIFLE_DRILL_POSES: Readonly<
   ready: {
     position: { x: -0.05, y: 0.02, z: -0.14 },
     rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        YAW_Z(15),
-        PITCH_X(-62),
-      ),
+      AutoMovieEngineQuaternion.multiply(YAW_Z(15), PITCH_X(-62)),
     ),
   },
   aim: {

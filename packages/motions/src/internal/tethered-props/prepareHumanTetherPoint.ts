@@ -5,8 +5,8 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,13 +25,15 @@ export function prepareHumanTetherPoint(owner: IAutoMovieMotionHumanProp, id: st
         id,
         `the prop ${owner.subject} declares no point named ${id}`,
       );
-  return { success: true, value: (frame: IAutoMovieRigidTransform): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        site.frame.translation,
+  return {
+    success: true,
+    value: (frame: IAutoMovieRigidTransform): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          site.frame.translation,
+        ),
       ),
-    ),
   };
 }

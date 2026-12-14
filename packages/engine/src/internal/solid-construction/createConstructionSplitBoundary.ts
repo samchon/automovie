@@ -1,22 +1,22 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
-import { solidCycleHeld } from "../solid-cycle/solidCycleHeld";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
 import { planeConstructionSplitCompose } from "../construction-split/planeConstructionSplitCompose";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
+import { solidCycleHeld } from "../solid-cycle/solidCycleHeld";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 
@@ -92,9 +92,7 @@ export function createConstructionSplitBoundary(
       } };
     };
   }
-  const cycles: IAutoMovieSolidCycle.ICycle[] = face.cycles.map(
-    solidCycleCopy,
-  );
+  const cycles: IAutoMovieSolidCycle.ICycle[] = face.cycles.map(solidCycleCopy);
   const source: IAutoMovieSolidBody.IFace["sourceAtlas"] = face.sourceAtlas;
 
   /** Admit every accessed root against the bracket and previously kept face. */

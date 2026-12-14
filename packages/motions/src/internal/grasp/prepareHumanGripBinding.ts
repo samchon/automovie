@@ -15,13 +15,13 @@ import type {
 } from "@automovie/interface";
 
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
-import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
-import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
-import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
+import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
+import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
 
 /*
  * A hand holding a prop's affordance, read at a film second from the prop's
@@ -54,7 +54,13 @@ export function prepareHumanGripBinding(
   filmTime?: number,
 ): IAutoMovieResult<IGripBinding, IAutoMovieMotionError, null> {
   const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
-    filmTime === undefined ? context : { prop: (name: string): ReturnType<typeof context.prop> => context.prop(name), offset: filmTime },
+    filmTime === undefined
+      ? context
+      : {
+          prop: (name: string): ReturnType<typeof context.prop> =>
+            context.prop(name),
+          offset: filmTime,
+        },
     grip.subject,
   );
   if (!bound.success) return bound;
@@ -71,7 +77,11 @@ export function prepareHumanGripBinding(
       reason: `the prop ${grip.subject} declares no affordance ${grip.affordance}`,
       fix: "name an affordance the prop declares",
     }, filmTime);
-  const model: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(reader.prop, affordance, filmTime);
+  const model: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
+    reader.prop,
+    affordance,
+    filmTime,
+  );
   if (!model.success) return model;
   const hand: ReturnType<typeof prepareHumanGraspHand> = prepareHumanGraspHand(
     body,
@@ -83,7 +93,9 @@ export function prepareHumanGripBinding(
       (): IAutoMovieRigidTransform => reader.frame(t),
     );
   const place: IGripBinding["place"] = (transform: IAutoMovieRigidTransform): IHumanGripOnHeld => {
-    const target: IAutoMovieMotionHumanGrasp.ITarget = model.value.at(transform);
+    const target: IAutoMovieMotionHumanGrasp.ITarget = model.value.at(
+      transform,
+    );
     const wrist: IAutoMovieMotionHumanHand.IWrist = hand(target);
     const kind: AutoMovieGripKind = grip.kind ?? target.grip;
     return {

@@ -20,7 +20,13 @@ export function createOvalBallArchetype(
 
   if (!AutoMovieArchetypeOvalBall.KINDS.includes(kind))
     return refuseArchetypeVariant("ovalBall", "kind", kind, { rugby: true, americanFootball: true });
-  const prepared = drawBallBuild<AutoMovieArchetypeOvalBall.Affordance>(kind, params, seed, "composite", "soft");
+  const prepared = drawBallBuild<AutoMovieArchetypeOvalBall.Affordance>(
+    kind,
+    params,
+    seed,
+    "composite",
+    "soft",
+  );
   if (!prepared.success) return prepared;
   const { builder, d } = prepared.value;
   const diameter: number = d.diameter!;

@@ -1,4 +1,5 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 

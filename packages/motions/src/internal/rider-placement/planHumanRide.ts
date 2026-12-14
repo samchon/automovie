@@ -6,8 +6,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameSample,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
@@ -23,14 +23,14 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
-import { IDENTITY } from "../reference-frames/IDENTITY";
 import { readSupportObservation } from "../carrier-support/readSupportObservation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import { prepareRideFrame } from "./planHumanRide-operations/prepareRideFrame";
 import { prepareRideSample } from "./planHumanRide-operations/prepareRideSample";
 import { rideContacts } from "./planHumanRide-operations/rideContacts";
 import { upTilt } from "./planHumanRide-operations/upTilt";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A carried base's plan: the entry's root in the carrying site's frame, leaning
@@ -48,7 +48,10 @@ export function planHumanRide(
       reason: `two foot sites carry a standing body, not a ${props.posture} one`,
       fix: "use posture stand with feet, or ride one site without feet",
     }, context.offset);
-  const frame: ReturnType<typeof prepareRideFrame> = prepareRideFrame(context, props);
+  const frame: ReturnType<typeof prepareRideFrame> = prepareRideFrame(
+    context,
+    props,
+  );
   if (!frame.success) return frame;
   const opening: ReturnType<typeof frame.value> = frame.value(0);
   let site: IAutoMovieRigidTransform;

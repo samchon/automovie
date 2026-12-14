@@ -1,4 +1,7 @@
-import type { IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Refuse authored recovery data at its source and preserve the observed value. */
 export function refuseRecoveryAdmission(
@@ -11,6 +14,17 @@ export function refuseRecoveryAdmission(
   return {
     success: false,
     value: null,
-    errors: [{ domain: "recovery", kind: "admission", severity: "error", path, value, expected, reason, fix }],
+    errors: [
+      {
+        domain: "recovery",
+        kind: "admission",
+        severity: "error",
+        path,
+        value,
+        expected,
+        reason,
+        fix,
+      },
+    ],
   };
 }

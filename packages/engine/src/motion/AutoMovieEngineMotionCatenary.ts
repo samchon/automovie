@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionCatenary,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

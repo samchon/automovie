@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -16,15 +19,18 @@ export function prepareSeparatingZipAction(
     ? "zipClosed"
     : "pinRemoved";
   type Phase = "approach" | "first" | "transfer" | "finish";
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase, "relax">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      { name: "first", length: firstStroke, fixed: true, event: false },
-      { name: "transfer", length: secondStroke, fixed: true, event: false },
-      { name: "finish", length: settle, fixed: true, event: false },
-    ],
-    names: { end: "relax" },
-  });
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase, "relax">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "approach", length: approach, fixed: true, event: false },
+        { name: "first", length: firstStroke, fixed: true, event: false },
+        { name: "transfer", length: secondStroke, fixed: true, event: false },
+        { name: "finish", length: settle, fixed: true, event: false },
+      ],
+      names: { end: "relax" },
+    },
+  );
   if (!timed.success) return timed;
   const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end" | "relax"> = timed.value;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {

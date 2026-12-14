@@ -15,8 +15,16 @@ import { prepareHumanKissAction } from "./prepareHumanKissAction";
 export function prepareHumanKiss(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const result: ReturnType<typeof prepareHumanKissAction> = prepareHumanKissAction(context);
+  const result: ReturnType<typeof prepareHumanKissAction> = prepareHumanKissAction(
+    context,
+  );
   return result.success
-    ? withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { ...result.value, family: "kiss" }), result)
+    ? withContactWarnings(
+        AutoMovieMotionHumanAuthoring.prepareResult(context, {
+          ...result.value,
+          family: "kiss",
+        }),
+        result,
+      )
     : result;
 }

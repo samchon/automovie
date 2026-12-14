@@ -1,16 +1,18 @@
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanLayerWholeFilm,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { findHumanAnchor } from "../action-placement";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanLayerAction } from "../performance-cues/readHumanLayerAction";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
@@ -18,8 +20,6 @@ import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { findHumanLayer } from "./findHumanLayer";
 import { prepareHumanRamp } from "./prepareHumanRamp";
 import { readHumanPerformanceInstant } from "./readHumanPerformanceInstant";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /**
  * Place a layer and refuse overlap with held channels. A whole-film track
@@ -34,7 +34,10 @@ export function prepareHumanLayerWindow(
 ): IAutoMovieResult<IAutoMovieMotionHumanSegment.ILayered, IAutoMovieMotionError, null> {
   const wholeFilm: boolean = scheduled.type === "wholeFilm";
   const from = readHumanPerformanceInstant(self, scheduled.start ?? 0);
-  const to = readHumanPerformanceInstant(self, scheduled.end ?? self.schedule.end);
+  const to = readHumanPerformanceInstant(
+    self,
+    scheduled.end ?? self.schedule.end,
+  );
   const subject: string = person.performer.subject;
   const errors: IAutoMovieMotionError[] = [];
   for (const boundary of [from, to])
@@ -57,10 +60,14 @@ export function prepareHumanLayerWindow(
   function located(
     refusal: IHumanMotionAbortProps,
   ): IAutoMovieMotionError {
-    return toHumanMotionError({
-      performer: subject,
-      ...refusal,
-    }, start, person.initial.root);
+    return toHumanMotionError(
+      {
+        performer: subject,
+        ...refusal,
+      },
+      start,
+      person.initial.root,
+    );
   }
   if (end <= start)
     return { success: false, value: null, errors: [located({

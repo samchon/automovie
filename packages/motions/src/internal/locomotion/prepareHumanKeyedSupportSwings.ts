@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportSwing as ISwing } from "./IPrepareHumanKeyedSupportSwing";
 
 /**

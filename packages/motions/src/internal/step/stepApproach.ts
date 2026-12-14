@@ -19,10 +19,16 @@ export function stepApproach(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanApproach.IParams,
 ): IAutoMovieResult<IAutoMovieMotionHumanStep.IGaitPart, IAutoMovieMotionError, IAutoMovieMotionHumanStep.IGaitPart | null> {
-  const read: IAutoMovieResult<ReturnType<typeof planWalkApproach>, IAutoMovieMotionError, null> = readHumanValidation(context, () => planWalkApproach({ ...context, params: props }));
+  const read: IAutoMovieResult<ReturnType<typeof planWalkApproach>, IAutoMovieMotionError, null> = readHumanValidation(
+    context,
+    () => planWalkApproach({ ...context, params: props }),
+  );
   if (!read.success) return read;
   const walked: ReturnType<typeof planWalkApproach> = read.value;
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(walked, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    walked,
+    context,
+  );
   if (!placed.success && placed.value === null) return { ...placed, value: null };
   const plan: IHumanPlan = placed.value!;
   return { ...placed, value: { ...prepareHumanPlan(plan), end: plan.end } };

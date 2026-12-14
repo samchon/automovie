@@ -81,17 +81,25 @@ export function* householdWorkCases(
     });
   const resting: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "resting",
-    requireArchetypeFixture(AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" })),
+    requireArchetypeFixture(
+      AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" }),
+    ),
     { at: left, yaw: 0 },
   );
   const working: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "tool",
-    requireArchetypeFixture(AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" })),
+    requireArchetypeFixture(
+      AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" }),
+    ),
     { at: right, yaw: 0 },
   );
   // Cross the two shafts at a right angle, symmetrically before the chest.
   // The provisional work point is at elbow height, half a metre forward.
-  const crossing: IAutoMovieVector3 = { x: 0, y: m.shoulderHeight - m.upperArm, z: 0.5 };
+  const crossing: IAutoMovieVector3 = {
+    x: 0,
+    y: m.shoulderHeight - m.upperArm,
+    z: 0.5,
+  };
   const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const leftTurn: IAutoMovieQuaternion = turn(-45);
@@ -112,14 +120,24 @@ export function* householdWorkCases(
         type: "world",
         transform: {
           position,
-          rotation: AutoMovieEngineQuaternion.multiply(rotation, siteRotation(tool, "tip")),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            rotation,
+            siteRotation(tool, "tip"),
+          ),
         },
       },
     };
   }
   const tilt: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-  const hoe: IAutoMovieMotionHumanProp = slim("tool", right, 1.1, 0.016, "tip", tilt(140));
+  const hoe: IAutoMovieMotionHumanProp = slim(
+    "tool",
+    right,
+    1.1,
+    0.016,
+    "tip",
+    tilt(140),
+  );
   const raised: IAutoMovieVector3 = { x: -0.15, y: 0.15, z: 1 };
   const brick: IAutoMovieMotionHumanProp = slim(
     "tool",
@@ -448,26 +466,36 @@ export function* householdWorkCases(
       subject: "plank",
       frame: departure,
       points: {},
-      shapes: [{
-        id: "body",
-        material: "wood",
-        kind: "capsule",
-        radius,
-        halfLength: half - radius,
-        transform: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+      shapes: [
+        {
+          id: "body",
+          material: "wood",
+          kind: "capsule",
+          radius,
+          halfLength: half - radius,
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+              90,
+            ),
+          },
         },
-      }],
+      ],
       affordances: [
         toolCaseContact(
-          "left", "bar", { x: grip, y: 0, z: 0 },
-          { x: 0, y: 1, z: 0 }, { x: -1, y: 0, z: 0 },
+          "left",
+          "bar",
+          { x: grip, y: 0, z: 0 },
+          { x: 0, y: 1, z: 0 },
+          { x: -1, y: 0, z: 0 },
           { aperture: 2 * radius, symmetry: "round" },
         ),
         toolCaseContact(
-          "right", "bar", { x: -grip, y: 0, z: 0 },
-          { x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 },
+          "right",
+          "bar",
+          { x: -grip, y: 0, z: 0 },
+          { x: 0, y: 1, z: 0 },
+          { x: 1, y: 0, z: 0 },
           { aperture: 2 * radius, symmetry: "round" },
         ),
       ],
@@ -487,7 +515,10 @@ export function* householdWorkCases(
       travelSeconds: 1.6,
       settleSeconds: 0.4,
     };
-    const carriers: readonly [string, number][] = [["a", -station], ["b", station]];
+    const carriers: readonly [string, number][] = [
+      ["a", -station],
+      ["b", station],
+    ];
     const refusals: IMotionCaptureCase[] = [];
     const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(refusals, name, (): IAutoMovieMotionHumanPerformance.IView =>
       FamilyCaseKit.perform(
@@ -533,11 +564,17 @@ function hoeVerdicts(
   hoe: IAutoMovieMotionHumanProp,
   raised: IAutoMovieVector3,
 ): IMotionCaptureCase.IVerdict[] {
-  const stroke: ReturnType<typeof performance.prop> = performance.prop(hoe.subject);
+  const stroke: ReturnType<typeof performance.prop> = performance.prop(
+    hoe.subject,
+  );
   const blade: IAutoMovieVector3 = near(hoe, { x: 0, y: 0, z: 0 });
   // Pickup also publishes "lifted". Read only the working stroke's clock.
-  const segment: ReturnType<typeof performance.segments>[number] = performance.segments("a").at(-1)!;
-  const clock: Parameters<typeof FamilyCaseKit.event>[0] = { segments: (): (typeof segment)[] => [segment] };
+  const segment: ReturnType<typeof performance.segments>[number] = performance.segments("a").at(
+    -1,
+  )!;
+  const clock: Parameters<typeof FamilyCaseKit.event>[0] = {
+    segments: (): (typeof segment)[] => [segment],
+  };
   const marks: readonly (readonly [number, IAutoMovieVector3])[] = [
     [segment.offset, raised],
     [FamilyCaseKit.event(clock, "bite"), { x: -0.15, y: 0, z: 1 }],
@@ -553,17 +590,36 @@ function hoeVerdicts(
     miss = Math.max(miss, AutoMovieEngineVector3.distance(shown(time), point));
     if (i === 0) continue;
     const [start, from] = marks[i - 1]!;
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, from);
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      from,
+    );
     const square: number = AutoMovieEngineVector3.dot(delta, delta);
     for (let frame: number = 1; start + frame / 24 < time; ++frame) {
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(shown(start + frame / 24), from);
-      const u: number = Math.max(0, Math.min(1, AutoMovieEngineVector3.dot(offset, delta) / square));
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        shown(start + frame / 24),
+        from,
+      );
+      const u: number = Math.max(
+        0,
+        Math.min(1, AutoMovieEngineVector3.dot(offset, delta) / square),
+      );
       drift = Math.max(drift, AutoMovieEngineVector3.distance(offset, AutoMovieEngineVector3.scale(delta, u)));
     }
   }
   return [
-    everydayVerdicts.within("blade reaches all four marks", miss, AutoMovieEngineFilmTolerance.SITE, "mm"),
-    everydayVerdicts.within("blade stays on the stroke", drift, AutoMovieEngineFilmTolerance.SITE, "mm"),
+    everydayVerdicts.within(
+      "blade reaches all four marks",
+      miss,
+      AutoMovieEngineFilmTolerance.SITE,
+      "mm",
+    ),
+    everydayVerdicts.within(
+      "blade stays on the stroke",
+      drift,
+      AutoMovieEngineFilmTolerance.SITE,
+      "mm",
+    ),
   ];
 }
 
@@ -574,8 +630,12 @@ function needleVerdicts(
   working: IAutoMovieMotionHumanProp,
   crossing: IAutoMovieVector3,
 ): IMotionCaptureCase.IVerdict[] {
-  const support: ReturnType<typeof performance.prop> = performance.prop(resting.subject);
-  const stroke: ReturnType<typeof performance.prop> = performance.prop(working.subject);
+  const support: ReturnType<typeof performance.prop> = performance.prop(
+    resting.subject,
+  );
+  const stroke: ReturnType<typeof performance.prop> = performance.prop(
+    working.subject,
+  );
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const left: IAutoMovieVector3 = near(resting, origin);
   const right: IAutoMovieVector3 = near(working, origin);
@@ -584,7 +644,9 @@ function needleVerdicts(
   const frames: number = Math.ceil((performance.end - start) * 24);
   for (let frame: number = 0; frame <= frames; ++frame) {
     const time: number = Math.min(start + frame / 24, performance.end);
-    const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(support(time))(left);
+    const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(support(time))(
+      left,
+    );
     slip = Math.max(slip, AutoMovieEngineVector3.distance(shown, crossing));
   }
   const marks: readonly (readonly [string, IAutoMovieVector3])[] = [
@@ -596,16 +658,30 @@ function needleVerdicts(
   ];
   let miss: number = 0;
   for (const [event, offset] of marks) {
-    const time: number = event === "ready" ? start : FamilyCaseKit.event(performance, event);
+    const time: number = event === "ready"
+      ? start
+      : FamilyCaseKit.event(performance, event);
     const goal: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(support(time))(
       AutoMovieEngineVector3.add(left, offset),
     );
-    const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(stroke(time))(right);
+    const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(stroke(time))(
+      right,
+    );
     miss = Math.max(miss, AutoMovieEngineVector3.distance(shown, goal));
   }
   return [
-    everydayVerdicts.within("resting needle stays at the loop", slip, AutoMovieEngineFilmTolerance.SLIP, "mm"),
-    everydayVerdicts.within("working needle reaches all five marks", miss, AutoMovieEngineFilmTolerance.SITE, "mm"),
+    everydayVerdicts.within(
+      "resting needle stays at the loop",
+      slip,
+      AutoMovieEngineFilmTolerance.SLIP,
+      "mm",
+    ),
+    everydayVerdicts.within(
+      "working needle reaches all five marks",
+      miss,
+      AutoMovieEngineFilmTolerance.SITE,
+      "mm",
+    ),
   ];
 }
 

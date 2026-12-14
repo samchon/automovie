@@ -1,7 +1,8 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { undeclaredFrictionArchetype } from "../internal/physical-properties/undeclaredFrictionArchetype";
 import { valueFrictionArchetype } from "../internal/physical-properties/valueFrictionArchetype";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 /**
  * Reads cited static and kinetic friction data for supported surface pairs.

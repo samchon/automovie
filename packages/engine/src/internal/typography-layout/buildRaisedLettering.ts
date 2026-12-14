@@ -41,7 +41,11 @@ export function buildRaisedLettering(
     let solid: IAutoMovieMesh[] | undefined = solids.get(placed.codePoint);
     if (solid === undefined) {
       const glyph: IAutoMovieFontGlyph = glyphs.get(placed.codePoint)!;
-      const regions: ReturnType<typeof regionsOfGlyph> = regionsOfGlyph(glyph, layout.scale, tolerance);
+      const regions: ReturnType<typeof regionsOfGlyph> = regionsOfGlyph(
+        glyph,
+        layout.scale,
+        tolerance,
+      );
       if (!regions.success) throw new Error(regions.errors[0]!.reason);
       solid = regions.value.map(
         (region: IAutoMoviePlanarRegion): IAutoMovieMesh => {

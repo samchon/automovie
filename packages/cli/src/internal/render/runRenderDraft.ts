@@ -37,13 +37,15 @@ export async function runRenderDraft(
         fix: "Choose one view and an even from, to and rate interval.",
       }],
     };
-  const sessionHost: AutoMovieCliCaptureHost = await AutoMovieCliCaptureHost.open({
-    root,
-    env,
-    module: options.module,
-    backend: options.backend,
-    timeout: options.timeout,
-  });
+  const sessionHost: AutoMovieCliCaptureHost = await AutoMovieCliCaptureHost.open(
+    {
+      root,
+      env,
+      module: options.module,
+      backend: options.backend,
+      timeout: options.timeout,
+    },
+  );
   let stage: string | undefined;
   const retired: IAutoMovieVideoEncodingError[] = [];
   let outcome: Awaited<ReturnType<typeof draft>>;
@@ -57,7 +59,13 @@ export async function runRenderDraft(
   await dispose();
   if (retired.length === 0) return outcome;
   return outcome.success
-    ? { ...outcome, warnings: [...(outcome.warnings ?? []), ...retired.map((finding): IAutoMovieVideoEncodingError => ({ ...finding, severity: "warning" }))] }
+    ? {
+        ...outcome,
+        warnings: [
+          ...(outcome.warnings ?? []),
+          ...retired.map((finding): IAutoMovieVideoEncodingError => ({ ...finding, severity: "warning" })),
+        ],
+      }
     : { ...outcome, errors: [...outcome.errors, ...retired] };
 
   async function draft(
@@ -114,14 +122,25 @@ export async function runRenderDraft(
     if (!rendered.success) return rendered;
     const output: string = path.join(folder, filename);
     await fs.rename(outputPath, output);
-    return { ...rendered, value: { output, frames: rendered.value.frames.length, backend: session.backend } };
+    return {
+      ...rendered,
+      value: {
+        output,
+        frames: rendered.value.frames.length,
+        backend: session.backend,
+      },
+    };
   }
   async function retire(path: string, release: () => Promise<void>): Promise<void> {
     try {
       await release();
     } catch (cause: unknown) {
       retired.push({
-        domain: "video-encoding", kind: "cleanup", severity: "error", path, value: cause,
+        domain: "video-encoding",
+        kind: "cleanup",
+        severity: "error",
+        path,
+        value: cause,
         expected: "Release the draft's temporary resource.",
         reason: cause instanceof Error ? cause.message : String(cause),
         fix: "Clear the reported temporary resource before retrying.",
@@ -131,9 +150,13 @@ export async function runRenderDraft(
   async function dispose(): Promise<void> {
     if (stage !== undefined) {
       const target: string = stage;
-      await retire("$input.stage", (): Promise<void> => fs.rm(target, { recursive: true, force: true }));
+      await retire("$input.stage", (): Promise<void> =>
+        fs.rm(target, { recursive: true, force: true }),
+      );
     }
-    await retire("$input.sessionHost.close", (): Promise<void> => sessionHost.close());
+    await retire("$input.sessionHost.close", (): Promise<void> =>
+      sessionHost.close(),
+    );
   }
 }
 

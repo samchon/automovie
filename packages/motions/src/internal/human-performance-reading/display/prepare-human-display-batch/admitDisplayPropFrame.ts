@@ -1,6 +1,10 @@
-import type { Prop } from "../../Prop";
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import type { Prop } from "../../Prop";
 
 /** A requested prop frame needs a producer in the display batch. */
 export function admitDisplayPropFrame(state: Prop): IAutoMovieResult<true, IAutoMovieMotionError, null> {

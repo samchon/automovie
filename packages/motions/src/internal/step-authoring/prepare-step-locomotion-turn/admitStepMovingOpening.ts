@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { fail as prepareStepLocomotionTurnFail } from "./fail";
 
@@ -9,5 +13,10 @@ export function admitStepMovingOpening(
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   return opening === 0
     ? { success: true, value: undefined }
-    : prepareStepLocomotionTurnFail(context, "start", opening, "a moving gait cannot wait at its displayed cut pose");
+    : prepareStepLocomotionTurnFail(
+        context,
+        "start",
+        opening,
+        "a moving gait cannot wait at its displayed cut pose",
+      );
 }

@@ -10,8 +10,8 @@ import { humanBodySurfaceContactHeld } from "../body-surface-contact/humanBodySu
 import { humanBodySurfaceNormals } from "../body-surface-normals/humanBodySurfaceNormals";
 import { humanBodySurfaceNormalsRingBlend } from "../body-surface-normals/humanBodySurfaceNormalsRingBlend";
 import { humanBodySurfacePolesDomed } from "../body-surface-poles/humanBodySurfacePolesDomed";
-import { humanBodySurfaceMesh } from "./humanBodySurfaceMesh";
 import type { IHumanBodySurfaceMesh } from "./IHumanBodySurfaceMesh";
+import { humanBodySurfaceMesh } from "./humanBodySurfaceMesh";
 
 /**
  * Loft the whole calibrated body.
@@ -26,10 +26,16 @@ export function humanBodySurfaceGenerate(
     humanBodySurfaceMesh(calibration, details);
   const { context, contacts, domes, construction }: IHumanBodySurfaceMesh =
     built.value;
-  const errors: IAutoMovieSolidMesh.IError[] = built.success ? [] : [...built.errors];
+  const errors: IAutoMovieSolidMesh.IError[] = built.success
+    ? []
+    : [...built.errors];
   const warnings: IAutoMovieSolidMesh.IError[] = [...(built.warnings ?? [])];
   const faces: number[] = humanLoftMeshNormals(context.mesh);
-  const normals: ReturnType<typeof humanBodySurfaceNormals> = humanBodySurfaceNormals(calibration, context.coordinates, faces);
+  const normals: ReturnType<typeof humanBodySurfaceNormals> = humanBodySurfaceNormals(
+    calibration,
+    context.coordinates,
+    faces,
+  );
   if (normals.warnings !== undefined) warnings.push(...normals.warnings);
   if (!normals.success) errors.push(...normals.errors);
   const value: IAutoMovieHumanBodySurface.IOutput = {

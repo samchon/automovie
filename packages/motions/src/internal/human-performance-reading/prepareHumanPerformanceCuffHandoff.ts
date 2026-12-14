@@ -9,16 +9,17 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSoftAnchor,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareHumanDisplaySpeed } from "./display/prepareHumanDisplaySpeed";
@@ -30,7 +31,6 @@ import type { ICuffPin } from "./prepare-human-performance-cuff-handoff/ICuffPin
 import type { IHandFrames } from "./prepare-human-performance-cuff-handoff/IHandFrames";
 import { prepareHumanPerformanceBones } from "./prepareHumanPerformanceBones";
 import { readHumanPerformancePerson } from "./readHumanPerformancePerson";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Resolve named cuff pins against the displayed holder and receiving foot. */
 export function prepareHumanPerformanceCuffHandoff(
@@ -115,10 +115,22 @@ export function prepareHumanPerformanceCuffHandoff(
     if (!cycle.includes(particle) || binding?.kind !== "actor-bone" ||
         binding.actor === wearer ||
         (binding.bone !== "leftHand" && binding.bone !== "rightHand")) {
-      errors.push(finding("anchors", id, "each transferred cuff pin needs a separate holder's hand binding"));
+      errors.push(
+        finding(
+          "anchors",
+          id,
+          "each transferred cuff pin needs a separate holder's hand binding",
+        ),
+      );
       continue;
     }
-    pins.push({ id, particle, actor: binding.actor, hand: binding.bone, offset: binding.offset });
+    pins.push({
+      id,
+      particle,
+      actor: binding.actor,
+      hand: binding.bone,
+      offset: binding.offset,
+    });
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
 
@@ -162,7 +174,11 @@ export function prepareHumanPerformanceCuffHandoff(
     value: string | number,
     reason: string,
   ): IAutoMovieResult<never, IAutoMovieMotionError, null> {
-    return { success: false, value: null, errors: [finding(axis, value, reason)] };
+    return {
+      success: false,
+      value: null,
+      errors: [finding(axis, value, reason)],
+    };
   }
 
   function finding(axis: string, value: string | number, reason: string): IAutoMovieMotionError {

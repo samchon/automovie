@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { ILaid as IHumanFormationPathLaid } from "../human-formation-path/ILaid";
 import { lay as humanFormationPathLay } from "../human-formation-path/lay";
 import { prepareFormationTrajectoryFrame } from "../prepareFormationTrajectoryFrame";
@@ -18,7 +19,6 @@ import { TURN as HUMAN_FORMATION_TURN } from "./TURN";
 import { count as humanFormationCount } from "./count";
 import { local as humanFormationLocal } from "./local";
 import { place as humanFormationPlace } from "./place";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a
@@ -88,7 +88,10 @@ export function admitFormation(
               };
             };
   function slot(index: number): ReturnType<IHumanFormationPrepared["slot"]> {
-    const local: ReturnType<typeof humanFormationLocal> = humanFormationLocal(formation, index);
+    const local: ReturnType<typeof humanFormationLocal> = humanFormationLocal(
+      formation,
+      index,
+    );
     if (!local.success) return local;
     const spot: IAutoMovieMotionHumanFormation.ILocal = local.value;
     return {
@@ -106,7 +109,10 @@ export function admitFormation(
     };
   }
   function path(index: number): ReturnType<IHumanFormationPrepared["path"]> {
-    const local: ReturnType<typeof humanFormationLocal> = humanFormationLocal(formation, index);
+    const local: ReturnType<typeof humanFormationLocal> = humanFormationLocal(
+      formation,
+      index,
+    );
     return (
       start: number,
       end: number,
@@ -148,7 +154,9 @@ export function admitFormation(
         fix: "give the formation a slot for every member",
       });
     if (rule === "order") {
-      const order: number[] = members.map((_: IAutoMovieVector3, i: number): number => i);
+      const order: number[] = members.map(
+        (_: IAutoMovieVector3, i: number): number => i,
+      );
       return { success: true, value: (): number[] => order.slice() };
     }
     const readers: ((t: number) => IAutoMovieMotionHumanFormation.ISlot)[] = [];
@@ -178,7 +186,16 @@ export function admitFormation(
       : f.kind === "trajectory"
         ? (f.samples[f.samples.length - 1]?.time ?? null)
         : null;
-  const value: IHumanFormationPrepared = { formation, end, frame, slot, path, assign };
+  const value: IHumanFormationPrepared = {
+    formation,
+    end,
+    frame,
+    slot,
+    path,
+    assign,
+  };
   if (pathResult !== undefined) return { ...pathResult, value };
-  return trajectory === undefined ? { success: true, value } : { ...trajectory, value };
+  return trajectory === undefined
+    ? { success: true, value }
+    : { ...trajectory, value };
 }

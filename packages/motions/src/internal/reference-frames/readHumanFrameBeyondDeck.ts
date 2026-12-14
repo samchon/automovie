@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -40,18 +40,20 @@ export function readHumanFrameBeyondDeck(
   if (read.success) return read;
   return {
     ...read,
-    errors: read.errors.map((finding: IAutoMovieMotionError): IAutoMovieMotionError => ({
-      ...finding,
-      performer: finding.performer || context.subject,
-      path: axis,
-      axis,
-      value: subject,
-      source: finding,
-      location: {
-        ...finding.location,
-        subject: finding.location?.subject ?? context.subject,
-        filmTime: finding.location?.filmTime ?? context.offset,
-      },
-    })),
+    errors: read.errors.map(
+      (finding: IAutoMovieMotionError): IAutoMovieMotionError => ({
+        ...finding,
+        performer: finding.performer || context.subject,
+        path: axis,
+        axis,
+        value: subject,
+        source: finding,
+        location: {
+          ...finding.location,
+          subject: finding.location?.subject ?? context.subject,
+          filmTime: finding.location?.filmTime ?? context.offset,
+        },
+      }),
+    ),
   };
 }

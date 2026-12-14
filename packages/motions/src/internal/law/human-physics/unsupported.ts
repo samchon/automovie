@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanBalance, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -11,12 +15,15 @@ export function unsupported(
   reason: string,
   filmTime?: number,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return refuseHumanMotion({
-    kind: "parameter",
-    axis: "balance.by",
-    value: part,
-    feasible: null,
-    reason,
-    fix: "choose a supported balancing part or omit balance",
-  }, filmTime);
+  return refuseHumanMotion(
+    {
+      kind: "parameter",
+      axis: "balance.by",
+      value: part,
+      feasible: null,
+      reason,
+      fix: "choose a supported balancing part or omit balance",
+    },
+    filmTime,
+  );
 }

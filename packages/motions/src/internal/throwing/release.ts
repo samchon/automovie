@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRelease,
 } from "@automovie/interface";
 
@@ -77,24 +77,33 @@ export function release(
       if (!prefix.success) return withContactWarnings({
         ...prefix, errors: [...sample.errors, ...prefix.errors],
       }, clock, sample);
-      return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        overlay: true,
-        phases: prefix.value,
-        base: AutoMovieMotionHumanBase.entered(context, { phases: prefix.value }),
-        parts: [sample],
-      }), clock, prefix);
+      return withContactWarnings(
+        AutoMovieMotionHumanAuthoring.prepareResult(context, {
+          overlay: true,
+          phases: prefix.value,
+          base: AutoMovieMotionHumanBase.entered(context, {
+            phases: prefix.value,
+          }),
+          parts: [sample],
+        }),
+        clock,
+        prefix,
+      );
     }
     parts.push(
-      withContactWarnings(AutoMovieMotionHumanCustody.prepareLaunch(context, {
-        phases,
-        prop: held,
-        sides: [side],
-        time: "open",
-        aim: {
-          type: "velocity",
-          velocity: sample.value.velocity,
-        },
-      }), sample),
+      withContactWarnings(
+        AutoMovieMotionHumanCustody.prepareLaunch(context, {
+          phases,
+          prop: held,
+          sides: [side],
+          time: "open",
+          aim: {
+            type: "velocity",
+            velocity: sample.value.velocity,
+          },
+        }),
+        sample,
+      ),
     );
   }
   if (launch !== undefined)
@@ -122,7 +131,10 @@ export function release(
       ],
     },
     phases,
-    base: { ...clock, value: AutoMovieMotionHumanBase.entered(context, { phases }) },
+    base: {
+      ...clock,
+      value: AutoMovieMotionHumanBase.entered(context, { phases }),
+    },
     parts,
   });
 }

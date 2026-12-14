@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -18,6 +17,7 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Draw a gripped object out of its carrier: the held object carried from the

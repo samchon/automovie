@@ -8,18 +8,18 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "../../apparel/overhead/IHumanClosedCollarRemovalCourse";
 import type { IHumanThreadMeasure } from "../../apparel/overhead/IHumanThreadMeasure";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareLayPreparedLimb } from "../../prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
@@ -44,7 +44,9 @@ export function prepareLiftWrist(
   const side = track.limb === "rightArm" ? "right" : "left";
   const hand = prepareHumanPostureLinkFrame(body, `${side}Hand`);
   const elbow = prepareHumanPostureLinkFrame(body, `${side}LowerArm`);
-  const lower: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(context)(opening);
+  const lower: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(context)(
+    opening,
+  );
   if (!lower.success) return lower;
   const posture: typeof lower.value = lower.value;
   const prior = prepareLayPreparedLimb(body, track);
@@ -71,12 +73,15 @@ export function prepareLiftWrist(
     keys: [{ type: "stop", time: opening, value: captured.rotation }],
   });
   const position = prepareReadPreparedVector(path);
-  const fit = prepareFitHumanLimbKey({
-    body,
-    limb: track.limb,
-    command: "AutoMovieMotionHumanReach.thread",
-    ...(context.work === undefined ? {} : { work: context.work }),
-  }, [{}]);
+  const fit = prepareFitHumanLimbKey(
+    {
+      body,
+      limb: track.limb,
+      command: "AutoMovieMotionHumanReach.thread",
+      ...(context.work === undefined ? {} : { work: context.work }),
+    },
+    [{}],
+  );
   const swivel = prepareReadPreparedScalar(track.swivel);
   const twist = prepareReadPreparedScalar(track.twist);
   let nextKey: number = 1;
@@ -105,7 +110,10 @@ export function prepareLiftWrist(
       nextKey++,
     );
     if (!seed.success) return seed;
-    const value: ILiftKey = { swivel: seed.value.swivel, twist: seed.value.twist ?? 0 };
+    const value: ILiftKey = {
+      swivel: seed.value.swivel,
+      twist: seed.value.twist ?? 0,
+    };
     return { ...seed, value };
   }
   function curve(keys: readonly ILiftKey[], seconds: readonly number[], name: keyof ILiftKey): IAutoMovieMotionHumanPreparedLimb["swivel"] {
@@ -152,12 +160,14 @@ export function prepareLiftWrist(
         2 * radius * Math.sin(angle / 2)) / AutoMovieEngineFilmTolerance.REFINEMENT;
     };
   }
-  const placed: ReturnType<typeof placeHumanFittedKeys<ILiftKey>> = placeHumanFittedKeys({
-    type: "checked",
-    times: [opening, clear],
-    fitResult: key,
-    error: (keys, seconds) => error(lift(keys, seconds)),
-  });
+  const placed: ReturnType<typeof placeHumanFittedKeys<ILiftKey>> = placeHumanFittedKeys(
+    {
+      type: "checked",
+      times: [opening, clear],
+      fitResult: key,
+      error: (keys, seconds) => error(lift(keys, seconds)),
+    },
+  );
   if (!placed.success) return withContactWarnings({
     ...placed,
     value: placed.value === null ? null : {
@@ -167,7 +177,9 @@ export function prepareLiftWrist(
   const { keys, times: seconds }: typeof placed.value = placed.value;
   const fitted: IAutoMovieMotionHumanPreparedLimb = lift(keys, seconds);
   const measured: (time: number) => number = error(fitted);
-  const missed: number | undefined = seconds.find((time: number): boolean => measured(time) > 1);
+  const missed: number | undefined = seconds.find(
+    (time: number): boolean => measured(time) > 1,
+  );
   if (missed !== undefined)
     return withContactWarnings(refuseHumanMotion(wardrobeFinding("reach", { second: missed, limb: track.limb },
       "the wrist cannot retain the collar's fixed attitude on its lift"), context.offset + missed), lower, placed);

@@ -22,14 +22,20 @@ export function sampler(
   s: number,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
   if (chain.solid !== undefined) {
-    const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, s);
+    const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
+      chain,
+      s,
+    );
     if (!admitted.success) return admitted;
     const surface: IAutoMovieSolidSurface = chain.solid.surface;
-    return { success: true, value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-      if (surface.point !== undefined) return surface.point(s, t);
-      const at: ReturnType<typeof surface.jet> = surface.jet(s, t);
-      return at.success ? { ...at, value: at.value.p } : at;
-    } };
+    return {
+      success: true,
+      value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+        if (surface.point !== undefined) return surface.point(s, t);
+        const at: ReturnType<typeof surface.jet> = surface.jet(s, t);
+        return at.success ? { ...at, value: at.value.p } : at;
+      },
+    };
   }
   if (chain.basis !== "spline" || present(chain)) return whole(chain, s);
   return lazy(chain, s);

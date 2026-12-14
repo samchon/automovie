@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTap } from "../../architecture/AutoMovieArchetypeTap";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { TAP_BANDS } from "./TAP_BANDS";
 import { TAP_SPOUT } from "./TAP_SPOUT";
 import { TAP_TURN } from "./TAP_TURN";
 import { TAP_UNITS } from "./TAP_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A single-lever mixer tap of a sink or a basin. */
 export function createTapArchetype(

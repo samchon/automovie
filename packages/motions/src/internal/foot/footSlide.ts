@@ -47,7 +47,12 @@ export function footSlide<Instant extends string>(
   const { phases, side }: IAutoMovieMotionHumanFoot.ISlide<Instant> = props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  const window: ReturnType<typeof forward> = forward(context, props.end, start, end);
+  const window: ReturnType<typeof forward> = forward(
+    context,
+    props.end,
+    start,
+    end,
+  );
   if (!window.success) return window;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = context.entry.feet[side];
   if (!foot.planted)
@@ -71,8 +76,12 @@ export function footSlide<Instant extends string>(
     ? undefined
     : AutoMovieEngineQuaternion.inverse(opening.rotation);
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> | undefined =
-    context.beneath?.length ? prepareHumanBeneathObservation(context) : undefined;
-  const entered: ReturnType<NonNullable<typeof beneath>> | undefined = beneath?.(start);
+    context.beneath?.length
+      ? prepareHumanBeneathObservation(context)
+      : undefined;
+  const entered: ReturnType<NonNullable<typeof beneath>> | undefined = beneath?.(
+    start,
+  );
   if (entered?.success === false) return withContactWarnings(entered, bound);
   const posture: IAutoMovieMotionHumanPosture = entered?.value ?? context.entry.posture;
   const assemble = beneath === undefined
@@ -139,7 +148,9 @@ export function footSlide<Instant extends string>(
     frame.at?.(end) ?? { success: true, value: undefined };
   if (!closed.success) return withContactWarnings(closed, bound, entered);
   const closing: IAutoMovieRigidTransform | undefined = closed.value;
-  const exited: ReturnType<NonNullable<typeof beneath>> | undefined = beneath?.(end);
+  const exited: ReturnType<NonNullable<typeof beneath>> | undefined = beneath?.(
+    end,
+  );
   if (exited?.success === false) return withContactWarnings(exited, bound, entered, closed);
   const last: IAutoMoviePose =
     assemble === undefined || exited === undefined
@@ -198,5 +209,11 @@ export function footSlide<Instant extends string>(
       ),
     ],
   });
-  return withContactWarnings({ ...fitted, value }, bound, entered, closed, exited);
+  return withContactWarnings(
+    { ...fitted, value },
+    bound,
+    entered,
+    closed,
+    exited,
+  );
 }

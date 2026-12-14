@@ -1,4 +1,8 @@
-import { AutoMovieRenderFilm, type AutoMovieRenderDrawSubjects, type IAutoMovieRenderFilm } from "@automovie/render";
+import {
+  AutoMovieRenderFilm,
+  type AutoMovieRenderDrawSubjects,
+  type IAutoMovieRenderFilm,
+} from "@automovie/render";
 import {
   AmbientLight,
   BoxGeometry,

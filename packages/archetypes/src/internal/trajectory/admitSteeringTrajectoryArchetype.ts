@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieMotionTrajectory } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieMotionTrajectory,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";

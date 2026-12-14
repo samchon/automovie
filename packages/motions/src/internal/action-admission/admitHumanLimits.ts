@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPartRefusal } from "./IHumanPartRefusal";
-
 
 /**
  * Refuse two limits that overlap in time and leave a joint's axis no range.

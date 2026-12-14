@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanTypeText, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanTypeText,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { PITCH as HUMAN_TYPING_PASSAGE_PITCH } from "./PITCH";
 import { ROWS as HUMAN_TYPING_PASSAGE_ROWS } from "./ROWS";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A key's centre in the keyboard's frame, metres: `x` toward the user's left,

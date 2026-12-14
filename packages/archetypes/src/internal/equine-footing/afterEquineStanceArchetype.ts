@@ -46,7 +46,9 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
     prepareEquineBodyPose(animal);
   if (!prepared.success) return { ...prepared, value: ride };
   const body: IEquineBodyPosePrepared<Id, D> = prepared.value;
-  const advisory = prepared.warnings === undefined ? {} : { warnings: prepared.warnings };
+  const advisory = prepared.warnings === undefined
+    ? {}
+    : { warnings: prepared.warnings };
   const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
   const parts: readonly IAutoMovieModelPart[] = halt.archetype.parts;
   const trunkPart: IAutoMovieModelPart = partEquineStanceArchetype(
@@ -225,10 +227,12 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
     return {
       success: false,
       value: spans.length === 0 ? ride : finish(),
-      errors: time === undefined ? errors : errors.map((finding) => ({
-        ...finding,
-        location: { filmTime: time, ...finding.location },
-      })),
+      errors: time === undefined
+        ? errors
+        : errors.map((finding) => ({
+            ...finding,
+            location: { filmTime: time, ...finding.location },
+          })),
       ...advisory,
     };
   }
@@ -253,7 +257,12 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
         const stood: IEquineStanceArchetypeSpan<Id, D>["stood"] = spans[index - 1]?.stood;
         return stood === undefined
           ? ride.at(t)
-          : sample(stood.success ? { ...stood, value: copyArchetypePose(stood.value) } : stood, t);
+          : sample(
+              stood.success
+                ? { ...stood, value: copyArchetypePose(stood.value) }
+                : stood,
+              t,
+            );
       }
       const { plan, held, settle, end, entryPose }: IEquineStanceArchetypeSpan<Id, D> = span;
       const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
@@ -289,7 +298,10 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       };
       const fallback: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
       const source: AutoMovieArchetypeRide.ISample<Id, D>["articulation"] = fallback.articulation;
-      const warnings: IAutoMovieArchetypeError[] = [...(source?.warnings ?? []), ...(posed.warnings ?? [])];
+      const warnings: IAutoMovieArchetypeError[] = [
+        ...(source?.warnings ?? []),
+        ...(posed.warnings ?? []),
+      ];
       return {
         ...fallback,
         articulation: {

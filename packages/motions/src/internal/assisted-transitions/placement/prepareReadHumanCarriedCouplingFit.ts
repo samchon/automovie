@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../quadratic/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 import type { IHumanQuadraticModelModel } from "../../quadratic/IHumanQuadraticModelModel";
 import type {
@@ -41,7 +42,6 @@ import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCoupl
 import { prepareHumanCarriedGripGaps } from "./prepareHumanCarriedGripGaps";
 import { prepareHumanCarriedStraddleClear } from "./prepareHumanCarriedStraddleClear";
 import { prepareReadHumanCarriedCouplingRigid } from "./prepareReadHumanCarriedCouplingRigid";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Register the carried region on the bearer at the authored key. If any wrist
@@ -395,7 +395,9 @@ export function prepareReadHumanCarriedCouplingFit(
   // Downstream mass and contact consumers receive the full winning key.
     return {
       success: true,
-      value: met.read === keyed ? keyed : { ...met.read, mine: trunk(key(met.read.fit.legs)) },
+      value: met.read === keyed
+        ? keyed
+        : { ...met.read, mine: trunk(key(met.read.fit.legs)) },
     };
   };
 }

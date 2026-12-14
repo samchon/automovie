@@ -1,5 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 

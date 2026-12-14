@@ -14,7 +14,10 @@ export function stepSlip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.ISlip<Instant>,
 ): ReturnType<typeof prepareStepSlip<Instant>> {
-  return prepareStepSlip(context, props, (): IAutoMovieMotionHumanPreparedPart =>
-    AutoMovieMotionHumanBase.entered(context, props),
+  return prepareStepSlip(
+    context,
+    props,
+    (): IAutoMovieMotionHumanPreparedPart =>
+      AutoMovieMotionHumanBase.entered(context, props),
   );
 }

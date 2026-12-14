@@ -28,7 +28,9 @@ export function read(
   if (native === null || invalidFirst || invalidSecond || invalidShoulder) {
     const errors: IAutoMovieGeometryError[] = [];
     function invalid(path: string, value: unknown, reason: string): void {
-      errors.push(...refuseGeometry("measurement", reason, { path, value }).errors);
+      errors.push(
+        ...refuseGeometry("measurement", reason, { path, value }).errors,
+      );
     }
     if (native === null)
       invalid("$input.ray.native", native, "The conic ray needs a selected native clock.");

@@ -1,17 +1,17 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplitCompose,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionSkinCut } from "../../geometry/AutoMovieEngineConstructionSkinCut";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
@@ -257,7 +257,9 @@ export function deriveConstructionSplitCompose(
         const root = bounds[i]!.at(psi);
         if (!root.success) return root;
         const sampled = child.surface.jet(root.value.station, psi);
-        return sampled.success ? { ...sampled, value: place(sampled.value.p) } : sampled;
+        return sampled.success
+          ? { ...sampled, value: place(sampled.value.p) }
+          : sampled;
       }
       const start = at(pa);
       if (!start.success) return start;

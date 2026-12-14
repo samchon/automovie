@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
 import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
@@ -33,7 +34,6 @@ import { prepareInteractionMeshBone } from "./prepareInteractionMeshBone";
 import { prepareInteractionMeshCoordinate } from "./prepareInteractionMeshCoordinate";
 import { prepareInteractionMeshEvaluate } from "./prepareInteractionMeshEvaluate";
 import { prepareInteractionMeshPoints } from "./prepareInteractionMeshPoints";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Adapt a key pose.

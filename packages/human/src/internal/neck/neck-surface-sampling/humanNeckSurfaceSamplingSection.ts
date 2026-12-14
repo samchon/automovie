@@ -1,15 +1,15 @@
 import {
   AutoMovieEngineLoftChain,
-  AutoMovieEngineLoftParameter,
   AutoMovieEngineLoftFrame,
+  AutoMovieEngineLoftParameter,
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanNeckSurface,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_NECK_SURFACE_SAMPLING_PHASES } from "./HUMAN_NECK_SURFACE_SAMPLING_PHASES";
@@ -37,10 +37,15 @@ export function humanNeckSurfaceSamplingSection(
   if (!placement.success) return placement;
   const { frame, axis }: typeof placement.value = placement.value;
   // An emitted phase may also measure the perimeter. Observe it just once.
-  const unique: number[] = [...new Set([...phases, ...HUMAN_NECK_SURFACE_SAMPLING_PHASES])];
+  const unique: number[] = [
+    ...new Set([...phases, ...HUMAN_NECK_SURFACE_SAMPLING_PHASES]),
+  ];
   const sampled: ReturnType<typeof AutoMovieEngineLoftChain.ring> =
     AutoMovieEngineLoftChain.ring(chain, station, unique);
-  const warnings: IAutoMovieGeometryError[] = [...(placement.warnings ?? []), ...(sampled.warnings ?? [])];
+  const warnings: IAutoMovieGeometryError[] = [
+    ...(placement.warnings ?? []),
+    ...(sampled.warnings ?? []),
+  ];
   if (!sampled.success) return { ...sampled, warnings };
   const byPhase: Map<number, AutoMovieVector3Tuple> = new Map();
   for (const [index, phase] of unique.entries()) byPhase.set(phase, sampled.value[index]!);
@@ -71,10 +76,7 @@ export function humanNeckSurfaceSamplingSection(
     chain: chain.name,
     stationMm: station,
     requestedHeight: requestedHeight * scale,
-    centre: AutoMovieEngineSolidVector.scale(
-      axis,
-      scale,
-    ),
+    centre: AutoMovieEngineSolidVector.scale(axis, scale),
     frame: {
       origin: AutoMovieEngineSolidVector.scale(frame.origin, scale),
       u: [...frame.u],
@@ -86,7 +88,9 @@ export function humanNeckSurfaceSamplingSection(
     sourcePhases: [...phases],
     displayCoordinates: AutoMovieEngineLoftParameter.phases(
       "arclength",
-      points.map((point: AutoMovieVector3Tuple): [number, number] => AutoMovieEngineLoftFrame.local(frame, point)),
+      points.map((point: AutoMovieVector3Tuple): [number, number] =>
+        AutoMovieEngineLoftFrame.local(frame, point),
+      ),
     ),
     circumference: circumference * scale,
     breadth: (maxZ - minZ) * scale,

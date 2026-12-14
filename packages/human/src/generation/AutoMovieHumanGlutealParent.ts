@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieHumanGlutealParent,
   IAutoMovieGeometryError,
-  IAutoMovieViewPart,
+  IAutoMovieHumanGlutealParent,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanGlutealParentCreate } from "../internal/trunk/gluteal-parent/humanGlutealParentCreate";

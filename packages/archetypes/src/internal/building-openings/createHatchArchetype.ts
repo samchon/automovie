@@ -1,15 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HATCH_BANDS } from "./HATCH_BANDS";
 import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
 import { HATCH_UNITS } from "./HATCH_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build a steel roof hatch with its curb at model Y zero. */
 export function createHatchArchetype(

@@ -3,8 +3,8 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IArticulationPosedState } from "./IArticulationPosedState";
-import { copyMotionArticulation } from "./copyMotionArticulation";
 import type { IPreparedModelArticulation } from "./IPreparedModelArticulation";
+import { copyMotionArticulation } from "./copyMotionArticulation";
 
 /** Expose contact frames and owned motions for a resolved articulation state. */
 export function prepareProjectionArticulation(

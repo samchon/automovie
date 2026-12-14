@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
   IAutoMoviePhysicalShapeCapsule,
   IAutoMoviePhysicalShapeSphere,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";

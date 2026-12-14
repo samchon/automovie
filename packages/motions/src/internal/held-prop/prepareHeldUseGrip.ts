@@ -149,12 +149,16 @@ export function prepareHeldUseGrip(
     use: { tip: point, line: grasp.line, at: { region } },
     clear,
   };
-  const material: ReturnType<typeof prepareGraspUseGeometry> = prepareGraspUseGeometry(use);
+  const material: ReturnType<typeof prepareGraspUseGeometry> = prepareGraspUseGeometry(
+    use,
+  );
   if (!material.success) return material;
-  const value: IAutoMovieMotionHumanGrasp.IKey = prepareGraspUse(use, material.value)({
-    point: hand?.worldPosition ?? { x: 0, y: 0, z: 0 },
-    rotation: hand?.worldRotation ?? AutoMovieEngineQuaternion.identity(),
-  });
+  const value: IAutoMovieMotionHumanGrasp.IKey = prepareGraspUse(use, material.value)(
+    {
+      point: hand?.worldPosition ?? { x: 0, y: 0, z: 0 },
+      rotation: hand?.worldRotation ?? AutoMovieEngineQuaternion.identity(),
+    },
+  );
   return { ...material, value };
 }
 

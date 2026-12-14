@@ -2,12 +2,12 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -50,7 +50,10 @@ export function prepareLaid(
   };
   if (place.freedom !== undefined) {
     const freedom: IAutoMovieMotionContactFreedom = place.freedom;
-    return (): IAutoMovieResult<ILaid, IAutoMovieMotionError, null> => ({ success: true, value: { goal: { ...goal, freedom }, use: setback.use } });
+    return (): IAutoMovieResult<ILaid, IAutoMovieMotionError, null> => ({
+      success: true,
+      value: { goal: { ...goal, freedom }, use: setback.use },
+    });
   }
   if (!flat) return (): IAutoMovieResult<ILaid, IAutoMovieMotionError, null> => ({ success: true, value: { goal, use: setback.use } });
   const point: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =

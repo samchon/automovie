@@ -124,8 +124,9 @@ export function appendConstructionProfileBody(
           boundary.push({ row: 0, column: j });
         loops.push({
           kind: "island",
-          vertices: boundary.map(({ row, column }: IConstructionProfileGridIndex): number =>
-            vertex(i, row, column),
+          vertices: boundary.map(
+            ({ row, column }: IConstructionProfileGridIndex): number =>
+              vertex(i, row, column),
           ),
           chart: boundary.map(
             ({ row, column }: IConstructionProfileGridIndex): AutoMovieVector2Tuple => [

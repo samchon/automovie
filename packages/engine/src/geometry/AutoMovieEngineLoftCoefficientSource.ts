@@ -1,8 +1,8 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftCoefficientSource,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 

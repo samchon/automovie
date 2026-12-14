@@ -60,7 +60,9 @@ export function boundsQuadrupedRootRange(
       ? cap
       : slackQuadrupedRootRange(
           cap,
-          loadedQuadrupedRootRange(left) >= loadedQuadrupedRootRange(right) ? left : right,
+          loadedQuadrupedRootRange(left) >= loadedQuadrupedRootRange(right)
+            ? left
+            : right,
         );
     if (shared < bound.maximum)
       [bound.maximum, bound.highest] = [

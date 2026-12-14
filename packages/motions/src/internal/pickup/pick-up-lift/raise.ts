@@ -142,7 +142,11 @@ export function raise(
   const upright: IAutoMovieMotionHumanPosture = complete?.(held) ?? held;
   for (const reach of [BEND_LOWER_REACH * arm, arm]) {
     // The trunk, inclined toward the lifted place.
-    const solved: ReturnType<typeof solveTrunk> = solveTrunk(upright, lifted, reach);
+    const solved: ReturnType<typeof solveTrunk> = solveTrunk(
+      upright,
+      lifted,
+      reach,
+    );
     if (solved.success)
       return {
         trunk: {

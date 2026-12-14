@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
-  IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import type { IPreparedBall } from "./human-ball/IPreparedBall";
 import type { IPlaced } from "./human-ball/IPlaced";
+import type { IPreparedBall } from "./human-ball/IPreparedBall";
 import { preparePlaced } from "./human-ball/preparePlaced";
 
 /** Admit ball geometry once and locate each frame read on the film clock. */
@@ -18,7 +18,11 @@ export function prepareHumanBall(
   axis: string,
   filmTime: number = context.offset,
 ): IAutoMovieResult<IPreparedBall, IAutoMovieMotionError, null> {
-  const shape: ReturnType<typeof preparePlaced> = preparePlaced(reader.prop, axis, filmTime);
+  const shape: ReturnType<typeof preparePlaced> = preparePlaced(
+    reader.prop,
+    axis,
+    filmTime,
+  );
   if (!shape.success) return shape;
   const placed: IPlaced = shape.value;
   return { ...shape, value: {

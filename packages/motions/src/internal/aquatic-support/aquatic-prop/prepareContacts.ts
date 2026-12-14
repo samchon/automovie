@@ -6,17 +6,17 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
-import type { IContact as IAquaticPropContact } from "./IContact";
-import type { IWanted as IAquaticPropWanted } from "./IWanted";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
+import type { IContact as IAquaticPropContact } from "./IContact";
+import type { IWanted as IAquaticPropWanted } from "./IWanted";
 
 /**
  * Prepare the required named affordances of a carrier, read on the carrier's
@@ -89,17 +89,22 @@ export function prepareContacts(
       const affordance: IAutoMovieAffordance | undefined = projected[i] ??
         (indexed?.id === id ? indexed : all.find((item: IAutoMovieAffordance): boolean => item.id === id));
       if (affordance?.kind !== kind) {
-        errors.push(toHumanMotionError({
-          kind: "affordance",
-          axis: "support",
-          value: `${carrier.prop.subject}.${id}`,
-          feasible: {
-            kind: "alternatives",
-            values: all.filter((a) => a.kind === kind).map((a) => a.id),
-          },
-          reason: `this crew station requires a ${kind} contact at ${id}`,
-          fix: "register a craft or prop with the named station contact",
-        }, t));
+        errors.push(
+          toHumanMotionError(
+            {
+              kind: "affordance",
+              axis: "support",
+              value: `${carrier.prop.subject}.${id}`,
+              feasible: {
+                kind: "alternatives",
+                values: all.filter((a) => a.kind === kind).map((a) => a.id),
+              },
+              reason: `this crew station requires a ${kind} contact at ${id}`,
+              fix: "register a craft or prop with the named station contact",
+            },
+            t,
+          ),
+        );
         continue;
       }
       const placed: ReturnType<NonNullable<(typeof moves)[number]>> | undefined =
@@ -128,6 +133,11 @@ export function prepareContacts(
     const warnings: readonly IAutoMovieArchetypeError[] = articulation?.warnings ?? [];
     return errors.length === 0
       ? { success: true, value, warnings }
-      : { success: false, value: value.length === 0 ? null : value, errors, warnings };
+      : {
+          success: false,
+          value: value.length === 0 ? null : value,
+          errors,
+          warnings,
+        };
   };
 }

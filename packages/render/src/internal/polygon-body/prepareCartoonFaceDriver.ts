@@ -52,7 +52,10 @@ export function prepareCartoonFaceDriver(
         reason: "Cartoon cues require ordered non-overlapping film intervals",
         fix: "Move this cue after the previous transition and hold.", feasible: null,
       }, cue.at));
-    const prepared: ReturnType<typeof prepareCartoonFaceChannels> = prepareCartoonFaceChannels(cue, path);
+    const prepared: ReturnType<typeof prepareCartoonFaceChannels> = prepareCartoonFaceChannels(
+      cue,
+      path,
+    );
     if (!prepared.success) errors.push(...prepared.errors);
     else if (errors.length === 0) {
       cues.push({ at: cue.at, ease: cue.ease ?? 0 });
@@ -98,11 +101,21 @@ export function prepareCartoonFaceDriver(
     }
     const units: AutoMovieRenderHumanCartoon.IUnitIntensity[] = [];
     for (const unit of AutoMovieRenderHumanCartoon.SUPPORTED_UNITS) {
-      const previous: AutoMovieRenderHumanCartoon.IBilateralMouthIntensity | undefined = before.units.get(unit);
-      const current: AutoMovieRenderHumanCartoon.IBilateralMouthIntensity | undefined = after.units.get(unit);
+      const previous: AutoMovieRenderHumanCartoon.IBilateralMouthIntensity | undefined = before.units.get(
+        unit,
+      );
+      const current: AutoMovieRenderHumanCartoon.IBilateralMouthIntensity | undefined = after.units.get(
+        unit,
+      );
       for (const side of ["left", "right"] as const) {
-        const authored: number = MathUtils.lerp(previous?.[side] ?? 0, current?.[side] ?? 0, blend);
-        const intensity: number = unit === "eyesClosed" ? Math.max(authored, blink) : authored;
+        const authored: number = MathUtils.lerp(
+          previous?.[side] ?? 0,
+          current?.[side] ?? 0,
+          blend,
+        );
+        const intensity: number = unit === "eyesClosed"
+          ? Math.max(authored, blink)
+          : authored;
         if (intensity > 0) units.push({ unit, side, intensity });
       }
     }
@@ -110,8 +123,16 @@ export function prepareCartoonFaceDriver(
     const headPose: AutoMovieRenderHumanCartoon.IHeadPose = {
       jaw: {
         opening: MathUtils.lerp(before.jaw.opening, after.jaw.opening, blend),
-        protrusion: MathUtils.lerp(before.jaw.protrusion, after.jaw.protrusion, blend),
-        lateralExcursion: MathUtils.lerp(before.jaw.lateralExcursion, after.jaw.lateralExcursion, blend),
+        protrusion: MathUtils.lerp(
+          before.jaw.protrusion,
+          after.jaw.protrusion,
+          blend,
+        ),
+        lateralExcursion: MathUtils.lerp(
+          before.jaw.lateralExcursion,
+          after.jaw.lateralExcursion,
+          blend,
+        ),
       },
     };
     if (target !== undefined) {

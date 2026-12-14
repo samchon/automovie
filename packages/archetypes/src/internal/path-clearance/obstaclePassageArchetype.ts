@@ -1,5 +1,3 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import {
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
@@ -9,9 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IPassageSearchObstaclePlacement } from "./IPassageSearchObstaclePlacement";
 import { mitrePassageSearch } from "./mitrePassageSearch";
 

@@ -169,7 +169,9 @@ export async function test_integration_motion_take_save_open_branch(): Promise<v
   );
   try {
     await writeProduction(root);
-    const savedResult: Awaited<ReturnType<typeof AutoMovieCliMotionTake.run>> = await AutoMovieCliMotionTake.run({ root, args: SAVE });
+    const savedResult: Awaited<ReturnType<typeof AutoMovieCliMotionTake.run>> = await AutoMovieCliMotionTake.run(
+      { root, args: SAVE },
+    );
     assert(savedResult.success);
     const saved: IAutoMovieMotionTake = JSON.parse(savedResult.value);
 
@@ -192,17 +194,23 @@ export async function test_integration_motion_take_save_open_branch(): Promise<v
     );
 
     // Reopens the saved take with the performer's pose.
-    const reopenedResult: Awaited<ReturnType<typeof AutoMovieCliMotionTake.run>> = await AutoMovieCliMotionTake.run({ root, args: REOPEN });
+    const reopenedResult: Awaited<ReturnType<typeof AutoMovieCliMotionTake.run>> = await AutoMovieCliMotionTake.run(
+      { root, args: REOPEN },
+    );
     assert(reopenedResult.success);
-    const reopened: { take: IAutoMovieMotionTake; poses: object } = JSON.parse(reopenedResult.value);
+    const reopened: { take: IAutoMovieMotionTake; poses: object } = JSON.parse(
+      reopenedResult.value,
+    );
     assert.equal(reopened.take.take, "original");
     assert.deepEqual(Object.keys(reopened.poses), ["actor"]);
 
     // Branches a replacement tail while retaining the first stand and its timing.
-    const branch: Awaited<ReturnType<typeof AutoMovieCliMotionTake.run>> = await AutoMovieCliMotionTake.run({
-      root,
-      args: ["branch", BRANCH, "branch.json"],
-    });
+    const branch: Awaited<ReturnType<typeof AutoMovieCliMotionTake.run>> = await AutoMovieCliMotionTake.run(
+      {
+        root,
+        args: ["branch", BRANCH, "branch.json"],
+      },
+    );
     assert(branch.success);
     const alternativeResult: Awaited<ReturnType<typeof AutoMovieCliMotionTake.open>> =
       await AutoMovieCliMotionTake.open({

@@ -6,8 +6,8 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /** The point an end is at, in a pose. */
 export function locateSpanArchetype(
@@ -49,9 +49,7 @@ export function locateSpanArchetype(
   const part: IAutoMovieModelPart | undefined =
     candidatePart !== undefined && candidatePart.id === end.part
       ? candidatePart
-      : parts.find(
-          (p: IAutoMovieModelPart): boolean => p.id === end.part,
-        );
+      : parts.find((p: IAutoMovieModelPart): boolean => p.id === end.part);
   if (part === undefined)
     return refuseArchetypeOperation({
       kind: "parameter",

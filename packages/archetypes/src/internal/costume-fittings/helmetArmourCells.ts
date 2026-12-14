@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { UP } from "../world-axes/UP";
 import type { IArmourProfileCell } from "./IArmourProfileCell";
@@ -11,7 +12,6 @@ import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { minimumDistanceArmourCell } from "./minimumDistanceArmourCell";
 import { radialArmourCell } from "./radialArmourCell";
 import { refuseArmourProfile } from "./refuseArmourProfile";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /**
  * A real faceted bowl, its declared face/neck openings and a brim.

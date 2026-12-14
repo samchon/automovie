@@ -101,7 +101,10 @@ export function fitRecoveryResectionConsensus(
   function refuse(
     failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption>,
   ): IAutoMovieResult.IFailure<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.IInterruption> {
-    return { ...failure, value: finish(failure.errors.map(({ reason }): string => reason)) };
+    return {
+      ...failure,
+      value: finish(failure.errors.map(({ reason }): string => reason)),
+    };
   }
   while (
     points.length >= 6 &&

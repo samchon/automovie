@@ -15,7 +15,8 @@ export function prepareRecoveryChartCollar(
 ): IAutoMovieResult<IAutoMovieRecoveryChartCollar.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartCollar.IResult | null> {
   function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, value,
+      path,
+      value,
       "An ordered boundary collar and splits that retain coverage within the declared leaf limit.",
       reason,
       "Correct the named collar controls or increase the allowed number of leaves.",

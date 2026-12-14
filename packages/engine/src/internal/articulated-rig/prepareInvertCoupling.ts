@@ -1,7 +1,7 @@
 import type { IAutoMovieJointCoupling } from "@automovie/interface";
 
-import type { ITravelCoupling } from "./ITravelCoupling";
 import { DEG2RAD } from "../rotation/quaternion";
+import type { ITravelCoupling } from "./ITravelCoupling";
 import { prepareCrankSliderTurn } from "./prepareCrankSliderTurn";
 import { prepareInterpolateCoupling } from "./prepareInterpolateCoupling";
 
@@ -16,7 +16,8 @@ export function prepareInvertCoupling(
   if (coupling.type === "ratio") {
     const offset: number = coupling.offset ?? 0;
     return (follower: number): ReturnType<NonNullable<ITravelCoupling["invert"]>> => ({
-      success: true, value: (follower - offset) / coupling.ratio,
+      success: true,
+      value: (follower - offset) / coupling.ratio,
     });
   }
   if (coupling.type === "crankSlider") {
@@ -29,7 +30,9 @@ export function prepareInvertCoupling(
     const dead: number = coupling.dead ?? 0;
     return (follower: number): ReturnType<typeof turn> => {
       const angle: ReturnType<typeof turn> = turn(follower);
-      return angle.success ? { ...angle, value: angle.value / DEG2RAD + dead } : angle;
+      return angle.success
+        ? { ...angle, value: angle.value / DEG2RAD + dead }
+        : angle;
     };
   }
   const leaders: number[] = coupling.points.map(
@@ -46,6 +49,7 @@ export function prepareInvertCoupling(
         [...leaders].reverse(),
       );
   return (follower: number): ReturnType<NonNullable<ITravelCoupling["invert"]>> => ({
-    success: true, value: interpolate(follower),
+    success: true,
+    value: interpolate(follower),
   });
 }

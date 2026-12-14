@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanEffectorHeld,
@@ -43,11 +43,14 @@ export function prepareHumanBowViolin(
     string,
     direction,
   }: IAutoMovieMotionHumanBowViolinParams = context.params;
-  const holder: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
-    prop: bow,
-    side: "right",
-    axis: "bow",
-  });
+  const holder: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    {
+      prop: bow,
+      side: "right",
+      axis: "bow",
+    },
+  );
   if (!holder.success) return holder;
   const one: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "bow holders",
@@ -62,7 +65,10 @@ export function prepareHumanBowViolin(
   );
   if (!requested.success) return humanValidationFailure(context, requested.errors);
   const stroke: number = requested.value;
-  const fixture: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(context, { prop: violin, kind: "fixture" });
+  const fixture: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(
+    context,
+    { prop: violin, kind: "fixture" },
+  );
   if (!fixture.success) {
     return { ...fixture, errors: fixture.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
       ({ ...error, axis: "violin", path: "violin", source: error.source ?? error })) };
@@ -75,12 +81,12 @@ export function prepareHumanBowViolin(
   const course: ReturnType<typeof AutoMovieMotionHumanInstrumentStroke.bowHair> = AutoMovieMotionHumanInstrumentStroke.bowHair(
     context,
     {
-        bow,
-        string: frame,
-        tilt: HUMAN_BOW_TILT[string],
-        sounding: -0.4,
-        travel: HUMAN_BOW_TRAVEL[direction ?? "down"],
-        clearance: 0.035,
+      bow,
+      string: frame,
+      tilt: HUMAN_BOW_TILT[string],
+      sounding: -0.4,
+      travel: HUMAN_BOW_TRAVEL[direction ?? "down"],
+      clearance: 0.035,
     },
   );
   if (!course.success) return withContactWarnings(course, holder, fixture);
@@ -115,13 +121,16 @@ export function prepareHumanBowViolin(
     context,
     { phases },
   );
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
-    phases,
-    prop: bow,
-    sides: ["right"],
-    start: "start",
-    end: "end",
-  });
+  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
+    context,
+    {
+      phases,
+      prop: bow,
+      sides: ["right"],
+      start: "start",
+      end: "end",
+    },
+  );
   if (!held.success)
     return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
@@ -168,28 +177,34 @@ export function prepareHumanBowViolin(
       parts: [held, approaching],
     }), holder, fixture, course, clock);
   const approach: IAutoMovieMotionHumanPreparedPart = approaching.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      held,
-      approaching,
-      AutoMovieMotionHumanTrace.along(
-        AutoMovieMotionHumanAuthoring.over(context, [base, approach]),
-        {
-          phases,
-          start: "contact",
-          end: "end",
-          effector,
-          frame,
-          path,
-          ratios: [0, phases.linear("contact", "end")(phases.time("lift")), 1],
-          elbow,
-        },
-      ),
-    ],
-    family: "bowViolin",
-    decisive: "contact",
-    overlay: true,
-  }), holder, fixture, course, clock);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [
+        held,
+        approaching,
+        AutoMovieMotionHumanTrace.along(
+          AutoMovieMotionHumanAuthoring.over(context, [base, approach]),
+          {
+            phases,
+            start: "contact",
+            end: "end",
+            effector,
+            frame,
+            path,
+            ratios: [0, phases.linear("contact", "end")(phases.time("lift")), 1],
+            elbow,
+          },
+        ),
+      ],
+      family: "bowViolin",
+      decisive: "contact",
+      overlay: true,
+    }),
+    holder,
+    fixture,
+    course,
+    clock,
+  );
 }

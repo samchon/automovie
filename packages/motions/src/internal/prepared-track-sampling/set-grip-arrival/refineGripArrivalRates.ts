@@ -51,9 +51,7 @@ export function refineGripArrivalRates(
   // linearizes a projected joint. Use a smaller angular stencil to stay
   // near the active joint limits at the forward probe.
   const perturb: number = Math.sqrt(Number.EPSILON);
-  const nextParent: IAutoMovieRigidTransform = parentAt(
-    next,
-  );
+  const nextParent: IAutoMovieRigidTransform = parentAt(next);
   const position: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
     point,
     velocity,

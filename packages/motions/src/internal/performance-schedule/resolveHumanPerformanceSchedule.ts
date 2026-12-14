@@ -3,6 +3,7 @@ import type {
   IAutoMovieComposition,
   IAutoMovieError,
   IAutoMovieIntent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
@@ -12,7 +13,6 @@ import type {
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
   IAutoMovieScheduleError,
-  IAutoMovieMotionError,
   IAutoMovieScheduleSite,
 } from "@automovie/interface";
 
@@ -28,6 +28,12 @@ import { instants as humanHitTrackInstants } from "../human-hit-resolution/human
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { finish as humanPerformanceOverlaysFinish } from "../human-performance-reading/human-performance-overlays/finish";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
+import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
+import {
+  isHumanMotionAbort,
+  type IHumanMotionAbortFinding,
+} from "../human-refusal-diagnostics/humanMotionAbort";
+import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { describeUnplayedHumanActionEvent } from "../performance-cues/describeUnplayedHumanActionEvent";
@@ -41,9 +47,6 @@ import { readHumanScheduleLatency } from "./readHumanScheduleLatency";
 import { readHumanScheduleProximity } from "./readHumanScheduleProximity";
 import { cuedLayers } from "./resolve-human-performance-schedule/cuedLayers";
 import { prepareAdditionalDisplay } from "./resolve-human-performance-schedule/prepareAdditionalDisplay";
-import { isHumanMotionAbort, type IHumanMotionAbortFinding } from "../human-refusal-diagnostics/humanMotionAbort";
-import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
-import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 
 /**
  * Place a performance on the film clock with scoped timing demand. Report
@@ -252,14 +255,22 @@ export function resolveHumanPerformanceSchedule(
         return;
       }
       if (stopped instanceof Error) throw stopped;
-      addFinding(toHumanMotionError({
-        kind: "rule",
-        axis: finding.path,
-        value: stopped,
-        reason: finding.reason,
-        fix: finding.fix,
-        source: finding,
-      }, filmTime, finding.location?.point, finding.severity), filmTime);
+      addFinding(
+        toHumanMotionError(
+          {
+            kind: "rule",
+            axis: finding.path,
+            value: stopped,
+            reason: finding.reason,
+            fix: finding.fix,
+            source: finding,
+          },
+          filmTime,
+          finding.location?.point,
+          finding.severity,
+        ),
+        filmTime,
+      );
       return;
     }
     const diagnosed: IAutoMovieMotionError = diagnose(finding, finding.site.ordinal) ?? toHumanMotionError({
@@ -271,13 +282,19 @@ export function resolveHumanPerformanceSchedule(
       reason: finding.reason,
       fix: finding.fix,
     }, filmTime, finding.location?.point, finding.severity);
-    addFinding({ ...diagnosed, severity: finding.severity, source: finding }, filmTime);
+    addFinding(
+      { ...diagnosed, severity: finding.severity, source: finding },
+      filmTime,
+    );
   }
 
   function addFinding(finding: IAutoMovieMotionError, filmTime: number): void {
-    recordHumanMotionFinding(self, finding.location?.filmTime === undefined
-      ? { ...finding, location: { ...finding.location, filmTime } }
-      : finding);
+    recordHumanMotionFinding(
+      self,
+      finding.location?.filmTime === undefined
+        ? { ...finding, location: { ...finding.location, filmTime } }
+        : finding,
+    );
   }
 
   function diagnose(

@@ -2,10 +2,14 @@ import {
   AutoMovieEnginePhysicalBalance,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanOperateMechanismHinge, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanOperateMechanismHinge,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IPart } from "./IPart";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import type { IPart } from "./IPart";
 
 /**
  * The shortest rest-to-rest minimum-jerk stroke under the hand's torque limit.

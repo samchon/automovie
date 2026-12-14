@@ -1,14 +1,14 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 
 /**
  * The middle of a wall's top front edge, world metres.

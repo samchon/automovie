@@ -1,8 +1,11 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CANNON_BANDS } from "./CANNON_BANDS";
 import { CANNON_MODELS } from "./CANNON_MODELS";
 import { CANNON_UNITS } from "./CANNON_UNITS";
@@ -10,8 +13,6 @@ import { buildFieldGun } from "./buildFieldGun";
 import { mortarCannonPieces } from "./mortarCannonPieces";
 import { navalCannonPieces } from "./navalCannonPieces";
 import { swivelCannonPieces } from "./swivelCannonPieces";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A cannon on its carriage: the 6-pdr bronze field gun, Model 1839-1844, on its

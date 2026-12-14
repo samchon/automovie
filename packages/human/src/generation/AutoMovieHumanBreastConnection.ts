@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieHumanBreastConnection,
   IAutoMovieGeometryError,
+  IAutoMovieHumanBreastConnection,
   IAutoMovieResult,
 } from "@automovie/interface";
 

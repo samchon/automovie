@@ -1,14 +1,14 @@
 import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
 import type { HumanMountOffSupportsRead } from "./HumanMountOffSupportsRead";
+import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
 import { prepareHumanMountOffSupportsFrame } from "./prepareHumanMountOffSupportsFrame";
 
 /**
@@ -25,7 +25,9 @@ export function prepareHumanMountOffSupportsMaterial(
   const read: HumanMountOffSupportsRead | undefined =
     name === undefined
       ? (film: number): ReturnType<HumanMountOffSupportsRead> =>
-          readHumanValidation(undefined, (): IAutoMovieRigidTransform => prop.frame(film))
+          readHumanValidation(undefined, (): IAutoMovieRigidTransform =>
+            prop.frame(film),
+          )
       : prop.prepareSite?.(name);
   if (read === undefined) return { success: true, value: undefined };
   const fixed: boolean =
@@ -35,7 +37,5 @@ export function prepareHumanMountOffSupportsMaterial(
         hold.contains(start) && hold.contains(start + release),
     ) ??
       false);
-  return prepareHumanMountOffSupportsFrame(
-    read, start, release, world, fixed,
-  );
+  return prepareHumanMountOffSupportsFrame(read, start, release, world, fixed);
 }

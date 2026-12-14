@@ -23,19 +23,28 @@ export function prepareHumanUnderbodyReach(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, target, approachSeconds, holdSeconds, withdrawSeconds }: AutoMovieMotionHumanTasks.IWorkUnderCar =
     context.params;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "contact" | "withdraw">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "approach", length: approachSeconds, fixed: true, event: false },
-      { name: "contact", length: holdSeconds, fixed: true },
-      { name: "withdraw", length: withdrawSeconds, fixed: true },
-    ],
-  });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "contact" | "withdraw">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "approach", length: approachSeconds, fixed: true, event: false },
+        { name: "contact", length: holdSeconds, fixed: true },
+        { name: "withdraw", length: withdrawSeconds, fixed: true },
+      ],
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "contact" | "withdraw" | "end"> = clock.value;
   const base: ReturnType<typeof AutoMovieMotionHumanBase.lie> =
-    withContactWarnings(AutoMovieMotionHumanBase.lie(context, { phases }), clock);
+    withContactWarnings(
+      AutoMovieMotionHumanBase.lie(context, { phases }),
+      clock,
+    );
   if (!base.success) return base;
-  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side, axis: "side" },
+  );
   if (!free.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [free] });
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,

@@ -1,15 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStagger,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readMotionManner } from "../../phase-clock/readMotionManner";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { HUMAN_TARGET_DEFAULTS } from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { STRIKING_TARGET_LOOK_BACK } from "../../striking-target/STRIKING_TARGET_LOOK_BACK";
@@ -23,8 +25,6 @@ import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
 import { prepareStaggerRecovery } from "./stagger-recover/prepareStaggerRecovery";
 import type { IAdmittedStagger } from "./stagger-recovery/IAdmittedStagger";
 import type { StaggerFixedEntry } from "./stagger-recovery/StaggerFixedEntry";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Admit a stagger: read its push and lay the recovery that catches it.
@@ -38,25 +38,42 @@ export function staggerRecovery(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,
 ): IAutoMovieResult<IAdmittedStagger, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanStagger.IParams = context.params;
-  const speed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("speed", p.speed, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m/s",
-  });
+  const speed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "speed",
+    p.speed,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "m/s",
+    },
+  );
   if (!speed.success) return speed;
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, p.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    p.manner,
+  );
   if (!manner.success) return manner;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const duration: ReturnType<typeof humanTimingSeconds> = humanTimingSeconds(STAGGER_RIGHTING);
+  const duration: ReturnType<typeof humanTimingSeconds> = humanTimingSeconds(
+    STAGGER_RIGHTING,
+  );
   if (!duration.success) return withContactWarnings(duration, manner);
   const righting: number = manner.value.tempo * duration.value;
 
   // The push, read where its source is as the plan begins, the causal read
   // a reaction makes (`ReactionSource`), and the recovery it asks for.
   const reading: ReturnType<typeof readHumanValidation<ReturnType<ReturnType<typeof prepareReactionSourceAt>>>> =
-    readHumanValidation(context, (): ReturnType<ReturnType<typeof prepareReactionSourceAt>> =>
-      prepareReactionSourceAt(context, p.target, HUMAN_TARGET_DEFAULTS.ahead)(
-        context.offset - STRIKING_TARGET_LOOK_BACK, entry,
-      ),
-    -STRIKING_TARGET_LOOK_BACK);
+    readHumanValidation(
+      context,
+      (): ReturnType<ReturnType<typeof prepareReactionSourceAt>> =>
+        prepareReactionSourceAt(context, p.target, HUMAN_TARGET_DEFAULTS.ahead)(
+          context.offset - STRIKING_TARGET_LOOK_BACK,
+          entry,
+        ),
+      -STRIKING_TARGET_LOOK_BACK,
+    );
   if (!reading.success) return withContactWarnings(reading, manner, duration);
   const target: ReturnType<ReturnType<typeof prepareReactionSourceAt>> = reading.value;
   if (!target.success) return withContactWarnings(target, manner, duration, reading);
@@ -90,5 +107,14 @@ export function staggerRecovery(
       true,
       fixed,
     );
-  return withContactWarnings({ success: true, value: { push, righting, fixed, recovery: catches(speed.value), catches } }, manner, duration, reading, target);
+  return withContactWarnings(
+    {
+      success: true,
+      value: { push, righting, fixed, recovery: catches(speed.value), catches },
+    },
+    manner,
+    duration,
+    reading,
+    target,
+  );
 }

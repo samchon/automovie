@@ -4,6 +4,7 @@ import type {
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltPopulation,
+  IAutoMovieConstraintValidation,
   IAutoMovieDesignSourceFrame,
   IAutoMoviePatternFinding,
   IAutoMoviePatternInstanceTransforms,
@@ -27,7 +28,6 @@ import type {
   IAutoMovieValidateGeneratedAcquisition,
   IAutoMovieValidateMaterialAssembly,
   IAutoMovieValidateMaterialSubstance,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationAppendSink,
   IAutoMovieViolationAppendTextSink,
 } from "@automovie/interface";

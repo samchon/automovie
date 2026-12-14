@@ -22,7 +22,10 @@ export function prepareEquineDraftLink(
   returnShare: number,
 ) => AutoMovieArchetype.IAdmission<IAutoMovieVector3> {
   return (draft, rest, axis, returnShare) => {
-    const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(draft, rest);
+    const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      draft,
+      rest,
+    );
     const forward: number = AutoMovieEngineVector3.dot(difference, axis);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       difference,
@@ -39,10 +42,13 @@ export function prepareEquineDraftLink(
     const position: number = Math.max(near, Math.min(far, desired));
     if (Math.abs(position) > travel)
       return refuse(draft, rest, "the sprung eye would run beyond its physical guide");
-    return { success: true, value: AutoMovieEngineVector3.add(
-      rest,
-      AutoMovieEngineVector3.scale(axis, position),
-    ) };
+    return {
+      success: true,
+      value: AutoMovieEngineVector3.add(
+        rest,
+        AutoMovieEngineVector3.scale(axis, position),
+      ),
+    };
   };
 
   function refuse(draft: IAutoMovieVector3, rest: IAutoMovieVector3, reason: string): ReturnType<typeof refuseArchetypeOperation> {

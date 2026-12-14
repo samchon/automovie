@@ -110,11 +110,14 @@ export async function bakeDeck(
     if (firstTarget === undefined || time < firstTarget.time)
       firstTarget = { id: target, time };
   }
-  return { success: true, value: {
-    release: input.release,
-    cache: simulation.cache,
-    ...(firstTarget === undefined ? {} : { firstTarget }),
-  } };
+  return {
+    success: true,
+    value: {
+      release: input.release,
+      cache: simulation.cache,
+      ...(firstTarget === undefined ? {} : { firstTarget }),
+    },
+  };
 
   function refuse(
     kind: "budget" | "settings" | "body",
@@ -126,11 +129,18 @@ export async function bakeDeck(
     return {
       success: false,
       value: null,
-      errors: [{
-        domain: "physical-simulation", kind, severity: "error", path, value, expected,
-        reason: "The requested deck simulation cannot be prepared.",
-        fix,
-      }],
+      errors: [
+        {
+          domain: "physical-simulation",
+          kind,
+          severity: "error",
+          path,
+          value,
+          expected,
+          reason: "The requested deck simulation cannot be prepared.",
+          fix,
+        },
+      ],
     };
   }
 }

@@ -20,6 +20,7 @@ import type {
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { HumanThreadInput } from "../overhead/HumanThreadInput";
 import type {
@@ -27,7 +28,6 @@ import type {
 } from "../overhead/IHumanClosedCollarRemovalCourse";
 import { CLOSED_COLLAR_HEAD as HEAD } from "./CLOSED_COLLAR_HEAD";
 import { CLOSED_COLLAR_UPPER as UPPER } from "./CLOSED_COLLAR_UPPER";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readWardrobeAffordance } from "./readWardrobeAffordance";
 import { wardrobeFinding } from "./wardrobeFinding";
 import { wardrobeOpeningMidpoint } from "./wardrobeOpeningMidpoint";
@@ -61,18 +61,10 @@ function course(
   );
   if (wearer?.subject !== context.subject || wearer.bone !== "neck")
     return refuseHumanMotion(wardrobeFinding("opening", opening, "the displayed collar must be worn on this performer's neck at capture"), wornAt);
-  const admitted = readWardrobeAffordance(
-    prop,
-    opening,
-    "aperture",
-  );
+  const admitted = readWardrobeAffordance(prop, opening, "aperture");
   if (!admitted.success) return admitted;
   const aperture = admitted.value;
-  const grip = readWardrobeAffordance(
-    prop,
-    held.site,
-    "handle",
-  );
+  const grip = readWardrobeAffordance(prop, held.site, "handle");
   if (!grip.success) return grip;
   const midpoint = wardrobeOpeningMidpoint(aperture);
   if (!midpoint.success) return midpoint;

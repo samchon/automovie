@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type {

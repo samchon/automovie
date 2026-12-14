@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieConstructionCurve,
   IAutoMovieConstructionRealization,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSampleConstructionCurves,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";

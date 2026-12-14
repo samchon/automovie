@@ -344,13 +344,16 @@ export function riseBody(
   // fitted (`angles`), so a second reads only the rising body beneath them:
   // the hands' rest on the moving thighs is solved at the trajectory's instants,
   // never per read.
-  const arms: ReturnType<typeof prepareHumanArmChainContinued> = withContactWarnings(prepareHumanArmChainContinued(
-    body,
-    released,
-    supported,
-    ["left", "right"],
-    "angles",
-  ), seeded);
+  const arms: ReturnType<typeof prepareHumanArmChainContinued> = withContactWarnings(
+    prepareHumanArmChainContinued(
+      body,
+      released,
+      supported,
+      ["left", "right"],
+      "angles",
+    ),
+    seeded,
+  );
   if (!arms.success) return arms;
   const bearing: typeof arms.value = arms.value;
   // The rising body at a second with no hands resting: the base the trajectory's

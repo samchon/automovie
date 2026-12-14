@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";

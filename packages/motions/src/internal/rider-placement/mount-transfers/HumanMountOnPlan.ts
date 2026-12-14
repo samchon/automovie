@@ -30,14 +30,14 @@ import { prepare as sitCarriedPrepare } from "../../action-preparation/sit-carri
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { readSupportObservation } from "../../carrier-support/readSupportObservation";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
 import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
-import { readSupportObservation } from "../../carrier-support/readSupportObservation";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { trajectoryHumanLegs } from "../../limb-swivel/trajectoryHumanLegs";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { FORWARD } from "../../reference-frames/FORWARD";
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
@@ -138,11 +138,18 @@ export function HumanMountOnPlan(
         final.joints.hips === undefined ? {} : { hips: final.joints.hips },
     };
   }
-  const bound: ReturnType<typeof prepareMountMaterialSeatContext> = prepareMountMaterialSeatContext(context, seat, finalFrame);
+  const bound: ReturnType<typeof prepareMountMaterialSeatContext> = prepareMountMaterialSeatContext(
+    context,
+    seat,
+    finalFrame,
+  );
   if (!bound.success) return bound;
   const material: IPrepareMountMaterialSeatContext | undefined = bound.value;
   const seatGoal: ReturnType<typeof prepareMountMaterialSeat> = material === undefined
-    ? withContactWarnings(prepareMountMaterialSeat(context, seat, finalFrame), bound)
+    ? withContactWarnings(
+        prepareMountMaterialSeat(context, seat, finalFrame),
+        bound,
+      )
     : { ...bound, value: material.goal };
   if (!seatGoal.success) return seatGoal;
   const goal: IAutoMovieVector3 = seatGoal.value ?? seatedPoint(body, seat);
@@ -175,11 +182,16 @@ export function HumanMountOnPlan(
     ) <
     HUMAN_MOUNT_HOP * m.thigh;
   const manner: ReturnType<typeof readMotionManner> | undefined =
-    clock === undefined ? readMotionManner(context, context.params.manner) : undefined;
+    clock === undefined
+      ? readMotionManner(context, context.params.manner)
+      : undefined;
   if (manner?.success === false) return withContactWarnings(manner, seatGoal);
   const natural: number = settled
     ? HUMAN_MOUNT_SETTLE
-    : Math.min(4, 2 * (1 + 0.6 * Math.max(0, seatedRatio(body, seat, under) - 1)));
+    : Math.min(
+        4,
+        2 * (1 + 0.6 * Math.max(0, seatedRatio(body, seat, under) - 1)),
+      );
   const climb: number = clock?.seated ?? natural * manner!.value.tempo;
   const duration: number = clock?.end ?? climb + hold;
   const legged: ReturnType<ReturnType<typeof prepareStandingLegs>> =
@@ -290,7 +302,10 @@ export function HumanMountOnPlan(
     const held: IAutoMovieHumanLimbGoal | undefined = seatedKey?.feet[side];
     if (held !== undefined) {
       const rotation: NonNullable<IAutoMovieHumanLimbGoal["rotation"]> = held.rotation!;
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD);
+      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        FORWARD,
+      );
       const value: IHumanMountPlacePlace = {
         foot: {
           ankle: held.point,
@@ -322,8 +337,11 @@ export function HumanMountOnPlan(
   const leftPlace: ReturnType<typeof place> = place("left");
   const rightPlace: ReturnType<typeof place> = place("right");
   const warnings: IAutoMovieMotionError[] = [
-    ...(seatGoal.warnings ?? []), ...(manner?.warnings ?? []), ...(seating?.warnings ?? []),
-    ...(leftPlace.warnings ?? []), ...(rightPlace.warnings ?? []),
+    ...(seatGoal.warnings ?? []),
+    ...(manner?.warnings ?? []),
+    ...(seating?.warnings ?? []),
+    ...(leftPlace.warnings ?? []),
+    ...(rightPlace.warnings ?? []),
   ];
   if (!leftPlace.success || !rightPlace.success)
     return {
@@ -472,7 +490,9 @@ export function HumanMountOnPlan(
       const nominal: IHumanMountOnFrameFrame = authoredFrame(t);
       if (t < leadLeaves || t >= climb) return nominal;
       if (t < nearCapture) {
-        const hip: IAutoMovieVector3 = pushing(share((t - leadLeaves) / pushLength));
+        const hip: IAutoMovieVector3 = pushing(
+          share((t - leadLeaves) / pushLength),
+        );
         return {
           ...nominal,
           root: AutoMovieEngineVector3.add(
@@ -603,8 +623,16 @@ export function HumanMountOnPlan(
     const admittedCommit: ReturnType<typeof admitContactTime> =
       admitContactTime("commit", clock.commit, commit, context.offset + commit);
     const admittedTouch: ReturnType<typeof admitContactTime> =
-      admitContactTime("seatContact", clock.contact, touch, context.offset + touch);
-    warnings.push(...(admittedCommit.warnings ?? []), ...(admittedTouch.warnings ?? []));
+      admitContactTime(
+        "seatContact",
+        clock.contact,
+        touch,
+        context.offset + touch,
+      );
+    warnings.push(
+      ...(admittedCommit.warnings ?? []),
+      ...(admittedTouch.warnings ?? []),
+    );
     if (!admittedCommit.success || !admittedTouch.success)
       return {
         success: false,
@@ -669,22 +697,24 @@ export function HumanMountOnPlan(
       });
   }
   // A swinging leg's goal at an instant, before its toes turn down.
-  const flown: ReturnType<typeof prepareHumanMountFlight> = prepareHumanMountFlight({
-    body,
-    flight,
-    frameAt,
-    hips: hipsOf,
-    floor,
-    onFloor,
-    starts,
-    places,
-    bearing,
-    push,
-    left,
-    yaw: yaw0,
-    astride,
-    over,
-  });
+  const flown: ReturnType<typeof prepareHumanMountFlight> = prepareHumanMountFlight(
+    {
+      body,
+      flight,
+      frameAt,
+      hips: hipsOf,
+      floor,
+      onFloor,
+      starts,
+      places,
+      bearing,
+      push,
+      left,
+      yaw: yaw0,
+      astride,
+      over,
+    },
+  );
   // Each swinging foot's turn out of the knee's plane as it leaves and as it arrives, read once.
   const twist: ReturnType<typeof prepareHumanMountPushTwist> =
     prepareHumanMountPushTwist(body);
@@ -791,7 +821,10 @@ export function HumanMountOnPlan(
         } else lay(planted);
         continue;
       }
-      const { ratio, hip, goal }: IHumanMountFlightFlown = flown[side](t, frame);
+      const { ratio, hip, goal }: IHumanMountFlightFlown = flown[side](
+        t,
+        frame,
+      );
       // The foot's turn out of the knee's plane eases between its two ends, so the knee keeps its own side (`HumanMountPush.twist`). Once the foot is on its rest it keeps its own turn there.
       const landing: number = landsAt(side);
       const ends: readonly [number, number] = twists[side]!;
@@ -945,20 +978,22 @@ export function HumanMountOnPlan(
     body,
     context.entry.posture,
   );
-  const preparedLegs: ReturnType<typeof trajectoryHumanLegs> = trajectoryHumanLegs({
-    body,
-    posture: support,
-    span: { start: 0, end: duration },
-    instants: [
-      commit,
-      touch,
-      climb,
-      ...flight.left,
-      ...flight.right,
-      ...(crossingSwing ?? []),
-    ],
-    entry: context.entry.pose,
-  });
+  const preparedLegs: ReturnType<typeof trajectoryHumanLegs> = trajectoryHumanLegs(
+    {
+      body,
+      posture: support,
+      span: { start: 0, end: duration },
+      instants: [
+        commit,
+        touch,
+        climb,
+        ...flight.left,
+        ...flight.right,
+        ...(crossingSwing ?? []),
+      ],
+      entry: context.entry.pose,
+    },
+  );
   warnings.push(...(preparedLegs.warnings ?? []));
   if (!preparedLegs.success) return { ...preparedLegs, warnings };
   const legs: TrajectoryHumanLegsSeeded = preparedLegs.value;
@@ -1085,7 +1120,7 @@ export function HumanMountOnPlan(
     climb,
     // A prescribed clock changes the available seconds. The arm planner
     // measures the original reach pace on the uncompressed mount.
-    tempo: clock === undefined ? context.tempo ?? 1 : climb / natural,
+    tempo: clock === undefined ? (context.tempo ?? 1) : climb / natural,
     duration,
     ...(seatedKey === undefined ? {} : { materialSeat: true }),
     ...(keys === null ? {} : { crossing: { side: push, landing: keys.end } }),
@@ -1095,13 +1130,18 @@ export function HumanMountOnPlan(
   // The arms depend only on the rider's own displayed thighs. Resolve
   // their admission before the seating clock exposes any contact. Keep
   // the resolved plan so placement never repeats the arm solve.
-  const resolved: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(planned);
+  const resolved: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+    planned,
+  );
   if (!resolved.success)
     return withContactWarnings({ ...resolved, value: null }, { warnings });
   warnings.push(...(resolved.warnings ?? []));
   const value: IAutoMovieMotionHumanActionPlan = drives.length === 0
     ? resolved.value
-    : { ...resolved.value, drives: [...(resolved.value.drives ?? []), ...drives] };
+    : {
+        ...resolved.value,
+        drives: [...(resolved.value.drives ?? []), ...drives],
+      };
   return {
     success: true,
     value,

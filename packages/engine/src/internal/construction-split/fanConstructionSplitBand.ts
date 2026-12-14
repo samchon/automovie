@@ -1,18 +1,18 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandStretchSeam,
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieConstructionSplitSeam,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
 export function fanConstructionSplitBand(
@@ -136,7 +136,10 @@ export function fanConstructionSplitBand(
     k: number,
     L: number,
   ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> {
-    const made: IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> = turned(k, L);
+    const made: IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> = turned(
+      k,
+      L,
+    );
     if (!made.success || reach === 1) return made;
     const lambda: number =
       reach +

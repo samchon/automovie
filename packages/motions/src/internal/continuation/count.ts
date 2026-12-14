@@ -1,4 +1,8 @@
-import type { IAutoMovieComposition, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuse } from "./refuse";
 

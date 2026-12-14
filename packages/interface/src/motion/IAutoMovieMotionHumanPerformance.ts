@@ -1,7 +1,8 @@
-import type { IAutoMovieArchetypeError } from "../errors/IAutoMovieArchetypeError";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieArchetypeError } from "../errors/IAutoMovieArchetypeError";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
@@ -10,7 +11,6 @@ import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieCheckLegality } from "./IAutoMovieCheckLegality";
 import type { IAutoMovieComposition } from "./IAutoMovieComposition";

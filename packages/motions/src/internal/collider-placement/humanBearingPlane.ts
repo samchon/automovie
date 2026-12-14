@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -31,8 +34,14 @@ export function humanBearingPlane(
       ));
     }
   }
-  return depth === 0 ? frame : {
-    ...frame,
-    point: AutoMovieEngineVector3.addScaled(frame.point, frame.normal, depth),
-  };
+  return depth === 0
+    ? frame
+    : {
+        ...frame,
+        point: AutoMovieEngineVector3.addScaled(
+          frame.point,
+          frame.normal,
+          depth,
+        ),
+      };
 }

@@ -1,8 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HANDHELD_DEVICE_BANDS } from "./HANDHELD_DEVICE_BANDS";
 import { HANDHELD_DEVICE_MODELS } from "./HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
@@ -12,8 +14,6 @@ import type { HandheldDeviceKind } from "./HandheldDeviceKind";
 import type { HandheldDeviceModel } from "./HandheldDeviceModel";
 import type { IHandheldDeviceDrawResult } from "./IHandheldDeviceDrawResult";
 import type { IHandheldDeviceParams } from "./IHandheldDeviceParams";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Admit the selected device's settings and prepare a geometry builder.

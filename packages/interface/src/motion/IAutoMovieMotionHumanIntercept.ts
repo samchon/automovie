@@ -12,7 +12,9 @@ import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVari
  */
 export namespace IAutoMovieMotionHumanIntercept {
   /** An anchored ball taken at the stated cue into a worn glove pocket. */
-  export interface IGloved<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IGloved<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The enclosing act's clock. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 

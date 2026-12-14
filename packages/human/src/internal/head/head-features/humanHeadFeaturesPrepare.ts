@@ -1,14 +1,14 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanHeadDome,
   IAutoMovieHumanHeadEyeOpening,
   IAutoMovieHumanHeadFeatures,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadLipContact,
   IAutoMovieHumanHeadPrior,
-  IAutoMovieGeometryError,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";

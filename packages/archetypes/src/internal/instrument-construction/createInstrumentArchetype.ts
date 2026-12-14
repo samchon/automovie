@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
-import { INSTRUMENT_PRODUCERS } from "./INSTRUMENT_PRODUCERS";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { INSTRUMENT_PRODUCERS } from "./INSTRUMENT_PRODUCERS";
 
 /** Reads a saved instrument recipe using its canonical producer. */
 export function createInstrumentArchetype(

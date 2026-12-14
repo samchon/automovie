@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanPour, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPour,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IFlow } from "./IFlow";
 import { volumes } from "./volumes";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare the liquid balance of a pour instance's plan: the volume left in
@@ -47,10 +51,13 @@ export function preparePourLiquid(
       params.transferMl *
       Math.max(0, Math.min(1, (t - flow.start) / (flow.end - flow.start)));
     const caught: number = Math.min(amount, room);
-    return { success: true, value: {
-      sourceMl: params.sourceMl - amount,
-      targetMl: params.targetMl + caught,
-      spillMl: amount - caught,
-    } };
+    return {
+      success: true,
+      value: {
+        sourceMl: params.sourceMl - amount,
+        targetMl: params.targetMl + caught,
+        spillMl: amount - caught,
+      },
+    };
   };
 }

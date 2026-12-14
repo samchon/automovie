@@ -2,11 +2,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieBone,
+  IAutoMovieConstraintValidation,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieValidateModel,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -201,9 +201,11 @@ export function validateModel(
 
   if (model.body !== null) validateBody(model.body, `${path}.body`, collector);
 
-  const profileValidation: IAutoMovieConstraintValidation = validateProfileCapabilities({
-    profiles: model.profiles ?? [],
-  });
+  const profileValidation: IAutoMovieConstraintValidation = validateProfileCapabilities(
+    {
+      profiles: model.profiles ?? [],
+    },
+  );
   if (!profileValidation.success) collector.items.push(...profileValidation.errors);
   collector.items.push(...(profileValidation.warnings ?? []));
 

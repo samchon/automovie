@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
-import { humanRangeShareOf } from "../seeded-variation/humanRangeShareOf";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { humanRangeShareOf } from "../seeded-variation/humanRangeShareOf";
 import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
 import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
@@ -40,7 +40,10 @@ export function prepareHumanRangeDegrees(
       ? check(amount)
       : humanRangeShareOf(amount);
     return measured.success
-      ? { ...measured, value: measured.value * (amount.type === "explicit" ? sign : end) }
+      ? {
+          ...measured,
+          value: measured.value * (amount.type === "explicit" ? sign : end),
+        }
       : measured;
   };
 }

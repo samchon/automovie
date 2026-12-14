@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanToolWork } from "./IHumanToolWork";
 import type { IStir } from "./prepare-human-tool-stir/IStir";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Place the stirring circle between the vessel floor and rim. */
 export function prepareHumanToolStir(
@@ -28,7 +28,9 @@ export function prepareHumanToolStir(
       reason: `${subject}'s inside declares no width to stir in`,
       fix: "give the vessel's inside its width, as createVessel does",
     }, context?.offset);
-  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(frame);
+  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+    frame,
+  );
   const floor: IAutoMovieVector3 = place(inside.frame.translation);
   const top: number = place(rim.frame.translation).y;
   const depth: number = (top - floor.y) / 2;
@@ -43,11 +45,14 @@ export function prepareHumanToolStir(
       fix: "stir with a longer spoon, or a shallower vessel",
     }, context?.offset, floor);
   const radius: number = Math.min(stir.forearm / 3, inside.width! / 4);
-  return { success: true, value: {
-    on: AutoMovieEngineVector3.subtract(
-      { x: floor.x, y: floor.y + depth, z: floor.z },
-      AutoMovieEngineVector3.scale(stir.forward, radius),
-    ),
-    radius,
-  } };
+  return {
+    success: true,
+    value: {
+      on: AutoMovieEngineVector3.subtract(
+        { x: floor.x, y: floor.y + depth, z: floor.z },
+        AutoMovieEngineVector3.scale(stir.forward, radius),
+      ),
+      radius,
+    },
+  };
 }

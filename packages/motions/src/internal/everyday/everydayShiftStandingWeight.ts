@@ -9,10 +9,10 @@ import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { SHIFT_TRANSFER } from "./SHIFT_TRANSFER";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { SHIFT_TRANSFER } from "./SHIFT_TRANSFER";
 
 /**
  * Shift the weight sideways with both feet planted: the hips travel `by`
@@ -30,10 +30,17 @@ export function everydayShiftStandingWeight(
     ["returnSeconds", returnSeconds, "s"],
   ] as const) {
     if (value === undefined) continue;
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum: 0, maximum: null, unit,
-      ...(axis === "hold" ? {} : { open: "minimum" as const }),
-    });
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit,
+        ...(axis === "hold" ? {} : { open: "minimum" as const }),
+      },
+    );
     if (!admitted.success) return humanValidationFailure(context, admitted.errors);
   }
   const shift: ReturnType<typeof AutoMovieMotionHumanBalance.lateralShift> =

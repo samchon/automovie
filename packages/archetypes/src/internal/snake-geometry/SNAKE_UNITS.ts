@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSnake";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** The unit of each snake dimension. */
 export const SNAKE_UNITS: Readonly<

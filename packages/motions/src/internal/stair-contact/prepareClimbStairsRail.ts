@@ -9,7 +9,6 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -18,13 +17,14 @@ import type {
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import type { HumanArmJointTrajectoryReader } from "../arm-joint-tracks/HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryCarrier } from "../arm-joint-tracks/IHumanArmJointTrajectoryCarrier";
 import type { IHumanArmJointTrajectoryInput } from "../arm-joint-tracks/IHumanArmJointTrajectoryInput";
@@ -38,13 +38,13 @@ import {
 } from "../hand-kinematics/prepareHumanHandTargetFrame";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { type IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
 import { LOAD } from "./prepare-climb-stairs-rail/LOAD";
 import { MISS } from "./prepare-climb-stairs-rail/MISS";
 import { TRANSIT } from "./prepare-climb-stairs-rail/TRANSIT";
 import { TRANSIT_SHARE } from "./prepare-climb-stairs-rail/TRANSIT_SHARE";
 import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Carry a stance hand along a fixed rail on the stair's existing clock. The

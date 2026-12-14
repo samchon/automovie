@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieSoundPropagationProfile } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieSoundPropagationProfile,
+} from "@automovie/interface";
 
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 

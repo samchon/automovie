@@ -8,7 +8,9 @@ import type { IAutoMovieConstraintError } from "@automovie/interface";
  */
 export function validateInfluence(label: string, influence: number): void {
   const finding: IAutoMovieConstraintError | null = worldDriverInfluenceFinding(
-    label, "$input.influence", influence,
+    label,
+    "$input.influence",
+    influence,
   );
   if (finding !== null) throw new Error(finding.reason);
 }

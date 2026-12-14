@@ -1,14 +1,17 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRelayPass,
-  IAutoMovieVector3,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -127,11 +130,16 @@ export function prepareRelayPass(
           to: target,
         })(second);
   if (!measured.success) return measured;
-  const travel: number = typeof measured.value === "number" ? measured.value : measured.value.travel;
-  const transported: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(context, {
-    distance: travel,
-    target: 0,
-  });
+  const travel: number = typeof measured.value === "number"
+    ? measured.value
+    : measured.value.travel;
+  const transported: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(
+    context,
+    {
+      distance: travel,
+      target: 0,
+    },
+  );
   if (!transported.success) return { ...transported, ...notices() };
   const reach: number = transported.value.duration;
   if (at < reach)
@@ -148,19 +156,24 @@ export function prepareRelayPass(
       reason: `the pass at ${params.time.toFixed(3)} s leaves the arm ${Math.max(at, 0).toFixed(3)} s from the run's start, less than its ${reach.toFixed(3)} s reach`,
       fix: "pass later in the run, or start the run earlier",
     }], at), ...notices() };
-  const zone: ReturnType<typeof checkZone> | undefined = params.zone === undefined ? undefined : checkZone(context, params.zone, at);
+  const zone: ReturnType<typeof checkZone> | undefined = params.zone === undefined
+    ? undefined
+    : checkZone(context, params.zone, at);
   if (zone?.success === false) return { ...zone, ...notices(zone) };
   const hold: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "handover.hold",
   }).value;
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"run" | "reach" | "pass" | "back">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "run", length: at - reach, fixed: true, event: false },
-      { name: "reach", length: { type: "at", time: at } },
-      { name: "pass", length: hold, still: true, fixed: true },
-      { name: "back", length: { type: "transport", reach: travel } },
-    ],
-  });
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"run" | "reach" | "pass" | "back">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "run", length: at - reach, fixed: true, event: false },
+        { name: "reach", length: { type: "at", time: at } },
+        { name: "pass", length: hold, still: true, fixed: true },
+        { name: "back", length: { type: "transport", reach: travel } },
+      ],
+    },
+  );
   if (!timed.success) return { ...timed, ...notices(zone, timed) };
   const phases: IAutoMovieMotionHumanPhases<"start" | "run" | "reach" | "pass" | "back" | "end"> = timed.value;
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
@@ -218,7 +231,10 @@ function checkZone(
   const root: IAutoMovieVector3 | undefined =
     context.carrier?.frame(at).transform.position;
   if (root === undefined) return { success: true, value: undefined };
-  const lane: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(zone.to, zone.from);
+  const lane: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    zone.to,
+    zone.from,
+  );
   const along: number =
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(root, zone.from),

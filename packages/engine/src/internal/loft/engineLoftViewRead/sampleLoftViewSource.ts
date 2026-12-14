@@ -45,13 +45,20 @@ export function sampleLoftViewSource<T>(
     return values;
   }
 
-  const extents: T[] = list(source.extents, (q: number): string => `extent ${q}`, (value: T, q: number): T => scale(value, q < 2 ? 1 : -1));
+  const extents: T[] = list(
+    source.extents,
+    (q: number): string => `extent ${q}`,
+    (value: T, q: number): T => scale(value, q < 2 ? 1 : -1),
+  );
   const fullness: IAutoMovieLoftViewSource.ISource["fullness"] = source.fullness;
   let shoulders: T[];
   if (fullness.kind === "top")
     shoulders = list(fullness.shoulders, (q: number): string => `top shoulder ${q}`);
   else {
-    const owner: T | undefined = list([fullness.owner], (): string => "shoulder")[0];
+    const owner: T | undefined = list(
+      [fullness.owner],
+      (): string => "shoulder",
+    )[0];
     const departures: T[] | null = fullness.departures === null
       ? null
       : list(fullness.departures, (q: number): string => `departure ${q}`);
@@ -63,7 +70,9 @@ export function sampleLoftViewSource<T>(
   const eased: boolean = w.active && !chained(source);
   const output: ILoftViewSample<T> = {
     extents,
-    shoulders: shoulders.map((value: T): T => eased ? blend(value, w) : scale(value, 1)),
+    shoulders: shoulders.map((value: T): T =>
+      eased ? blend(value, w) : scale(value, 1),
+    ),
   };
   if (fullness.kind === "top") {
     if (fullness.touch !== null)

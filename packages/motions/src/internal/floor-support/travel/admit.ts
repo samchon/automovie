@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanLogRoll, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanLogRoll,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IRawInput } from "./IRawInput";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type { IRawInput } from "./IRawInput";
 
 /**
  * The authored destination as one tagged variant: saved vocabulary

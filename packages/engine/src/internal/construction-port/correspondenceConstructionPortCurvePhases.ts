@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
-  IAutoMovieLoftSectionNative,
   IAutoMovieGeometryError,
+  IAutoMovieLoftSectionNative,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
 
 /**
@@ -110,23 +110,23 @@ export function correspondenceConstructionPortCurvePhases(
   // Invert the ring's unwrapped angle at each loop angle: bracket by the samples, then bisect.
   const found: number[] = [];
   for (const target of lap.angles.slice(0, loop.length)) {
-      const base: number = rim.angles[0]!;
-      const x: number =
+    const base: number = rim.angles[0]!;
+    const x: number =
         base +
         rim.sense * ((((rim.sense * (target - base)) % turn) + turn) % turn);
-      let j: number = 0;
-      while (j < samples - 1 && rim.sense * (rim.angles[j + 1]! - x) < 0) ++j;
-      let lo: number = (turn * j) / samples;
-      let hi: number = (turn * (j + 1)) / samples;
-      for (let step: number = 0; step < 48; ++step) {
-        const mid: number = (lo + hi) / 2;
-        const point: ReturnType<typeof at> = at(mid);
-        if (!point.success) return point;
-        const reading: number = rim.angles[j]! + wrap(angle(point.value) - rim.angles[j]!);
-        if (rim.sense * (reading - x) < 0) lo = mid;
-        else hi = mid;
-      }
-      found.push((lo + hi) / 2);
+    let j: number = 0;
+    while (j < samples - 1 && rim.sense * (rim.angles[j + 1]! - x) < 0) ++j;
+    let lo: number = (turn * j) / samples;
+    let hi: number = (turn * (j + 1)) / samples;
+    for (let step: number = 0; step < 48; ++step) {
+      const mid: number = (lo + hi) / 2;
+      const point: ReturnType<typeof at> = at(mid);
+      if (!point.success) return point;
+      const reading: number = rim.angles[j]! + wrap(angle(point.value) - rim.angles[j]!);
+      if (rim.sense * (reading - x) < 0) lo = mid;
+      else hi = mid;
+    }
+    found.push((lo + hi) / 2);
   }
 
   // Unwrap along the clock in the correspondence's direction.

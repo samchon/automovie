@@ -33,7 +33,9 @@ export function stanceHangHolds(
       : [{ ...opening, time: "start" }, ...props.stances];
   for (const [i, stance] of course.entries()) {
     const placed: IAutoMovieResult<number, IAutoMovieMotionError, null> =
-      readHumanValidation(context, (): number => props.phases.time(stance.time));
+      readHumanValidation(context, (): number =>
+        props.phases.time(stance.time),
+      );
     if (!placed.success) return withContactWarnings(placed, { warnings });
     const at: number = placed.value;
     if (at <= opened && !(i === 0 && opening !== undefined && at === 0))
@@ -62,7 +64,12 @@ export function stanceHangHolds(
     const contacts: IAutoMovieMotionHumanSupport.IContact[] = [];
     for (const [j, hold] of stance.holds.entries()) {
       const contact: ReturnType<typeof holdHangContact> =
-        holdHangContact(context, hold, `stances[${i}].holds[${j}].target`, staged);
+        holdHangContact(
+          context,
+          hold,
+          `stances[${i}].holds[${j}].target`,
+          staged,
+        );
       if (!contact.success) return withContactWarnings(contact, { warnings });
       warnings.push(...(contact.warnings ?? []));
       contacts.push(contact.value);
@@ -79,5 +86,8 @@ export function stanceHangHolds(
     });
     opened = at;
   }
-  return withContactWarnings({ success: true, value: { stances, staged, end: opened } }, { warnings });
+  return withContactWarnings(
+    { success: true, value: { stances, staged, end: opened } },
+    { warnings },
+  );
 }

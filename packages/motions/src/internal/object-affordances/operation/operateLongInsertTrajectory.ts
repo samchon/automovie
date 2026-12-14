@@ -1,6 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { EPSILON } from "./operate-long-insert-trajectory/EPSILON";
 import type { Hand as OperateLongInsertTrajectoryHand } from "./operate-long-insert-trajectory/Hand";
 import type { IProps as IOperateLongInsertTrajectoryProps } from "./operate-long-insert-trajectory/IProps";
@@ -11,7 +16,6 @@ import type { IState as IOperateLongInsertTrajectoryState } from "./operate-long
 import type { Kind as OperateLongInsertTrajectoryKind } from "./operate-long-insert-trajectory/Kind";
 import { MOST } from "./operate-long-insert-trajectory/MOST";
 import { clampToward } from "./operate-long-insert-trajectory/clampToward";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The trajectory of a long insertion (`operateLongInsert`): a staff driven down a
@@ -103,19 +107,22 @@ export function operateLongInsertTrajectory(
     return { lo: Math.max(a.lo, b.lo), hi: Math.min(a.hi, b.hi) };
   }
   function refuse(reason: string, fix: string): ReturnType<typeof refuseHumanMotion> {
-    return refuseHumanMotion({
-      kind: "reach",
-      axis: "kind",
-      value: props.depth,
-      feasible: {
-        kind: "range",
-        minimum: 0,
-        maximum: Math.max(0, props.shaft.hi - props.clear - props.gap),
-        unit: "m",
+    return refuseHumanMotion(
+      {
+        kind: "reach",
+        axis: "kind",
+        value: props.depth,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: Math.max(0, props.shaft.hi - props.clear - props.gap),
+          unit: "m",
+        },
+        reason,
+        fix,
       },
-      reason,
-      fix,
-    }, filmTime);
+      filmTime,
+    );
   }
   if (props.depth > props.shaft.hi - props.clear - props.gap)
     return refuse(

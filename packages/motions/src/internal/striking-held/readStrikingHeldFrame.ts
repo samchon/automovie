@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IReadEdged } from "./read-striking-held-frame/IReadEdged";
 import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Read a held prop's working points and axes in the same grip frame. */
 export function readStrikingHeldFrame(
@@ -29,7 +29,9 @@ export function readStrikingHeldFrame(
 ): IAutoMovieResult<IAutoMovieMotionHumanStrikingHeld.ITool, IAutoMovieMotionError, null> {
   const prop: string = held.prop;
   const side: AutoMovieHumanSide = held.side;
-  const pointOf: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(held);
+  const pointOf: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(
+    held,
+  );
   const at: ReturnType<typeof pointOf> = pointOf(points.tip, filmTime);
   if (!at.success) return at;
   const tip: IReadEdged = at.value;

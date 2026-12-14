@@ -1,13 +1,13 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import type { IHumanBoardSites } from "./IHumanBoardSites";
+import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanBoardSites } from "./prepareHumanBoardSites";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 
@@ -26,7 +26,9 @@ export function prepareReferenceBoardEdge(
       : prepareHumanBoardSites(board, props.edge, other);
   });
   return (query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery): IAutoMovieResult<boolean, IAutoMovieMotionError, null> => {
-    const edges: ReturnType<NonNullable<ReturnType<typeof bind>>> | undefined = bind()?.(context.offset + query.time);
+    const edges: ReturnType<NonNullable<ReturnType<typeof bind>>> | undefined = bind()?.(
+      context.offset + query.time,
+    );
     if (edges === undefined) return { success: true, value: false };
     if (!edges.success) return edges;
     const { first: biting, second: free }: IHumanBoardSites = edges.value;

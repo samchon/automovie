@@ -1,9 +1,11 @@
 import type { IAutoMovieResult } from "@automovie/interface";
+
 import {
   prepare as prepareImplementation,
   type IReadValues,
 } from "../internal/keyframes/prepareMotionKeyChannels";
 import type { AutoMovieEngineMotionKeyCurve as Curve } from "./AutoMovieEngineMotionKeyCurve";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 import type {
   IAutoMovieEngineMotionKeyChannelRotation,
 } from "./IAutoMovieEngineMotionKeyChannelRotation";
@@ -13,7 +15,6 @@ import type {
 import type {
   IAutoMovieEngineMotionKeyChannelVector,
 } from "./IAutoMovieEngineMotionKeyChannelVector";
-import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /** Prepare aligned scalar, vector and rotation channels on one clock. */
 export namespace AutoMovieEngineMotionKeyChannels {

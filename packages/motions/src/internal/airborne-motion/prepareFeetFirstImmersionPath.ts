@@ -1,10 +1,10 @@
 import { AutoMovieEngineMotionBallistic } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { ZERO } from "../reference-frames/ZERO";
 import { feetFirstImmersionUnreachable } from "./feetFirstImmersionUnreachable";
 import { prepareHumanFlightFeetFirstWaterEntry } from "./prepareHumanFlightFeetFirstWaterEntry";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Solve the gate in local height, then sample its contact on the placed clock. */
 export function prepareFeetFirstImmersionPath(
@@ -47,11 +47,14 @@ export function prepareFeetFirstImmersionPath(
     time - release,
   );
   if (hit.velocity.y >= 0) return feetFirstImmersionUnreachable(hit.velocity.y);
-  return { success: true, value: {
-    time,
-    hips: hit.position,
-    velocity: hit.velocity,
-    hipsAt: (t: number): IAutoMovieVector3 =>
-      t === time ? hit.position : at(t - release).position,
-  } };
+  return {
+    success: true,
+    value: {
+      time,
+      hips: hit.position,
+      velocity: hit.velocity,
+      hipsAt: (t: number): IAutoMovieVector3 =>
+        t === time ? hit.position : at(t - release).position,
+    },
+  };
 }

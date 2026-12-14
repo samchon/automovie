@@ -31,12 +31,15 @@ export function prepareNoneAim(
     posture: IAutoMovieMotionHumanPosture,
   ): ReturnType<HumanAimReader> => {
     const forward: IAutoMovieVector3 = heading(posture.yaw);
-    return { success: true, value: {
-      point: AutoMovieEngineVector3.add(
-        { x: posture.root.x, y, z: posture.root.z },
-        AutoMovieEngineVector3.scale(forward, distance),
-      ),
-      normal: AutoMovieEngineVector3.scale(forward, -1),
-    } };
+    return {
+      success: true,
+      value: {
+        point: AutoMovieEngineVector3.add(
+          { x: posture.root.x, y, z: posture.root.z },
+          AutoMovieEngineVector3.scale(forward, distance),
+        ),
+        normal: AutoMovieEngineVector3.scale(forward, -1),
+      },
+    };
   };
 }

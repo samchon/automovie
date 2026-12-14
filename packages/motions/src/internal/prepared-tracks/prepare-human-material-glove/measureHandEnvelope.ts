@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePropBox,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -41,7 +41,9 @@ export function measureHandEnvelope(
   function read(time: number): IAutoMovieResult<IBodyEnvelope[], IAutoMovieMotionError, null> {
     const posture: IAutoMovieMotionHumanPosture = readPosture(time);
     if (time === opening) {
-      const point = AutoMovieEngineRigidTransform.preparePoint(wrist(posture))(palm);
+      const point = AutoMovieEngineRigidTransform.preparePoint(wrist(posture))(
+        palm,
+      );
       const gap: number = vector.length(project(point));
       if (gap > AutoMovieEngineFilmTolerance.SITE)
         return refuse("opening", gap, "land the palm centre on the measured cuff at the opening cue", offset + time, point);
@@ -70,22 +72,22 @@ export function measureHandEnvelope(
   for (let index = 1; index < observations.length; ++index) {
     const at = observations[index]!;
     const before = observations[index - 1]!;
-    const midway = read(
-      (samples[index - 1]!.time + samples[index]!.time) / 2,
-    );
+    const midway = read((samples[index - 1]!.time + samples[index]!.time) / 2);
     if (!midway.success) return midway;
-    swept.push(at.map((current, shape): IBodyEnvelope => {
-      const first: IBodyEnvelope = before[shape]!;
-      const middle: IBodyEnvelope = midway.value[shape]!;
-      return {
-        minX: Math.min(first.minX, middle.minX, current.minX),
-        maxX: Math.max(first.maxX, middle.maxX, current.maxX),
-        minY: Math.min(first.minY, middle.minY, current.minY),
-        maxY: Math.max(first.maxY, middle.maxY, current.maxY),
-        near: Math.min(first.near, middle.near, current.near),
-        depth: Math.max(first.depth, middle.depth, current.depth),
-      };
-    }));
+    swept.push(
+      at.map((current, shape): IBodyEnvelope => {
+        const first: IBodyEnvelope = before[shape]!;
+        const middle: IBodyEnvelope = midway.value[shape]!;
+        return {
+          minX: Math.min(first.minX, middle.minX, current.minX),
+          maxX: Math.max(first.maxX, middle.maxX, current.maxX),
+          minY: Math.min(first.minY, middle.minY, current.minY),
+          maxY: Math.max(first.maxY, middle.maxY, current.maxY),
+          near: Math.min(first.near, middle.near, current.near),
+          depth: Math.max(first.depth, middle.depth, current.depth),
+        };
+      }),
+    );
   }
   return { success: true, value: swept };
 }

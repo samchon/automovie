@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
@@ -28,7 +28,10 @@ export function prepareObstacleLanding(
 ): (obstacle: string) => IAutoMovieResult<ILanding, IAutoMovieMotionError, null> {
   const beyond: number = BEYOND * context.body.measure.footLength;
   return (obstacle: string): IAutoMovieResult<ILanding, IAutoMovieMotionError, null> => {
-    const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, obstacle);
+    const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+      context,
+      obstacle,
+    );
     const shapes: readonly IAutoMoviePhysicalShape[] | undefined = reader?.prop.shapes;
     if (reader === undefined || !shapes?.length)
       return crossingSurfaceRefusal(
@@ -76,15 +79,18 @@ export function prepareObstacleLanding(
       obstacle,
       "the named shape must span the path ahead",
     );
-    return { success: true, value: {
-      params: {
-        to: frame.point({
-          x: 0,
-          y: 0,
-          z: far + beyond,
-        }),
+    return {
+      success: true,
+      value: {
+        params: {
+          to: frame.point({
+            x: 0,
+            y: 0,
+            z: far + beyond,
+          }),
+        },
+        subjects: [obstacle],
       },
-      subjects: [obstacle],
-    } };
+    };
   };
 }

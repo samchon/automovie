@@ -1,11 +1,12 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeFoal } from "../../animals/AutoMovieArchetypeFoal";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { growthFoalArchetype } from "./growthFoalArchetype";
 import { profileFoalArchetype } from "./profileFoalArchetype";
 
@@ -60,9 +61,13 @@ export function createFoalArchetype(
   const growth: AutoMovieArchetypeFoal.IGrowth | undefined =
     errors.length === 0 ? growthFoalArchetype(age) : undefined;
   const withers: number | undefined =
-    growth === undefined ? undefined : draw.derive("withersHeight", mature * growth.withers);
+    growth === undefined
+      ? undefined
+      : draw.derive("withersHeight", mature * growth.withers);
   return equidEquineArchetype(
-    withers === undefined || growth === undefined ? undefined : profileFoalArchetype(withers, growth),
+    withers === undefined || growth === undefined
+      ? undefined
+      : profileFoalArchetype(withers, growth),
     { tack: params.tack ?? "bare", id: params.id },
     draw,
     errors,

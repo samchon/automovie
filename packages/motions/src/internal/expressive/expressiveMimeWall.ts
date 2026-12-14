@@ -11,9 +11,8 @@ import {
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
-import { recoveryCuts } from "./recoveryCuts";
-
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { recoveryCuts } from "./recoveryCuts";
 
 /**
  * Place one flat palm against an imaginary wall, pause and withdraw.
@@ -38,38 +37,42 @@ export function expressiveMimeWall(
   const phases: IAutoMovieMotionHumanPhases<
     "approach" | "wallTouched" | "wallReleased" | "start" | "end"
   > = timed.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanReach.arm(context, {
-        phases,
-        side,
-        shape: "flat",
-        recourse: [],
-        stages: [
-          {
-            type: "goal",
-            goal: {
-              effector: { type: "hand", side, surface: "palm" },
-              target: wall,
-              align: "contact",
-              freedom: {
-                type: "slab",
-                normal: { x: 0, y: 1, z: 0 },
-                of: wall,
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanReach.arm(context, {
+          phases,
+          side,
+          shape: "flat",
+          recourse: [],
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "hand", side, surface: "palm" },
+                target: wall,
+                align: "contact",
+                freedom: {
+                  type: "slab",
+                  normal: { x: 0, y: 1, z: 0 },
+                  of: wall,
+                },
               },
+              start: "wallTouched",
+              end: "wallReleased",
+              touch: true,
             },
-            start: "wallTouched",
-            end: "wallReleased",
-            touch: true,
-          },
-        ],
-        back: "end",
-      }),
-    ],
-    family: "mimeWall",
-    decisive: "wallTouched",
-    interrupts: recoveryCuts("wallReleased"),
-  }), hand, timed);
+          ],
+          back: "end",
+        }),
+      ],
+      family: "mimeWall",
+      decisive: "wallTouched",
+      interrupts: recoveryCuts("wallReleased"),
+    }),
+    hand,
+    timed,
+  );
 }

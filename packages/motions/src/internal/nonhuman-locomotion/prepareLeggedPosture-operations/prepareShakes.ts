@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
 
 import { ORIGIN } from "../../reference-frames/ORIGIN";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import { refuseLeggedPosture } from "../refuseLeggedPosture";
 import type { Shake } from "./Shake";
 

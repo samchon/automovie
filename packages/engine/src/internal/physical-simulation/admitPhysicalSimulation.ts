@@ -131,7 +131,10 @@ export function admitPhysicalSimulation(
     expected: string,
   ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
     return refusePhysicalSimulation({
-      kind: "settings", path: `$input.${field}`, value, expected,
+      kind: "settings",
+      path: `$input.${field}`,
+      value,
+      expected,
       reason: "The simulation setting is outside the supported range.",
       fix: `Set ${field} to ${expected}.`,
     });

@@ -4,8 +4,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { recoveryFinding } from "./recoveryFinding";
 import { interruptedRecovery } from "./interruptedRecovery";
+import { recoveryFinding } from "./recoveryFinding";
 
 /** Report usable recovery output and retain the coverage diagnostics. */
 export function completeRecovery<T>(

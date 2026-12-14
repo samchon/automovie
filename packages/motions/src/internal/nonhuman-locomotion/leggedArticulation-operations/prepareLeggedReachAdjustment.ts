@@ -165,7 +165,9 @@ export function prepareLeggedReachAdjustment(
         }
       } else {
         const at: number = rotVecStart[i]!;
-        const { x, y, z } = readLeggedArticulationLog(project[i]!(turn(coordinates, i)));
+        const { x, y, z } = readLeggedArticulationLog(
+          project[i]!(turn(coordinates, i)),
+        );
         constrained[at] = x;
         constrained[at + 1] = y;
         constrained[at + 2] = z;
@@ -186,10 +188,20 @@ export function prepareLeggedReachAdjustment(
   function turn(coordinates: readonly number[], i: number): IAutoMovieQuaternion {
     const box: ILeggedJointBox | null | undefined = boxes?.[i];
     if (box) {
-      const x: number = box.vars[0] >= 0 ? coordinates[box.vars[0]]! : box.fixed[0];
-      const y: number = box.vars[1] >= 0 ? coordinates[box.vars[1]]! : box.fixed[1];
-      const z: number = box.vars[2] >= 0 ? coordinates[box.vars[2]]! : box.fixed[2];
-      return box.compose({ flexion: x / RADIANS, abduction: y / RADIANS, twist: z / RADIANS });
+      const x: number = box.vars[0] >= 0
+        ? coordinates[box.vars[0]]!
+        : box.fixed[0];
+      const y: number = box.vars[1] >= 0
+        ? coordinates[box.vars[1]]!
+        : box.fixed[1];
+      const z: number = box.vars[2] >= 0
+        ? coordinates[box.vars[2]]!
+        : box.fixed[2];
+      return box.compose({
+        flexion: x / RADIANS,
+        abduction: y / RADIANS,
+        twist: z / RADIANS,
+      });
     }
     const at: number = rotVecStart[i]!;
     return readLeggedArticulationExp({
@@ -200,7 +212,9 @@ export function prepareLeggedReachAdjustment(
   }
 
   function rotations(coordinates: readonly number[]): IAutoMovieQuaternion[] {
-    const out: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(project.length);
+    const out: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(
+      project.length,
+    );
     for (let i: number = 0; i < project.length; ++i) out[i] = turn(coordinates, i);
     return out;
   }
@@ -236,7 +250,9 @@ export function prepareLeggedReachAdjustment(
     target: IAutoMovieRigidTransform,
     base: readonly IAutoMovieQuaternion[],
   ): IAutoMovieQuaternion[] => {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(target.rotation);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      target.rotation,
+    );
     const fit: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitDescent> =
       AutoMovieEngineKinematics.prepareFitDigitDescent(activeCount, {
         project: constrain,

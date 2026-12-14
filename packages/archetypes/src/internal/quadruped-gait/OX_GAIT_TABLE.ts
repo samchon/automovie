@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { OX_BODY_MEASURES } from "../quadruped-anatomy/OX_BODY_MEASURES";
@@ -8,6 +7,7 @@ import { OX_WALK_FORE_PHASE } from "./OX_WALK_FORE_PHASE";
 import { OX_WALK_HIND_DUTY } from "./OX_WALK_HIND_DUTY";
 import { OX_WALK_OPPOSITE_FORE_PHASE } from "./OX_WALK_OPPOSITE_FORE_PHASE";
 import { OX_WALK_STRIDE } from "./OX_WALK_STRIDE";
+import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 
 /*
  * An ox walk with one observed species-specific speed and clock.

@@ -9,8 +9,6 @@ import type {
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareWalkClockPosture } from "../walk-tempo/prepareWalkClockPosture";
 
-type Plan = IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null>;
-
 /** Keep walking only while the failed formation still supplies a slot. */
 export function finishWalkStation(
   station: IAutoMovieResult<unknown, IAutoMovieMotionError, unknown>,
@@ -51,3 +49,5 @@ export function finishWalkStation(
     },
   };
 }
+
+type Plan = IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null>;

@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanReachMeasurementFrame } from "./prepareHumanReachMeasurementFrame";
@@ -17,6 +17,8 @@ export function prepareHumanReachMeasurement(
     prepareHumanReachMeasurementFrame(context, props);
   return (t: number): IMeasuredResult => {
     const result: ReturnType<typeof read> = read(t);
-    return result.success ? { ...result, value: result.value.measured } : result;
+    return result.success
+      ? { ...result, value: result.value.measured }
+      : result;
   };
 }

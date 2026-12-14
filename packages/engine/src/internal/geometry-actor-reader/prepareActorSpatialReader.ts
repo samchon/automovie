@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryActorReader, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryActorReader,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IObjectRows } from "./IObjectRows";
 import type { IPreparedActorSample } from "./IPreparedActorSample";

@@ -1,20 +1,20 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanScene,
   IAutoMovieMotionHumanSit,
-  IAutoMovieMotionError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEveryday } from "../../../everyday/AutoMovieMotionHumanEveryday";
-import { span } from "./span";
-import { readBoardSite } from "./readBoardSite";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { readBoardSite } from "./readBoardSite";
+import { span } from "./span";
 
 /**
  * A seated ride on a runner sled: the sit follows the sled's authored trajectory
@@ -78,7 +78,12 @@ export function sledRide(
         reason: `the ${side} hand holds ${context.entry.holds[side]}, so it cannot hold the sled`,
         fix: "grip with the free hand, or set the held prop down first",
       }, context.offset), { warnings });
-    const rail: ReturnType<typeof readBoardSite> = readBoardSite(context, sled, `${side}Rail`, 0);
+    const rail: ReturnType<typeof readBoardSite> = readBoardSite(
+      context,
+      sled,
+      `${side}Rail`,
+      0,
+    );
     if (!rail.success) return withContactWarnings({ ...rail, value: null }, { warnings });
     warnings.push(...(rail.warnings ?? []));
     if (rail.value === undefined)
@@ -95,5 +100,8 @@ export function sledRide(
     Object.keys(armrests).length === 0
       ? seated
       : { ...seated, seat: { ...seated.seat, armrests } };
-  return withContactWarnings(AutoMovieMotionHumanEveryday.sit({ ...context, params }), { warnings });
+  return withContactWarnings(
+    AutoMovieMotionHumanEveryday.sit({ ...context, params }),
+    { warnings },
+  );
 }

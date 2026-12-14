@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
+
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -69,7 +70,11 @@ export function readHumanBeatTimes(
       reason: `the cue track "${source.entity}" holds ${cues.length} "${event}" instants from the start, fewer than the ${count} read`,
       fix: "read fewer beats, or give a tempo",
     }, offset);
-    return { ...refused, value: cues, ...(track.warnings === undefined ? {} : { warnings: track.warnings }) };
+    return {
+      ...refused,
+      value: cues,
+      ...(track.warnings === undefined ? {} : { warnings: track.warnings }),
+    };
   }
   if (source.mode === "regularized" && count > 2) {
     const first: number = cues[0]!;

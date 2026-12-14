@@ -36,13 +36,15 @@ export function refuseSparseQuadratic(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "constraint",
-      severity: "error",
-      value: bounds ?? quadraticStatus,
-      quadraticStatus,
-      ...(solverStatus === undefined ? {} : { solverStatus }),
-      ...detail,
-    }],
+    errors: [
+      {
+        domain: "constraint",
+        severity: "error",
+        value: bounds ?? quadraticStatus,
+        quadraticStatus,
+        ...(solverStatus === undefined ? {} : { solverStatus }),
+        ...detail,
+      },
+    ],
   };
 }

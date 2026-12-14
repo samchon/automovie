@@ -27,9 +27,9 @@ import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceC
 import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
-import type { IWornGraspUseGeometry } from "./IWornGraspUseGeometry";
 import type { IGraspUseRequest } from "./IGraspUseRequest";
 import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
+import type { IWornGraspUseGeometry } from "./IWornGraspUseGeometry";
 import { prepareGraspDemandKey } from "./prepareGraspDemandKey";
 import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
 

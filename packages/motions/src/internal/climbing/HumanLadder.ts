@@ -5,21 +5,21 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLadder,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { OfContext } from "./human-ladder/OfContext";
-import { RUNG } from "./human-ladder/RUNG";
-import { UPRIGHT as HUMAN_LADDER_UPRIGHT } from "./human-ladder/UPRIGHT";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { admitLadderRange } from "./admitLadderRange";
+import type { OfContext } from "./human-ladder/OfContext";
+import { RUNG } from "./human-ladder/RUNG";
+import { UPRIGHT as HUMAN_LADDER_UPRIGHT } from "./human-ladder/UPRIGHT";
 
 /**
  * The ladder a prop declares, where it stands at the action's start.
@@ -33,7 +33,10 @@ export function HumanLadder(
   context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
   subject: string,
 ): IAutoMovieResult<IAutoMovieMotionHumanLadder.ILadder, IAutoMovieMotionError, null> {
-  const read: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, subject);
+  const read: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    subject,
+  );
   if (read === undefined)
     return humanValidationFailure(context, [{
       kind: "affordance", axis: "ladder", value: subject,
@@ -82,12 +85,20 @@ export function HumanLadder(
     first,
   );
   const spacing: number = AutoMovieEngineVector3.length(rise);
-  const spaced: ReturnType<typeof admitLadderRange> = admitLadderRange(context, "spacing", spacing, 0.25, 0.36, "m");
+  const spaced: ReturnType<typeof admitLadderRange> = admitLadderRange(
+    context,
+    "spacing",
+    spacing,
+    0.25,
+    0.36,
+    "m",
+  );
   if (!spaced.success) return spaced;
   const lean: number =
     (Math.acos(Math.min(1, Math.max(-1, rise.y / spacing))) * 180) / Math.PI;
   const upright: ReturnType<typeof admitLadderRange> = admitLadderRange(
-    context, "lean",
+    context,
+    "lean",
     lean,
     0,
     HUMAN_LADDER_UPRIGHT,
@@ -167,7 +178,8 @@ export function HumanLadder(
     );
     const gap: number = AutoMovieEngineVector3.length(step);
     const gapResult: ReturnType<typeof admitLadderRange> = admitLadderRange(
-      context, `${material[index]!.id}.spacing`,
+      context,
+      `${material[index]!.id}.spacing`,
       gap,
       0.25,
       0.36,
@@ -175,7 +187,8 @@ export function HumanLadder(
     );
     if (!gapResult.success) return gapResult;
     const tilt: ReturnType<typeof admitLadderRange> = admitLadderRange(
-      context, `${material[index]!.id}.lean`,
+      context,
+      `${material[index]!.id}.lean`,
       (Math.atan2(Math.hypot(step.x, step.z), step.y) * 180) / Math.PI,
       0,
       HUMAN_LADDER_UPRIGHT,

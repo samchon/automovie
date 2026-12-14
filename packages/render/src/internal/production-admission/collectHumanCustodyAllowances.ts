@@ -38,8 +38,6 @@ const HAND_PREFIX: Record<"left" | "right", RegExp> = {
   right: /^human\.polygon\.right(?:Hand|Thumb|Index|Middle|Ring|Little)/u,
 };
 
-const MAX_CUSTODY_PENETRATION: number = 0.015;
-
 /**
  * Derive shallow hand-prop contact allowances from a mounted human performance's
  * custody holds (`performance.play(propId)`). Only active hold windows admit up
@@ -62,7 +60,9 @@ export function collectHumanCustodyAllowances(
       ? source.start
       : 0;
   const perfEnd: number =
-    typeof perf.end === "number" && Number.isFinite(perf.end) ? perf.end : Infinity;
+    typeof perf.end === "number" && Number.isFinite(perf.end)
+      ? perf.end
+      : Infinity;
   const pathMap: Readonly<Record<string, string>> =
     "paths" in source && source.paths !== null && typeof source.paths === "object"
       ? (source.paths as Readonly<Record<string, string>>)
@@ -88,7 +88,11 @@ export function collectHumanCustodyAllowances(
       if (actorId.length > 0 && !actorsById.has(actorId)) actorsById.set(actorId, current);
     }
     if (current.name.length > 0) {
-      const p: string = readRenderInspectionEntityPath({ root, object: current, frontiers });
+      const p: string = readRenderInspectionEntityPath({
+        root,
+        object: current,
+        frontiers,
+      });
       objectByPath.set(p, current);
     }
     for (let i: number = current.children.length - 1; i >= 0; --i)
@@ -138,7 +142,9 @@ export function collectHumanCustodyAllowances(
       }
       if (isSkinnedMesh(node) && !seen.has(node) && isDisplayed(root, node)) {
         const bones: readonly Bone[] | undefined = node.skeleton?.bones;
-        const handBone: Bone | undefined = bones?.find((b: Bone): boolean => b.name === handBoneName);
+        const handBone: Bone | undefined = bones?.find(
+          (b: Bone): boolean => b.name === handBoneName,
+        );
         if (handBone !== undefined) {
           const jointNames: string[] = [];
           const boneStack: Object3D[] = [handBone];
@@ -171,7 +177,12 @@ export function collectHumanCustodyAllowances(
     }
     const events: readonly IHoldEventLike[] | undefined = play?.events;
     if (!Array.isArray(events) || events.length === 0) continue;
-    const propMeshes: readonly Mesh[] = resolveContactMeshes(root, undefined, propNode, undefined);
+    const propMeshes: readonly Mesh[] = resolveContactMeshes(
+      root,
+      undefined,
+      propNode,
+      undefined,
+    );
     if (propMeshes.length === 0) continue;
     const propPaths: readonly string[] = propMeshes.map((mesh: Mesh): string =>
       readRenderInspectionEntityPath({ root, object: mesh, frontiers }),
@@ -194,7 +205,10 @@ export function collectHumanCustodyAllowances(
       if (endSeconds <= startSeconds) continue;
       for (const side of event.hands) {
         if (side !== "left" && side !== "right") continue;
-        const handParts: readonly IHandPart[] = handPartsOf(event.subject, side);
+        const handParts: readonly IHandPart[] = handPartsOf(
+          event.subject,
+          side,
+        );
         for (const handPart of handParts) {
           const handPath: string = readRenderInspectionEntityPath({
             root,
@@ -218,3 +232,5 @@ export function collectHumanCustodyAllowances(
   }
   return out;
 }
+
+const MAX_CUSTODY_PENETRATION: number = 0.015;

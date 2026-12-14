@@ -1,7 +1,4 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
   IAutoMovieBlendCrossJet,
@@ -9,16 +6,19 @@ import type {
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandTrace,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionPortCurve } from "../../geometry/AutoMovieEngineConstructionPortCurve";
 import { AutoMovieEngineSolidBlendChain } from "../../geometry/AutoMovieEngineSolidBlendChain";
-import { solidChainSurface } from "../solid-join/solidChainSurface";
-import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { correspondenceConstructionPortCurve } from "../construction-port/correspondenceConstructionPortCurve";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { solidChainSurface } from "../solid-join/solidChainSurface";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import type { IConstructionSplitBandStripColumn } from "./IConstructionSplitBandStripColumn";
 import type { IConstructionSplitBandStripPlain } from "./IConstructionSplitBandStripPlain";
 import type { IConstructionSplitBandStripPublished } from "./IConstructionSplitBandStripPublished";
@@ -80,7 +80,10 @@ export function stripConstructionSplitBand(
         });
       return refuseGeometry("construction", reason);
     }
-    const start: IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> = near(k, L);
+    const start: IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> = near(
+      k,
+      L,
+    );
     if (!start.success) {
       if (trace !== undefined)
         emitConstructionSplitBandTrace(trace, {

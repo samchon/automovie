@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createArchetypeError } from "../internal/seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { prepareSlackEquineHarness } from "../internal/equine-equipment/prepareSlackEquineHarness";
+import { createArchetypeError } from "../internal/seeded-parameters/createArchetypeError";
 import type { ArchetypeTowingGround } from "../internal/towing-geometry/ArchetypeTowingGround";
 import type { IArchetypeTowingPlane } from "../internal/towing-geometry/IArchetypeTowingPlane";
 import { requireSingleAxleArchetypeTowing } from "../internal/towing-geometry/requireSingleAxleArchetypeTowing";
@@ -145,7 +145,9 @@ function equineDraft(
     if (params[key] <= 0) refuse(key, params[key], "must be positive");
   if (params.pull.length === 0) refuse("pull", 0, "the pull needs at least one leg");
   if (params.depart.length === 0) refuse("depart", 0, "the walk out needs at least one leg");
-  const harness: boolean = horse.affordances.some((a: IAutoMovieAffordance): boolean => a.id === "hitch");
+  const harness: boolean = horse.affordances.some(
+    (a: IAutoMovieAffordance): boolean => a.id === "hitch",
+  );
   if (!harness)
     refuse("tack", horse.name, "the horse wears no driving harness hitch");
   fit(harness);
@@ -214,7 +216,10 @@ function equineDraft(
   if (connect === undefined || pull === undefined || release === undefined || depart === undefined)
     return { success: false, value: null, errors, warnings };
   const events: AutoMovieArchetypeEquineDraftPlan.IEvents = {
-    connect, pull, release, depart,
+    connect,
+    pull,
+    release,
+    depart,
     brake: release - ride.plan.legSpans[last]!.fastest / params.deceleration,
   };
   if (events.brake <= events.pull) {
@@ -250,18 +255,26 @@ function equineDraft(
   };
   const lines = AutoMovieArchetypeCart.lines(cart);
   const terrain = AutoMovieArchetypeQuadrupedFooting.prepare(
-      horse.archetype,
-      params.footing,
-      false,
-    );
+    horse.archetype,
+    params.footing,
+    false,
+  );
   const towing = AutoMovieArchetypeCart.towing(cart);
-  warnings.push(...(lines.warnings ?? []), ...(terrain.warnings ?? []), ...(towing.warnings ?? []));
+  warnings.push(
+    ...(lines.warnings ?? []),
+    ...(terrain.warnings ?? []),
+    ...(towing.warnings ?? []),
+  );
   if (!lines.success) errors.push(...lines.errors);
   if (!terrain.success) errors.push(...terrain.errors);
   if (!towing.success) errors.push(...towing.errors);
   if (!lines.success || !terrain.success || !towing.success)
     return { success: false, value: null, errors, warnings };
-  const support = requireSingleAxleArchetypeTowing(cart, "coupling", towing.value);
+  const support = requireSingleAxleArchetypeTowing(
+    cart,
+    "coupling",
+    towing.value,
+  );
   warnings.push(...(support.warnings ?? []));
   if (!support.success) return { ...support, warnings };
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined = terrain.value;
@@ -273,36 +286,32 @@ function equineDraft(
         })
       : (x: number, z: number): AutoMovieArchetype.IAdmission<IArchetypeTowingPlane> => {
           const landing = footing.landing(
-              { x, y: 0, z },
-              AutoMovieEngineQuaternion.identity(),
-            );
+            { x, y: 0, z },
+            AutoMovieEngineQuaternion.identity(),
+          );
           if (!landing.success) return landing;
           const { point, normal } = landing.value;
           return { ...landing, value: { point, normal } };
         };
-  const tow = AutoMovieArchetypeRide.towed(
-    leader,
-    "hitch",
-    cart,
-    "coupling",
-    {
-      type: "terrain",
-      support: support.value,
-      lines: lines.value,
-      ground,
-    },
-  );
+  const tow = AutoMovieArchetypeRide.towed(leader, "hitch", cart, "coupling", {
+    type: "terrain",
+    support: support.value,
+    lines: lines.value,
+    ground,
+  });
   warnings.push(...(tow.warnings ?? []).map(placedFinding));
   if (!tow.success) errors.push(...tow.errors.map(placedFinding));
   const towed = tow.value;
   if (towed === null) return { success: false, value: null, errors, warnings };
-  const duration = tow.success ? ride.duration : events.connect + towed.duration;
+  const duration = tow.success
+    ? ride.duration
+    : events.connect + towed.duration;
   // Each trace's fixed length is its taut chord, measured once while the horse
   // pulls; a slack trace keeps that length on its catenary.
   type Lay = ReturnType<typeof prepareSlackEquineHarness>;
   const lays = new Map<string, Lay>();
-  for (const line of (events.pull <= duration ? towed.readTow(hold(events.pull - events.connect)).trailer
-    .lines ?? [] : []))
+  for (const line of (events.pull <= duration ? (towed.readTow(hold(events.pull - events.connect)).trailer
+    .lines ?? []) : []))
     if (line.id.startsWith("trace"))
       lays.set(
         line.id,
@@ -318,7 +327,9 @@ function equineDraft(
     success: false,
     value: {
       duration,
-      events: Object.fromEntries(Object.entries(events).filter(([, time]) => time <= duration)),
+      events: Object.fromEntries(
+        Object.entries(events).filter(([, time]) => time <= duration),
+      ),
       ride,
       at,
     },
@@ -364,7 +375,9 @@ function equineDraft(
     if (tension !== "detached")
       for (const line of laid) {
         if (!line.id.startsWith("trace")) continue;
-        const lay: Lay | undefined = tension === "taut" ? undefined : lays.get(line.id);
+        const lay: Lay | undefined = tension === "taut"
+          ? undefined
+          : lays.get(line.id);
         if (lay === undefined) {
           traces.push(line);
           continue;
@@ -375,14 +388,23 @@ function equineDraft(
         else errors.push(...posed.errors.map(locate));
 
         function locate(finding: AutoMovieArchetypeEquineDraftPlan.ITraceError): AutoMovieArchetypeEquineDraftPlan.ITraceError {
-          return { ...finding, location: { filmTime: seconds, subject: line.id, ...finding.location } };
-        }
+        return {
+          ...finding,
+          location: {
+            filmTime: seconds,
+            subject: line.id,
+            ...finding.location,
+          },
+        };
+      }
       }
     const value: ReturnType<Take["at"]>["value"] = {
       stage,
       tension,
       breeching: stage === "brake",
-      horse: seconds === events.connect + towTime ? sampleAt.leader : ride.at(seconds),
+      horse: seconds === events.connect + towTime
+        ? sampleAt.leader
+        : ride.at(seconds),
       cart: sample.archetype,
       placement: sample.placement,
       traces,
@@ -441,7 +463,10 @@ function equineDraft(
   function placedFinding(error: IAutoMovieArchetypeError): IAutoMovieArchetypeError {
     return {
       ...error,
-      location: { ...error.location, filmTime: events.connect + (error.location?.filmTime ?? 0) },
+      location: {
+        ...error.location,
+        filmTime: events.connect + (error.location?.filmTime ?? 0),
+      },
     };
   }
 }

@@ -35,35 +35,38 @@ export function sceneResponseLook(
   );
   if (!oriented.success) return withContactWarnings(oriented, focus);
   const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
-  const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.enteredStanding(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanLook.at(context, {
-        phases,
-        target,
-        recruit: "head",
-        cue: "signal",
-        track: "live",
-        start: "turn",
-        end: "end",
-        fall: 0,
-      }),
-      timing,
-    ],
-    interrupts: {
-      stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      walk: [
-        {
-          window: { start: 0, end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
+  const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base: AutoMovieMotionHumanBase.enteredStanding(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanLook.at(context, {
+          phases,
+          target,
+          recruit: "head",
+          cue: "signal",
+          track: "live",
+          start: "turn",
+          end: "end",
+          fall: 0,
+        }),
+        timing,
       ],
-      look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+      interrupts: {
+        stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+        walk: [
+          {
+            window: { start: 0, end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
+        look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+      },
+      overlay: true,
     },
-    overlay: true,
-  });
+  );
   return withContactWarnings(action, focus, oriented);
 }

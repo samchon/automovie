@@ -6,8 +6,8 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import type { Direction } from "./Direction";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import type { Direction } from "./Direction";
 import { locate } from "./locate";
 import { polarPhase } from "./polarPhase";
 import { direction } from "./types/direction";
@@ -22,9 +22,16 @@ export function phaseFrom(
     return (): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> => failure;
   }
   return (phi: number): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> => {
-    const ray: IAutoMovieResult<IAutoMovieViewConic.IRay, IAutoMovieGeometryError, null> = locate(geometry, phi);
+    const ray: IAutoMovieResult<IAutoMovieViewConic.IRay, IAutoMovieGeometryError, null> = locate(
+      geometry,
+      phi,
+    );
     if (!ray.success) return ray;
-    const at: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> = direction(ray.value);
-    return at.success ? { ...at, value: polarPhase(at.value, ray.value.radial) } : at;
+    const at: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> = direction(
+      ray.value,
+    );
+    return at.success
+      ? { ...at, value: polarPhase(at.value, ray.value.radial) }
+      : at;
   };
 }

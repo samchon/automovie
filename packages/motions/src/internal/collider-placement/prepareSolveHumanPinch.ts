@@ -25,6 +25,7 @@ import { prepareSolveHumanPinchSeed } from "../body-kinematics/prepareSolveHuman
 import { HUMAN_PINCH_CONTACT } from "../hand-kinematics/HUMAN_PINCH_CONTACT";
 import type { IHumanPinchSeed } from "../hand-kinematics/IHumanPinchSeed";
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { LEFT } from "../reference-frames/LEFT";
 import { UP } from "../reference-frames/UP";
@@ -35,7 +36,6 @@ import type { HumanPinchShapeSpan } from "./HumanPinchShapeSpan";
 import { humanPinchExtent } from "./humanPinchExtent";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { prepareHumanPinchLowest } from "./prepareHumanPinchLowest";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The precision pinch: the thumb and index pads opposed along one axis, an

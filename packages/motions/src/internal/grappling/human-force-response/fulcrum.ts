@@ -1,12 +1,12 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceResponse,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The thrower and its fulcrum a throw names; refused when either is absent.

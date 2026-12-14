@@ -34,7 +34,9 @@ export function on(
     subject: reader.prop.subject,
   };
   const carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-    humanSupportCarryPrepareOf(opening, (t: number): IAutoMovieRigidTransform => reader.frame(t));
+    humanSupportCarryPrepareOf(opening, (t: number): IAutoMovieRigidTransform =>
+      reader.frame(t),
+    );
   const { still: _still, legsStill: _legsStill, ...moving } = plan;
   function preparePosture(
     channels?: readonly AutoMovieMotionHumanChannel[],

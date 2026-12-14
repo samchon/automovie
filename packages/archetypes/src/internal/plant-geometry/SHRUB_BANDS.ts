@@ -10,8 +10,16 @@ const NC_STATE: string =
 export const SHRUB_BANDS: Readonly<
   Record<AutoMovieArchetypeShrub.Dimension, IAutoMovieArchetypeBand>
 > = {
-  height: AutoMovieArchetypeBand.metres(1.524, 6.096, `${NC_STATE}: height 5 ft to 20 ft`),
-  width: AutoMovieArchetypeBand.metres(1.524, 4.572, `${NC_STATE}: width 5 ft to 15 ft`),
+  height: AutoMovieArchetypeBand.metres(
+    1.524,
+    6.096,
+    `${NC_STATE}: height 5 ft to 20 ft`,
+  ),
+  width: AutoMovieArchetypeBand.metres(
+    1.524,
+    4.572,
+    `${NC_STATE}: width 5 ft to 15 ft`,
+  ),
   mass: AutoMovieArchetypeBand.of(
     "kg",
     0.06,

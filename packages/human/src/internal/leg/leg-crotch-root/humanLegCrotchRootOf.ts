@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineLoftChain,
   AutoMovieEngineSolidVector,
@@ -12,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanLimbRootStripEdge } from "../../body-anatomy/limb-root-strip/humanLimbRootStripEdge";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { humanLegCrotchFilletOf } from "../leg-crotch-fillet/humanLegCrotchFilletOf";
 import { HUMAN_LEG_SAMPLING_ORDER } from "../leg-sampling/HUMAN_LEG_SAMPLING_ORDER";
 import { HUMAN_LEG_CROTCH_ROOT_CORNER } from "./HUMAN_LEG_CROTCH_ROOT_CORNER";

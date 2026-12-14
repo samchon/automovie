@@ -11,6 +11,8 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanVariation,
 } from "../../authoring";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
 import { throwingThrowObject } from "../throwing/throwingThrowObject";
 import type { IHeldThrow } from "./IHeldThrow";
@@ -18,8 +20,6 @@ import { OBJECT_DELIVERY } from "./prepare-object-throw/OBJECT_DELIVERY";
 import { applyThrowAttitude } from "./prepare-object-throw/applyThrowAttitude";
 import { resolveThrowAttitude } from "./prepare-object-throw/resolveThrowAttitude";
 import type { IDelivery } from "./prepare-styled-sport-ball-throw/IDelivery";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Compose a planted delivery of a held prop from a style and an aim point.

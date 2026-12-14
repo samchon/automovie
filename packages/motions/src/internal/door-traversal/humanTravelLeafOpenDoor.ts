@@ -1,10 +1,9 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPhases,
@@ -14,16 +13,17 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareStand } from "../locomotion/prepareStand";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { HumanTravelLeafOpenDoorInstant as Instant } from "./HumanTravelLeafOpenDoorInstant";
 import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalkPlan";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Opening a door by its handle and holding it while the leaf swings: the hand
@@ -92,9 +92,14 @@ export function humanTravelLeafOpenDoor(
     target: { type: "link", link: `${side}Hand` },
   })(0);
   if (!handAt.success) return handAt;
-  const handleAt: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, { target: handle })(0);
+  const handleAt: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, { target: handle })(
+    0,
+  );
   if (!handleAt.success) return withContactWarnings(handleAt, handAt);
-  const reach: number = AutoMovieEngineVector3.distance(handAt.value.position, handleAt.value.position);
+  const reach: number = AutoMovieEngineVector3.distance(
+    handAt.value.position,
+    handleAt.value.position,
+  );
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Instant>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
@@ -113,7 +118,11 @@ export function humanTravelLeafOpenDoor(
     });
   if (!timed.success) return withContactWarnings(timed, handAt, handleAt);
   const phases: IAutoMovieMotionHumanPhases<Instant> = timed.value;
-  const warnings: IAutoMovieMotionError[] = [...(handAt.warnings ?? []), ...(handleAt.warnings ?? []), ...(timed.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(handAt.warnings ?? []),
+    ...(handleAt.warnings ?? []),
+    ...(timed.warnings ?? []),
+  ];
   if (!(phases.time("held") < p.duration))
     return { ...refuseHumanMotion({
       kind: "parameter",
@@ -155,7 +164,8 @@ export function humanTravelLeafOpenDoor(
   if (!walked.success && (walked.value === null || walked.value.end <= 0))
     return withContactWarnings({ ...walked, value: null }, { warnings });
   const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-    walked.success ? { ...walked, value: walked.value ?? standing } : walked, context,
+    walked.success ? { ...walked, value: walked.value ?? standing } : walked,
+    context,
   );
   warnings.push(...(placed.warnings ?? []));
   if (!placed.success) {
@@ -166,7 +176,9 @@ export function humanTravelLeafOpenDoor(
       parts: [],
     });
   }
-  const preparedBase: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(placed.value);
+  const preparedBase: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
+    placed.value,
+  );
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: defineHumanCuts({
       rows: [

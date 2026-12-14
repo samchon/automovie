@@ -5,12 +5,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeBox,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";

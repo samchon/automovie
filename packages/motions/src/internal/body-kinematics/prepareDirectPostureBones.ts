@@ -25,7 +25,9 @@ export function prepareDirectPostureBones(
   const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
     prepareAssembleSelectedHumanPosture(
       body,
-      body.skeleton.bones.filter(({ bone }: IAutoMovieBone): boolean => closure.has(bone)),
+      body.skeleton.bones.filter(({ bone }: IAutoMovieBone): boolean =>
+        closure.has(bone),
+      ),
     );
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones(requested);

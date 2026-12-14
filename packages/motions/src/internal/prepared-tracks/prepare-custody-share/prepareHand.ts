@@ -18,6 +18,7 @@ import type {
 import { AutoMovieMotionHumanContactFreedom } from "../../../authoring/AutoMovieMotionHumanContactFreedom";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { verifyHumanDrivenGripKeys } from "../../object-articulation/admitHumanDrivenGripKeys";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { prepareHumanJointTrack } from "../prepareHumanJointTrack";
@@ -26,7 +27,6 @@ import type { IShareBinding } from "./IShareBinding";
 import type { IShareFitKey } from "./IShareFitKey";
 import type { IShareHands } from "./IShareHands";
 import type { IShareHolder } from "./IShareHolder";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Fit the arm's branches at keys and bind its fixed wrist and finger poses. */
 export function prepareHand<Instant extends string>(
@@ -85,16 +85,18 @@ export function prepareHand<Instant extends string>(
   }
   if (errors.length !== 0) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
-  const fittedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-    start: approach === undefined ? start : 0,
-    end,
-    body: context.body,
-    limb: arm,
-    input: setup.input.name,
-    keys: approach === undefined ? keys : [...approach.keys, ...keys],
-    command: "AutoMovieMotionHumanCustody.share",
-    ...(context.work === undefined ? {} : { work: context.work }),
-  });
+  const fittedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
+      start: approach === undefined ? start : 0,
+      end,
+      body: context.body,
+      limb: arm,
+      input: setup.input.name,
+      keys: approach === undefined ? keys : [...approach.keys, ...keys],
+      command: "AutoMovieMotionHumanCustody.share",
+      ...(context.work === undefined ? {} : { work: context.work }),
+    },
+  );
   warnings.push(...(fittedTrack.warnings ?? []));
   if (!fittedTrack.success) return { ...fittedTrack, errors: fittedTrack.errors.map(located), ...(warnings.length === 0 ? {} : { warnings }) };
   const track: IAutoMovieMotionHumanPreparedLimb = fittedTrack.value;
@@ -117,13 +119,18 @@ export function prepareHand<Instant extends string>(
       { ...track, start },
     );
   function located(source: IAutoMovieMotionError): IAutoMovieMotionError {
-    return toHumanMotionError({
-      ...source,
-      performer: source.performer || context.subject,
-      axis: `holders[${index}].${source.axis}`,
-      reason: `${context.subject}'s ${side} grip at "${site.id}": ${source.reason}`,
-      source,
-    }, source.location?.filmTime ?? context.offset + start, source.location?.point, source.severity);
+    return toHumanMotionError(
+      {
+        ...source,
+        performer: source.performer || context.subject,
+        axis: `holders[${index}].${source.axis}`,
+        reason: `${context.subject}'s ${side} grip at "${site.id}": ${source.reason}`,
+        source,
+      },
+      source.location?.filmTime ?? context.offset + start,
+      source.location?.point,
+      source.severity,
+    );
   }
   for (const [bone, angles] of Object.entries(bound.fingers)) {
     if (angles === undefined) continue;
@@ -180,5 +187,7 @@ export function prepareHand<Instant extends string>(
         }]
       : [],
   });
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

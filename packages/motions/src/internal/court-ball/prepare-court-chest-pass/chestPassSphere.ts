@@ -5,11 +5,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-
 import {
   AutoMovieMotionHumanCustody,
 } from "../../../authoring/AutoMovieMotionHumanCustody";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { unsuitablePassBall } from "./unsuitablePassBall";
 
 /** Admit a held sphere whose centre is also a named reach effector. */
@@ -17,7 +16,10 @@ export function chestPassSphere(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
 ): IAutoMovieResult<IAutoMoviePhysicalShapeSphere, IAutoMovieMotionError, null> {
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!bound.success) return bound;
   const reader: typeof bound.value = bound.value;
   const held: boolean = reader.holderAt === undefined

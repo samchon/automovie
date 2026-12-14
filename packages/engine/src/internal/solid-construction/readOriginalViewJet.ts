@@ -1,18 +1,18 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   IAutoMovieAxis,
+  IAutoMovieGeometryError,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieLoftWorldJetWorld,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieViewAxisJet,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftSectionNative } from "../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "../../geometry/AutoMovieEngineLoftViewRead";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
 import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
 

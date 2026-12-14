@@ -1,4 +1,7 @@
-import type { IAutoMovieErrorRange, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieErrorRange,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
 
@@ -11,8 +14,23 @@ export function refuseCycle<Cause extends string>(
   fix: string,
   feasible: IAutoMovieErrorRange | null,
 ): IAutoMovieResult.IFailure<null, IAutoMovieEngineKernelError<Cause>> {
-  return { success: false, value: null, errors: [{
-    domain: "constraint", kind: "range", severity: "error", cause, axis,
-    path: `$input.${axis}`, value, reason, expected: fix, fix, feasible,
-  }] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      {
+        domain: "constraint",
+        kind: "range",
+        severity: "error",
+        cause,
+        axis,
+        path: `$input.${axis}`,
+        value,
+        reason,
+        expected: fix,
+        fix,
+        feasible,
+      },
+    ],
+  };
 }

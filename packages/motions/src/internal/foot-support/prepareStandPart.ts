@@ -66,13 +66,22 @@ export function prepareStandPart(
   if (!stood.success) return stood;
   const stand: IHumanStandSettle = stood.value;
   const settle: number = Math.min(STAND_SETTLE, end);
-  const floor: ReturnType<ReturnType<typeof prepareRequireStandFloor>> = prepareRequireStandFloor(context, stand)(settle);
+  const floor: ReturnType<ReturnType<typeof prepareRequireStandFloor>> = prepareRequireStandFloor(context, stand)(
+    settle,
+  );
   if (!floor.success) return withContactWarnings(floor, stood);
-  const surface: ReturnType<typeof prepareStandSurface> = prepareStandSurface(context, stand.on);
+  const surface: ReturnType<typeof prepareStandSurface> = prepareStandSurface(
+    context,
+    stand.on,
+  );
   if (!surface.success) return withContactWarnings(surface, stood, floor);
   const frame: IAutoMovieRigidTransform | undefined =
     surface.value?.frame(context.offset);
-  const swaying: ReturnType<typeof prepareSwayStand> = prepareSwayStand(context, stand, props.side ?? "right");
+  const swaying: ReturnType<typeof prepareSwayStand> = prepareSwayStand(
+    context,
+    stand,
+    props.side ?? "right",
+  );
   if (!swaying.success) return withContactWarnings(swaying, stood, floor, surface);
   const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
     context.body,
@@ -135,9 +144,23 @@ export function prepareStandPart(
       support: bearing,
     };
   }
-  const left: ReturnType<typeof leg> = leg(context, "left", keys, window, frame, stand.feet.left);
+  const left: ReturnType<typeof leg> = leg(
+    context,
+    "left",
+    keys,
+    window,
+    frame,
+    stand.feet.left,
+  );
   if (!left.success) return withContactWarnings(left, stood, floor, surface, swaying);
-  const right: ReturnType<typeof leg> = leg(context, "right", keys, window, frame, stand.feet.right);
+  const right: ReturnType<typeof leg> = leg(
+    context,
+    "right",
+    keys,
+    window,
+    frame,
+    stand.feet.right,
+  );
   if (!right.success) return withContactWarnings(right, stood, floor, surface, swaying, left);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [
@@ -161,5 +184,13 @@ export function prepareStandPart(
     ],
     ends: { kind: "standing" },
   });
-  return withContactWarnings({ success: true, value }, stood, floor, surface, swaying, left, right);
+  return withContactWarnings(
+    { success: true, value },
+    stood,
+    floor,
+    surface,
+    swaying,
+    left,
+    right,
+  );
 }

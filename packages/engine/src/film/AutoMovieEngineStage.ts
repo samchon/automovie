@@ -1,5 +1,6 @@
 import {
   IAutoMovieCamera,
+  IAutoMovieConstraintValidation,
   IAutoMovieLight,
   IAutoMovieQuaternion,
   IAutoMovieSceneNode,
@@ -10,7 +11,6 @@ import {
   IAutoMovieStageCamera,
   IAutoMovieStageLight,
   IAutoMovieStageSetPiece,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   type IAutoMovieFog,
   type IAutoMovieMedium,

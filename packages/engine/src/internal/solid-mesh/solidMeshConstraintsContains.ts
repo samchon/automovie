@@ -1,11 +1,11 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
-  IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
 

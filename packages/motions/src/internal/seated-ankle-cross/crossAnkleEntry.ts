@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanMountGrounded } from "../rider-placement/mount-transfers/humanMountGrounded";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { humanMountGrounded } from "../rider-placement/mount-transfers/humanMountGrounded";
 
 /**
  * Admit a chair entry with two grounded feet for an ankle cross.

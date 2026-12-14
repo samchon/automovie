@@ -119,7 +119,9 @@ export function prepareFoot(
     yaw: number,
     floor: number,
   ): IAutoMovieVector3 {
-    const other: IAutoMovieMotionHumanEntryState.IFoot = left ? entry.feet.right : entry.feet.left;
+    const other: IAutoMovieMotionHumanEntryState.IFoot = left
+      ? entry.feet.right
+      : entry.feet.left;
     const swing: IAutoMovieMotionHumanEntryState.IFoot = footOf(entry);
     const duration: number | undefined = entry.from?.motion.interrupts.stand?.[0]?.blend;
     if (
@@ -128,7 +130,9 @@ export function prepareFoot(
     )
       return prepareHumanFramePoint({ origin: { ...entry.posture.root, y: floor }, yaw })(rest);
     const stance: IAutoMovieVector3 = body.rest[
-      left ? AutoMovieEngineBoneIndex.rightFoot : AutoMovieEngineBoneIndex.leftFoot
+      left
+        ? AutoMovieEngineBoneIndex.rightFoot
+        : AutoMovieEngineBoneIndex.leftFoot
     ]!;
     const radians: number = yaw * Math.PI / 180;
     const sine: number = Math.sin(radians);

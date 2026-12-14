@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { unsupported as prepareStepLocomotionUnsupported } from "./unsupported";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { unsupported as prepareStepLocomotionUnsupported } from "./unsupported";
 
 /** Admit the stepping options the existing level gait supports. */
 export function admitOptions(
@@ -14,7 +14,12 @@ export function admitOptions(
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const errors: IAutoMovieMotionError[] = [];
-  const modes: readonly IAutoMovieMotionHumanStep.LocomoteMode[] = ["walk", "run", "backpedal", "crouch"];
+  const modes: readonly IAutoMovieMotionHumanStep.LocomoteMode[] = [
+    "walk",
+    "run",
+    "backpedal",
+    "crouch",
+  ];
   if (!modes.includes(props.mode))
     errors.push(...humanValidationFailure(context, [{
       kind: "parameter", axis: "mode", value: props.mode,

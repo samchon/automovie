@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
@@ -9,6 +9,8 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CREATE_DOOR_MEASURES_BREAKING } from "./CREATE_DOOR_MEASURES_BREAKING";
 import { CREATE_DOOR_MEASURES_PLATE } from "./CREATE_DOOR_MEASURES_PLATE";
 import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "./CREATE_DOOR_MEASURES_PLATE_HEIGHT";
@@ -19,8 +21,6 @@ import { DOOR_BAR as BAR } from "./DOOR_BAR";
 import { DOOR_LEAF } from "./DOOR_LEAF";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Creates a framed door with a moving leaf and matching hand contacts. */
 export function createDoorArchetype(
@@ -62,15 +62,17 @@ export function createDoorArchetype(
       fix: "omit hinged hardware on a sliding leaf",
     }));
   function choice(name: string, value: string, values: string[]): void {
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "door",
-      axis: name,
-      value,
-      feasible: { kind: "alternatives", values },
-      reason: `the door has no supported ${name} with this value`,
-      fix: `choose one of the listed ${name} values`,
-    }));
+    errors.push(
+      createArchetypeError({
+        kind: "parameter",
+        archetype: "door",
+        axis: name,
+        value,
+        feasible: { kind: "alternatives", values },
+        reason: `the door has no supported ${name} with this value`,
+        fix: `choose one of the listed ${name} values`,
+      }),
+    );
   }
   const usableVariant: boolean = usableKind && usableHardware;
   /**
@@ -353,11 +355,11 @@ export function createDoorArchetype(
   if (kind === "hinged") {
     builder.fracture([{ id: "leaf", parts: [...moving, ...latched] }]);
     return {
-    success: true,
-    value: builder.build(d.mass!, {
+      success: true,
+      value: builder.build(d.mass!, {
         outcome: { fracture: CREATE_DOOR_MEASURES_BREAKING },
       }),
-  };
+    };
   }
   return { success: true, value: builder.build(d.mass!) };
 }

@@ -11,6 +11,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -56,5 +57,8 @@ export function prepareBaseRopeTranslation(
     position: AutoMovieEngineVector3.addScaled(origin, rate, film),
     rotation: turn,
   });
-  return { success: true, value: Object.freeze(Object.assign(read, { velocity: rate })) };
+  return {
+    success: true,
+    value: Object.freeze(Object.assign(read, { velocity: rate })),
+  };
 }

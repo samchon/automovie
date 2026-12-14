@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidBlendChain, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidBlendChain,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import type { ISolidBlendCarriedRail } from "../solid-blending/ISolidBlendCarriedRail";
 

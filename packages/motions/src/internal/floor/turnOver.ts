@@ -7,19 +7,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { KEYS } from "./turn-over/KEYS";
 import { QUARTER } from "./turn-over/QUARTER";
 import { TURNS } from "./turn-over/TURNS";
 import { support } from "./turn-over/support";
 import { toward } from "./turn-over/toward";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A turn over's act: the quarter turns' keys over the lying base, resting on
@@ -33,9 +33,16 @@ export function turnOver(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanTurnOver = context.params;
-  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", p.hold ?? 0, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    p.hold ?? 0,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!hold.success) return humanValidationFailure(context, hold.errors);
   if (context.entry.base.kind !== "lying")
     return humanValidationFailure(context, [{
@@ -102,31 +109,38 @@ export function turnOver(
       },
     }),
   );
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    interrupts: {
-      any: [
-        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
-      ],
-    },
-    phases,
-    base: AutoMovieMotionHumanBase.lie(context, { phases }),
-    decisive: p.to,
-    parts: [
-      AutoMovieMotionHumanPose.keys(context, {
-        phases,
-        keys,
-        channels: [
-          "root",
-          "trunk",
-          "head",
-          "leftLeg",
-          "rightLeg",
-          "leftArm",
-          "rightArm",
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      interrupts: {
+        any: [
+          {
+            window: { start: "settled", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+          },
         ],
-        support: surface.value,
-        pivot: "hips",
-      }),
-    ],
-  }), clock);
+      },
+      phases,
+      base: AutoMovieMotionHumanBase.lie(context, { phases }),
+      decisive: p.to,
+      parts: [
+        AutoMovieMotionHumanPose.keys(context, {
+          phases,
+          keys,
+          channels: [
+            "root",
+            "trunk",
+            "head",
+            "leftLeg",
+            "rightLeg",
+            "leftArm",
+            "rightArm",
+          ],
+          support: surface.value,
+          pivot: "hips",
+        }),
+      ],
+    }),
+    clock,
+  );
 }

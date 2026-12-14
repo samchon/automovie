@@ -3,9 +3,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCamera } from "../../props/AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 import { drawHandheldDevice } from "./drawHandheldDevice";
-import type { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
 
 /** Build an upright compact camera with the lens facing model `+Z`. */
 export function createCameraArchetype(

@@ -17,7 +17,9 @@ export function baseStand(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IStand<string>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const admitted: ReturnType<typeof admitStandingEntry> = admitStandingEntry(context);
+  const admitted: ReturnType<typeof admitStandingEntry> = admitStandingEntry(
+    context,
+  );
   if (!admitted.success) return admitted;
   return prepareStandPart(context, {
     end: props.phases.end,

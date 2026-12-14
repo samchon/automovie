@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionError,
   AutoMovieMotionHumanChannelClaim,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 

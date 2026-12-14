@@ -1,10 +1,10 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanBranchEvent,
   IAutoMovieHumanBranchSplit,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/AutoMovieHumanBodySurfaceContact";
@@ -63,11 +63,17 @@ export function humanBodySurfaceContact(
     humanBodySurfaceReadEndHeight(parent, parentEnd),
     phases,
   );
-  const warnings: IAutoMovieGeometryError[] = [...(chosen.warnings ?? []), ...(sampled.warnings ?? [])];
+  const warnings: IAutoMovieGeometryError[] = [
+    ...(chosen.warnings ?? []),
+    ...(sampled.warnings ?? []),
+  ];
   if (!sampled.success) return { ...sampled, warnings };
   const ring: number[] = sampled.value;
   function publishParent(): void {
-    context.boundaries.set(parent.name + ":" + parentEnd, { kind: "own", ring });
+    context.boundaries.set(parent.name + ":" + parentEnd, {
+      kind: "own",
+      ring,
+    });
   }
 
   const children: IHumanBodySurfaceContactChild[] = event.splits.map(

@@ -30,7 +30,9 @@ export function humanTrunkChainsBuild(
 ): IAutoMovieResult<IAutoMovieHumanTrunkChains.IChains, IAutoMovieGeometryError, null> {
   const l: IAutoMovieHumanTrunkLandmarks = solution.landmarks;
   const original: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> | undefined =
-    solution.neck === null ? solution.rawNeck?.() : { success: true, value: solution.neck };
+    solution.neck === null
+      ? solution.rawNeck?.()
+      : { success: true, value: solution.neck };
   if (original === undefined)
     throw new Error(
       "The explicit legacy trunk loft has no actual neck supplier",
@@ -44,8 +46,13 @@ export function humanTrunkChainsBuild(
     throw new Error(
       "The old trunk boundary requires the same periodic spline basis and control order as its actual neck",
     );
-  const seat: ReturnType<typeof humanTrunkNeckSeatLayer> = humanTrunkNeckSeatLayer(neck);
-  const warnings: IAutoMovieGeometryError[] = [...(original.warnings ?? []), ...(seat.warnings ?? [])];
+  const seat: ReturnType<typeof humanTrunkNeckSeatLayer> = humanTrunkNeckSeatLayer(
+    neck,
+  );
+  const warnings: IAutoMovieGeometryError[] = [
+    ...(original.warnings ?? []),
+    ...(seat.warnings ?? []),
+  ];
   if (!seat.success) return { ...seat, warnings };
   const top: IAutoMovieLoftChain.ILayer = seat.value;
   function spacing(): number {

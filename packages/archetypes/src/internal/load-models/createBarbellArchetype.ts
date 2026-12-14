@@ -1,11 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
 import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
 import { BARBELL_DISC } from "./BARBELL_DISC";
@@ -14,8 +16,6 @@ import { BARBELL_SHOULDER } from "./BARBELL_SHOULDER";
 import { BARBELL_SLEEVE } from "./BARBELL_SLEEVE";
 import { BARBELL_THICK } from "./BARBELL_THICK";
 import { BARBELL_UNITS } from "./BARBELL_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A weightlifting barbell: a steel bar with a sleeve at each end, and the discs

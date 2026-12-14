@@ -1,5 +1,3 @@
-import { readHumanPersonFrameTarget } from "../reference-frames/readHumanPersonFrameTarget";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -15,7 +13,6 @@ import {
 import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import {
   AutoMovieMotionHumanFrame,
 } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -40,9 +37,12 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { readHumanPersonFrameTarget } from "../reference-frames/readHumanPersonFrameTarget";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { CLOSE_TURN } from "./prepare-human-close-strike/CLOSE_TURN";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Prepares the selected close-range staged action and recovery. */
 export function prepareHumanCloseStrike(
@@ -97,16 +97,16 @@ export function prepareHumanCloseStrike(
   );
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"turn" | "take" | "drive" | "impact" | "hold" | "start" | "end" | "launch" | "recovered", "launch" | "recovered">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
-    ...(p.manner === undefined ? {} : { manner: p.manner }),
-    phases: [
-      { name: "turn", length: turning, event: false },
-      { name: "take", length: take, event: false },
-      { name: "drive", length: drive, event: false },
-      { name: "impact", length: impact },
-      { name: "hold", length: hold, event: false },
-    ],
-    names: { start: "launch", end: "recovered" },
-  });
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      phases: [
+        { name: "turn", length: turning, event: false },
+        { name: "take", length: take, event: false },
+        { name: "drive", length: drive, event: false },
+        { name: "impact", length: impact },
+        { name: "hold", length: hold, event: false },
+      ],
+      names: { start: "launch", end: "recovered" },
+    });
   if (!clock.success) return withContactWarnings(clock, resolved);
   const phases: IAutoMovieMotionHumanPhases<"turn" | "take" | "drive" | "impact" | "hold" | "start" | "end" | "launch" | "recovered"> = clock.value;
   const turn: number = AutoMovieMotionHumanGuard.yaw(

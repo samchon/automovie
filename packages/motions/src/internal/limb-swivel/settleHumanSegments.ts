@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanComposed,
@@ -34,8 +34,9 @@ import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/ca
 import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
 import { prepareHumanCarry } from "../human-contact-windows/prepareHumanCarry";
 import { haltHumanMotion } from "../human-hit-resolution/haltHumanMotion";
-import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { clearHumanDrivenProps } from "../object-articulation/clearHumanDrivenProps";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { CARRIED_BAKED } from "../part-composition/compose-human-segment/CARRIED_BAKED";
@@ -54,7 +55,6 @@ import {
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "./prepareTrajectoryLimbSwivelKnotsRates";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Solve every placed action once more and its limb fits once, on the action as
@@ -275,14 +275,21 @@ function solve(
     }
   }
   function record(finding: IAutoMovieMotionError, action: IAutoMovieMotionHumanSegment = segment): void {
-    const instance: number = action === segment ? (placedInstance ??= occurrence(segment)) : occurrence(action);
+    const instance: number = action === segment
+      ? (placedInstance ??= occurrence(segment))
+      : occurrence(action);
     const performer: string = person.performer.subject;
     recordHumanMotionFinding(self, {
       ...finding,
       performer,
       act: action.name,
       instance,
-      location: { ...finding.location, subject: performer, act: action.name, instance },
+      location: {
+        ...finding.location,
+        subject: performer,
+        act: action.name,
+        instance,
+      },
     });
   }
   if (refused) {
@@ -313,7 +320,10 @@ function solve(
     try {
       const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = previousMotion.tracks;
       // Prop writers read the provisional motion before the limb fit reads the props.
-      const prepared: ReturnType<typeof prepareAgain> = prepareAgain(action, strikes?.get(action));
+      const prepared: ReturnType<typeof prepareAgain> = prepareAgain(
+        action,
+        strikes?.get(action),
+      );
       for (const warning of prepared.warnings ?? []) recordHumanMotionFinding(self, warning);
       action.motion = prepared.value;
       previousTracks = action.motion.tracks;
@@ -327,7 +337,11 @@ function solve(
         action.attempted !== true &&
         !previous.some((track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type === "prop");
       if (!skipProps) {
-        const placement: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(self, action, previous);
+        const placement: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(
+          self,
+          action,
+          previous,
+        );
         for (const warning of placement.warnings ?? []) recordHumanMotionFinding(self, warning);
         if (!placement.success) {
           for (const finding of placement.errors) recordHumanMotionFinding(self, finding);
@@ -337,18 +351,25 @@ function solve(
           return action.motion;
         }
       }
-      const fitted: ReturnType<typeof fitHumanSegment> = fitHumanSegment(person, action);
+      const fitted: ReturnType<typeof fitHumanSegment> = fitHumanSegment(
+        person,
+        action,
+      );
       for (const warning of fitted.warnings ?? []) record(warning, action);
       if (fitted.success) return fitted.value;
       for (const finding of fitted.errors) record(finding, action);
       action.attempted = true;
       action.motion = previewHumanMotion(fitted.value);
-      clearHumanDrivenProps(self, action, [...previousMotion.tracks, ...previousTracks]);
+      clearHumanDrivenProps(self, action, [
+        ...previousMotion.tracks,
+        ...previousTracks,
+      ]);
       return action.motion;
     } catch (error) {
       if (!(isHumanMotionAbort(error))) throw error;
       const instance: number = occurrence(action);
-      recordHumanRefusal(self,
+      recordHumanRefusal(
+        self,
         error.locate({
           performer: person.performer.subject,
           act: action.name,
@@ -357,7 +378,10 @@ function solve(
       );
       action.attempted = true;
       action.motion = previewHumanMotion(action.motion);
-      clearHumanDrivenProps(self, action, [...previousMotion.tracks, ...previousTracks]);
+      clearHumanDrivenProps(self, action, [
+        ...previousMotion.tracks,
+        ...previousTracks,
+      ]);
       return action.motion;
     }
   }
@@ -389,7 +413,10 @@ function prepareAgain(
   const prepared = segment.prepare(contacts);
   return contacts.length === 0 || !prepared.success || segment.attempted === true
     ? prepared
-    : { ...prepared, value: haltHumanMotion(prepared.value, contacts) ?? prepared.value };
+    : {
+        ...prepared,
+        value: haltHumanMotion(prepared.value, contacts) ?? prepared.value,
+      };
 }
 
 /**
@@ -562,9 +589,9 @@ function anchored(
   const admittedClean: boolean = errors.length === 0 && warnings.length === 0;
   const baked: IBakedCarry | undefined =
     admittedClean
-      ? (person.overlays.length === 0
-          ? bakeConstantChestCarry(times, knots, borne)
-          : { admitted: true })
+      ? person.overlays.length === 0
+        ? bakeConstantChestCarry(times, knots, borne)
+        : { admitted: true }
       : undefined;
   const value: ReturnType<typeof prepareAnchors> = prepareAnchors(
     times,

@@ -8,13 +8,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import type { IPhaseTimingLayout } from "./IPhaseTimingLayout";
 import type { IPinnedPhaseSpan } from "./IPinnedPhaseSpan";
-import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { fixedPhaseLengths } from "./fixedPhaseLengths";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { locatePhaseFailure } from "./locatePhaseFailure";
 import { motionClockSequence } from "./motionClockSequence";
 import { motionMannerTime } from "./motionMannerTime";
@@ -22,7 +23,6 @@ import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
 import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
 import { readMotionManner } from "./readMotionManner";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare the action's named phases together with any timing refusal. */
 export function prepareAuthoredHumanPhaseSequenceResult<
@@ -57,7 +57,11 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     if (phase.still === true) holds.push(name);
     else if (phase.fixed === true) fixed.push(name);
     if (phase.event === false) silent.push(name);
-    lengths.push({ opening: name, axis: `phases[${i}].length`, length: phase.length });
+    lengths.push({
+      opening: name,
+      axis: `phases[${i}].length`,
+      length: phase.length,
+    });
   }
   const manner: ReturnType<typeof readMotionManner> = admittedManner ?? readMotionManner(
     context,
@@ -110,23 +114,32 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     props.names === undefined
       ? { success: true, value: [] }
       : prepareHumanPhaseAliases(
-          "names", props.names, timing.value.clock, [], (instant: string): string => instant,
+          "names",
+          props.names,
+          timing.value.clock,
+          [],
+          (instant: string): string => instant,
         );
   const warnings: IAutoMovieMotionError[] = [
     ...(manner.warnings ?? []),
     ...(timing.warnings ?? []),
     ...(aliases.warnings ?? []),
   ];
-  const notices: Pick<typeof timing, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notices: Pick<typeof timing, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!aliases.success) return locatePhaseFailure(context, { ...aliases, ...notices });
   return {
     success: true,
-    value: readAuthoredHumanPhases<Name | "start" | "end" | Alias>(timing.value.clock, {
-      placement: { subject: context.subject, offset: context.offset },
-      aliases: aliases.value,
-      silent,
-      uses: timing.value.uses,
-    }),
+    value: readAuthoredHumanPhases<Name | "start" | "end" | Alias>(
+      timing.value.clock,
+      {
+        placement: { subject: context.subject, offset: context.offset },
+        aliases: aliases.value,
+        silent,
+        uses: timing.value.uses,
+      },
+    ),
     ...notices,
   };
 }

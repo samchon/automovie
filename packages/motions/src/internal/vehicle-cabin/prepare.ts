@@ -1,9 +1,8 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
@@ -18,11 +17,12 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../carrier/AutoMovieMotionHumanVehicleCabin";
-import type { ICues } from "./ICues";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { ICues } from "./ICues";
 
 /** Put the same seated contacts and two-hand division on either cabin clock. */
 export function prepare(
@@ -57,24 +57,43 @@ export function prepare(
     ["recover", "recover", recover],
   ] as const) {
     const span = admitHumanNumericRange(axis, duration, {
-      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
     });
     if (span.success) timings.push({ name, length: span.value, fixed: true });
     else errors.push(...span.errors);
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult(context, { phases: timings });
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    { phases: timings },
+  );
   if (!timing.success) return withContactWarnings(timing, entered, primary, operating);
   const phases: typeof timing.value = timing.value;
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(context, {
-    ...seat,
-    phases,
-    posture: "seat",
-  });
-  return withContactWarnings(prepareHumanSupportedAction(context, phases, support, place), entered, primary, operating, timing);
+  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(
+    context,
+    {
+      ...seat,
+      phases,
+      posture: "seat",
+    },
+  );
+  return withContactWarnings(
+    prepareHumanSupportedAction(context, phases, support, place),
+    entered,
+    primary,
+    operating,
+    timing,
+  );
 
   function place(base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const riding: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
+    const riding: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+      context,
+      [base],
+    );
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,

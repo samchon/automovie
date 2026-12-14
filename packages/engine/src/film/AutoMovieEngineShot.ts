@@ -4,6 +4,7 @@ import {
   IAutoMovieCamera,
   IAutoMovieClip,
   IAutoMovieCompiledFormation,
+  IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieFormationMotion,
   IAutoMovieInteractionEvent,
@@ -16,10 +17,10 @@ import {
   IAutoMovieShot,
   IAutoMovieShotPerformance,
   IAutoMovieSkeleton,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   type IAutoMovieActionSynthesizer,
   type IAutoMovieCompiledPerformance,
+  type IAutoMovieConstraintError,
   type IAutoMovieCoupleObjects,
   type IAutoMovieDefinedShot,
   type IAutoMovieEnginePerformShotActionPlan,
@@ -27,9 +28,8 @@ import {
   type IAutoMovieFootfall,
   type IAutoMoviePerformShotProps,
   type IAutoMoviePerformedShot,
-  type IAutoMovieConstraintError,
-  type IAutoMovieResult,
   type IAutoMovieResolvePerformShotTarget,
+  type IAutoMovieResult,
   type IAutoMovieResumeActorSynthesisRuntime,
   type IAutoMovieShotDefinition,
   type IAutoMovieStagedSet,
@@ -165,7 +165,11 @@ export namespace AutoMovieEngineShot {
       );
     }
     function failure(): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-      return { success: false, value: null, ...foldConstraintFindings(out.items) };
+      return {
+        success: false,
+        value: null,
+        ...foldConstraintFindings(out.items),
+      };
     }
     const formationMotions: readonly IAutoMovieFormationMotion[] =
       props.formationMotions ?? [];
@@ -270,9 +274,7 @@ export namespace AutoMovieEngineShot {
       skeleton,
     );
     const polygonBodyCues: IAutoMovieShot["polygonBodyCues"] =
-      !blocked()
-        ? props.polygonBodyCues?.map(copyPolygonBodyCue)
-        : undefined;
+      !blocked() ? props.polygonBodyCues?.map(copyPolygonBodyCue) : undefined;
     const flames: IAutoMovieShot["flames"] = AutoMovieEngineFlame.admitPerformShotFlames(
       props,
       staged.scene.nodes,
@@ -507,11 +509,14 @@ export namespace AutoMovieEngineShot {
           .join("; ")}`,
       );
     out.items.push(...(assembled.warnings ?? []));
-    return toValidation(out.items, (): IAutoMoviePerformedShot.IData => ({
-      shot,
-      motions,
-      plants,
-    }));
+    return toValidation(
+      out.items,
+      (): IAutoMoviePerformedShot.IData => ({
+        shot,
+        motions,
+        plants,
+      }),
+    );
   }
 
   /** Gate one positional target and resolve it to a world point, or null. */

@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingRole,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Require the performer placed in this mesh role. */
 export function requireHumanMeetingMeshSubject(

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieMotionHumanCrowd } from "./IAutoMovieMotionHumanCrowd";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanChainCore } from "./IAutoMovieMotionHumanChainCore";
+import type { IAutoMovieMotionHumanCrowd } from "./IAutoMovieMotionHumanCrowd";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 
 /**

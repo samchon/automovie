@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { refuseTrajectory } from "../timing/refuseTrajectory";

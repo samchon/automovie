@@ -1,12 +1,12 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyLaw,
-  IAutoMovieResult,
   IAutoMovieHumanBodyPreparation,
   IAutoMovieHumanBodySources,
   IAutoMovieHumanFootConstruction,
   IAutoMovieHumanHeadInputs,
   IAutoMovieHumanParameters,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyLawCalibrate } from "../internal/body-anatomy/body-law/humanBodyLawCalibrate";

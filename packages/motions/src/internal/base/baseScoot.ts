@@ -6,12 +6,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTransitionPart";
 import { admitSeatTransitionTimes } from "../assisted-transitions/seat/admitSeatTransitionTimes";
 import { admitStationarySeat } from "../assisted-transitions/seat/admitStationarySeat";
 import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
 import { plan as shiftPlan } from "../foot-support/shift/plan";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Slide along a fixed seat with both feet planted and the palms on the thighs.
@@ -20,7 +20,10 @@ export function baseScoot<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IScoot<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "seated");
+  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
+    context,
+    "seated",
+  );
   if (!entry.success) return entry;
   const { phases, times, side = "right" } = props;
   const seatOff: number = phases.time(times.seatOff);

@@ -22,9 +22,9 @@ import { groupApplause } from "../internal/group/groupApplause";
 import { groupCrowd } from "../internal/group/groupCrowd";
 import { groupManoeuvre } from "../internal/group/groupManoeuvre";
 import { groupQueue } from "../internal/group/groupQueue";
-import { prepareGroupReaction } from "../internal/group/prepareGroupReaction";
 import { groupStation } from "../internal/group/groupStation";
 import { groupWave } from "../internal/group/groupWave";
+import { prepareGroupReaction } from "../internal/group/prepareGroupReaction";
 
 /**
  * Moves many people together: formations, drill manoeuvres, crowds, queues,

@@ -12,6 +12,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { drag as humanPropOutcomeDrag } from "../../prop-flight/human-prop-outcome/drag";
 import { legs as humanPropOutcomeLegs } from "../../prop-flight/human-prop-outcome/legs";
@@ -24,7 +25,6 @@ import { prepareSample as humanPropFlightFramePrepareSample } from "../human-pro
 import type { IHandback as IHumanPropSweepHandback } from "../human-prop-sweep/IHandback";
 import type { IResult as IHumanPropSweepResult } from "../human-prop-sweep/IResult";
 import { prepareSweep as humanPropSweepPrepareSweep } from "../human-prop-sweep/prepareSweep";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { placeHumanRebound } from "../placeHumanRebound";
 import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
 import type { Handover } from "./Handover";
@@ -95,8 +95,15 @@ export function fly(
     time,
   );
   if (!launchReady.success) return withContactWarnings(launchReady, bounce);
-  const launched: ReturnType<typeof launchReady.value> = launchReady.value(start.position, start.rotation);
-  const warnings: IAutoMovieMotionError[] = [...(bounce?.warnings ?? []), ...(launchReady.warnings ?? []), ...(launched.warnings ?? [])];
+  const launched: ReturnType<typeof launchReady.value> = launchReady.value(
+    start.position,
+    start.rotation,
+  );
+  const warnings: IAutoMovieMotionError[] = [
+    ...(bounce?.warnings ?? []),
+    ...(launchReady.warnings ?? []),
+    ...(launched.warnings ?? []),
+  ];
   if (!launched.success) return { ...launched, ...notices() };
   const thrown: IAutoMovieProjectile = launched.value;
   const supersededAt: number | undefined =
@@ -194,7 +201,10 @@ export function fly(
     return { success: true, value: drawable(flight), ...notices() };
   const end: number = time + first.hit.time;
   const decided: ReturnType<ReturnType<typeof humanPropOutcomePrepareDecide>> =
-    humanPropOutcomePrepareDecide(outcomeProp, launch.sphere?.radius)(first.struck, end);
+    humanPropOutcomePrepareDecide(outcomeProp, launch.sphere?.radius)(
+      first.struck,
+      end,
+    );
   warnings.push(...(decided.warnings ?? []));
   if (!decided.success)
     return { ...decided, value: drawable({ ...flight, end }, false), ...notices() };

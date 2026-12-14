@@ -38,14 +38,14 @@ import {
 import {
   prepareHumanPlacedJoint,
 } from "../martial-forms/prepareHumanPlacedJoint";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   composeMotionHumanAction,
 } from "../phase-clock/composeMotionHumanAction";
-import { motionClock } from "../phase-clock/motionClock";
-import { readMotionManner } from "../phase-clock/readMotionManner";
 import { locatePhaseFailure } from "../phase-clock/locatePhaseFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { motionClock } from "../phase-clock/motionClock";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
+import { readMotionManner } from "../phase-clock/readMotionManner";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
@@ -434,7 +434,11 @@ export function courtStroke(
   // can turn through the finish. The tossing arm drops at takeoff.
   const half: number = racket === undefined && finish === undefined && !toss
     ? 0
-    : Math.min(RACKET_CONTACT_HALF, (strike - span.ready) / 2, (span.relax - strike) / 2);
+    : Math.min(
+        RACKET_CONTACT_HALF,
+        (strike - span.ready) / 2,
+        (span.relax - strike) / 2,
+      );
   const contactStart: number = strike - half;
   const contactEnd: number = strike + half;
   for (const hand of [side, other]) {
@@ -497,17 +501,24 @@ export function courtStroke(
       );
   }
 
-  const planned: ReturnType<typeof composeMotionHumanAction> = withContactWarnings(composeMotionHumanAction({
-    base: humanBaseStill(duration, entry, contacts),
-    clock,
-    primitives,
-    contact: "stroke",
-  }), modifiers, held);
+  const planned: ReturnType<typeof composeMotionHumanAction> = withContactWarnings(
+    composeMotionHumanAction({
+      base: humanBaseStill(duration, entry, contacts),
+      clock,
+      primitives,
+      contact: "stroke",
+    }),
+    modifiers,
+    held,
+  );
   if (planned.value === null || tool === undefined) return planned;
   const plan: NonNullable<typeof planned.value> = planned.value;
-  return { ...planned, value: {
-    ...plan,
-    contacts: [...plan.contacts, ...readStrikingHeldGrips(tool)],
-    holds: readStrikingHeldProps(context, tool),
-  } };
+  return {
+    ...planned,
+    value: {
+      ...plan,
+      contacts: [...plan.contacts, ...readStrikingHeldGrips(tool)],
+      holds: readStrikingHeldProps(context, tool),
+    },
+  };
 }

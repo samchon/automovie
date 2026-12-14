@@ -106,7 +106,12 @@ export namespace AutoMovieEngineCompositionPose {
         return fail({
           kind: "range",
           path: "$input.shoulders.gap",
-          value: { gap, vertical: span.y, limits: [a.limit, b.limit], height: input.height },
+          value: {
+            gap,
+            vertical: span.y,
+            limits: [a.limit, b.limit],
+            height: input.height,
+          },
           expected: `a shoulder gap no wider than ${closable.toFixed(3)} m`,
           feasible: { kind: "range", minimum: 0, maximum: closable, unit: "m" },
           reason: `The hands cannot meet: no point lies within both arms' reach of ${a.limit.toFixed(3)} m and ${b.limit.toFixed(3)} m at a shoulder gap of ${gap.toFixed(3)} m`,
@@ -117,14 +122,17 @@ export namespace AutoMovieEngineCompositionPose {
       function done(point: IAutoMovieVector3): IAutoMovieResult.ISuccess<IAutoMovieResolveMutualGoal.IGoal, IAutoMovieConstraintError> {
         return {
           success: true,
-          value: { point, distance: [
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(point, from),
-            ),
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(point, to),
-            ),
-          ] },
+          value: {
+            point,
+            distance: [
+              AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(point, from),
+              ),
+              AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(point, to),
+              ),
+            ],
+          },
         };
       }
 
@@ -236,7 +244,11 @@ export namespace AutoMovieEngineCompositionPose {
     function fail(
       error: Omit<IAutoMovieConstraintError, "domain" | "severity">,
     ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-      return { success: false, value: null, errors: [{ ...error, domain: "constraint", severity: "error" }] };
+      return {
+        success: false,
+        value: null,
+        errors: [{ ...error, domain: "constraint", severity: "error" }],
+      };
     }
   }
 
@@ -277,7 +289,9 @@ export namespace AutoMovieEngineCompositionPose {
     null
   > {
     const performer: IAutoMovieResolveRelationalGoal.IBody | undefined =
-      Object.hasOwn(input.bodies, input.performer) ? input.bodies[input.performer] : undefined;
+      Object.hasOwn(input.bodies, input.performer)
+        ? input.bodies[input.performer]
+        : undefined;
     if (performer === undefined)
       return {
         success: false,
@@ -293,7 +307,9 @@ export namespace AutoMovieEngineCompositionPose {
         })],
       };
     const { subject, region: name } = input.goal.target;
-    const target = Object.hasOwn(input.bodies, subject) ? input.bodies[subject] : undefined;
+    const target = Object.hasOwn(input.bodies, subject)
+      ? input.bodies[subject]
+      : undefined;
     const { start, end } = input.goal.window;
     const region: IAutoMovieResolveRelationalGoal.IRegion | undefined =
       target !== undefined && Object.hasOwn(target.regions, name)
@@ -385,7 +401,10 @@ export namespace AutoMovieEngineCompositionPose {
         support: {
           point: AutoMovieEngineVector3.add(
             held.position,
-            AutoMovieEngineQuaternion.rotateVector(held.rotation, support.localPoint),
+            AutoMovieEngineQuaternion.rotateVector(
+              held.rotation,
+              support.localPoint,
+            ),
           ),
           normal: support.normal,
         },
@@ -404,22 +423,14 @@ export namespace AutoMovieEngineCompositionPose {
             ? { targets: prior, point: published, active: true }
             : { ...fit.value, point: published, active: true },
         };
-      return { ...fit, value: { ...fit.value, point: published, active: true } };
+      return {
+        ...fit,
+        value: { ...fit.value, point: published, active: true },
+      };
     };
     return { success: true, value };
   }
 
-  function readRegion(
-    target: IAutoMovieResolveRelationalGoal.IBody,
-    region: IAutoMovieResolveRelationalGoal.IRegion,
-    time: number,
-  ): IAutoMovieVector3 {
-    const pose: IAutoMovieRigidTransform = target.pose(time)[region.bone]!;
-    return AutoMovieEngineVector3.add(
-      pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, region.localPoint),
-    );
-  }
   /**
    * Prepare a camera pose that meets a framing goal.
    *
@@ -444,9 +455,21 @@ export namespace AutoMovieEngineCompositionPose {
         reason: "The framing goal has no subjects.",
         fix: "List a subject the camera should frame.",
       }));
-    range("fill", goal.fill <= 0 || goal.fill > 1, "greater than 0 and at most 1");
-    range("fieldOfView", goal.fieldOfView <= 0 || goal.fieldOfView >= Math.PI, "between 0 and π radians");
-    range("elevation", Math.abs(goal.elevation) >= Math.PI / 2, "between −π/2 and π/2 radians");
+    range(
+      "fill",
+      goal.fill <= 0 || goal.fill > 1,
+      "greater than 0 and at most 1",
+    );
+    range(
+      "fieldOfView",
+      goal.fieldOfView <= 0 || goal.fieldOfView >= Math.PI,
+      "between 0 and π radians",
+    );
+    range(
+      "elevation",
+      Math.abs(goal.elevation) >= Math.PI / 2,
+      "between −π/2 and π/2 radians",
+    );
     if (errors.length > 0) return { success: false, value: null, errors };
 
     const subjects: readonly string[] = [...goal.subjects];
@@ -529,6 +552,17 @@ export namespace AutoMovieEngineCompositionPose {
           fix: `Set the framing goal's ${field} to a value satisfying this range.`,
         }));
     }
+  }
+  function readRegion(
+    target: IAutoMovieResolveRelationalGoal.IBody,
+    region: IAutoMovieResolveRelationalGoal.IRegion,
+    time: number,
+  ): IAutoMovieVector3 {
+    const pose: IAutoMovieRigidTransform = target.pose(time)[region.bone]!;
+    return AutoMovieEngineVector3.add(
+      pose.position,
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, region.localPoint),
+    );
   }
 
   function compositionError(

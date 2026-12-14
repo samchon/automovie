@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import { deriveConstructionSplitCompose } from "./deriveConstructionSplitCompose";
 

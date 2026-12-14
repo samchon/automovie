@@ -1,11 +1,11 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
-import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
-import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 
 /**
  * Data contracts of the fixture laws (`AutoMovieMotionFixture`): a running

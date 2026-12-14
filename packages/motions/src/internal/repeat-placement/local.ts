@@ -26,7 +26,11 @@ export function local(
     ? humanStrokeSideOf(context, effector, t)
     : { success: true, value: bound };
   if (!side.success) return side;
-  const target: ReturnType<typeof humanStrokeFramed> = humanStrokeFramed(context, effector, t);
+  const target: ReturnType<typeof humanStrokeFramed> = humanStrokeFramed(
+    context,
+    effector,
+    t,
+  );
   if (!target.success) return withContactWarnings(target, side);
   const relative: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> =
     AutoMovieMotionHumanFrame.prepareRelative(context, {

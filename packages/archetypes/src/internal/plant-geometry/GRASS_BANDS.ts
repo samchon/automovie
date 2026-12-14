@@ -14,9 +14,21 @@ const GO_BOTANY: string =
 export const GRASS_BANDS: Readonly<
   Record<AutoMovieArchetypeGrass.Dimension, IAutoMovieArchetypeBand>
 > = {
-  height: AutoMovieArchetypeBand.metres(0.6096, 1.2192, `${NC_STATE}: height 2 ft to 4 ft`),
-  width: AutoMovieArchetypeBand.metres(0.4572, 0.9144, `${NC_STATE}: width 1 ft 6 in to 3 ft`),
-  blade: AutoMovieArchetypeBand.metres(0.09, 0.45, `${GO_BOTANY}: leaf blade length 9-45 cm`),
+  height: AutoMovieArchetypeBand.metres(
+    0.6096,
+    1.2192,
+    `${NC_STATE}: height 2 ft to 4 ft`,
+  ),
+  width: AutoMovieArchetypeBand.metres(
+    0.4572,
+    0.9144,
+    `${NC_STATE}: width 1 ft 6 in to 3 ft`,
+  ),
+  blade: AutoMovieArchetypeBand.metres(
+    0.09,
+    0.45,
+    `${GO_BOTANY}: leaf blade length 9-45 cm`,
+  ),
   bladeWidth: AutoMovieArchetypeBand.metres(
     0.0015,
     0.009,

@@ -1,4 +1,8 @@
-import type { IAutoMovieErrorRange, IAutoMovieMotionVehicleDrive, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieErrorRange,
+  IAutoMovieMotionVehicleDrive,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Validation failure of vehicle authoring, shared by its preparation stages. */
 export type VehicleDriveRefusal =
@@ -33,16 +37,18 @@ export function refuseVehicleDriveError(props: {
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "constraint",
-      kind: feasible === null ? "physics" : "range",
-      severity: "error",
-      path: `$input.${axis}`,
-      value,
-      reason,
-      expected: fix,
-      fix,
-      feasible,
-    }],
+    errors: [
+      {
+        domain: "constraint",
+        kind: feasible === null ? "physics" : "range",
+        severity: "error",
+        path: `$input.${axis}`,
+        value,
+        reason,
+        expected: fix,
+        fix,
+        feasible,
+      },
+    ],
   };
 }

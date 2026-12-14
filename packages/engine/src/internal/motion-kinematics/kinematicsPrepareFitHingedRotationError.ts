@@ -11,7 +11,6 @@ import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMov
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-
 import type { IHingedRotationModel } from "./IHingedRotationModel";
 import { prepareHingedRotationModel } from "./prepareHingedRotationModel";
 
@@ -25,7 +24,12 @@ export function kinematicsPrepareFitHingedRotationError(
   axes: IAutoMovieJointAxes,
   rotation: IAutoMovieQuaternion,
   rig: (AutoMovieEngineMotionKinematics.IHingedChainFitRig) | undefined,
-  model: IHingedRotationModel = prepareHingedRotationModel(source, prepared, axes, rig),
+  model: IHingedRotationModel = prepareHingedRotationModel(
+    source,
+    prepared,
+    axes,
+    rig,
+  ),
 ): AutoMovieEngineMotionKinematics.IHingedRotationError {
   const { lower: lowerBone, effector } = source.chain;
 

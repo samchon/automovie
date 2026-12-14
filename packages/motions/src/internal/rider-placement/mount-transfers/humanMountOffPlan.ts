@@ -4,14 +4,13 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
@@ -24,8 +23,8 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionPropDrive,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -44,9 +43,12 @@ import { readSupportObservation } from "../../carrier-support/readSupportObserva
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import { prepareOmitHumanLimbs } from "../../limb-chain-placement/prepareOmitHumanLimbs";
 import { trajectoryHumanLegs } from "../../limb-swivel/trajectoryHumanLegs";
+import type { ISupportKeyBlendPair } from "../../locomotion/ISupportKeyBlendPair";
 import { WALK_LIFT } from "../../locomotion/WALK_LIFT";
 import { prepareStandRoot } from "../../locomotion/prepareStandRoot";
 import { readMotionManner } from "../../phase-clock/readMotionManner";
@@ -54,7 +56,6 @@ import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrame
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
-import type { ISupportKeyBlendPair } from "../../locomotion/ISupportKeyBlendPair";
 import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHipJoints } from "../equestrian/prepareHipJoints";
 import { HUMAN_MOUNT_AHEAD } from "./HUMAN_MOUNT_AHEAD";
@@ -62,10 +63,10 @@ import { HUMAN_MOUNT_BESIDE } from "./HUMAN_MOUNT_BESIDE";
 import { HUMAN_MOUNT_HOP } from "./HUMAN_MOUNT_HOP";
 import { HUMAN_MOUNT_LEAN } from "./HUMAN_MOUNT_LEAN";
 import { HUMAN_MOUNT_OVER } from "./HUMAN_MOUNT_OVER";
+import type { HumanMountOffSupportsOffset } from "./HumanMountOffSupportsOffset";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 import type { IHumanMountOffFootMotion } from "./IHumanMountOffFootMotion";
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
-import type { HumanMountOffSupportsOffset } from "./HumanMountOffSupportsOffset";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";
 import type { PrepareMountOffFloorRead } from "./PrepareMountOffFloorRead";
@@ -88,7 +89,6 @@ import { prepareMountHangSwing } from "./prepareMountHangSwing";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
 import { preparePrepareMountHangDrive } from "./preparePrepareMountHangDrive";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -166,7 +166,10 @@ export function humanMountOffPlan(
       : "left"
     : "left";
   const follower: AutoMovieHumanSide = leader === "left" ? "right" : "left";
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, context.params.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    context.params.manner,
+  );
   if (!manner.success) return manner;
   const duration: number =
     Math.min(4, 2 * (1 + 0.6 * Math.max(0, r - 1))) *
@@ -200,10 +203,14 @@ export function humanMountOffPlan(
         )
       : undefined;
   const footSupport: ReturnType<typeof prepareHumanMountOffSupportsFeet> | undefined =
-    sat?.astride === true ? prepareHumanMountOffSupportsFeet(context, footOff) : undefined;
+    sat?.astride === true
+      ? prepareHumanMountOffSupportsFeet(context, footOff)
+      : undefined;
   const warnings: IAutoMovieMotionError[] = [
-    ...(manner.warnings ?? []), ...(binding?.warnings ?? []),
-    ...(seatSupport?.warnings ?? []), ...(footSupport?.warnings ?? []),
+    ...(manner.warnings ?? []),
+    ...(binding?.warnings ?? []),
+    ...(seatSupport?.warnings ?? []),
+    ...(footSupport?.warnings ?? []),
   ];
   if (binding?.success === false || seatSupport?.success === false || footSupport?.success === false)
     return {
@@ -313,13 +320,15 @@ export function humanMountOffPlan(
   const trunk: readonly ISupportKeyBlendPair[] =
     carriedSeat === undefined
       ? []
-      : TRUNK.map((bone: AutoMovieHumanoidBone): ISupportKeyBlendPair => ({
-          bone,
-          read: prepareBlendHumanJointBetween(body, bone)(
-            enteredJoints[bone] ?? [0, 0, 0],
-            peak.joints[bone] ?? [0, 0, 0],
-          ),
-        }));
+      : TRUNK.map(
+          (bone: AutoMovieHumanoidBone): ISupportKeyBlendPair => ({
+            bone,
+            read: prepareBlendHumanJointBetween(body, bone)(
+              enteredJoints[bone] ?? [0, 0, 0],
+              peak.joints[bone] ?? [0, 0, 0],
+            ),
+          }),
+        );
   const peakRotation: IAutoMovieQuaternion = humanPostureHeading({
     yaw,
     pitch: peak.pitch,
@@ -728,13 +737,15 @@ export function humanMountOffPlan(
     }
     return { ...at, limbs: omitting[which]!(at.limbs) };
   }
-  const preparedLegs: ReturnType<typeof trajectoryHumanLegs> = trajectoryHumanLegs({
-    body,
-    posture: flying,
-    span: { start: 0, end: lastLanding },
-    instants: breaks.filter((t: number): boolean => t > 0 && t < lastLanding),
-    entry: context.entry.pose,
-  });
+  const preparedLegs: ReturnType<typeof trajectoryHumanLegs> = trajectoryHumanLegs(
+    {
+      body,
+      posture: flying,
+      span: { start: 0, end: lastLanding },
+      instants: breaks.filter((t: number): boolean => t > 0 && t < lastLanding),
+      entry: context.entry.pose,
+    },
+  );
   warnings.push(...(preparedLegs.warnings ?? []));
   if (!preparedLegs.success) return { ...preparedLegs, warnings };
   const legs: TrajectoryHumanLegsSeeded = preparedLegs.value;

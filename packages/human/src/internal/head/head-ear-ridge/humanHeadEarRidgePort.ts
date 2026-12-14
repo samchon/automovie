@@ -1,4 +1,3 @@
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import {
   AutoMovieEngineLoftSectionNative,
   AutoMovieEngineLoftViewRead,
@@ -11,6 +10,8 @@ import type {
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**

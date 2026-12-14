@@ -1,4 +1,8 @@
-import type { IAutoMovieConstraintError, IAutoMovieErrorFeasible, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieErrorFeasible,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IMotionTakeAnchorSelection } from "./IMotionTakeAnchorSelection";
 
@@ -15,10 +19,20 @@ export function refuseMotionTakeAnchor(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "constraint", kind: field === "outputSeconds" ? "range" : "temporal", severity: "error",
-      path: `$input.selection.${field}`, value, expected, reason, fix, feasible, axis: field,
-      ...(field === "outputSeconds" ? {} : { location: { filmTime: outputSeconds } }),
-    }],
+    errors: [
+      {
+        domain: "constraint",
+        kind: field === "outputSeconds" ? "range" : "temporal",
+        severity: "error",
+        path: `$input.selection.${field}`,
+        value,
+        expected,
+        reason,
+        fix,
+        feasible,
+        axis: field,
+        ...(field === "outputSeconds" ? {} : { location: { filmTime: outputSeconds } }),
+      },
+    ],
   };
 }

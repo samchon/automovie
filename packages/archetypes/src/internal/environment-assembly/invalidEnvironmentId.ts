@@ -8,8 +8,7 @@ export function invalidEnvironmentId<Value>(
   const ids: Set<string> = new Set();
   for (const value of values) {
     const id: string = key(value);
-    if (id.trim().length === 0 || ids.has(id))
-      return id;
+    if (id.trim().length === 0 || ids.has(id)) return id;
     ids.add(id);
   }
   return undefined;

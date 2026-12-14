@@ -42,15 +42,17 @@ export function prepareRealizeShotCameraOutcome(
   function unmeasured(t: number): ICameraOutcome {
     return {
       time: t,
-      depthPrecision: AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision({
-        camera: input.camera,
-        time: t,
-        near: null,
-        far: null,
-        requiredNear: null,
-        requiredFar: null,
-        constraint: null,
-      }),
+      depthPrecision: AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision(
+        {
+          camera: input.camera,
+          time: t,
+          near: null,
+          far: null,
+          requiredNear: null,
+          requiredFar: null,
+          constraint: null,
+        },
+      ),
       requiredSubjects: required.length,
       resolvedSubjects: 0,
       readableSubjects: 0,
@@ -81,12 +83,13 @@ export function prepareRealizeShotCameraOutcome(
     return (t) => ({ success: false, value: unmeasured(t), errors });
   }
   const resolveCamera = prepareShotClip(
-    () => prepareResolveCameraAt(
-      camera.transform,
-      input.cameraMotion,
-      camera.id,
-      "$shot.compiled.shot.cameraMotion",
-    ),
+    () =>
+      prepareResolveCameraAt(
+        camera.transform,
+        input.cameraMotion,
+        camera.id,
+        "$shot.compiled.shot.cameraMotion",
+      ),
     {
       location: { subject: camera.id },
       expected: "The moving camera's clip has sampleable channels.",
@@ -184,7 +187,12 @@ export function prepareRealizeShotCameraOutcome(
     };
     return errors.length === 0
       ? { success: true, value, ...(warnings.length > 0 ? { warnings } : {}) }
-      : { success: false, value, errors, ...(warnings.length > 0 ? { warnings } : {}) };
+      : {
+          success: false,
+          value,
+          errors,
+          ...(warnings.length > 0 ? { warnings } : {}),
+        };
   };
 }
 
@@ -192,20 +200,25 @@ function prepareCrop(
   crop: IAutoMovieDeliveryCrop | undefined,
 ): IAutoMovieResult<IAutoMovieDeliveryCropNdc, IAutoMovieAuthoringDiagnostic, null> {
   try {
-    return { success: true, value: AutoMovieEngineProjection.deliveryCropNdc(crop) };
+    return {
+      success: true,
+      value: AutoMovieEngineProjection.deliveryCropNdc(crop),
+    };
   } catch (error) {
     if (!(error instanceof DeliveryCropInputError)) throw error;
     return {
       success: false,
       value: null,
-      errors: [shotContractDiagnostic({
-        kind: "range",
-        path: "$shot.frameFormat.crop",
-        value: crop,
-        expected: "The crop has ordered edges in the delivery raster.",
-        reason: error.message,
-        fix: "Correct the crop edges in the frame format.",
-      })],
+      errors: [
+        shotContractDiagnostic({
+          kind: "range",
+          path: "$shot.frameFormat.crop",
+          value: crop,
+          expected: "The crop has ordered edges in the delivery raster.",
+          reason: error.message,
+          fix: "Correct the crop edges in the frame format.",
+        }),
+      ],
     };
   }
 }

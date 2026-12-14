@@ -40,7 +40,11 @@ export function prepareWearableSite(
     function frame(turn: number): IAutoMovieRigidTransform {
       return place(at, aligned, turn);
     }
-    return { socket: wear.frame.translation, frame, point: (): IAutoMovieVector3 => ({ ...at.point }) };
+    return {
+      socket: wear.frame.translation,
+      frame,
+      point: (): IAutoMovieVector3 => ({ ...at.point }),
+    };
   }
   return { ...placement, value: read };
 }

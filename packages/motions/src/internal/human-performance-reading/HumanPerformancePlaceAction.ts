@@ -7,8 +7,8 @@ import type {
 import {
   findHumanAnchor,
 } from "../action-placement";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * An action's reader of the anchored actions placed before it
@@ -27,14 +27,21 @@ export function HumanPerformancePlaceAction(
     let placed: IAutoMovieMotionHumanPerformanceState.IPlacedSubject | undefined =
       findHumanAnchor(self, anchor);
     const findings = (error: NonNullable<IAutoMovieMotionError["source"]>): IAutoMovieMotionError =>
-      error.domain === "motion" ? error : toHumanMotionError({
-        kind: "participant",
-        axis: named(anchor, "anchor"),
-        value: anchor,
-        reason: error.reason,
-        fix: error.fix,
-        source: error,
-      }, error.location?.filmTime, error.location?.point, error.severity);
+      error.domain === "motion"
+        ? error
+        : toHumanMotionError(
+            {
+              kind: "participant",
+              axis: named(anchor, "anchor"),
+              value: anchor,
+              reason: error.reason,
+              fix: error.fix,
+              source: error,
+            },
+            error.location?.filmTime,
+            error.location?.point,
+            error.severity,
+          );
     let warnings: readonly IAutoMovieMotionError[] | undefined;
     if (placed === undefined) {
       const demanded: ReturnType<NonNullable<IHumanPerformanceState["demandAnchor"]>> | undefined =

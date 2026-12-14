@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
-import type { ILeggedPosePreparation } from "../ILeggedPosePreparation";
 
+import type { ILeggedPosePreparation } from "../ILeggedPosePreparation";
 import { prepareLeggedPosture } from "../prepareLeggedPosture";
 
 /**

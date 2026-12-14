@@ -32,16 +32,21 @@ export function prepareStandLanding(
     return locate;
   const landing: number = entrySecond + (cut.blend ?? BLEND);
   return (motion: IAutoMovieMotionHumanPrepared): IAutoMovieMotionHumanPrepared => {
-    const leg: ReturnType<typeof standSwingLeg> = standSwingLeg(name, entry, motion);
+    const leg: ReturnType<typeof standSwingLeg> = standSwingLeg(
+      name,
+      entry,
+      motion,
+    );
     if (leg === undefined) return locate(motion);
-    const swing: "leftFoot" | "rightFoot" = leg.limb === "leftLeg" ? "leftFoot" : "rightFoot";
+    const swing: "leftFoot" | "rightFoot" = leg.limb === "leftLeg"
+      ? "leftFoot"
+      : "rightFoot";
     const start: number = landing / motion.end;
     const contacts: IAutoMovieMotionHumanPreparedContact[] = [];
     for (const contact of motion.contacts) {
       if (contact.part !== swing || contact.kind !== "plant" || contact.start >= start)
         contacts.push(contact);
-      else if (contact.end >= start)
-        contacts.push({ ...contact, start });
+      else if (contact.end >= start) contacts.push({ ...contact, start });
     }
     return locate({ ...motion, contacts });
   };

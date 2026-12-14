@@ -41,7 +41,12 @@ import { NOWHERE } from "./prepare-read-human-limb-seed/NOWHERE";
 import { prepareJoint } from "./prepare-read-human-limb-seed/prepareJoint";
 
 const ORIGIN: IAutoMovieVector3 = Object.freeze({ x: 0, y: 0, z: 0 });
-const IDENTITY: IAutoMovieQuaternion = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
+const IDENTITY: IAutoMovieQuaternion = Object.freeze({
+  x: 0,
+  y: 0,
+  z: 0,
+  w: 1,
+});
 
 /**
  * The swivel and branch of a posed limb.
@@ -91,7 +96,9 @@ export function prepareReadHumanLimbSeed(
       admit(pose);
       const view: IHumanLimbView = read(pose, NOWHERE, []);
       const [upperAt, lowerAt]: NonNullable<IHumanLimbView["seed"]> = view.seed!;
-      const image: IAutoMoviePose = left ? mirrorHumanPose(view.pose) : view.pose;
+      const image: IAutoMoviePose = left
+        ? mirrorHumanPose(view.pose)
+        : view.pose;
       const end: IAutoMovieResolvedBone | undefined = bones(image)[effector];
       if (end === undefined) return null;
       const seed = AutoMovieEngineMotionKinematics.prepareReadHingedChainSeed(
@@ -148,7 +155,9 @@ export function prepareReadHumanLimbSeed(
   };
   const swivelPrepare = AutoMovieEngineHingedArmSwivel.prepare(swivelChain);
   const swivelOf = AutoMovieEngineHingedArmSwivel.prepareRead(swivelChain);
-  const placeChain = AutoMovieEngineMotionPlanting.preparePlaceChainPlant(constants);
+  const placeChain = AutoMovieEngineMotionPlanting.preparePlaceChainPlant(
+    constants,
+  );
   const parentBone = constants.parent;
   const parentIndex: number | undefined =
     parentBone === null ? undefined : AutoMovieEngineBoneIndex[parentBone];

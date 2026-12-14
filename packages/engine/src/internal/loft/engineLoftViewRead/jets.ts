@@ -22,8 +22,16 @@ export function jets(
     source,
     station,
     jet,
-    (sample: StationJet, sign: number): StationJet => [sign * sample[0], sign * sample[1], sign * sample[2]],
-    (first: StationJet, second: StationJet): StationJet => [first[0] + second[0], first[1] + second[1], first[2] + second[2]],
+    (sample: StationJet, sign: number): StationJet => [
+      sign * sample[0],
+      sign * sample[1],
+      sign * sample[2],
+    ],
+    (first: StationJet, second: StationJet): StationJet => [
+      first[0] + second[0],
+      first[1] + second[1],
+      first[2] + second[2],
+    ],
     (sample: StationJet, w: CapReading): StationJet => {
       const difference: number = AutoMovieEngineViewSection.ELLIPSE - sample[0];
       return [

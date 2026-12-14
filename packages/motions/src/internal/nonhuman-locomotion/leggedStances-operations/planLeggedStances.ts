@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
 
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
 import type { ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
 import type { ILeggedStancesProps } from "./ILeggedStancesProps";

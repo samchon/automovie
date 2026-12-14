@@ -36,7 +36,9 @@ export function prepareSelectorPair(
     const actor = found.value;
     const sample = prepareActorSpatialReader(actor).sample;
     const readFrom = prepareActorSelector(from, actor);
-    const readTo = from.bone === to.bone ? readFrom : prepareActorSelector(to, actor);
+    const readTo = from.bone === to.bone
+      ? readFrom
+      : prepareActorSelector(to, actor);
     return (t) => {
       const spatial = sample(t);
       if (!spatial.success) return spatial;

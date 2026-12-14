@@ -12,8 +12,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanHandParentReadSection } from "./humanHandParentReadSection";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanHandParentReadSection } from "./humanHandParentReadSection";
 
 /**
  * Solve actual normal-plane roots and preserve whole scalar/frame jets or

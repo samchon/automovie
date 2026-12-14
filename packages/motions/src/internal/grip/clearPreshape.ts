@@ -9,7 +9,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
@@ -21,6 +20,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -145,7 +145,9 @@ export function clearPreshape(
   function knot(t: number): IKnot | undefined {
     // The limb track's goal lives in its input's frame, read as the
     // evaluator reads it: lagged by the input's delay.
-    const observed: ReturnType<NonNullable<typeof held>> | undefined = held?.(t - delay);
+    const observed: ReturnType<NonNullable<typeof held>> | undefined = held?.(
+      t - delay,
+    );
     warnings.push(...(observed?.warnings ?? []));
     if (observed?.success === false) {
       errors.push(...observed.errors);
@@ -230,7 +232,9 @@ export function clearPreshape(
     (_: unknown, i: number): number =>
       start + ((end - start) * i) / CLEAR_SPANS,
   );
-  const coarse: IKnot[] = times.map(knot).filter((at: IKnot | undefined): at is IKnot => at !== undefined);
+  const coarse: IKnot[] = times.map(knot).filter(
+    (at: IKnot | undefined): at is IKnot => at !== undefined,
+  );
   if (errors.length > 0) return { success: false, value: null, errors, warnings };
 
   // Open the least toward flat that clears the part on every knot before the

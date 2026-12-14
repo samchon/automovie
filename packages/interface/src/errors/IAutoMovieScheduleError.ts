@@ -2,8 +2,10 @@ import type { IAutoMovieScheduleSite } from "../motion/IAutoMovieScheduleSite";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A placement missed a schedule constraint at an authored site. */
-export interface IAutoMovieScheduleError
-  extends IAutoMovieErrorBase<"schedule", IAutoMovieScheduleError.Code> {
+export interface IAutoMovieScheduleError extends IAutoMovieErrorBase<
+  "schedule",
+  IAutoMovieScheduleError.Code
+> {
   readonly subject?: string;
   readonly capability?: string;
   readonly of?: string;

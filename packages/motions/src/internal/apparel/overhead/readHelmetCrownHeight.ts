@@ -1,5 +1,11 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanColliders, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** Highest support above the inward-facing socket, absent without head shapes. */
 export function readHelmetCrownHeight(

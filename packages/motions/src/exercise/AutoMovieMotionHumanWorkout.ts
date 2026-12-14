@@ -1,31 +1,30 @@
 import type {
-  IAutoMovieMotionHumanConditioning,
-  IAutoMovieMotionHumanGymMachine,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanExercise,
-  IAutoMovieMotionError,
+  IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
-
-import { prepareASkip } from "../internal/workout-planning/standing-exercise/prepareASkip";
-import { prepareRopeTurns } from "../internal/workout-planning/standing-exercise/prepareRopeTurns";
-import { prepareCycling } from "../internal/workout-planning/machine/prepareCycling";
-import { prepareMachineRowing } from "../internal/workout-planning/machine/prepareMachineRowing";
 
 import { prepareDanceTurn } from "../internal/dance-choreography/prepareDanceTurn";
 import { prepareWorkoutDance } from "../internal/dance-choreography/prepareWorkoutDance";
+import { prepareCycling } from "../internal/workout-planning/machine/prepareCycling";
+import { prepareMachineRowing } from "../internal/workout-planning/machine/prepareMachineRowing";
 import { prepareFloorWorkoutHold } from "../internal/workout-planning/prepareFloorWorkoutHold";
 import { prepareMountainPose } from "../internal/workout-planning/prepareMountainPose";
 import { prepareStandingExercise } from "../internal/workout-planning/prepareStandingExercise";
 import { prepareStandingWorkout } from "../internal/workout-planning/prepareStandingWorkout";
 import { prepareWallSit } from "../internal/workout-planning/prepareWallSit";
+import { prepareASkip } from "../internal/workout-planning/standing-exercise/prepareASkip";
+import { prepareRopeTurns } from "../internal/workout-planning/standing-exercise/prepareRopeTurns";
 import { workoutDeadHang } from "../internal/workout/workoutDeadHang";
 import { workoutHangRings } from "../internal/workout/workoutHangRings";
 import type { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";

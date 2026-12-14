@@ -89,7 +89,11 @@ export function buildLiftEnvironment(
     material: side.material,
   });
   if (!shaft.success) return shaft;
-  const walls: IAutoMovieModel = isolated(car, `${context.id}/walls`, shaft.value);
+  const walls: IAutoMovieModel = isolated(
+    car,
+    `${context.id}/walls`,
+    shaft.value,
+  );
   const cab: IAutoMovieModel = isolated(
     car,
     `${context.id}/cab`,

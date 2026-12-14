@@ -41,8 +41,12 @@ export function prepareLeggedTwoBoneDynamic(
   const secondRestRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     secondLink.rest.rotation,
   );
-  const firstInvRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(firstRestRot);
-  const secondInvRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(secondRestRot);
+  const firstInvRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    firstRestRot,
+  );
+  const secondInvRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    secondRestRot,
+  );
   const firstAxes: IAutoMovieJointAxes =
     firstLink.axes ?? AutoMovieEngineDefaultJointAxes;
   const secondAxes: IAutoMovieJointAxes =
@@ -192,7 +196,11 @@ export function prepareLeggedTwoBoneDynamic(
     const ny: number = uz * vx - ux * vz;
     const nz: number = ux * vy - uy * vx;
     const firstTurn: IAutoMovieQuaternion = between(firstOffset, kneeOffset);
-    const firstRotation: IAutoMovieQuaternion = spun0(parent, rotations[0], firstTurn);
+    const firstRotation: IAutoMovieQuaternion = spun0(
+      parent,
+      rotations[0],
+      firstTurn,
+    );
     const firstPlaced: IAutoMovieRigidTransform = child0(parent, firstRotation);
     const trials: number = hinge === null ? 1 : 2;
     let best: IAutoMovieMotionChain.IReachResult | null = null;
@@ -211,10 +219,18 @@ export function prepareLeggedTwoBoneDynamic(
           placedRoot.rotation,
           seg0Pos,
         );
-        const segLen: number = Math.hypot(segOffset.x, segOffset.y, segOffset.z);
+        const segLen: number = Math.hypot(
+          segOffset.x,
+          segOffset.y,
+          segOffset.z,
+        );
         const along: IAutoMovieVector3 =
           segLen > 0
-            ? { x: segOffset.x / segLen, y: segOffset.y / segLen, z: segOffset.z / segLen }
+            ? {
+                x: segOffset.x / segLen,
+                y: segOffset.y / segLen,
+                z: segOffset.z / segLen,
+              }
             : { x: 0, y: 0, z: 0 };
         const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           placedRoot.rotation,

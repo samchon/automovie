@@ -36,5 +36,8 @@ function planPickUpMoving(
   const intercepted: ReturnType<typeof pickUpIntercept> =
     pickUpIntercept(context, context.params.closeAt);
   if (!intercepted.success) return intercepted;
-  return withContactWarnings(planMovingPickUpGrasp(context, intercepted.value), intercepted);
+  return withContactWarnings(
+    planMovingPickUpGrasp(context, intercepted.value),
+    intercepted,
+  );
 }

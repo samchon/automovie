@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { decomposeSingularMatrix } from "../dense-linear-algebra/matrixReduction";
-import { PHYSICAL_SINGULAR_BUDGET } from "../physical-singular-budget/PHYSICAL_SINGULAR_BUDGET";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
+import { PHYSICAL_SINGULAR_BUDGET } from "../physical-singular-budget/PHYSICAL_SINGULAR_BUDGET";
 
 export function solvePhysicalTargetStep(
   input: IAutoMovieSolvePhysicalTargetStep.IInput,

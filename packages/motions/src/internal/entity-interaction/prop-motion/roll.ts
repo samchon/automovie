@@ -23,7 +23,15 @@ export function roll<Link extends string>(
   const roll: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
     AutoMovieEnginePhysicalProp.roll(props.motion);
   const { entity, motion } = props;
-  return bindPropResult(entity, "roll", roll, motion.start, {
-    filmTime: motion.start, point: motion.from.position,
-  }, motion.from);
+  return bindPropResult(
+    entity,
+    "roll",
+    roll,
+    motion.start,
+    {
+      filmTime: motion.start,
+      point: motion.from.position,
+    },
+    motion.from,
+  );
 }

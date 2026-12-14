@@ -14,6 +14,7 @@ import type { IQuadrupedTimedCuesCued } from "../internal/quadruped-gait/IQuadru
 import type { CreateCohortQuadrupedAffordance as createCohortQuadrupedAffordance } from "../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import { QuadrupedRecord } from "../internal/quadruped-placement/QuadrupedRecord";
 import { rideQuadruped } from "../internal/quadruped-placement/rideQuadruped";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import { AutoMovieArchetypeCamel } from "./AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
 import { AutoMovieArchetypeDeer } from "./AutoMovieArchetypeDeer";
@@ -28,7 +29,6 @@ import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedLameness } from "./AutoMovieArchetypeQuadrupedLameness";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Constructs the quadruped archetype from its recipe.
@@ -443,7 +443,9 @@ export namespace AutoMovieArchetypeQuadruped {
     Affordance,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   >> {
-    const prepared = prepareArchetypeOperation(() => rideQuadruped(animal, route, gait, table));
+    const prepared = prepareArchetypeOperation(() =>
+      rideQuadruped(animal, route, gait, table),
+    );
     return prepared.success ? prepared.value : prepared;
   }
 

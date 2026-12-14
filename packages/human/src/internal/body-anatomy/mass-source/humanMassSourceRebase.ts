@@ -11,14 +11,14 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionView,
+  IAutoMovieGeometryError,
   IAutoMovieHumanGlutealParent,
   IAutoMovieHumanMassSource,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieLoftViewSource,
-  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
@@ -43,7 +43,10 @@ export function humanMassSourceRebase(
     value: unknown,
     expected: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
-    return { ...humanResultFailure(reason, path, value, expected, "construction"), warnings };
+    return {
+      ...humanResultFailure(reason, path, value, expected, "construction"),
+      warnings,
+    };
   }
   if (definition.part === null || definition.view === null)
     return fail(
@@ -170,7 +173,9 @@ export function humanMassSourceRebase(
       return { success: true, value: { point, chord }, warnings: observed };
     }
     for (let k: number = 0; k < 64; k++) {
-      const contact: ReturnType<typeof originalContact> = originalContact((2 * Math.PI * k) / 64);
+      const contact: ReturnType<typeof originalContact> = originalContact(
+        (2 * Math.PI * k) / 64,
+      );
       if (contact.warnings !== undefined) warnings.push(...contact.warnings);
       if (!contact.success) return { ...contact, warnings };
     }
@@ -290,13 +295,25 @@ export function humanMassSourceRebase(
   if (!frame.success) return { ...frame, warnings };
   const up: ReturnType<typeof convert> = convert(original.front.positive, true);
   if (!up.success) return up;
-  const down: ReturnType<typeof convert> = convert(original.front.negative, true);
+  const down: ReturnType<typeof convert> = convert(
+    original.front.negative,
+    true,
+  );
   if (!down.success) return down;
-  const lateral: ReturnType<typeof convert> = convert(original.side.positive, true);
+  const lateral: ReturnType<typeof convert> = convert(
+    original.side.positive,
+    true,
+  );
   if (!lateral.success) return lateral;
-  const medial: ReturnType<typeof convert> = convert(original.side.negative, true);
+  const medial: ReturnType<typeof convert> = convert(
+    original.side.negative,
+    true,
+  );
   if (!medial.success) return medial;
-  const fullness: ReturnType<typeof convert> = convert(original.fullness.shoulder, false);
+  const fullness: ReturnType<typeof convert> = convert(
+    original.fullness.shoulder,
+    false,
+  );
   if (!fullness.success) return fullness;
   const part: IAutoMovieViewPart = {
     ...original,

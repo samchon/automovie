@@ -41,7 +41,10 @@ export function planEquineFlight(
   const warnings: IAutoMovieArchetypeError[] = [...(proposed.warnings ?? [])];
   let flight: IEquineJumpFlight = proposed.value;
   for (let round: number = 0; ; round++) {
-    const flown: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial(flight.moved, flight);
+    const flown: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial(
+      flight.moved,
+      flight,
+    );
     warnings.push(...(flown.warnings ?? []));
     if (!flown.success) return { ...flown, warnings };
     const { strides, sample }: IEquineJumpTrial = flown.value;
@@ -74,5 +77,9 @@ export function planEquineFlight(
     if (duration <= 0) break;
     flight = { ...flight, hold: { ...flight.hold, duration } };
   }
-  return { success: true, value: flight, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: flight,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

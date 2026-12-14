@@ -6,21 +6,22 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInfluence,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
@@ -28,7 +29,6 @@ import { prepareHumanTrackBase } from "../prepared-tracks/prepareHumanTrackBase"
 import { findHumanBodySurfaceFrame } from "../reference-frames/findHumanBodySurfaceFrame";
 import { locateHumanFrameFailure } from "../reference-frames/locateHumanFrameFailure";
 import { siteOf } from "./siteOf";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Yield the chest wall along its surface normal under a moving contact.
@@ -65,10 +65,12 @@ export function bearingCompress<Instant extends string>(
       fix: "give a depth within the chest's yield",
     }, context.offset);
 
-  const window: ReturnType<typeof props.phases.influence> = props.phases.influence({
-    start: props.start,
-    end: props.end,
-  });
+  const window: ReturnType<typeof props.phases.influence> = props.phases.influence(
+    {
+      start: props.start,
+      end: props.end,
+    },
+  );
   if (!window.success) return window;
   const influence: IAutoMovieMotionInfluence = window.value;
   const start: number = influence.start;
@@ -114,7 +116,9 @@ export function bearingCompress<Instant extends string>(
     inward = AutoMovieEngineVector3.scale(own.normal, -1);
   } else {
     const pressed: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.site })(start);
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.site })(
+        start,
+      );
     if (!pressed.success) return withContactWarnings(pressed, { warnings });
     const carried: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
       AutoMovieMotionHumanFrame.prepareAt(context, {
@@ -123,7 +127,9 @@ export function bearingCompress<Instant extends string>(
     if (!carried.success) return withContactWarnings(carried, { warnings }, pressed);
     warnings.push(...(pressed.warnings ?? []), ...(carried.warnings ?? []));
     const local: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(carried.value)(pressed.value);
+      AutoMovieEngineRigidTransform.prepareRelative(carried.value)(
+        pressed.value,
+      );
     point = local.position;
     inward = AutoMovieEngineQuaternion.rotateVector(local.rotation, {
       x: 0,

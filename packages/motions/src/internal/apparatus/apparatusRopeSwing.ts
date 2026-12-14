@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -10,6 +9,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../exercise/AutoMovieMotionHumanApparatus";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { ROPE_LANDING_CUTS } from "./ROPE_LANDING_CUTS";
 
 /**
@@ -21,33 +21,39 @@ export function apparatusRopeSwing(
   const { release, seconds, ...rope }: AutoMovieMotionHumanApparatus.IRopeSwing = context.params;
   const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     "start" | "swing" | "release" | "end" | "relax"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "swing", length: release, fixed: true, event: false },
-      {
-        name: "release",
-        length: { type: "at", time: seconds },
-        event: false,
-      },
-    ],
-    names: { end: "relax" },
-  });
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "swing", length: release, fixed: true, event: false },
+        {
+          name: "release",
+          length: { type: "at", time: seconds },
+          event: false,
+        },
+      ],
+      names: { end: "relax" },
+    },
+  );
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "swing" | "release" | "end" | "relax"
   > = timing.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanFlight.swing(context, {
-      ...rope,
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      start: "start",
-      release: "release",
-      end: "end",
+      base: AutoMovieMotionHumanFlight.swing(context, {
+        ...rope,
+        phases,
+        start: "start",
+        release: "release",
+        end: "end",
+      }),
+      parts: [],
+      family: "ropeSwing",
+      decisive: "release",
+      interrupts: ROPE_LANDING_CUTS,
     }),
-    parts: [],
-    family: "ropeSwing",
-    decisive: "release",
-    interrupts: ROPE_LANDING_CUTS,
-  }), timing);
+    timing,
+  );
 }

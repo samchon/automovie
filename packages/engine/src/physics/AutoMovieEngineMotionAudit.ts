@@ -6,8 +6,8 @@ import type {
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalSegmentState,
   IAutoMoviePreparePhysicalGeometry,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { prepareMotionAuditOverlaps } from "../internal/physical-motion-audit/prepareMotionAuditOverlaps";
@@ -284,7 +284,9 @@ export namespace AutoMovieEngineMotionAudit {
         }, "Invalid motion audit body or acceptance limits", "a unique body and nonnegative limits", undefined, body.id);
 
       if (body.profile !== undefined) {
-        const invalid: string[] = AutoMovieEnginePhysics.validatePhysicalProfile(body.profile);
+        const invalid: string[] = AutoMovieEnginePhysics.validatePhysicalProfile(
+          body.profile,
+        );
         if (invalid.length !== 0)
           return {
             success: false,
@@ -293,7 +295,9 @@ export namespace AutoMovieEngineMotionAudit {
           };
       }
       if (body.geometry !== undefined) {
-        const admitted = AutoMovieEnginePhysics.admitMotionGeometry(body.geometry);
+        const admitted = AutoMovieEnginePhysics.admitMotionGeometry(
+          body.geometry,
+        );
         if (!admitted.success)
           return {
             ...admitted,
@@ -372,11 +376,22 @@ export namespace AutoMovieEngineMotionAudit {
     return {
       success: false,
       value: null,
-      errors: [{
-        domain: "constraint", kind, severity: "error", path, value, reason, expected,
-        fix: `Supply ${expected}.`,
-        location: { ...(filmTime === undefined ? {} : { filmTime }), ...(subject === undefined ? {} : { subject }) },
-      }],
+      errors: [
+        {
+          domain: "constraint",
+          kind,
+          severity: "error",
+          path,
+          value,
+          reason,
+          expected,
+          fix: `Supply ${expected}.`,
+          location: {
+            ...(filmTime === undefined ? {} : { filmTime }),
+            ...(subject === undefined ? {} : { subject }),
+          },
+        },
+      ],
     };
   }
 

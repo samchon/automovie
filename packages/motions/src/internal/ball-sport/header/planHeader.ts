@@ -14,18 +14,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHumanTrunk";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { UPRIGHT } from "../kick-ball/UPRIGHT";
 import { readBallStrikeDirection } from "../readBallStrikeDirection";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Plan a football header: the forehead is driven through the back of the
@@ -46,10 +45,17 @@ export function planHeader(
   for (const axis of ["impact", "recovery", "speed"] as const) {
     const value: number | undefined = p[axis];
     if (value === undefined) continue;
-    const bound: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum",
-      unit: axis === "speed" ? "m/s" : "s",
-    });
+    const bound: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: axis === "speed" ? "m/s" : "s",
+      },
+    );
     if (!bound.success) return bound;
   }
   if (p.lift !== undefined && (!(p.lift >= 0) || p.speed === undefined))
@@ -82,15 +88,18 @@ export function planHeader(
 
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     "lean" | "contact" | "stroke" | "start" | "end" | "ready" | "relax"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    ...(p.manner === undefined ? {} : { manner: p.manner }),
-    phases: [
-      { name: "lean", length: p.impact, event: false },
-      { name: "contact", length: 0 },
-      { name: "stroke", length: p.recovery },
-    ],
-    names: { start: "ready", end: "relax" },
-  });
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      phases: [
+        { name: "lean", length: p.impact, event: false },
+        { name: "contact", length: 0 },
+        { name: "stroke", length: p.recovery },
+      ],
+      names: { start: "ready", end: "relax" },
+    },
+  );
   if (!clock.success) return withContactWarnings(clock, read);
   const phases: typeof clock.value = clock.value;
   const contactSecond: number = phases.time("stroke");
@@ -106,7 +115,12 @@ export function planHeader(
     },
   };
   const direction: ReturnType<typeof readBallStrikeDirection> = readBallStrikeDirection(
-    context, centre, p.target, contactSecond, shape.radius, "header",
+    context,
+    centre,
+    p.target,
+    contactSecond,
+    shape.radius,
+    "header",
   );
   if (!direction.success) return withContactWarnings(direction, read, clock);
   const line: IAutoMovieVector3 = direction.value;
@@ -161,13 +175,16 @@ export function planHeader(
         },
       }),
     );
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts,
-    family: "header",
-    decisive: "stroke",
-    interrupts: {},
-  });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base,
+      parts,
+      family: "header",
+      decisive: "stroke",
+      interrupts: {},
+    },
+  );
   return withContactWarnings(prepared, read, clock, direction);
 }

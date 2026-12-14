@@ -1,7 +1,8 @@
 import type {
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedRoot,
-  IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 /** A track that places the body over a window. */

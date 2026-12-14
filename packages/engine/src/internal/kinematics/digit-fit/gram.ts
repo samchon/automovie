@@ -10,9 +10,8 @@ export function gram(
   at: readonly number[],
 ): number[][] {
   const m: number = at.length;
-  const out: number[][] = Array.from(
-    { length: m },
-    (): number[] => new Array<number>(m).fill(0),
+  const out: number[][] = Array.from({ length: m }, (): number[] =>
+    new Array<number>(m).fill(0),
   );
   const active: number[] = new Array<number>(m);
   const values: number[] = new Array<number>(m);

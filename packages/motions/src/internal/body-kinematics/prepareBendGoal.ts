@@ -17,12 +17,12 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
-import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { Bones } from "./prepare-bend-goal/Bones";
 import type { Goal } from "./prepare-bend-goal/Goal";
@@ -59,7 +59,9 @@ export function prepareBendGoal(
     "flat",
   )();
   const resolve: ReturnType<typeof prepareResolveHumanPosture> | undefined =
-    region === undefined ? undefined : prepareResolveHumanPosture(body, regionBones);
+    region === undefined
+      ? undefined
+      : prepareResolveHumanPosture(body, regionBones);
   const place:
     | ReturnType<
         typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace

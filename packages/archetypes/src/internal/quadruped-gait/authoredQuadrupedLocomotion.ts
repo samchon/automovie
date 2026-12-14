@@ -18,7 +18,10 @@ export function authoredQuadrupedLocomotion(
   const rows: IAutoMovieGaitTable.IRow[] = [];
   for (const [index, clock] of clocks.entries()) {
     const axis: string = `${gait}.rows[${index}]`;
-    const invalid: ReturnType<typeof positiveQuadrupedLocomotion> = positiveQuadrupedLocomotion(clock.hindStance, `${axis}.hindStance`);
+    const invalid: ReturnType<typeof positiveQuadrupedLocomotion> = positiveQuadrupedLocomotion(
+      clock.hindStance,
+      `${axis}.hindStance`,
+    );
     if (invalid !== null) return invalid;
     rows.push({
       speed: clock.speed,
@@ -30,6 +33,11 @@ export function authoredQuadrupedLocomotion(
   }
   return {
     success: true,
-    value: { ...pose, rows, phases, change: { type: "speed", speed: rows[0]!.speed } },
+    value: {
+      ...pose,
+      rows,
+      phases,
+      change: { type: "speed", speed: rows[0]!.speed },
+    },
   };
 }

@@ -16,10 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-
-import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
-
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -32,21 +28,23 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrunk,
 } from "../../authoring";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   portableHumanPropSphere,
 } from "../prop-contact/portableHumanPropSphere";
+import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 import type {
   IWindmillSportBallThrow,
 } from "./prepare-windmill-sport-ball-throw/IWindmillSportBallThrow";
 import type { Instant } from "./prepare-windmill-sport-ball-throw/Instant";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Compose a one-revolution delivery, lead-foot loading and a shallow launch.
@@ -70,9 +68,14 @@ export function prepareWindmillSportBallThrow(
       reason: "the windmill delivery needs ground contact for its stride",
       fix: "start the delivery from two planted feet on the ground",
     }, context.offset);
-  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!standing.success) return standing;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const lead: AutoMovieHumanSide = side === "left" ? "right" : "left";
   if (AutoMovieMotionHumanEntry.support(context, `${side}Foot`)?.support.kind !== "ground" ||
@@ -84,7 +87,10 @@ export function prepareWindmillSportBallThrow(
       reason: "the drive and stride feet need stationary ground plants at entry",
       fix: "enter from a two-foot ground stand",
     }, context.offset);
-  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, { prop: ball, side, axis: "ball" });
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    { prop: ball, side, axis: "ball" },
+  );
   if (!held.success) return held;
   const found: ReturnType<typeof readHumanPropBinding> =
     readHumanPropBinding(context, ball);
@@ -99,9 +105,17 @@ export function prepareWindmillSportBallThrow(
       reason: "the pitch needs one rigid portable sphere held only in the throwing hand",
       fix: `enter holding a spherical sports ball solely in the ${side} hand`,
     }, context.offset);
-  const distance: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("stride", stride, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
-  });
+  const distance: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "stride",
+    stride,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "m",
+    },
+  );
   if (!distance.success) return distance;
 
   const { yaw, root }: typeof context.entry.posture = context.entry.posture;

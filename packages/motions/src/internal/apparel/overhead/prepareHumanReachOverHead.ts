@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -11,14 +10,15 @@ import type {
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
+import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { removeHelmet } from "./prepare-human-reach-over-head/removeHelmet";
 import { prepareHumanOverHeadRoute as prepareRoute } from "./prepareHumanOverHeadRoute";
 import { prepareHumanReachNeckLoop } from "./prepareHumanReachNeckLoop";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare shell removal or the appropriate overhead placement. */
 export function prepareHumanReachOverHead<Instant extends string>(
@@ -38,26 +38,35 @@ export function prepareHumanReachOverHead<Instant extends string>(
       reason: "the shell must lift, descend, then release within the action",
       fix: "order lifted, placed and release, with time for the lift and descent",
     });
-  const prepared: ReturnType<typeof prepareRoute> = prepareRoute(context, props);
+  const prepared: ReturnType<typeof prepareRoute> = prepareRoute(
+    context,
+    props,
+  );
   if (!prepared.success) return prepared;
   const route: typeof prepared.value = prepared.value;
-  const rise: number = route.raised === undefined ? 0 : humanTimingTransport(route.rise);
-  const raised: number = rise === 0 ? 0 :
-    lifted * rise / (rise + humanTimingTransport(route.traverse));
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "raised" | "lifted" | "placed" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "lift", length: raised, fixed: true, event: false },
-      { name: "raised", length: lifted - raised, fixed: true, event: false },
-      { name: "lifted", length: placed - lifted, fixed: true, event: false },
-      { name: "placed", length: release - placed, fixed: true, event: false },
-      {
-        name: "release",
-        length: props.phases.end - release,
-        fixed: true,
-        event: false,
-      },
-    ],
-  });
+  const rise: number = route.raised === undefined
+    ? 0
+    : humanTimingTransport(route.rise);
+  const raised: number = rise === 0
+    ? 0
+    : lifted * rise / (rise + humanTimingTransport(route.traverse));
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "raised" | "lifted" | "placed" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "lift", length: raised, fixed: true, event: false },
+        { name: "raised", length: lifted - raised, fixed: true, event: false },
+        { name: "lifted", length: placed - lifted, fixed: true, event: false },
+        { name: "placed", length: release - placed, fixed: true, event: false },
+        {
+          name: "release",
+          length: props.phases.end - release,
+          fixed: true,
+          event: false,
+        },
+      ],
+    },
+  );
   if (!timing.success) return withContactWarnings(timing, prepared);
   const phases: typeof timing.value = timing.value;
   const bearing: ReturnType<typeof AutoMovieMotionHumanCustody.share> = AutoMovieMotionHumanCustody.share(
@@ -83,11 +92,21 @@ export function prepareHumanReachOverHead<Instant extends string>(
       ],
     },
   );
-  const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(timing.warnings ?? []), ...(bearing.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(prepared.warnings ?? []),
+    ...(timing.warnings ?? []),
+    ...(bearing.warnings ?? []),
+  ];
   if (!bearing.success) return { ...bearing, warnings };
   const braced: ReturnType<typeof prepareHumanOverHeadBrace> | undefined = route.bothHeld
     ? undefined
-    : prepareHumanOverHeadBrace(context, route.other, route.lifted, lifted, bearing.value);
+    : prepareHumanOverHeadBrace(
+        context,
+        route.other,
+        route.lifted,
+        lifted,
+        bearing.value,
+      );
   warnings.push(...(braced?.warnings ?? []));
   if (braced?.success === false) return { ...braced, warnings };
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
@@ -109,5 +128,7 @@ export function prepareHumanReachOverHead<Instant extends string>(
       ],
     }),
   ]);
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

@@ -102,5 +102,8 @@ export function readHumanFrameBar(
     AutoMovieEngineVector3.length(across) > HUMAN_FRAME_BAR_LEVEL
       ? AutoMovieEngineVector3.normalize(across)
       : AutoMovieEngineQuaternion.rotateVector(site.rotation, UP);
-  return withContactWarnings({ success: true, value: frameHumanSurface(position, normal, axis) }, checked);
+  return withContactWarnings(
+    { success: true, value: frameHumanSurface(position, normal, axis) },
+    checked,
+  );
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
@@ -26,7 +30,11 @@ export function humanStrokeArm(
       : humanStrokeClock(context, props);
   if (!clock.success) return clock;
   const timing: IHumanStrokeClock = clock.value;
-  const stroke: ReturnType<typeof prepareStrokeRead> = prepareStrokeRead(context, props, timing);
+  const stroke: ReturnType<typeof prepareStrokeRead> = prepareStrokeRead(
+    context,
+    props,
+    timing,
+  );
   if (!stroke.success) return stroke;
   const { read, uses, rests }: IStrokeRead = stroke.value;
   const events: IHumanStrokeStroked["events"] =
@@ -38,12 +46,15 @@ export function humanStrokeArm(
             time,
           }),
         );
-  return { ...stroke, value: {
-    hold: { start: props.start, end: props.end, read },
-    clock: timing,
-    stops: humanStrokeStops(timing, rests),
-    events,
-    variations: timing.variations,
-    uses,
-  } };
+  return {
+    ...stroke,
+    value: {
+      hold: { start: props.start, end: props.end, read },
+      clock: timing,
+      stops: humanStrokeStops(timing, rests),
+      events,
+      variations: timing.variations,
+      uses,
+    },
+  };
 }

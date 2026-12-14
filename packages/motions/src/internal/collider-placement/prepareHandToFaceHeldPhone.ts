@@ -86,7 +86,10 @@ export function prepareHandToFaceHeldPhone(
   // the neutral collider selection and read only the displayed frames below.
   const resolved: ReturnType<ReturnType<typeof readHumanHeldPoint>> =
     readHumanHeldPoint(held.value)(screen.id, context.offset);
-  const warnings: readonly IAutoMovieMotionError[] = [...(held.warnings ?? []), ...(resolved.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(held.warnings ?? []),
+    ...(resolved.warnings ?? []),
+  ];
   if (!resolved.success) return { ...resolved, warnings };
   const attached: IAutoMovieMotionHumanHeld.IPointResult = resolved.value;
   const ear: IAutoMovieHumanoidSurfaces.IFrame =
@@ -172,7 +175,9 @@ export function prepareHandToFaceHeldPhone(
     const witnesses: number[] = [start, mid, end];
     if (start < strokeEnd && strokeEnd < end && strokeEnd !== mid)
       witnesses.push(strokeEnd);
-    for (const t of [...witnesses].sort((a: number, b: number): number => a - b)) {
+    for (const t of [...witnesses].sort(
+      (a: number, b: number): number => a - b,
+    )) {
       const shown: ReturnType<typeof bones> = bones(t);
       const head: IAutoMovieResolvedBone | undefined = shown[earAt];
       const skin: IHumanColliderPlacementPlaced<IHeldPhoneCase>[] = place(
@@ -257,5 +262,7 @@ export function prepareHandToFaceHeldPhone(
       }
     }
   };
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

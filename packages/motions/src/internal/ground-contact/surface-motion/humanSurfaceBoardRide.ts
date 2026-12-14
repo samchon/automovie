@@ -17,9 +17,20 @@ export function humanSurfaceBoardRide(
   board: IAutoMovieMotionHumanPropReader,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-  const contacts: ReturnType<typeof admitBoardContacts> = admitBoardContacts(context, board, sides);
+  const contacts: ReturnType<typeof admitBoardContacts> = admitBoardContacts(
+    context,
+    board,
+    sides,
+  );
   if (!contacts.success) return contacts;
-  const ride: ReturnType<typeof prepareSurfaceBoardRide> = prepareSurfaceBoardRide(context, board, sides);
+  const ride: ReturnType<typeof prepareSurfaceBoardRide> = prepareSurfaceBoardRide(
+    context,
+    board,
+    sides,
+  );
   if (!ride.success) return withContactWarnings(ride, contacts);
-  return withContactWarnings({ ...ride, value: prepareSwungArms(ride.value, context.body) }, contacts);
+  return withContactWarnings(
+    { ...ride, value: prepareSwungArms(ride.value, context.body) },
+    contacts,
+  );
 }

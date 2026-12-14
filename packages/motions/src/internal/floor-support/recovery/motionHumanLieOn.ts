@@ -18,18 +18,17 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { readSupportObservation } from "../../carrier-support/readSupportObservation";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
+import { readSupportObservation } from "../../carrier-support/readSupportObservation";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../material-contact/geometry/IHumanMaterialContactSite";
@@ -47,6 +46,7 @@ import { prepareHumanMaterialContactStill } from "../../material-contact/site/pr
 import {
   readHumanMaterialContactSnapshot,
 } from "../../material-contact/site/readHumanMaterialContactSnapshot";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareMotionIntervalLinear } from "../../phase-clock/prepareMotionIntervalLinear";
 import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
 import { prepareHumanSampledTrajectoryResult } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
@@ -63,7 +63,6 @@ import { MARGIN } from "./motion-human-lie-on/MARGIN";
 import { first } from "./motion-human-lie-on/first";
 import { prepareLieOnSurfaceFits } from "./prepareLieOnSurfaceFits";
 import { prepareLieOnSurfaceSeatKey } from "./prepareLieOnSurfaceSeatKey";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The base plan of a transition between sitting on a raised surface's long
@@ -98,7 +97,10 @@ export function motionHumanLieOn<Instant extends string>(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const rise: boolean = props.rise === true;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, props.prop);
+  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    props.prop,
+  );
   if (reader === undefined)
     return humanValidationFailure(context, [{
       kind: "affordance", axis: "prop", value: props.prop,
@@ -164,7 +166,10 @@ export function motionHumanLieOn<Instant extends string>(
   const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
     openingMaterial.frame,
   )({ position: edge.frame.translation, rotation: edge.frame.rotation });
-  const fits: ReturnType<ReturnType<typeof prepareLieOnSurfaceFits>> = prepareLieOnSurfaceFits(body, MARGIN)(surface, film);
+  const fits: ReturnType<ReturnType<typeof prepareLieOnSurfaceFits>> = prepareLieOnSurfaceFits(body, MARGIN)(
+    surface,
+    film,
+  );
   if (!fits.success) return withContactWarnings(fits, opened);
 
   // The head end lies along the surface's -Z; the body lies onto the side
@@ -301,7 +306,11 @@ export function motionHumanLieOn<Instant extends string>(
       start,
       arrival,
     );
-    clocks.push({ start, end: arrival, ratio: (t: number): number => share(progress(t)) });
+    clocks.push({
+      start,
+      end: arrival,
+      ratio: (t: number): number => share(progress(t)),
+    });
   }
   const contact: ReturnType<typeof material.prepareContact> = material.prepareContact();
   const exteriorFit: ReturnType<typeof prepareHumanMaterialContactPosture> = prepareHumanMaterialContactPosture(
@@ -329,8 +338,11 @@ export function motionHumanLieOn<Instant extends string>(
   if (!headFit.success) return withContactWarnings(headFit, opened, fits, exteriorFit, torsoFit);
   const headContact: typeof headFit.value = headFit.value;
   const warnings: IAutoMovieMotionError[] = [
-    ...(opened.warnings ?? []), ...(fits.warnings ?? []), ...(exteriorFit.warnings ?? []),
-    ...(torsoFit.warnings ?? []), ...(headFit.warnings ?? []),
+    ...(opened.warnings ?? []),
+    ...(fits.warnings ?? []),
+    ...(exteriorFit.warnings ?? []),
+    ...(torsoFit.warnings ?? []),
+    ...(headFit.warnings ?? []),
   ];
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
     bed.rotation,
@@ -416,7 +428,9 @@ export function motionHumanLieOn<Instant extends string>(
       : { success: true, value: first.root.y };
     if (!from.success) return from;
     const last: IAutoMovieMotionHumanPosture = positioned(posed(1), b.hips);
-    const to: ReturnType<typeof height> = b.lying ? height(last, () => clock.end) : { success: true, value: last.root.y };
+    const to: ReturnType<typeof height> = b.lying
+      ? height(last, () => clock.end)
+      : { success: true, value: last.root.y };
     if (!to.success) return to;
     const hips: (u: number) => IAutoMovieVector3 =
       AutoMovieEngineVector3.prepareLerp(a.hips, b.hips);
@@ -436,16 +450,18 @@ export function motionHumanLieOn<Instant extends string>(
     const span: number = to - from;
     const sampled: ReturnType<typeof prepareHumanSampledTrajectoryResult> | undefined = stage.lying
       ? prepareHumanSampledTrajectoryResult({
-            start: 0,
-            end: 1,
-            sample: (u: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
-              if (u === 0 || u === 1) return { success: true, value: [u === 0 ? from : to] };
-              const at: ReturnType<typeof height> = height(placed(u), () => secondAt(stage, u));
-              return at.success ? { ...at, value: [at.value] } : at;
-            },
-            tolerance: { kind: "absolute", absolute: 0.0005 },
-            step: 1 / 120,
-          })
+          start: 0,
+          end: 1,
+          sample: (u: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
+            if (u === 0 || u === 1) return { success: true, value: [u === 0 ? from : to] };
+            const at: ReturnType<typeof height> = height(placed(u), () =>
+              secondAt(stage, u),
+            );
+            return at.success ? { ...at, value: [at.value] } : at;
+          },
+          tolerance: { kind: "absolute", absolute: 0.0005 },
+          step: 1 / 120,
+        })
       : undefined;
     if (sampled?.success === false) return sampled;
     const rising: (ratio: number) => number = sampled === undefined
@@ -480,17 +496,27 @@ export function motionHumanLieOn<Instant extends string>(
     const placed: ReturnType<typeof prepareStage> = prepareStage(clock, i);
     warnings.push(...(placed.warnings ?? []));
     if (!placed.success) return retain(placed);
-    const sampled: ReturnType<typeof prepareStaged> = prepareStaged(placed.value);
+    const sampled: ReturnType<typeof prepareStaged> = prepareStaged(
+      placed.value,
+    );
     warnings.push(...(sampled.warnings ?? []));
     if (!sampled.success) return retain(sampled);
     stages.push(placed.value);
     reads.push(sampled.value);
   }
-  return { success: true, value: build(end), ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: build(end),
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 
   function retain(failed: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<IHumanPlan | null, IAutoMovieMotionError> {
     const terminal: IStage | undefined = stages.at(-1);
-    return { ...failed, value: terminal === undefined ? null : build(terminal.end), ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      ...failed,
+      value: terminal === undefined ? null : build(terminal.end),
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
 
   function build(end: number): IHumanPlan {
@@ -595,8 +621,9 @@ export function motionHumanLieOn<Instant extends string>(
       contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const held: number = Math.min(end, Math.max(0, t));
-        const observed: IHumanMaterialContactFace | null = held === 0 ? face :
-          readSupportObservation(context, material.at(film + held));
+        const observed: IHumanMaterialContactFace | null = held === 0
+          ? face
+          : readSupportObservation(context, material.at(film + held));
         return carry(staged(held))(observed?.frame ?? bed);
       },
       base: seatedEnd ? { kind: "seated" } : { kind: "lying" },

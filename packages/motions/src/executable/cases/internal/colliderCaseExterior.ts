@@ -12,7 +12,11 @@ export function colliderCaseExterior(
   normal: IAutoMovieVector3,
   precision: number,
 ): boolean {
-  const outside: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(point, normal, precision);
+  const outside: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    point,
+    normal,
+    precision,
+  );
   const roundoff: number = 32 * Number.EPSILON *
     Math.max(1, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
   return !distances.some(

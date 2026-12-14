@@ -13,7 +13,10 @@ export function baseLower<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ILower<Instant>,
 ): ReturnType<typeof prepareBaseLower<Instant>> {
-  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "standing");
+  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
+    context,
+    "standing",
+  );
   if (!admitted.success) return admitted;
   return prepareBaseLower(context, props);
 }

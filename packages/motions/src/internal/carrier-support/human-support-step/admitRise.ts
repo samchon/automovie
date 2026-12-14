@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { BEARING as HUMAN_SUPPORT_STEP_PLANTS_BEARING } from "../human-support-step-plants/BEARING";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { BEARING as HUMAN_SUPPORT_STEP_PLANTS_BEARING } from "../human-support-step-plants/BEARING";
 
 /**
  * Require a rise within the walked step's bearing interval.

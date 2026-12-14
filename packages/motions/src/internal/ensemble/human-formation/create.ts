@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanFormation, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IPrepared as IHumanFormationPrepared } from "./IPrepared";
@@ -26,8 +30,8 @@ export function create(
       fix: "give the formation at least one block",
     });
   for (const [b, block] of formation.blocks.entries()) {
-      const capacity: number = humanFormationCapacity(block.layout);
-      if (block.count <= 0 || block.count > capacity)
+    const capacity: number = humanFormationCapacity(block.layout);
+    if (block.count <= 0 || block.count > capacity)
         return refuseHumanMotion({
           kind: "parameter",
           axis: `blocks[${b}].count`,

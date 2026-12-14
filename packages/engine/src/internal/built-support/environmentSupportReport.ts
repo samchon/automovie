@@ -49,10 +49,7 @@ export function environmentSupportReport(
         reason: `environment support tolerance must be non-negative, but was ${String(tolerance)}`,
       }],
     };
-  const built = buildingFindings(
-    props.buildings ?? [],
-    tolerance,
-  );
+  const built = buildingFindings(props.buildings ?? [], tolerance);
   const walkable: readonly string[] = props.space?.walkable ?? [];
   const surfaces: IEnvironmentSupportReportFace[] = (
     props.space?.surfaces ?? []

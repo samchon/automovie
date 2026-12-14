@@ -39,9 +39,7 @@ export function prepareArrowTangentBasis(
       ? AutoMovieEngineVector3.normalize(planeNormal)
       : AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.cross(
-            Math.abs(u0.x) < 0.9
-              ? { x: 1, y: 0, z: 0 }
-              : { x: 0, y: 0, z: 1 },
+            Math.abs(u0.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 },
             u0,
           ),
         );

@@ -142,7 +142,13 @@ function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFur
   const prototype: IFurnishRoomGroupPart[] = (grid?.group ?? []).map(
     (item: IFurnishRoomItem): IFurnishRoomGroupPart => ({
       role: item.role,
-      placement: locateFurnishingRect(item.model, item.bounds, item.x, item.z, item.heading),
+      placement: locateFurnishingRect(
+        item.model,
+        item.bounds,
+        item.x,
+        item.z,
+        item.heading,
+      ),
     }),
   );
   const parts: Map<string, IFurnishRoomGroupPart> | undefined = layout.overrideEntries.length === 0
@@ -175,7 +181,14 @@ function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFur
       override.at.z,
       override.heading ?? 0,
     );
-    const claimed = claimFurnishingRect(id, `overrides.${role}`, `overrides.${role}`, candidate, room, blocked);
+    const claimed = claimFurnishingRect(
+      id,
+      `overrides.${role}`,
+      `overrides.${role}`,
+      candidate,
+      room,
+      blocked,
+    );
     if (!claimed.success) return claimed;
     overrides.set(role, candidate);
   }
@@ -190,9 +203,20 @@ function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFur
   });
   if (!related.success) return related;
   if (grid === undefined) return { success: true, value: { related: related.value, gridPlaced: overrides } };
-  const gridPlaced = placeFurnishRoomGrid(id, grid, prototype, room, aisle, blocked, overrides);
+  const gridPlaced = placeFurnishRoomGrid(
+    id,
+    grid,
+    prototype,
+    room,
+    aisle,
+    blocked,
+    overrides,
+  );
   return gridPlaced.success
-    ? { success: true, value: { related: related.value, gridPlaced: gridPlaced.value } }
+    ? {
+        success: true,
+        value: { related: related.value, gridPlaced: gridPlaced.value },
+      }
     : gridPlaced;
 
   function groupPart(role: string): IFurnishRoomGroupPart | undefined {

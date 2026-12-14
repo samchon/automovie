@@ -59,7 +59,11 @@ export function environmentSpacesContentBounds(
     const models = new Map<string, ReturnType<typeof preparePlacedPartBoxes>>();
     for (const [index, model] of environment.models.entries()) {
       if (!modelIds.has(model.id) || models.has(model.id)) continue;
-      const prepared = preparePlacedPartBoxes(model, false, `$input.models[${index}]`);
+      const prepared = preparePlacedPartBoxes(
+        model,
+        false,
+        `$input.models[${index}]`,
+      );
       models.set(model.id, prepared);
       if (!prepared.success) errors.push(...prepared.errors);
       warnings.push(...(prepared.warnings ?? []));

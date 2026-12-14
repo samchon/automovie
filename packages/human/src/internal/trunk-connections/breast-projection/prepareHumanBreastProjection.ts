@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineConstructionPortCurve,
   AutoMovieEngineLoftViewFullSource,
@@ -13,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanBreastProjectionAssembly } from "./IHumanBreastProjectionAssembly";
 import type { IHumanBreastProjectionParams } from "./IHumanBreastProjectionParams";
 import type { IHumanBreastProjectionPrepared } from "./IHumanBreastProjectionPrepared";

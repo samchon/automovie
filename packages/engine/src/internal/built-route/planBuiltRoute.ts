@@ -38,9 +38,9 @@ import { cumulativeLengths } from "./cumulativeLengths";
 import { floorReader } from "./floorReader";
 import { open } from "./open";
 import { permits } from "./permits";
-import { planPlan } from "./planPlan";
 import { placeEnd } from "./placeEnd";
 import { planLength } from "./planLength";
+import { planPlan } from "./planPlan";
 import { realizeLeg } from "./realizeLeg";
 import { spatialDistance } from "./spatialDistance";
 import { unreachable } from "./unreachable";
@@ -97,7 +97,9 @@ export function planBuiltRoute(
   for (const route of geometry)
     if (open(route.connector, props.at))
       stops.push(...connectorNodes(route, floorsOf, faults));
-  const nodes: IRouteNode[] = last === null ? [first, ...stops] : [first, last, ...stops];
+  const nodes: IRouteNode[] = last === null
+    ? [first, ...stops]
+    : [first, last, ...stops];
   nodes.forEach((node: IRouteNode, place: number): void => {
     node.place = place;
   });
@@ -191,16 +193,29 @@ export function planBuiltRoute(
   }
   const errors: IAutoMovieBuiltRoute.IError[] = [
     "node" in goal
-      ? unreachable(environment, props, connectors, nodes, settled, goal.node, faults)
+      ? unreachable(
+          environment,
+          props,
+          connectors,
+          nodes,
+          settled,
+          goal.node,
+          faults,
+        )
       : goal,
   ];
-  const startPoint: IAutoMovieVector3 = liftBuiltRouteFloorPoint(first.floor, first.point);
+  const startPoint: IAutoMovieVector3 = liftBuiltRouteFloorPoint(
+    first.floor,
+    first.point,
+  );
   const target: IAutoMovieVector3 = planPlan(props.to.point);
   const groundedGoal: IAutoMovieVector3 | null = last === null
     ? null
     : liftBuiltRouteFloorPoint(last.floor, last.point);
   const remaining = (point: IAutoMovieVector3): number =>
-    groundedGoal === null ? horizontalDistance(point, target) : spatialDistance(point, groundedGoal);
+    groundedGoal === null
+      ? horizontalDistance(point, target)
+      : spatialDistance(point, groundedGoal);
   let distance: number = remaining(startPoint);
   if (!(distance > 0 && distance < Infinity))
     return { success: false, value: { type: "unavailable", origin: startPoint }, errors };
@@ -208,15 +223,30 @@ export function planBuiltRoute(
   let finalLeg: IRouteStep["leg"] | undefined;
   for (const node of nodes) {
     if (!settled[node.place]) continue;
-    const path: IAutoMovieVector3[] = builtRouteFloorApproach(node.floor, node.point, target);
-    const endpoint: IAutoMovieVector3 = liftBuiltRouteFloorPoint(node.floor, path[path.length - 1]!);
+    const path: IAutoMovieVector3[] = builtRouteFloorApproach(
+      node.floor,
+      node.point,
+      target,
+    );
+    const endpoint: IAutoMovieVector3 = liftBuiltRouteFloorPoint(
+      node.floor,
+      path[path.length - 1]!,
+    );
     const reach: number = remaining(endpoint);
     if (reach >= distance) continue;
     end = node;
     finalLeg = { type: "floor", floor: node.floor, path };
     distance = reach;
   }
-  const route: IAutoMovieBuiltRoute.IRoute = realizeRoute(first, end, back, props.tolerance, radius, finalLeg, startPoint);
+  const route: IAutoMovieBuiltRoute.IRoute = realizeRoute(
+    first,
+    end,
+    back,
+    props.tolerance,
+    radius,
+    finalLeg,
+    startPoint,
+  );
   return {
     success: false,
     value: route.length > 0

@@ -3,18 +3,17 @@ import type {
   IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { TIE_SIZES } from "../track-construction/TIE_SIZES";
 import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
 import { fixtureDrawObstacle } from "./fixtureDrawObstacle";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Admit a saved obstacle's section and length choices and draw its free

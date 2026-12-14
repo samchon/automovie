@@ -3,11 +3,11 @@ import type {
   IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
-  IAutoMovieResult,
   IAutoMoviePhysicalTracking,
   IAutoMoviePhysicalTrackingWithdrawn,
   IAutoMoviePhysicsCache,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

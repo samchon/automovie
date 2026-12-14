@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieLoftViewRead,
-  IAutoMovieViewChain,
   IAutoMovieGeometryError,
+  IAutoMovieLoftViewRead,
   IAutoMovieResult,
+  IAutoMovieViewChain,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { declares } from "./declares";
 import { valued } from "./valued";
 

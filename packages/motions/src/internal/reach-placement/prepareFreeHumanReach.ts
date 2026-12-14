@@ -1,9 +1,9 @@
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,6 +32,9 @@ export function prepareFreeHumanReach(
   ): IAutoMovieResult<Pick<IAutoMovieHumanLimbGoal, "freedom">, IAutoMovieMotionError, null> => {
     const result: ReturnType<typeof read> = read(t, contact, hand);
     if (!result.success) return result;
-    return { ...result, value: result.value === undefined ? {} : { freedom: result.value } };
+    return {
+      ...result,
+      value: result.value === undefined ? {} : { freedom: result.value },
+    };
   };
 }

@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
-
 import type { HumanTrunkPoseKneeAtShare } from "../trunk-pose/HumanTrunkPoseKneeAtShare";
 
 /**

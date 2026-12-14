@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import {
   prepareHumanMeetingLink,
 } from "../meeting-contacts/prepareHumanMeetingLink";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit a prepared link or fit the requested partner hold. */
 export function readHumanMeetingLinkPart<Instant extends string>(

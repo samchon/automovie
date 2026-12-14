@@ -17,12 +17,12 @@ import type {
 import { findHumanProp } from "../../action-placement";
 import { prepareHumanPerformanceProp } from "../../human-performance-reading/prepareHumanPerformanceProp";
 import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { locateHumanObjectFinding } from "../../object-articulation/locateHumanObjectFinding";
 import { prepareHumanObjectActiveTravel } from "../../object-articulation/prepareHumanObjectActiveTravel";
 import { prepareHumanObjectPoint } from "../../object-articulation/prepareHumanObjectPoint";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { HumanAimReader } from "../HumanAimReader";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { locateHumanObjectFinding } from "../../object-articulation/locateHumanObjectFinding";
 
 /**
  * The aim at a prop's point.
@@ -32,12 +32,22 @@ export function preparePropAim(
   target: Extract<IAutoMovieMotionTarget, { kind: "prop" }>,
   own: IAutoMovieMotionHumanPerformanceAim.IOwn,
 ): HumanAimReader {
-  const bound: ReturnType<typeof findHumanProp> = findHumanProp(self, target.subject);
+  const bound: ReturnType<typeof findHumanProp> = findHumanProp(
+    self,
+    target.subject,
+  );
   if (bound === undefined) {
     const missing: ReturnType<typeof refuseHumanMissing> = refuseHumanMissing(
-      "prop", target.subject, self.props.map((entry: (typeof self.props)[number]): string => entry.prop.subject),
+      "prop",
+      target.subject,
+      self.props.map(
+        (entry: (typeof self.props)[number]): string => entry.prop.subject,
+      ),
     );
-    return (t: number): ReturnType<HumanAimReader> => refuseHumanMotion(missing, t);
+    return (t: number): ReturnType<HumanAimReader> => refuseHumanMotion(
+      missing,
+      t,
+    );
   }
   const prop: IAutoMovieMotionHumanProp = bound.prop;
   const point: ReturnType<typeof prepareHumanObjectPoint> =
@@ -79,7 +89,10 @@ export function preparePropAim(
     const warnings: IAutoMovieMotionError[] = [];
     const errors: IAutoMovieMotionError[] = [];
     function report(finding: IAutoMovieArchetypeError): void {
-      const located: IAutoMovieMotionError = locateHumanObjectFinding(finding, t);
+      const located: IAutoMovieMotionError = locateHumanObjectFinding(
+        finding,
+        t,
+      );
       (located.severity === "warning" ? warnings : errors).push(located);
     }
     const local: IAutoMovieMotionHumanPerformanceAim.IResult =
@@ -93,18 +106,23 @@ export function preparePropAim(
         ? undefined
         : {
             subject: own.subject,
-            bones: (bone: number): ReturnType<ReturnType<typeof own.prepareBones>> => bones[bone]!(posture),
+            bones: (bone: number): ReturnType<ReturnType<typeof own.prepareBones>> =>
+              bones[bone]!(posture),
           },
     );
-    return { success: true, ...(warnings.length === 0 ? {} : { warnings }), value: {
-      point: AutoMovieEngineVector3.add(
-        placed.position,
-        AutoMovieEngineQuaternion.rotateVector(placed.rotation, local.point),
-      ),
-      normal: AutoMovieEngineQuaternion.rotateVector(
-        placed.rotation,
-        local.normal,
-      ),
-    } };
+    return {
+      success: true,
+      ...(warnings.length === 0 ? {} : { warnings }),
+      value: {
+        point: AutoMovieEngineVector3.add(
+          placed.position,
+          AutoMovieEngineQuaternion.rotateVector(placed.rotation, local.point),
+        ),
+        normal: AutoMovieEngineQuaternion.rotateVector(
+          placed.rotation,
+          local.normal,
+        ),
+      },
+    };
   };
 }

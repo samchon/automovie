@@ -21,7 +21,10 @@ export function pogo<Link extends string>(
 ): AutoMovieMotionFixture.IPogoResult<Link> {
   const { entity, tip, start, hop }: AutoMovieMotionFixture.IPogo<Link> = props;
   const entry: IAutoMovieRigidTransform | null = hop.ground === undefined && hop.leg > 0
-    ? { position: { ...hop.origin, y: hop.origin.y + hop.leg }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+    ? {
+        position: { ...hop.origin, y: hop.origin.y + hop.leg },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      }
     : null;
   const joint = entity.rig.bones.find(({ bone }) => bone === tip)?.joint;
   if (
@@ -37,11 +40,24 @@ export function pogo<Link extends string>(
     return {
       success: false,
       value: null,
-      errors: [{
-        domain: "motion", kind: "affordance", severity: "error", performer: entity.id, act: "pogo", instance: 0,
-        axis: "tip", path: "$input.tip", value: tip, feasible: null, reason, expected: fix, fix,
-        location: { subject: entity.id, filmTime: start },
-      }],
+      errors: [
+        {
+          domain: "motion",
+          kind: "affordance",
+          severity: "error",
+          performer: entity.id,
+          act: "pogo",
+          instance: 0,
+          axis: "tip",
+          path: "$input.tip",
+          value: tip,
+          feasible: null,
+          reason,
+          expected: fix,
+          fix,
+          location: { subject: entity.id, filmTime: start },
+        },
+      ],
     };
   }
   const result = AutoMovieEngineMotionHop.prepare({

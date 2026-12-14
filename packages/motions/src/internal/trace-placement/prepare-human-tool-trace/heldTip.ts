@@ -1,13 +1,13 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieVector3,
-  IAutoMovieMotionError,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
@@ -49,7 +49,7 @@ export function heldTip(
       : { ...placed, value: null };
   }
   const value: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(reader.frame(time))(
-        affordance?.frame.translation ?? point!.point,
-      );
+    affordance?.frame.translation ?? point!.point,
+  );
   return { success: true, value };
 }

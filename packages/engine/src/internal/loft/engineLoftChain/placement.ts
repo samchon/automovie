@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieLoftSectionFrame,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -22,7 +22,10 @@ export function placement(
   chain: IAutoMovieLoftChain,
   s: number,
 ): IAutoMovieResult<IAutoMovieLoftChain.IPlacement, IAutoMovieGeometryError, null> {
-  const frame: ReturnType<typeof readLoftChainFrame> = readLoftChainFrame(chain, s);
+  const frame: ReturnType<typeof readLoftChainFrame> = readLoftChainFrame(
+    chain,
+    s,
+  );
   if (!frame.success) return frame;
   const [x, z]: [number, number] = center(
     chain,

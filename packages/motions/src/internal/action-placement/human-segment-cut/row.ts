@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanInterruptRow, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { ICut } from "./ICut";
 import type { IEntered as IHumanSegmentCutEntered } from "./IEntered";
 import { find } from "./find";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * The interrupt row that legalises entering an action at a second, or

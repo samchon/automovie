@@ -19,10 +19,12 @@ export function gesturePrepareStroke(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGesture.IParams,
 ): IAutoMovieResult<IAutoMovieMotionHumanGesture.IPreparedStroke, IAutoMovieMotionError, null> {
-  const prepared: ReturnType<typeof humanGestureStrokePrepareStroke> = humanGestureStrokePrepareStroke({
-    ...context,
-    params: props,
-  });
+  const prepared: ReturnType<typeof humanGestureStrokePrepareStroke> = humanGestureStrokePrepareStroke(
+    {
+      ...context,
+      params: props,
+    },
+  );
   if (!prepared.success) return prepared;
   const stroke: IHumanGestureStrokeStroke = prepared.value;
   const value: IAutoMovieMotionHumanGesture.IPreparedStroke = {

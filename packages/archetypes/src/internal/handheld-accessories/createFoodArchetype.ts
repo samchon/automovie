@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";
@@ -13,9 +16,6 @@ import { FOOD_STALK } from "./FOOD_STALK";
 import { FOOD_TEAR } from "./FOOD_TEAR";
 import { FOOD_UNITS } from "./FOOD_UNITS";
 import type { IFoodModel } from "./IFoodModel";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * Food a hand takes to the mouth: a loaf of bread, an apple or a chicken

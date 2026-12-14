@@ -1,5 +1,4 @@
 import type { IFixtureFinding } from "./IFixtureFinding";
-
 import { admitFixtureRange } from "./admitFixtureRange";
 
 /**

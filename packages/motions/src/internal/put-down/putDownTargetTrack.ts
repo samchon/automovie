@@ -30,7 +30,10 @@ export function putDownTargetTrack(
     const mount: IAutoMovieMotionHumanProp.IMounted | undefined =
       reader.prop.mounted;
     if (mount === undefined) break;
-    const parent: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, mount.prop);
+    const parent: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      mount.prop,
+    );
     if (!parent.success) return parent;
     reader = parent.value;
     mounts.push({ parent: reader, point: mount.point });

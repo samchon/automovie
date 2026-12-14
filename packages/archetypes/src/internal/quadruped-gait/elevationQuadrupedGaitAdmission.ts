@@ -22,5 +22,8 @@ export function elevationQuadrupedGaitAdmission(
         elevation,
         "supply a fraction from zero through one",
       );
-  return { success: true, value: { elevation: { fore: elevation.fore, hind: elevation.hind } } };
+  return {
+    success: true,
+    value: { elevation: { fore: elevation.fore, hind: elevation.hind } },
+  };
 }

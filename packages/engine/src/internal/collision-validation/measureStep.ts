@@ -102,6 +102,10 @@ export function measureStep(
   );
   return {
     success: true,
-    value: { type: "checked", violations: collector.items, motion: { distance, angle } },
+    value: {
+      type: "checked",
+      violations: collector.items,
+      motion: { distance, angle },
+    },
   };
 }

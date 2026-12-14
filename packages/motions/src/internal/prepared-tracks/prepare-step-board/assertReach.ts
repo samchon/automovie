@@ -8,7 +8,6 @@ import type {
 
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
-
 /** Apply the same short-step reach bound as the named dock crossing. */
 export function assertReach(
   context: IAutoMovieMotionHumanActionContext,

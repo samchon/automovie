@@ -6,27 +6,27 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceImpulsed,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
 import { prepareWithin as humanForcePrepareWithin } from "../force-exchange/human-force/prepareWithin";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import {
   prepareAssembleHumanPosture,
 } from "./prepareAssembleHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Integrate the admitted pushes once while preparing a reaction. */
 export function readHumanPushImpulse(
@@ -81,12 +81,19 @@ export function readHumanPushImpulse(
   const from: number = start + context.offset;
   const until: number = end + context.offset;
   const warnings: IAutoMovieMotionError[] = [];
-  const read: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(context);
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(body);
+  const read: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+    context,
+  );
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(
+    body,
+  );
   let impulse: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let weight: number = 0;
   let weightedHeight: number = 0;
-  const within: ReturnType<typeof humanForcePrepareWithin> = humanForcePrepareWithin(pushes, subject);
+  const within: ReturnType<typeof humanForcePrepareWithin> = humanForcePrepareWithin(
+    pushes,
+    subject,
+  );
   for (const push of within(from, until)) {
     const site = push.at;
     const frame = site.type === "region"

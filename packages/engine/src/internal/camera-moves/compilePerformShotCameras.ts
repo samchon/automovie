@@ -73,7 +73,9 @@ export function compilePerformShotCameras(
     format === undefined || format.width <= 0 || format.height <= 0
       ? undefined
       : format.width / format.height;
-  const delivery: ReturnType<typeof deliveryFrameRate> = deliveryFrameRate(format);
+  const delivery: ReturnType<typeof deliveryFrameRate> = deliveryFrameRate(
+    format,
+  );
   if (!delivery.success) context.out.items.push(...delivery.errors);
   if (delivery.warnings !== undefined) context.out.items.push(...delivery.warnings);
   const frameRate: IAutoMovieProductionFrameRate | undefined =
@@ -86,19 +88,21 @@ export function compilePerformShotCameras(
     subjectFramer ??= createPerformShotSubjectFramer(context, props);
     return subjectFramer(on, start);
   }
-  const cameraMotion: IAutoMovieClip | null = delivery.success ? compileCameraMove({
-    clipId: `cam:${props.scope}`,
-    camera: hero,
-    entries: props.frames.map(
-      (job: IAutoMoviePerformShotFrameJob): IAutoMovieCameraFrameEntry => ({
-        action: job.action,
-        subject: frame(job.action.on, job.action.start),
-      }),
-    ),
-    shotDuration: duration,
-    aspect,
-    frameRate,
-  }) : null;
+  const cameraMotion: IAutoMovieClip | null = delivery.success
+    ? compileCameraMove({
+        clipId: `cam:${props.scope}`,
+        camera: hero,
+        entries: props.frames.map(
+          (job: IAutoMoviePerformShotFrameJob): IAutoMovieCameraFrameEntry => ({
+            action: job.action,
+            subject: frame(job.action.on, job.action.start),
+          }),
+        ),
+        shotDuration: duration,
+        aspect,
+        frameRate,
+      })
+    : null;
   const coverage: IAutoMovieShotCoverage[] = delivery.success ? props.coverageJobs.map(
     ({
       intent,
@@ -134,17 +138,19 @@ export function compilePerformShotCameras(
       }),
   ) : [];
   const cameraClearance: IAutoMovieShot["cameraClearance"] =
-    delivery.success ? compileCameraClearanceReports({
-      scene: context.staged.scene,
-      hero: { camera: hero, motion: cameraMotion },
-      coverage,
-      duration,
-      motions: props.motions,
-      objectMotions: props.objectMotions,
-      models: props.models ?? [],
-      runtime: props.runtime,
-      out: context.out,
-    }) : undefined;
+    delivery.success
+      ? compileCameraClearanceReports({
+          scene: context.staged.scene,
+          hero: { camera: hero, motion: cameraMotion },
+          coverage,
+          duration,
+          motions: props.motions,
+          objectMotions: props.objectMotions,
+          models: props.models ?? [],
+          runtime: props.runtime,
+          out: context.out,
+        })
+      : undefined;
   return {
     cameraMotion,
     cameraIntent: props.frames.map(

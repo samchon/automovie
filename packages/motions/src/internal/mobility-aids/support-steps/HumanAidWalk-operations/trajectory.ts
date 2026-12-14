@@ -41,7 +41,11 @@ export function trajectory(
     const heading: number = station.turn ?? 0;
     const allotted: IAutoMovieResult<number, IAutoMovieMotionError, null> =
       admitHumanNumericRange(`stations[${index}].duration`, station.duration, {
-        kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+        open: "minimum",
       });
     if (!allotted.success) return partial(allotted);
     const duration: number = allotted.value / (walker ? 3 : 2);
@@ -69,7 +73,10 @@ export function trajectory(
     const pauseAxis: string = `stations[${index}].pause`;
     const admittedPause: IAutoMovieResult<number, IAutoMovieMotionError, null> =
       admitHumanNumericRange(pauseAxis, pause, {
-        kind: "range", minimum: 0, maximum: null, unit: "s",
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
       });
     if (!admittedPause.success) return partial(admittedPause);
     const next: number = parked + pause;
@@ -85,8 +92,12 @@ export function trajectory(
     const timing: IAutoMovieResult<number, IAutoMovieMotionError, null> | undefined = station.brace === undefined
       ? undefined
       : admitHumanNumericRange(`${axis}.advance`, station.brace.advance, {
-        kind: "range", minimum: 0, maximum: allotted.value, unit: "s", open: "both",
-      });
+          kind: "range",
+          minimum: 0,
+          maximum: allotted.value,
+          unit: "s",
+          open: "both",
+        });
     if (timing?.success === false) return partial(timing);
     const advance: number = timing?.value ?? duration * (walker ? 1 : 2 / 3);
     const planted: number = t + advance;

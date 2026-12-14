@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";

@@ -1,7 +1,10 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
@@ -9,7 +12,6 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -19,7 +21,6 @@ import {
 import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import {
   AutoMovieMotionHumanFlight,
 } from "../../authoring/AutoMovieMotionHumanFlight";
@@ -41,9 +42,11 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { FOOT_TURN } from "./prepare-human-foot-strike/FOOT_TURN";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepares the chosen staged foot action with its contact phase. */
 export function prepareHumanFootStrike(
@@ -99,24 +102,24 @@ export function prepareHumanFootStrike(
   );
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"spin" | "chamber" | "hop" | "impact" | "land" | "start" | "end" | "launch" | "recovered", "launch" | "recovered">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
-    ...(p.manner === undefined ? {} : { manner: p.manner }),
-    phases: [
-      { name: "spin", length: p.spin === true ? kick : 0, event: false },
-      {
-        name: "chamber",
-        length: AutoMovieMotionHumanPhases.fit(delivery, half).remaining,
-        event: false,
-      },
-      { name: "hop", length: half, event: false },
-      { name: "impact", length: half },
-      {
-        name: "land",
-        length: AutoMovieMotionHumanPhases.fit(recoil, half).remaining,
-        event: false,
-      },
-    ],
-    names: { start: "launch", end: "recovered" },
-  });
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      phases: [
+        { name: "spin", length: p.spin === true ? kick : 0, event: false },
+        {
+          name: "chamber",
+          length: AutoMovieMotionHumanPhases.fit(delivery, half).remaining,
+          event: false,
+        },
+        { name: "hop", length: half, event: false },
+        { name: "impact", length: half },
+        {
+          name: "land",
+          length: AutoMovieMotionHumanPhases.fit(recoil, half).remaining,
+          event: false,
+        },
+      ],
+      names: { start: "launch", end: "recovered" },
+    });
   if (!clock.success) return withContactWarnings(clock, resolved, solved);
   const phases: IAutoMovieMotionHumanPhases<"spin" | "chamber" | "hop" | "impact" | "land" | "start" | "end" | "launch" | "recovered"> = clock.value;
   const turn: number = AutoMovieMotionHumanGuard.yaw(
@@ -124,10 +127,18 @@ export function prepareHumanFootStrike(
     kicking,
     p.spin === true ? 1 : 0,
   );
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(context, { phases });
-  const travelled: ReturnType<typeof AutoMovieMotionHumanFlight.arc> | undefined = flight === undefined ? undefined : AutoMovieMotionHumanFlight.arc(context, {
-    phases, start: "hop", end: "land", velocity: flight.velocity,
-  });
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
+  const travelled: ReturnType<typeof AutoMovieMotionHumanFlight.arc> | undefined = flight === undefined
+    ? undefined
+    : AutoMovieMotionHumanFlight.arc(context, {
+        phases,
+        start: "hop",
+        end: "land",
+        velocity: flight.velocity,
+      });
   if (travelled?.success === false)
     return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [travelled] }), resolved, solved, clock);
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {

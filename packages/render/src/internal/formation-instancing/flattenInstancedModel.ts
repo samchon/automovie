@@ -1,4 +1,8 @@
-import type { IAutoMovieConstraintError, IAutoMovieModel, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieModel,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/IAutoMovieRenderBakeFormationCycleProps";
@@ -61,7 +65,11 @@ export function flattenInstancedModel(
     const parts: ReturnType<typeof collectSceneMeshes> = collectSceneMeshes(
       built.object,
     );
-    const flattened: ReturnType<typeof flattenRigidParts> = flattenRigidParts(parts, owner, path);
+    const flattened: ReturnType<typeof flattenRigidParts> = flattenRigidParts(
+      parts,
+      owner,
+      path,
+    );
     if (flattened.success) representation = flattened.value;
     else refusal = flattened;
     // Geometry first, then the bake: baking poses the built object, and the
@@ -69,12 +77,12 @@ export function flattenInstancedModel(
     // measured against.
     if (bake !== undefined && refusal === undefined) {
       const baked: ReturnType<typeof bakeFormationCycle> = bakeFormationCycle({
-            model,
-            built,
-            parts,
-            samples: bake.samples,
-            ...(bake.takes === undefined ? {} : { takes: bake.takes }),
-          });
+        model,
+        built,
+        parts,
+        samples: bake.samples,
+        ...(bake.takes === undefined ? {} : { takes: bake.takes }),
+      });
       cycle = baked.value;
       if (!baked.success) bakeErrors = baked.errors;
     }
@@ -96,9 +104,12 @@ export function flattenInstancedModel(
     throw error;
   }
   if (refusal !== undefined) {
-    reportSceneRetirement(sourceResources.map(
-      (resource: IOwnedResource): (() => void) => (): void => resource.dispose(),
-    ));
+    reportSceneRetirement(
+      sourceResources.map(
+        (resource: IOwnedResource): (() => void) => (): void =>
+          resource.dispose(),
+      ),
+    );
     return refusal;
   }
   try {

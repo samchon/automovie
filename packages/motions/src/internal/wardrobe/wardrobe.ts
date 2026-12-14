@@ -1,5 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -15,6 +13,8 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { wardrobeFoot } from "../footwear/wardrobeFoot";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { METADATA } from "./wardrobe/METADATA";
 import { jacket } from "./wardrobe/jacket";
 import { opposite } from "./wardrobe/opposite";
@@ -59,12 +59,19 @@ export function wardrobe(
       break;
     case "closeZip":
     case "openZip": {
-      const zipped: ReturnType<typeof wardrobeZip> = wardrobeZip(context, side, params.kind === "openZip");
+      const zipped: ReturnType<typeof wardrobeZip> = wardrobeZip(
+        context,
+        side,
+        params.kind === "openZip",
+      );
       if (!zipped.success) return zipped;
-      return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        ...zipped.value,
-        ...METADATA,
-      }), zipped);
+      return withContactWarnings(
+        AutoMovieMotionHumanAuthoring.prepareResult(context, {
+          ...zipped.value,
+          ...METADATA,
+        }),
+        zipped,
+      );
     }
     case "footwearOn":
     case "footwearOff": {
@@ -75,14 +82,20 @@ export function wardrobe(
   }
   if (!planned.success) return planned;
   const plan: IAutoMovieMotionHumanActionPlan = planned.value;
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(planned, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    planned,
+    context,
+  );
   if (placed.value === null) return noHumanMotionValue(placed);
   const motion: typeof placed.value = placed.value;
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"wardrobe">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"wardrobe">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
       phases: [
         { name: "wardrobe", length: motion.end, fixed: true, event: false },
       ],
-    });
+    },
+  );
   if (!timing.success) return withContactWarnings({
     ...timing, errors: placed.success ? timing.errors : [...placed.errors, ...timing.errors],
   }, placed);

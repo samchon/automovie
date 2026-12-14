@@ -3,17 +3,17 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { prepareLiveHumanFrame } from "../../reference-frames/prepareLiveHumanFrame";
 import { locateHumanBend } from "../../bend-search/locateHumanBend";
+import { prepareLiveHumanFrame } from "../../reference-frames/prepareLiveHumanFrame";
 import type { IToolTraceGoal } from "./IToolTraceGoal";
 
 /** Bind the chosen elbow rule to its fixed body, side and optional pole frame. */
@@ -46,11 +46,18 @@ export function prepareToolTraceElbow(
       frame: IAutoMovieRigidTransform,
     ): IElbowResult => ({
       success: true,
-      value: { bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(preset(posture)) },
+      value: {
+        bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+          preset(posture),
+        ),
+      },
     });
   }
   if (elbow.type === "pole") {
-    const pole: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(context, elbow.target);
+    const pole: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
+      context,
+      elbow.target,
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
       time: number,
@@ -61,7 +68,11 @@ export function prepareToolTraceElbow(
       if (!target.success) return target;
       return {
         ...target,
-        value: { bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(target.value.position) },
+        value: {
+          bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+            target.value.position,
+          ),
+        },
       };
     };
   }
@@ -100,9 +111,14 @@ export function prepareToolTraceElbow(
       world.position,
     );
     if (!solved.success) return solved;
-    return { ...solved, value: {
-      bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(solved.value),
-      elbow: "placed",
-    } };
+    return {
+      ...solved,
+      value: {
+        bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+          solved.value,
+        ),
+        elbow: "placed",
+      },
+    };
   };
 }

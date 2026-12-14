@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -18,8 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
-import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 
 /**
  * Resolve a mounted prop's closure frame and incoming translation before
@@ -201,10 +201,20 @@ export function pickUpIntercept(
         t,
       );
   }
-  const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop.prop, context.params.handle, context.offset + closeAt);
+  const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
+    prop.prop,
+    context.params.handle,
+    context.offset + closeAt,
+  );
   if (!grasp.success) return grasp;
-  const target: ReturnType<typeof placePickUpTargetAlongGrip<IAutoMovieMotionHumanGrasp.ITarget>> = placePickUpTargetAlongGrip(context, grasp.value.at(to));
-  const warnings: readonly IAutoMovieMotionError[] = [...(grasp.warnings ?? []), ...(target.warnings ?? [])];
+  const target: ReturnType<typeof placePickUpTargetAlongGrip<IAutoMovieMotionHumanGrasp.ITarget>> = placePickUpTargetAlongGrip(
+    context,
+    grasp.value.at(to),
+  );
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(grasp.warnings ?? []),
+    ...(target.warnings ?? []),
+  ];
   if (!target.success) return warnings.length === 0 ? target : { ...target, warnings };
   const value: IPickUpInterceptResult = {
     target: target.value,
@@ -212,18 +222,12 @@ export function pickUpIntercept(
     time: closeAt,
     velocity: { ...velocity, y: 0 },
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }
-
-/**
- * The provisional maximum supported conveyor speed, in m/s.
- */
-const maximumSpeed: number = 0.25;
-
-/**
- * The provisional interception horizon, seconds.
- */
-const maximumTime: number = 2;
 
 /**
  * The record of `IPickUpInterceptResult`'s site.
@@ -246,3 +250,13 @@ export interface IPickUpInterceptResult {
    */
   velocity: IAutoMovieVector3;
 }
+
+/**
+ * The provisional maximum supported conveyor speed, in m/s.
+ */
+const maximumSpeed: number = 0.25;
+
+/**
+ * The provisional interception horizon, seconds.
+ */
+const maximumTime: number = 2;

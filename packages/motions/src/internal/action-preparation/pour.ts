@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -7,7 +6,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanEntryState,
@@ -15,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPour,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,12 +25,13 @@ import { prepareCustodyCarry } from "../custody/custodyCarry";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { UP } from "../reference-frames/UP";
-import { readHumanActionPlan } from "./readHumanActionPlan";
 import { volumes } from "./pour/volumes";
 import { pourLipTrajectory } from "./pourLipTrajectory";
 import { prepareHumanPart } from "./prepareHumanPart";
 import { prepareHumanPlan } from "./prepareHumanPlan";
+import { readHumanActionPlan } from "./readHumanActionPlan";
 
 /**
  * A stationary-base pour: the held source is brought with its lip above a
@@ -50,16 +50,30 @@ export function pour(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanPour.IParams = context.params;
-  const admission: ReturnType<typeof admit> = admit(p, context.tempo ?? 1, context.offset);
+  const admission: ReturnType<typeof admit> = admit(
+    p,
+    context.tempo ?? 1,
+    context.offset,
+  );
   if (admission !== undefined) return admission;
   const baseFailure: ReturnType<typeof standing> = standing(context);
   if (baseFailure !== undefined) return baseFailure;
   const side: AutoMovieHumanSide = p.hand ?? "right";
-  const source: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, p.source);
+  const source: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    p.source,
+  );
   if (!source.success) return source;
-  const invalid: ReturnType<typeof movable> = movable(source.value.prop, context.offset);
+  const invalid: ReturnType<typeof movable> = movable(
+    source.value.prop,
+    context.offset,
+  );
   if (invalid !== undefined) return invalid;
-  const received: ReturnType<typeof recipient> = recipient(context, p.source, p.target);
+  const received: ReturnType<typeof recipient> = recipient(
+    context,
+    p.source,
+    p.target,
+  );
   if (!received.success) return received;
   const receiving: IRecipient = received.value;
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
@@ -118,27 +132,53 @@ export function pour(
     context,
     phases.end,
   );
-  const held: ReturnType<typeof prepareCustodyCarry> = prepareCustodyCarry(context, {
-    phases,
-    prop: p.source,
-    sides: [side],
-    start: "start",
-    end: "end",
-  });
+  const held: ReturnType<typeof prepareCustodyCarry> = prepareCustodyCarry(
+    context,
+    {
+      phases,
+      prop: p.source,
+      sides: [side],
+      start: "start",
+      end: "end",
+    },
+  );
   const placed: ReturnType<typeof readHumanActionPlan> | undefined =
-    context.carrier === undefined ? readHumanActionPlan(base, context) : undefined;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: placed === undefined
-      ? prepareHumanPart({})
-      : placed.success
-        ? { ...placed, value: prepareHumanPlan(placed.value) }
-        : { ...placed, value: placed.value === null ? null : prepareHumanPlan(placed.value) },
-    decisive: "flowStart",
-    parts: held.success
-      ? [held, pourLipTrajectory(context, { phases, base, side, lip, outward, receiving })]
-      : [held],
-  }), received, timed, spout, body);
+    context.carrier === undefined
+      ? readHumanActionPlan(base, context)
+      : undefined;
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: placed === undefined
+        ? prepareHumanPart({})
+        : placed.success
+          ? { ...placed, value: prepareHumanPlan(placed.value) }
+          : {
+              ...placed,
+              value: placed.value === null
+                ? null
+                : prepareHumanPlan(placed.value),
+            },
+      decisive: "flowStart",
+      parts: held.success
+        ? [
+            held,
+            pourLipTrajectory(context, {
+              phases,
+              base,
+              side,
+              lip,
+              outward,
+              receiving,
+            }),
+          ]
+        : [held],
+    }),
+    received,
+    timed,
+    spout,
+    body,
+  );
 }
 
 /** The cosine of the 5 degree tolerance for an upright vessel or opening. */
@@ -168,7 +208,10 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number, filmTime: nu
       reason: "each of the five stages needs 0.2 to 3 seconds",
       fix: "lengthen or shorten the stage out of range",
     }, filmTime);
-  const total: number = stages.reduce((sum: number, duration: number): number => sum + duration, 0);
+  const total: number = stages.reduce(
+    (sum: number, duration: number): number => sum + duration,
+    0,
+  );
   if (total > 10 || tempo <= 0)
     return refuseHumanMotion({
       kind: "parameter",
@@ -258,7 +301,10 @@ function recipient(
   source: string,
   subject: string,
 ): IAutoMovieResult<IRecipient, IAutoMovieMotionError, null> {
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!bound.success) return bound;
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const target: IAutoMovieMotionHumanProp = reader.prop;

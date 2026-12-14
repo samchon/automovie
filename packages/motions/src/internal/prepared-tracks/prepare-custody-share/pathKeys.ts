@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanCustody, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IShareKey } from "./IShareKey";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type { IShareKey } from "./IShareKey";
 
 /** Resolve authored key times before reading frames or fitting arms. */
 export function pathKeys<Instant extends string>(

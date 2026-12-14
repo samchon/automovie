@@ -1,14 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { GRASS_BANDS } from "./GRASS_BANDS";
 import { GRASS_UNITS } from "./GRASS_UNITS";
 import { addStemHinge } from "./addStemHinge";

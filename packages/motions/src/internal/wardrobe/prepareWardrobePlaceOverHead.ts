@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -10,6 +9,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 import { prepareWardrobeOverheadPhases } from "./prepareWardrobeOverheadPhases";
 
@@ -24,20 +24,26 @@ export function prepareWardrobePlaceOverHead(
   );
   if (!timing.success) return timing;
   const phases: typeof timing.value = timing.value;
-  const part: ReturnType<typeof AutoMovieMotionHumanReach.overHead> = AutoMovieMotionHumanReach.overHead(context, {
-    type: "neckLoop",
-    phases,
-    prop,
-    partner,
-    ...(side === undefined ? {} : { side }),
-    times: { lifted: "lifted", placed: "placed", release: "release" },
-  });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [part],
-    family: "dress",
-    decisive: "release",
-    interrupts: WARDROBE_RECOVERY_CUTS,
-  }), timing);
+  const part: ReturnType<typeof AutoMovieMotionHumanReach.overHead> = AutoMovieMotionHumanReach.overHead(
+    context,
+    {
+      type: "neckLoop",
+      phases,
+      prop,
+      partner,
+      ...(side === undefined ? {} : { side }),
+      times: { lifted: "lifted", placed: "placed", release: "release" },
+    },
+  );
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [part],
+      family: "dress",
+      decisive: "release",
+      interrupts: WARDROBE_RECOVERY_CUTS,
+    }),
+    timing,
+  );
 }

@@ -201,11 +201,7 @@ export class GjkEnclosure {
   }
 
   public difference(a: IGjkEnclosedVector, b: IGjkEnclosedVector): IGjkEnclosedVector {
-    return [
-      this.sub(a[0], b[0]),
-      this.sub(a[1], b[1]),
-      this.sub(a[2], b[2]),
-    ];
+    return [this.sub(a[0], b[0]), this.sub(a[1], b[1]), this.sub(a[2], b[2])];
   }
 
   public scale(a: IGjkEnclosedVector, factor: IGjkInterval): IGjkEnclosedVector {

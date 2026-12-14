@@ -7,14 +7,14 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
 import type { HumanMountOffSupportsRead } from "./HumanMountOffSupportsRead";
+import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
 import { HUMAN_MOUNT_OFF_SUPPORTS_STILL } from "./prepareHumanMountOffSupportsFrame-operations/HUMAN_MOUNT_OFF_SUPPORTS_STILL";
 
 /**
@@ -54,7 +54,12 @@ export function prepareHumanMountOffSupportsFrame(
     if (t <= 0) return { success: true, value: world };
     const current: ReturnType<typeof measure> = measure(t);
     return current.success
-      ? { success: true, value: AutoMovieEngineRigidTransform.prepareCompose(current.value)(local) }
+      ? {
+          success: true,
+          value: AutoMovieEngineRigidTransform.prepareCompose(current.value)(
+            local,
+          ),
+        }
       : current;
   }
   const terminal: ReturnType<typeof placed> = placed(release);
@@ -107,7 +112,9 @@ export function prepareHumanMountOffSupportsFrame(
       if (current.value === null) return current;
       return {
         ...current,
-        value: AutoMovieEngineRigidTransform.prepareCompose(current.value)(local),
+        value: AutoMovieEngineRigidTransform.prepareCompose(current.value)(
+          local,
+        ),
       };
     },
   };

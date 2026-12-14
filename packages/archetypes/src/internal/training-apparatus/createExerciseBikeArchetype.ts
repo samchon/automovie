@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,6 +9,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { EXERCISE_BIKE_BANDS } from "./EXERCISE_BIKE_BANDS";
 import { EXERCISE_BIKE_BRACKET } from "./EXERCISE_BIKE_BRACKET";
 import { EXERCISE_BIKE_FOOTPRINT } from "./EXERCISE_BIKE_FOOTPRINT";
@@ -20,7 +21,6 @@ import { EXERCISE_BIKE_SETBACK } from "./EXERCISE_BIKE_SETBACK";
 import { EXERCISE_BIKE_STANCE } from "./EXERCISE_BIKE_STANCE";
 import { EXERCISE_BIKE_TUBE } from "./EXERCISE_BIKE_TUBE";
 import { EXERCISE_BIKE_UNITS } from "./EXERCISE_BIKE_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A stationary exercise bike (an indoor cycle): a frame on a floor base with a

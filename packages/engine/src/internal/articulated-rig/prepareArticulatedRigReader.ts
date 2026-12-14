@@ -117,8 +117,8 @@ export function prepareArticulatedRigReader<Bone extends string>(
               order: readonly number[],
             ]
       ): readonly (IAutoMovieTransform | undefined)[] | IAutoMovieArticulatedRigReader.IScalarResult {
-        const [travels = [], order = []] = given;
-        for (let k: number = 0; k < joints.length; k++)
+      const [travels = [], order = []] = given;
+      for (let k: number = 0; k < joints.length; k++)
           if (
             joints[k] !== undefined &&
             ordered[k]?.joint.type !== "spherical"
@@ -126,22 +126,19 @@ export function prepareArticulatedRigReader<Bone extends string>(
             throw new RangeError(
               `No spherical articulated bone ${names[k] ?? k}`,
             );
-        for (const k of order)
+      for (const k of order)
           if (scalar[k] !== true)
             throw new RangeError(
               `No one-axis articulated bone ${names[k] ?? k}`,
             );
-        const admitted: ReturnType<ITravels> = resolveTravels(
-          travels,
-          order,
-        );
-        if (!admitted.success) {
-          if (given.length === 0) throw new RangeError(admitted.errors[0]!.reason);
-          return admitted;
-        }
-        const values: readonly (number | undefined)[] = admitted.value;
-        const world: (IAutoMovieTransform | undefined)[] = [];
-        const origin: IAutoMovieTransform =
+      const admitted: ReturnType<ITravels> = resolveTravels(travels, order);
+      if (!admitted.success) {
+        if (given.length === 0) throw new RangeError(admitted.errors[0]!.reason);
+        return admitted;
+      }
+      const values: readonly (number | undefined)[] = admitted.value;
+      const world: (IAutoMovieTransform | undefined)[] = [];
+      const origin: IAutoMovieTransform =
           root === undefined
             ? {
                 translation: { x: 0, y: 0, z: 0 },
@@ -149,14 +146,14 @@ export function prepareArticulatedRigReader<Bone extends string>(
                 scale: { x: 1, y: 1, z: 1 },
               }
             : admitRigidTransform(root);
-        for (let k: number = 0; k < ordered.length; k++) {
-          if (!needed[k]!) continue;
-          const node: IPreparedArticulation<Bone> = ordered[k]!;
-          const parent: IAutoMovieTransform =
+      for (let k: number = 0; k < ordered.length; k++) {
+        if (!needed[k]!) continue;
+        const node: IPreparedArticulation<Bone> = ordered[k]!;
+        const parent: IAutoMovieTransform =
             node.parent === null ? origin : world[parents[k]!]!;
-          world[k] = placeLink(k, parent, joints[k], values[k]);
-        }
-        return given.length === 0 ? world : { ...admitted, value: world };
+        world[k] = placeLink(k, parent, joints[k], values[k]);
+      }
+      return given.length === 0 ? world : { ...admitted, value: world };
     }
     return { read };
   }

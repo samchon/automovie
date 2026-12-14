@@ -2,19 +2,22 @@ import {
   AutoMovieEngineVector3,
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult,
+import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanForceExchangeEntry } from "../force-exchange/prepareHumanForceExchangeEntry";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 
 /**
  * A throw's entry (tsukuri): the thrower's body moves so its fulcrum region
@@ -58,7 +61,9 @@ export function prepareAuthoredHumanForceEntry<Instant extends string>(
   ];
   if (props.phases.end > end)
     keys.push({ type: "stop", time: props.phases.end, value: entered });
-  const heading: ReturnType<typeof humanPostureHeading> = humanPostureHeading(entry);
+  const heading: ReturnType<typeof humanPostureHeading> = humanPostureHeading(
+    entry,
+  );
   return { ...shifted, value: prepareHumanPart({
     tracks: [
       prepareHumanRootTrack({

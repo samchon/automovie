@@ -2,8 +2,8 @@ import type {
   IAutoMovieError,
   IAutoMovieMotionWarp,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

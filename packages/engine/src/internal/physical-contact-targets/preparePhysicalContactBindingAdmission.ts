@@ -20,7 +20,9 @@ export function preparePhysicalContactBindingAdmission(
     if (!receivers.has(body.id)) receivers.set(body.id, body);
   const profilesById: Map<string, IAutoMoviePhysicalProfile> = new Map();
   for (const body of bodies) profilesById.set(body.id, body.profile);
-  const profiles: PhysicalContactBindingAdmissionProfiles = Object.fromEntries(profilesById);
+  const profiles: PhysicalContactBindingAdmissionProfiles = Object.fromEntries(
+    profilesById,
+  );
   const prepared: Map<PhysicalContactBindingAdmissionBody, PhysicalContactBindingAdmissionAdmit> = new Map();
   return {
     profiles,

@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeStartingGate } from "../../sport/AutoMovieArchetypeStartingGate";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**

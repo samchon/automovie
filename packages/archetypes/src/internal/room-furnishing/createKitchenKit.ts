@@ -9,8 +9,8 @@ import type {
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";
 import { createRefrigeratorArchetype } from "../cabinet-and-appliance/createRefrigeratorArchetype";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
@@ -41,7 +41,9 @@ import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
 export function createKitchenKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IKitchenKitParams,
 ): IAutoMovieEnvironmentItem["use"] {
-  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(params);
+  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(
+    params,
+  );
   const cooks: number = params.cooks ?? 1;
   const aisle: number = (
     cooks === 1 ? ROOM_CLEARANCES.workAisle : ROOM_CLEARANCES.sharedWorkAisle
@@ -65,15 +67,15 @@ export function createKitchenKit(
     function draw(role: string): number | undefined {
       return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
     }
-    const refrigerator: IAutoMovieModel = requireStockArchetype(createRefrigeratorArchetype(
-      {},
-      draw("refrigerator"),
-    ));
-    const counter: IAutoMovieModel = requireStockArchetype(createTableArchetype(
-      { kind: "counter" },
-      draw("counter"),
-    ));
-    const range: IAutoMovieModel = requireStockArchetype(createRangeArchetype({}, draw("range")));
+    const refrigerator: IAutoMovieModel = requireStockArchetype(
+      createRefrigeratorArchetype({}, draw("refrigerator")),
+    );
+    const counter: IAutoMovieModel = requireStockArchetype(
+      createTableArchetype({ kind: "counter" }, draw("counter")),
+    );
+    const range: IAutoMovieModel = requireStockArchetype(
+      createRangeArchetype({}, draw("range")),
+    );
     const counterBox: IAutoMoviePropBox = measureFurnishRoom(counter);
 
     // A run piece after the one before, keeping the work aisle across its own

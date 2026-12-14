@@ -100,14 +100,17 @@ export function roundSplitBandForks(
           [first[k], fork.first],
           [second[k], fork.second],
         ]);
-      return { ...sampled, value: {
-        p: add(base.p, 0),
-        u: add(base.u, 1),
-        v: add(base.v, 2),
-        uu: add(base.uu, 3),
-        uv: add(base.uv, 4),
-        vv: add(base.vv, 5),
-      } };
+      return {
+        ...sampled,
+        value: {
+          p: add(base.p, 0),
+          u: add(base.u, 1),
+          v: add(base.v, 2),
+          uu: add(base.uu, 3),
+          uv: add(base.uv, 4),
+          vv: add(base.vv, 5),
+        },
+      };
     }
     return sampled;
   }

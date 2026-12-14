@@ -44,7 +44,9 @@ export function refineRecoveryFeasibleState<State>(
       "camera-feasible: requested estimate requires an accepted owner",
     );
   let state: State = problem.initial;
-  const evaluated: ReturnType<typeof problem.evaluate> = problem.evaluate(state);
+  const evaluated: ReturnType<typeof problem.evaluate> = problem.evaluate(
+    state,
+  );
   if (evaluated !== null && typeof evaluated === "object") return evaluated;
   if (evaluated === null)
     throw new Error("camera-feasible: actual feasible initial state required");
@@ -76,7 +78,9 @@ export function refineRecoveryFeasibleState<State>(
   let termination: IAutoMovieRecoveryFeasibleFit<State>["termination"] =
     "iteration-budget";
   while (true) {
-    const prepared: ReturnType<typeof problem.linearize> = problem.linearize(state);
+    const prepared: ReturnType<typeof problem.linearize> = problem.linearize(
+      state,
+    );
     if ("success" in prepared) return prepared;
     const model: IAutoMovieRecoveryFeasibleModel = prepared;
     if (

@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortBand,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { IConstructionPortBandCurve2 } from "../internal/construction-port/IConstructionPortBandCurve2";

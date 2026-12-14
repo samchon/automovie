@@ -65,7 +65,10 @@ export function placeBaseHangingSwing<Instant extends string>(
   if (!prepared.success) return prepared;
   const { profile, pivot, axis, opening, supports, admitEnd }: IBaseHangingSwingPlan = prepared.value;
   const admitted: ReturnType<typeof admitEnd> = admitEnd(end);
-  const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(admitted.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(prepared.warnings ?? []),
+    ...(admitted.warnings ?? []),
+  ];
   if (!admitted.success) return withWarnings(admitted);
   const amplitude: number = profile.at(0).value;
   if (props.draw === undefined && Math.abs(Math.abs(opening) - amplitude) > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
@@ -85,8 +88,12 @@ export function placeBaseHangingSwing<Instant extends string>(
     : drawSign(context, axis, pose, props.draw);
   if (!direction.success) return withWarnings(direction);
   const sign: number = direction.value;
-  const baseline: number = props.draw === undefined ? sign * amplitude : opening;
-  const draw = props.draw === undefined ? undefined : AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const baseline: number = props.draw === undefined
+    ? sign * amplitude
+    : opening;
+  const draw = props.draw === undefined
+    ? undefined
+    : AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   const terminal: IAutoMovieMotionHumanPosture = turned(end);
   const events: IAutoMovieMotionEvent[] = [];
   for (let i: number = 0; ; i++) {
@@ -115,7 +122,9 @@ export function placeBaseHangingSwing<Instant extends string>(
   function turned(t: number): IAutoMovieMotionHumanPosture {
     const angle: number = t >= start
       ? sign * profile.at(t - start).value - baseline
-      : draw === undefined ? 0 : (sign * amplitude - opening) * draw(t / start);
+      : draw === undefined
+        ? 0
+        : (sign * amplitude - opening) * draw(t / start);
     return {
       ...pose,
       rotation: {
@@ -149,5 +158,8 @@ function drawSign(
       reason: "the athlete's heading is along the hinge and has no draw side",
       fix: "face across the bar before beginning the draw",
     }], 0, pose.root);
-  return { success: true, value: Math.sign(forward) * (draw === "forward" ? 1 : -1) };
+  return {
+    success: true,
+    value: Math.sign(forward) * (draw === "forward" ? 1 : -1),
+  };
 }

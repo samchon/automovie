@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKeyframeSearch,
@@ -23,6 +22,7 @@ import { floor as humanSupportFrameFloor } from "../carrier-support/human-suppor
 import { planHumanGait } from "../gait-admission/planHumanGait";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { WalkStationHorizontalRoot } from "../locomotion/WalkStationHorizontalRoot";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { UP } from "../reference-frames/UP";
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
@@ -112,7 +112,9 @@ export function humanTravelLeafWalkPlan(
       1 / HUMAN_TRAVEL_LEAF_WALK_TICK,
     );
   for (const [i, time] of times.entries()) {
-    const sampled: ReturnType<typeof site> | undefined = time <= take ? undefined : site(time);
+    const sampled: ReturnType<typeof site> | undefined = time <= take
+      ? undefined
+      : site(time);
     if (sampled?.success === false) return withContactWarnings(sampled, { warnings: observations });
     observations.push(...(sampled?.warnings ?? []));
     const stance: IHumanTravelLeafWalkStance = asked(sampled?.value ?? taken);
@@ -133,14 +135,17 @@ export function humanTravelLeafWalkPlan(
   if (last.time <= take || Math.abs(last.turn) < HUMAN_TRAVEL_LEAF_WALK_TURN)
     return withContactWarnings({ success: true, value: null }, { warnings: observations });
   // Standing while the arm holds the handle from there throughout.
-  const lost: ReturnType<typeof humanTravelLeafHoldsLost> = humanTravelLeafHoldsLost(context, {
-    side: props.side,
-    handle: props.handle,
-    take,
-    rests: last.time,
-    tick: HUMAN_TRAVEL_LEAF_WALK_TICK,
-    standing: props.standing,
-  });
+  const lost: ReturnType<typeof humanTravelLeafHoldsLost> = humanTravelLeafHoldsLost(
+    context,
+    {
+      side: props.side,
+      handle: props.handle,
+      take,
+      rests: last.time,
+      tick: HUMAN_TRAVEL_LEAF_WALK_TICK,
+      standing: props.standing,
+    },
+  );
   if (!lost.success) return withContactWarnings(lost, { warnings: observations });
   if (lost.value === undefined) return withContactWarnings({ ...lost, value: null }, { warnings: observations });
 
@@ -199,7 +204,11 @@ export function humanTravelLeafWalkPlan(
     },
     { gait: paced.gait },
   );
-  const warnings: readonly IAutoMovieMotionError[] = [...observations, ...(lost.warnings ?? []), ...(planned.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...observations,
+    ...(lost.warnings ?? []),
+    ...(planned.warnings ?? []),
+  ];
   const notices: Pick<ReturnType<typeof humanTravelLeafWalkPlan>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   if (!planned.success) return { ...planned, ...notices };

@@ -67,7 +67,10 @@ export function fitRecoveryEpipolarConsensus(
       trials < budget.maxRansacTrials &&
       (trials < budget.minimumRansacTrials || trials < required)
     ) {
-      const polled: ReturnType<typeof checkpoint> = checkpoint(trials, budget.maxRansacTrials);
+      const polled: ReturnType<typeof checkpoint> = checkpoint(
+        trials,
+        budget.maxRansacTrials,
+      );
       if (polled?.success === false) return polled;
       // ASCII FUND gives this model a reproducible domain distinct from HOMO.
       const sample: number[] = sampleRecoveryCameraIndices(
@@ -174,7 +177,10 @@ export function fitRecoveryEpipolarConsensus(
       );
     }
     if (matrix === null || score.indices.length < 8) break;
-    const polled: ReturnType<typeof checkpoint> = checkpoint(trials, budget.maxRansacTrials);
+    const polled: ReturnType<typeof checkpoint> = checkpoint(
+      trials,
+      budget.maxRansacTrials,
+    );
     if (polled?.success === false) return polled;
     finalReestimations++;
     try {
@@ -208,7 +214,10 @@ export function fitRecoveryEpipolarConsensus(
     )
       break;
   }
-  const polled: ReturnType<typeof checkpoint> = checkpoint(trials, budget.maxRansacTrials);
+  const polled: ReturnType<typeof checkpoint> = checkpoint(
+    trials,
+    budget.maxRansacTrials,
+  );
   if (polled?.success === false) return polled;
   const value: IAutoMovieRecoveryEpipolarConsensusFitting.IResult = {
     matrix,

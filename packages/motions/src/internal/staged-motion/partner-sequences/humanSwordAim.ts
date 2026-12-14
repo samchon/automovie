@@ -2,17 +2,16 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieMotionHumanSword,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
-
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
 import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { readStrikingHeldWristOffset } from "../../striking-held/readStrikingHeldWristOffset";
 import { readStrikingTargetLine } from "../../striking-target/readStrikingTargetLine";
@@ -36,14 +35,18 @@ export function humanSwordAim(
   const p: IAutoMovieMotionHumanSword.IAttack = context.params;
   if (p.feint !== undefined) {
     const fraction: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-      "feint", p.feint, { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
+      "feint",
+      p.feint,
+      { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
     );
     if (!fraction.success)
       return locateHumanFrameFailure(fraction, context.subject, context.offset);
   }
   const root: IAutoMovieVector3 = context.entry.posture.root;
   const observed: ReturnType<ReturnType<typeof context.prepareAim>> | undefined =
-    p.target === undefined ? undefined : context.prepareAim(p.target)(context.offset);
+    p.target === undefined
+      ? undefined
+      : context.prepareAim(p.target)(context.offset);
   if (observed?.success === false) return observed;
   const given: IAutoMovieVector3 | undefined = observed?.value.point;
   const line: IAutoMovieVector3 = readStrikingTargetLine(

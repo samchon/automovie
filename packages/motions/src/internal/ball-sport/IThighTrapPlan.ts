@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBase, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
 
 /** The authored support and thigh contact that share a reception clock. */
 export interface IThighTrapPlan {

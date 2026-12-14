@@ -49,7 +49,9 @@ export function freezeHumanReachTargets<Instant extends string>(
     function bind(goal: Goal): IAutoMovieResult<Goal, IAutoMovieMotionError, null> {
       if (!frozen(goal)) return { success: true, value: goal };
       const frame: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
-        prepareHumanFrame(context, goal.target)((): IAutoMovieMotionHumanPosture => posture).at(time);
+        prepareHumanFrame(context, goal.target)((): IAutoMovieMotionHumanPosture => posture).at(
+          time,
+        );
       if (!frame.success) return frame;
       warnings.push(...(frame.warnings ?? []));
       return {
@@ -70,8 +72,14 @@ export function freezeHumanReachTargets<Instant extends string>(
       if (!from.success) return withContactWarnings(from, { warnings });
       const to: ReturnType<typeof bind> = bind(stage.stroke.to);
       if (!to.success) return withContactWarnings(to, { warnings });
-      stages.push({ ...stage, stroke: { ...stage.stroke, from: from.value, to: to.value } });
+      stages.push({
+        ...stage,
+        stroke: { ...stage.stroke, from: from.value, to: to.value },
+      });
     }
   }
-  return withContactWarnings({ success: true, value: { ...props, stages } }, { warnings });
+  return withContactWarnings(
+    { success: true, value: { ...props, stages } },
+    { warnings },
+  );
 }

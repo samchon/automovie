@@ -19,13 +19,13 @@ import type {
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanHandGoal } from "../../hand-kinematics/prepareHumanHandGoal";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 import type {
   ICling,
 } from "./prepare-human-carried-coupling-pose-posture/ICling";
 import { SECOND } from "./prepare-human-carried-coupling-pose-posture/SECOND";
 import { given } from "./prepare-human-carried-coupling-pose-posture/given";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the fixed carried key and actual clinging palm geometry. Each

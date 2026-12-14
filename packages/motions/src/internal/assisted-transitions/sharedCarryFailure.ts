@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanSharedCarry, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanSharedCarry,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Return the shared carry's actual role or episode finding. */

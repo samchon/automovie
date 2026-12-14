@@ -4,16 +4,17 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMoviePhysicalMaterial,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPerformanceProp } from "../human-performance-reading/prepareHumanPerformanceProp";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IBox as IPlaceHumanSimulationCollidersBox } from "./place-human-simulation-colliders/IBox";
 import type { IClock as IPlaceHumanSimulationCollidersClock } from "./place-human-simulation-colliders/IClock";
@@ -24,7 +25,6 @@ import { grown } from "./place-human-simulation-colliders/grown";
 import { prepareFrame } from "./place-human-simulation-colliders/prepareFrame";
 import { prepareWithin } from "./place-human-simulation-colliders/prepareWithin";
 import { solid } from "./place-human-simulation-colliders/solid";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * The scene's solids a simulated window can strike, as kinematic bodies of the

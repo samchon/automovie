@@ -23,7 +23,14 @@ export function lumbarSocket(waist: ISection, ribs: ISection, shoulders: ISectio
   function support(u: number, v: number): number {
     return Math.max(
       halfFacetSupport(depth, 0, u, v, cos, sin),
-      halfFacetSupport(depth * Math.SQRT1_2, breadth * Math.SQRT1_2, u, v, cos, sin),
+      halfFacetSupport(
+        depth * Math.SQRT1_2,
+        breadth * Math.SQRT1_2,
+        u,
+        v,
+        cos,
+        sin,
+      ),
       halfFacetSupport(0, breadth, u, v, cos, sin),
     );
   }

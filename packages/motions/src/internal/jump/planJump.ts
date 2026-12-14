@@ -225,18 +225,20 @@ export function planJump(
   const startState: IJumpStateState = ends.start;
   const endState: IJumpStateState = ends.end;
 
-  const captured: IAutoMovieResult<IJumpCaptureCapture, IAutoMovieMotionError, null> = jumpCapture({
-    body,
-    model,
-    context,
-    l,
-    rise,
-    landingHeading,
-    landing: landingAt,
-    endpoints,
-    startState,
-    endState,
-  });
+  const captured: IAutoMovieResult<IJumpCaptureCapture, IAutoMovieMotionError, null> = jumpCapture(
+    {
+      body,
+      model,
+      context,
+      l,
+      rise,
+      landingHeading,
+      landing: landingAt,
+      endpoints,
+      startState,
+      endState,
+    },
+  );
   if (!captured.success)
     return {
       ...captured,

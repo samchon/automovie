@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanSupportFrame,
 } from "@automovie/interface";
 
-
 /**
  * An action's entry as the prop it is planned on carries it: the pelvis's and
  * each foot's velocity and acceleration less the prop's own at the action's

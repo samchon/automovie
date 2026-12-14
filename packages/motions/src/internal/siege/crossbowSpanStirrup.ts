@@ -2,10 +2,10 @@ import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -27,8 +27,6 @@ const STIRRUP_RECOVER_SECONDS: number = 0.5;
 const STIRRUP_DEFAULT_LEAN_DEGREES: number = 18;
 /** Payne-Gallwey (The Crossbow, 1903, p. 134): 5.5 in string draw travel. */
 const CROSSBOW_STRING_TRAVEL_METRES: number = 5.5 * 0.0254;
-const TRAVEL_ROUNDING_TOLERANCE: number = 1e-6;
-
 /**
  * Span a crossbow by bracing a foot in its `stirrup` and drawing the `string`
  * slider back to the nut catch while leaning over the stock. Where `string`
@@ -144,6 +142,8 @@ export function crossbowSpanStirrup(
     yields: ["head", `${freeSide}Arm`, `${freeSide}Hand`],
   });
 }
+
+const TRAVEL_ROUNDING_TOLERANCE: number = 1e-6;
 
 /**
  * When the crossbow's `string` slider is a non-reversible ratio follower of an

@@ -23,7 +23,12 @@ export function footKeep<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const start: number = props.phases.time("start");
   const end: number = props.phases.time(props.end);
-  const window: ReturnType<typeof forward> = forward(context, props.end, start, end);
+  const window: ReturnType<typeof forward> = forward(
+    context,
+    props.end,
+    start,
+    end,
+  );
   if (!window.success) return window;
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
     props.side === "left" ? context.entry.feet.left : context.entry.feet.right;
@@ -39,22 +44,24 @@ export function footKeep<Instant extends string>(
     context.body,
     props.side,
   )(context.entry.posture, foot, true);
-  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-    body: context.body,
-    limb: `${props.side}Leg`,
-    start,
-    end,
-    command: "AutoMovieMotionHumanFoot.keep",
-    ...(context.work === undefined ? {} : { work: context.work }),
-    keys: [start, end].map(
-      (time: number): IHumanLimbKey => ({
-        type: "stop",
-        time,
-        goal: { ...goal, rotation: foot.rotation },
-        pose: context.entry.pose,
-      }),
-    ),
-  });
+  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
+      body: context.body,
+      limb: `${props.side}Leg`,
+      start,
+      end,
+      command: "AutoMovieMotionHumanFoot.keep",
+      ...(context.work === undefined ? {} : { work: context.work }),
+      keys: [start, end].map(
+        (time: number): IHumanLimbKey => ({
+          type: "stop",
+          time,
+          goal: { ...goal, rotation: foot.rotation },
+          pose: context.entry.pose,
+        }),
+      ),
+    },
+  );
   if (!track.success) return track;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [track.value],

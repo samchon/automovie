@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanHeld,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * One of the prop's contacts in the hand's grip frame.

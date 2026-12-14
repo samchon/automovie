@@ -6,8 +6,8 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieArticulatedRigReader,
-  IAutoMovieMotionEntityPlan,
   IAutoMovieConstraintError,
+  IAutoMovieMotionEntityPlan,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieMotionPose,
@@ -18,6 +18,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { Links } from "./Links";
 import type { SiteRead } from "./SiteRead";
 import type { StationRead } from "./StationRead";
@@ -25,8 +27,6 @@ import { admitReach } from "./admitReach";
 import { instant } from "./instant";
 import { prepareStation } from "./prepareStation";
 import { stationIdentity } from "./stationIdentity";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Bind both stations to one complete stroke of a placed vehicle plan.
@@ -118,13 +118,18 @@ export function aquaticCrewPrepareScull<Link extends string>(
             slot.site === id && slot.roles.includes(role),
         ))
     ) {
-      missing.push(toHumanMotionError({
-        kind: "affordance",
-        axis: "hull.site",
-        value: `${hull.entity.id}.${id}`,
-        reason: `the station needs its own ${kind} site at ${id}`,
-        fix: "name a distinct hull site that admits this contact",
-      }, from));
+      missing.push(
+        toHumanMotionError(
+          {
+            kind: "affordance",
+            axis: "hull.site",
+            value: `${hull.entity.id}.${id}`,
+            reason: `the station needs its own ${kind} site at ${id}`,
+            fix: "name a distinct hull site that admits this contact",
+          },
+          from,
+        ),
+      );
       return null;
     }
     used.add(id);
@@ -145,8 +150,16 @@ export function aquaticCrewPrepareScull<Link extends string>(
     };
   }
 
-  const bowCandidate: StationRead | null = prepareStation(bowId, bind, waterline);
-  const aftCandidate: StationRead | null = prepareStation(strokeId, bind, waterline);
+  const bowCandidate: StationRead | null = prepareStation(
+    bowId,
+    bind,
+    waterline,
+  );
+  const aftCandidate: StationRead | null = prepareStation(
+    strokeId,
+    bind,
+    waterline,
+  );
   if (bowCandidate === null || aftCandidate === null)
     return { success: false, value: null, errors: missing, ...(clock.warnings === undefined ? {} : { warnings: clock.warnings }) };
   const bow: StationRead = bowCandidate;
@@ -178,9 +191,14 @@ export function aquaticCrewPrepareScull<Link extends string>(
       order,
     );
     function locate(error: IAutoMovieConstraintError): IAutoMovieConstraintError {
-      return { ...error, location: { ...error.location, subject: hull.entity.id, filmTime } };
+      return {
+        ...error,
+        location: { ...error.location, subject: hull.entity.id, filmTime },
+      };
     }
-    const warnings: IAutoMovieConstraintError[] | undefined = world.warnings?.map(locate);
+    const warnings: IAutoMovieConstraintError[] | undefined = world.warnings?.map(
+      locate,
+    );
     if (!world.success)
       return { ...world, errors: world.errors.map(locate), ...(warnings === undefined ? {} : { warnings }) };
     return {
@@ -193,7 +211,9 @@ export function aquaticCrewPrepareScull<Link extends string>(
   const first: ReturnType<typeof place> = place(entered, from);
   const finish: ReturnType<typeof place> = place(pose(extraction), release);
   const warnings: IAutoMovieConstraintError[] = [
-    ...(clock.warnings ?? []), ...(first.warnings ?? []), ...(finish.warnings ?? []),
+    ...(clock.warnings ?? []),
+    ...(first.warnings ?? []),
+    ...(finish.warnings ?? []),
   ];
   if (!first.success || !finish.success)
     return {

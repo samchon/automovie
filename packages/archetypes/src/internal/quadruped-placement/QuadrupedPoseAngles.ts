@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import type { IQuadrupedRigOrder } from "../quadruped-anatomy/IQuadrupedRigOrder";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
+import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
 import { QUADRUPED_POSE_PLAN_AXIALS } from "./QUADRUPED_POSE_PLAN_AXIALS";
 import type { QuadrupedPosePlanGoal } from "./QuadrupedPosePlanGoal";
@@ -216,6 +216,9 @@ export function QuadrupedPoseAngles(
       joints[place] = decomposers[place]!(local);
       current[place] = desired;
     }
-    return { joints, frames: places.skeleton(whole.read(places.reader(joints), root)) };
+    return {
+      joints,
+      frames: places.skeleton(whole.read(places.reader(joints), root)),
+    };
   }
 }

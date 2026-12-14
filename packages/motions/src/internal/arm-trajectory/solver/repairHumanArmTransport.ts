@@ -28,7 +28,10 @@ export function repairHumanArmTransport(
 ): number[][][] | undefined {
   const indices: number[] = [0, Math.floor((local.n - 1) / 2), local.n - 1];
   const knots: IContext | undefined = windowHumanArmTrajectoryContext(
-    local, indices, false, true,
+    local,
+    indices,
+    false,
+    true,
   );
   if (knots === undefined) return undefined;
   function select(values: number[][][], offset: number): number[][][] {
@@ -36,7 +39,10 @@ export function repairHumanArmTransport(
       indices.map((k: number): number[] => arm[offset + k]!),
     );
   }
-  const solve: ReturnType<typeof prepareOptimise> = prepareOptimise(knots, local);
+  const solve: ReturnType<typeof prepareOptimise> = prepareOptimise(
+    knots,
+    local,
+  );
   const answer: ReturnType<typeof solve> = solve(select(seed, 0), undefined, {
     velocities: select(rates.velocities, from),
     accelerations: select(rates.accelerations, from),
@@ -44,7 +50,8 @@ export function repairHumanArmTransport(
   if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) return undefined;
   // Knot clearance alone does not certify a moving obstacle between knots.
   const played: number[][][] = prepareReadHumanArmKnots(knots.times, local.times)(
-    answer.x, answer.rates,
+    answer.x,
+    answer.rates,
   );
   return prepareHumanArmTrajectoryEvaluate(
     local,

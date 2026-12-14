@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -15,10 +14,11 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { uprightPose } from "./uprightPose";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Moves a held prop along authored poses with one hand or two: a long tool
@@ -57,7 +57,9 @@ export function custodyMove<Instant extends string>(
   const warnings: IAutoMovieMotionError[] = [...(grip.warnings ?? [])];
   const errors: IAutoMovieMotionError[] = [];
   for (const key of props.path) {
-    const frame: ReturnType<NonNullable<typeof frameAt>> | undefined = frameAt?.(props.phases.time(key.time));
+    const frame: ReturnType<NonNullable<typeof frameAt>> | undefined = frameAt?.(
+      props.phases.time(key.time),
+    );
     warnings.push(...(frame?.warnings ?? []));
     if (frame?.success === false) {
       errors.push(...frame.errors);
@@ -130,19 +132,22 @@ export function custodyMove<Instant extends string>(
             },
     );
   const custody: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-      contacts: [humanCustodyGrip(props.lead, props.prop, 0, 1)],
-      holds: [humanHeldHold(context, held)],
+    contacts: [humanCustodyGrip(props.lead, props.prop, 0, 1)],
+    holds: [humanHeldHold(context, held)],
   });
-  warnings.push(
-    ...(reached.warnings ?? []),
-    ...(support?.warnings ?? []),
-  );
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+  warnings.push(...(reached.warnings ?? []), ...(support?.warnings ?? []));
+  const findings: { warnings?: typeof warnings } = warnings.length === 0
+    ? {}
+    : { warnings };
   return support?.success === false
     ? { ...support, ...findings }
     : {
         success: true,
-        value: joinHumanParts(support === undefined ? [lead, custody] : [lead, support.value, custody]),
+        value: joinHumanParts(
+          support === undefined
+            ? [lead, custody]
+            : [lead, support.value, custody],
+        ),
         ...findings,
       };
 }

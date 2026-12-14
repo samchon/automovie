@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { rideRoundabout } from "../internal/playground-mechanisms/rideRoundabout";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { rideRoundabout } from "../internal/playground-mechanisms/rideRoundabout";
 
 /** A ride operation owned by the roundabout family. */
 export namespace AutoMovieArchetypeRoundaboutRide {

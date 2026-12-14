@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { createHorseArchetype } from "../equine-animation-data/createHorseArchetype";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { QUADRUPED_KINDS } from "./QUADRUPED_KINDS";
 import { createCamel } from "./createCamel";
@@ -47,13 +47,15 @@ export function createQuadrupedArchetype(
     case "deer":
       return createDeerArchetype(params, seed);
   }
-  return refusedArchetypeConstruction([createArchetypeError({
-    kind: "parameter",
-    archetype: "quadruped",
-    axis: "kind",
-    value: kind,
-    feasible: { kind: "alternatives", values: QUADRUPED_KINDS },
-    reason: "no quadruped producer has the requested species",
-    fix: "select a documented quadruped kind",
-  })]);
+  return refusedArchetypeConstruction([
+    createArchetypeError({
+      kind: "parameter",
+      archetype: "quadruped",
+      axis: "kind",
+      value: kind,
+      feasible: { kind: "alternatives", values: QUADRUPED_KINDS },
+      reason: "no quadruped producer has the requested species",
+      fix: "select a documented quadruped kind",
+    }),
+  ]);
 }

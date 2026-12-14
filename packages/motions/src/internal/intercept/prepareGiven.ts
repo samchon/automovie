@@ -7,8 +7,8 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,8 +16,8 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { HumanFittedKeyProbe } from "../prepared-tracks/HumanFittedKeyProbe";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { placeHumanFittedKeys } from "../prepared-tracks/placeHumanFittedKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IHumanLimbBeneathGoal } from "../reach-placement/IHumanLimbBeneathGoal";

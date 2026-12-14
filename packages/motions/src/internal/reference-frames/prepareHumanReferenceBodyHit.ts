@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { frameHumanSurface } from "./frameHumanSurface";
 import { prepareReferenceBodyCast } from "./prepareReferenceBodyCast";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare a displayed body ray hit while preserving the refusal order. */
 export function prepareHumanReferenceBodyHit(
@@ -58,7 +58,11 @@ export function prepareHumanReferenceBodyHit(
         reason: "a ray runs some distance",
         fix: "give a positive length in metres",
       }, film);
-    const result: ReturnType<typeof cast> = cast(ray.time, ray.from, ray.direction);
+    const result: ReturnType<typeof cast> = cast(
+      ray.time,
+      ray.from,
+      ray.direction,
+    );
     if (!result.success) return result;
     const found: IAutoMovieMotionHumanColliders.IHit | undefined = result.value;
     if (found === undefined)

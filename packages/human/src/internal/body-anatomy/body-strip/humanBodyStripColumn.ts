@@ -14,10 +14,9 @@ import type {
 import { humanSeamSquare } from "../../seam/seam/humanSeamSquare";
 import { humanBodyStripAcross } from "./humanBodyStripAcross";
 import { humanBodyStripJet } from "./humanBodyStripJet";
-import { humanBodyStripSurface } from "./humanBodyStripSurface";
-
 import { humanBodyStripMetric } from "./humanBodyStripMetric";
 import { humanBodyStripStation } from "./humanBodyStripStation";
+import { humanBodyStripSurface } from "./humanBodyStripSurface";
 
 /**
  * The column at ring phase u: the appendage's end point and outward
@@ -37,11 +36,21 @@ export function humanBodyStripColumn(
       ? appendage.layers[0]!.y
       : appendage.layers[appendage.layers.length - 1]!.y;
   const outward: number = root.end === "bottom" ? -1 : 1;
-  const appendagePoint: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(appendage, end, u);
+  const appendagePoint: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+    appendage,
+    end,
+    u,
+  );
   if (appendagePoint.warnings !== undefined) warnings.push(...appendagePoint.warnings);
   if (!appendagePoint.success) return { ...appendagePoint, warnings };
   const A: AutoMovieVector3Tuple = appendagePoint.value;
-  const appendageJet: ReturnType<typeof humanBodyStripStation> = humanBodyStripStation(appendage, end, u, outward, A);
+  const appendageJet: ReturnType<typeof humanBodyStripStation> = humanBodyStripStation(
+    appendage,
+    end,
+    u,
+    outward,
+    A,
+  );
   if (appendageJet.warnings !== undefined) warnings.push(...appendageJet.warnings);
   if (!appendageJet.success) return { ...appendageJet, warnings };
   const [s, remainder, ds, dr]: ReturnType<typeof AutoMovieEngineSplineCurve.evaluate> = AutoMovieEngineSplineCurve.evaluate(
@@ -53,7 +62,11 @@ export function humanBodyStripColumn(
   const winding: number = root.winding ?? 0;
   const t: number = remainder + winding * u;
   const dt: number = dr + winding;
-  const basePoint: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(base, s, t);
+  const basePoint: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+    base,
+    s,
+    t,
+  );
   if (basePoint.warnings !== undefined) warnings.push(...basePoint.warnings);
   if (!basePoint.success) return { ...basePoint, warnings };
   const C: AutoMovieVector3Tuple = basePoint.value;
@@ -64,10 +77,19 @@ export function humanBodyStripColumn(
   // Turned in the chart alone, it stood far off square wherever phase and
   // station differ in scale, and swung through a right angle within 1e-4
   // rad of the loop's station extremes.
-  const sampledBaseJet: ReturnType<typeof humanBodyStripJet> = humanBodyStripJet(base, s, t);
+  const sampledBaseJet: ReturnType<typeof humanBodyStripJet> = humanBodyStripJet(
+    base,
+    s,
+    t,
+  );
   if (sampledBaseJet.warnings !== undefined) warnings.push(...sampledBaseJet.warnings);
   if (!sampledBaseJet.success) return { ...sampledBaseJet, warnings };
-  const baseMetric: ReturnType<typeof humanBodyStripMetric> = humanBodyStripMetric(base, s, t, sampledBaseJet.value);
+  const baseMetric: ReturnType<typeof humanBodyStripMetric> = humanBodyStripMetric(
+    base,
+    s,
+    t,
+    sampledBaseJet.value,
+  );
   if (baseMetric.warnings !== undefined) warnings.push(...baseMetric.warnings);
   if (!baseMetric.success) return { ...baseMetric, warnings };
   const [wt, ws]: ReturnType<typeof humanSeamSquare> = humanSeamSquare(
@@ -75,7 +97,14 @@ export function humanBodyStripColumn(
     [sense * ds, -sense * dt],
     [dt, ds],
   );
-  const baseJet: ReturnType<typeof humanBodyStripAcross> = humanBodyStripAcross(base, s, t, wt, ws, sampledBaseJet.value);
+  const baseJet: ReturnType<typeof humanBodyStripAcross> = humanBodyStripAcross(
+    base,
+    s,
+    t,
+    wt,
+    ws,
+    sampledBaseJet.value,
+  );
   if (baseJet.warnings !== undefined) warnings.push(...baseJet.warnings);
   if (!baseJet.success) return { ...baseJet, warnings };
   return {

@@ -3,8 +3,8 @@ import type {
   IAutoMovieRecoveryObservationProvenance,
   IAutoMovieRecoveryTransportedObservationRow,
 } from "..";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 
 /** Geometric observation-chart transport, with null when no row was produced. */
 export type IAutoMovieRecoveryObservationTransport = IAutoMovieResult<

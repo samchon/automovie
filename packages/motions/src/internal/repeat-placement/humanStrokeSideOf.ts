@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The arm an effector belongs to: a hand's own, or the hand holding a held
@@ -22,14 +22,17 @@ export function humanStrokeSideOf(
   if (effector.type === "held") {
     if (context.entry.holds.left === effector.prop) return { success: true, value: "left" };
     if (context.entry.holds.right === effector.prop) return { success: true, value: "right" };
-    return refuseHumanMotion({
-      performer: context.subject,
-      kind: "affordance",
-      axis: "effector.prop",
-      value: effector.prop,
-      reason: `no hand holds ${effector.prop} as the stroke begins`,
-      fix: "take hold of the prop before the stroke",
-    }, context.offset + time);
+    return refuseHumanMotion(
+      {
+        performer: context.subject,
+        kind: "affordance",
+        axis: "effector.prop",
+        value: effector.prop,
+        reason: `no hand holds ${effector.prop} as the stroke begins`,
+        fix: "take hold of the prop before the stroke",
+      },
+      context.offset + time,
+    );
   }
   return refuseHumanMotion({
     performer: context.subject,

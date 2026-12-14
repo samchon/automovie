@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanConversation, IAutoMovieResult } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanConversation,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Every anchor is nonempty and names one turn. */
 export function admitGlanceAnchors(

@@ -15,10 +15,15 @@ import { towingCartArchetype } from "./towingCartArchetype";
 export function towedCartArchetype(
   cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
 ): AutoMovieArchetype.IAdmission<IAutoMovieVehicle.ITowed<AutoMovieArchetypeCart.Affordance>> {
-  const hitch: ReturnType<typeof cart.affordanceResult> = cart.affordanceResult("coupling");
-  const support: ReturnType<typeof towingCartArchetype> = towingCartArchetype(cart);
+  const hitch: ReturnType<typeof cart.affordanceResult> = cart.affordanceResult(
+    "coupling",
+  );
+  const support: ReturnType<typeof towingCartArchetype> = towingCartArchetype(
+    cart,
+  );
   const warnings: IAutoMovieArchetypeError[] = [
-    ...(hitch.warnings ?? []), ...(support.warnings ?? []),
+    ...(hitch.warnings ?? []),
+    ...(support.warnings ?? []),
   ];
   if (!hitch.success || !support.success)
     return {
@@ -33,7 +38,9 @@ export function towedCartArchetype(
       value: { type: "towed", coupling, ...wheels("leftSpin", "rightSpin", axle) },
     };
   const { pivot, turn }: typeof support.value.front = support.value.front;
-  const steering: ReturnType<typeof cart.affordanceResult> = cart.affordanceResult(turn);
+  const steering: ReturnType<typeof cart.affordanceResult> = cart.affordanceResult(
+    turn,
+  );
   warnings.push(...(steering.warnings ?? []));
   if (!steering.success) return { ...steering, warnings };
   const lock: number | undefined = steering.value.travel;
@@ -51,12 +58,16 @@ export function towedCartArchetype(
     (site: IAutoMovieAffordance): boolean => site.id === "drawbarPitch",
   );
   return {
-    success: true, warnings,
+    success: true,
+    warnings,
     value: {
-      type: "towed", coupling,
+      type: "towed",
+      coupling,
       ...wheels("rearLeftSpin", "rearRightSpin", axle),
       front: {
-        pivot, turn, lock,
+        pivot,
+        turn,
+        lock,
         ...(pitched ? { pitch: "drawbarPitch" as const } : {}),
         wheels: wheels("frontLeftSpin", "frontRightSpin", pivot).wheels,
       },
@@ -68,6 +79,12 @@ export function towedCartArchetype(
     right: AutoMovieArchetypeCart.Affordance,
     centre: IAutoMovieVector3,
   ): ICartAxleWheels {
-    return { axle: centre, wheels: [{ spin: left, radius: centre.y }, { spin: right, radius: centre.y }] };
+    return {
+      axle: centre,
+      wheels: [
+        { spin: left, radius: centre.y },
+        { spin: right, radius: centre.y },
+      ],
+    };
   }
 }

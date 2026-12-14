@@ -46,8 +46,12 @@ export function prepareKneelSwingArm(
   const downPeakStart: number = stepEnd * 0.4;
   const downPeakEnd: number = stepEnd;
   const riseSpan: number = riseStart === undefined ? 0 : duration - riseStart;
-  const upPeakStart: number = riseStart === undefined ? duration : riseStart + riseSpan * 0.35;
-  const upPeakEnd: number = riseStart === undefined ? duration : riseStart + riseSpan * 0.7;
+  const upPeakStart: number = riseStart === undefined
+    ? duration
+    : riseStart + riseSpan * 0.35;
+  const upPeakEnd: number = riseStart === undefined
+    ? duration
+    : riseStart + riseSpan * 0.7;
 
   return {
     channels: [channel],

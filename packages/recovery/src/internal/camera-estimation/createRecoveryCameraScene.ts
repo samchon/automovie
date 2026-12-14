@@ -273,7 +273,9 @@ export function createRecoveryCameraScene(
         if (reserved.errors.some(({ kind }): boolean => kind === "scene-budget"))
           return budgetRefusal(reserved.errors);
         result.errors = reserved.errors;
-        result.refusalReasons.push(...reserved.errors.map(({ reason }): string => reason));
+        result.refusalReasons.push(
+          ...reserved.errors.map(({ reason }): string => reason),
+        );
         return finish();
       }
       routing = reserved.value;
@@ -306,7 +308,9 @@ export function createRecoveryCameraScene(
       if (initial.errors.some(({ kind }): boolean => kind === "scene-budget"))
         return budgetRefusal(initial.errors);
       result.errors = initial.errors;
-      result.refusalReasons.push(...initial.errors.map(({ reason }): string => reason));
+      result.refusalReasons.push(
+        ...initial.errors.map(({ reason }): string => reason),
+      );
       return finish();
     }
     delete result.refusedSeedJoint;

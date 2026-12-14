@@ -19,7 +19,11 @@ import * as path from "node:path";
 export function test_sdk_camera_precheck(): void {
   const root: string = process.cwd();
   const entry: string = path.join(
-    "test", "features", "sdk", "internal", "cameraPrecheckTargets.ts",
+    "test",
+    "features",
+    "sdk",
+    "internal",
+    "cameraPrecheckTargets.ts",
   );
   const manifest: string = createRequire(path.join(root, "package.json")).resolve(
     "automovie/package.json",
@@ -48,7 +52,11 @@ export function test_sdk_camera_precheck(): void {
       env: {
         ...process.env,
         NODE_OPTIONS: undefined,
-        CHROME_PATH: path.join(root, path.dirname(entry), "unavailable-chromium"),
+        CHROME_PATH: path.join(
+          root,
+          path.dirname(entry),
+          "unavailable-chromium",
+        ),
       },
       encoding: "utf8",
       timeout: 20_000,

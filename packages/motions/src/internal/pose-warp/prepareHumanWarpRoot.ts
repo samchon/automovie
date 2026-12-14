@@ -30,16 +30,15 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "../posture-curves/IPrepareHumanAdaptiveKnotsPoint";
 import { prepareHumanSeededKnotsResult } from "../posture-curves/prepareHumanSeededKnots";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
-import { prepareHumanWarpSkew } from "./prepareHumanWarpSkew";
 import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
 import type { IPrepareHumanWarpRootCarriedKey as ICarriedKey } from "./IPrepareHumanWarpRootCarriedKey";
 import type { IPrepareHumanWarpRootCarriedSample as ICarriedSample } from "./IPrepareHumanWarpRootCarriedSample";
@@ -53,6 +52,7 @@ import { prepareHumanWarpRootCarriedPoint as carriedPoint } from "./prepareHuman
 import { prepareHumanWarpRootHeldLimbs as heldLimbs } from "./prepareHumanWarpRootHeldLimbs";
 import { prepareHumanWarpRootPinned as preparePinned } from "./prepareHumanWarpRootPinned";
 import { prepareHumanWarpRootRootAt as prepareRootAt } from "./prepareHumanWarpRootRootAt";
+import { prepareHumanWarpSkew } from "./prepareHumanWarpSkew";
 
 /** Bind the warped root and the recorded limbs over the authored window. */
 export function prepareHumanWarpRoot<Instant extends string>(
@@ -71,7 +71,10 @@ export function prepareHumanWarpRoot<Instant extends string>(
   if (!window.success) return window;
   const landTime: number = window.value;
   const end: number = props.phases.end;
-  const masked: ReturnType<typeof admitHumanWarpMask> = admitHumanWarpMask(props.mask, context);
+  const masked: ReturnType<typeof admitHumanWarpMask> = admitHumanWarpMask(
+    props.mask,
+    context,
+  );
   if (!masked.success) return masked;
   const mask: IAutoMovieMotionWarp.IMask | undefined = masked.value;
   const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
@@ -88,7 +91,8 @@ export function prepareHumanWarpRoot<Instant extends string>(
     props.point === undefined
       ? undefined
       : prepareLiveHumanFrame(context, props.point).at(
-          (): IAutoMovieMotionHumanPosture => arrival.value, landTime,
+          (): IAutoMovieMotionHumanPosture => arrival.value,
+          landTime,
         );
   if (point !== undefined && !point.success) return withContactWarnings(point, { warnings });
   warnings.push(...(point?.warnings ?? []));
@@ -103,16 +107,24 @@ export function prepareHumanWarpRoot<Instant extends string>(
     if (t === start || t === landTime)
       return { success: true, value: t === start ? opening.position : landed.position };
     const pose: ReturnType<typeof readBeneath> = readBeneath(t);
-    return pose.success ? { ...pose, value: placed.at(t, pose.value).position } : pose;
+    return pose.success
+      ? { ...pose, value: placed.at(t, pose.value).position }
+      : pose;
   }
   const length: ReturnType<typeof prepareHumanWarpSkew> | undefined =
-    mode === "skew" ? prepareHumanWarpSkew(path, start, landTime, context.offset) : undefined;
+    mode === "skew"
+      ? prepareHumanWarpSkew(path, start, landTime, context.offset)
+      : undefined;
   if (length?.success === false) return withContactWarnings(length, { warnings });
   warnings.push(...(length?.warnings ?? []));
   const skew: ((t: number) => number) | undefined = length?.value;
-  const target: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(context, props.target);
+  const target: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
+    context,
+    props.target,
+  );
   const targetAtLanding: ReturnType<typeof target.at> = target.at(
-    (): IAutoMovieMotionHumanPosture => arrival.value, landTime,
+    (): IAutoMovieMotionHumanPosture => arrival.value,
+    landTime,
   );
   if (!targetAtLanding.success) return withContactWarnings(targetAtLanding, { warnings });
   warnings.push(...(targetAtLanding.warnings ?? []));
@@ -134,10 +146,7 @@ export function prepareHumanWarpRoot<Instant extends string>(
   // The root's turn and shift at a second: the displacement to the target
   // as it is read there, brought in by the mode's share.
   function carry(t: number, root: IAutoMovieRigidTransform, aim: IAutoMovieRigidTransform): ICarry {
-    const warp: IAutoMovieMotionWarp.IDisplacement = displacement(
-      landing,
-      aim,
-    );
+    const warp: IAutoMovieMotionWarp.IDisplacement = displacement(landing, aim);
     return {
       root,
       turn: about(warp.yaw * turning(t)),
@@ -327,5 +336,9 @@ export function prepareHumanWarpRoot<Instant extends string>(
       ...limbs,
     ],
   });
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

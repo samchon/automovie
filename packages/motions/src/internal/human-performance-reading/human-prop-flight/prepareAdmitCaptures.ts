@@ -1,19 +1,19 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropHold,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
 import { prepareCloses as humanPropCatchHandsPrepareCloses } from "../../prop-interception/human-prop-catch-hands/prepareCloses";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Check each staged grip against the completed, still uncached flight list.
@@ -98,7 +98,10 @@ export function prepareAdmitCaptures(
       const nextGrip: number | undefined = remaining.find(
         (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean => grip.start >= end,
       )?.start;
-      const until: number = Math.min(nextGrip ?? Infinity, flights[index + 1]?.launch ?? Infinity);
+      const until: number = Math.min(
+        nextGrip ?? Infinity,
+        flights[index + 1]?.launch ?? Infinity,
+      );
       if (until === Infinity) delete flight.supersededAt;
       else flight.supersededAt = until;
     }

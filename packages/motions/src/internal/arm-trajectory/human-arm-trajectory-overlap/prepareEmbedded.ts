@@ -456,7 +456,12 @@ export function prepareEmbedded(
             continue;
           }
           const rested: boolean = c.lying(a, k, own[j]!, s.bone);
-          const skin: number = humanArmContactSkin(frame, own[j]!, s.part, rested);
+          const skin: number = humanArmContactSkin(
+            frame,
+            own[j]!,
+            s.part,
+            rested,
+          );
           const allowance: number = Math.min(
             s.rigid === true ? 0 : -skin,
             pressed[index]![j]!,

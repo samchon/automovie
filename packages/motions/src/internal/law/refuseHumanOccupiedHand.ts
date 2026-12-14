@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Return the occupied hand's authored alternatives and repair. */

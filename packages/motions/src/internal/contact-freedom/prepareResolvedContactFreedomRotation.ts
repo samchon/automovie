@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanContactFreedomHeld } from "./prepareHumanContactFreedomHeld";
@@ -15,7 +15,9 @@ export function prepareResolvedContactFreedomRotation(
   asked: IAutoMovieQuaternion,
   hand: IAutoMovieQuaternion,
 ) => IAutoMovieQuaternion, IAutoMovieMotionError, null> {
-  const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(freedom);
+  const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(
+    freedom,
+  );
   if (!admitted.success) return admitted;
   return { ...admitted, value: prepareHumanContactFreedomHeld(freedom) };
 }

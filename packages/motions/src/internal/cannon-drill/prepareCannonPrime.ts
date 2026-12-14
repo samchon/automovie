@@ -59,7 +59,12 @@ export function prepareCannonPrime(
     if (!result.success) return result;
     return {
       ...result,
-      value: retainCannonHeldTool(context, result.value, params.wire, params.hand),
+      value: retainCannonHeldTool(
+        context,
+        result.value,
+        params.wire,
+        params.hand,
+      ),
     };
   }
   if (params.kind === "seat") {

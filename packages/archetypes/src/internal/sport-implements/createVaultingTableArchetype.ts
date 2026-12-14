@@ -1,18 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeVaultingTable } from "../../sport/AutoMovieArchetypeVaultingTable";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { VAULTING_TABLE_BANDS } from "./VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_BASE } from "./VAULTING_TABLE_BASE";
 import { VAULTING_TABLE_COLUMN } from "./VAULTING_TABLE_COLUMN";
 import { VAULTING_TABLE_TOP } from "./VAULTING_TABLE_TOP";
 import { VAULTING_TABLE_UNITS } from "./VAULTING_TABLE_UNITS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A vaulting table: the padded top on a pedestal a gymnast's hands push off in

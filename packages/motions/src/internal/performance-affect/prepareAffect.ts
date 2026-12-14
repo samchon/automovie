@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanAffect,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
@@ -40,5 +40,7 @@ export function prepareAffect(
     prepare: (): IAutoMovieMotionHumanPreparedPart =>
       prepareHumanPart({ tracks }),
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

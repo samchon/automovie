@@ -6,17 +6,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { compose as composeMatrix4 } from "../matrix/matrix4/compose";
 import { transformPoint as transformPointMatrix4 } from "../matrix/matrix4/transformPoint";
+import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 
 export function drawingPartTriangles(
   model: IAutoMovieModel,
   part: IAutoMovieModelPart,
 ): IAutoMovieDrawingTriangle[] {
-  const source: IAutoMovieMesh = realizeGeometry(
-    part.geometry,
-  ).mesh;
+  const source: IAutoMovieMesh = realizeGeometry(part.geometry).mesh;
   const positions: readonly number[] = source.positions;
   if (positions.length % 3 !== 0)
     throw new Error(

@@ -121,7 +121,9 @@ function localShape(
       throw new Error(
         `Convex cell ${part.id} no longer matches its visible geometry`,
       );
-    const points: IAutoMovieVector3[] = cell.points.map((point) => ({ ...point }));
+    const points: IAutoMovieVector3[] = cell.points.map((point) => ({
+      ...point,
+    }));
     return {
       ...base,
       kind: "hull",

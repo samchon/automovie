@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
 import { PROBES } from "./PROBES";
@@ -30,7 +34,11 @@ export function bisect(
   const out: number[] = [from];
   const warnings: IAutoMovieGeometryError[] = [];
   function at(s: number): IAutoMovieResult<Ring, IAutoMovieGeometryError, null> {
-    const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> = AutoMovieEngineLoftChain.ring(chain, s, probes);
+    const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> = AutoMovieEngineLoftChain.ring(
+      chain,
+      s,
+      probes,
+    );
     if (ring.warnings !== undefined) warnings.push(...ring.warnings);
     return ring.success || warnings.length === 0 ? ring : { ...ring, warnings };
   }
@@ -57,21 +65,41 @@ export function bisect(
         );
       });
       if (error > tolerance) {
-        const left: IAutoMovieResult<null, IAutoMovieGeometryError> = split(a, m, level + 1, ra, rm.value);
+        const left: IAutoMovieResult<null, IAutoMovieGeometryError> = split(
+          a,
+          m,
+          level + 1,
+          ra,
+          rm.value,
+        );
         return left.success ? split(m, b, level + 1, rm.value, rb) : left;
       }
     }
     out.push(b);
     return { success: true, value: null };
   }
-  let last: IAutoMovieResult<Ring, IAutoMovieGeometryError, null> = at(marks[0]!);
+  let last: IAutoMovieResult<Ring, IAutoMovieGeometryError, null> = at(
+    marks[0]!,
+  );
   if (!last.success) return last;
   for (let i: number = 1; i < marks.length; i++) {
-    const next: IAutoMovieResult<Ring, IAutoMovieGeometryError, null> = at(marks[i]!);
+    const next: IAutoMovieResult<Ring, IAutoMovieGeometryError, null> = at(
+      marks[i]!,
+    );
     if (!next.success) return next;
-    const interval: IAutoMovieResult<null, IAutoMovieGeometryError> = split(marks[i - 1]!, marks[i]!, 0, last.value, next.value);
+    const interval: IAutoMovieResult<null, IAutoMovieGeometryError> = split(
+      marks[i - 1]!,
+      marks[i]!,
+      0,
+      last.value,
+      next.value,
+    );
     if (!interval.success) return interval;
     last = next;
   }
-  return { success: true, value: out, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: out,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

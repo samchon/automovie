@@ -1,5 +1,8 @@
 import { AutoMovieEnginePhysicalProjectile } from "@automovie/engine";
-import type { IAutoMovieMotionProp, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProp,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IFractureSupport } from "./IFractureSupport";
 import { refusePropMotion } from "./refusePropMotion";

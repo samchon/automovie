@@ -192,7 +192,9 @@ export function prepareHumanGraspSearch(
       // score order. Other queries admit up front, and a general goal callback
       // still builds the wrist immediately before fitting it.
       const carryTolerance: number | undefined =
-        fixedPosture && required === undefined ? stages?.carryTolerance : undefined;
+        fixedPosture && required === undefined
+          ? stages?.carryTolerance
+          : undefined;
       const orderedAdmission =
         carryTolerance !== undefined ||
         (fixedPosture && stroke === undefined && required === undefined && stages === undefined)

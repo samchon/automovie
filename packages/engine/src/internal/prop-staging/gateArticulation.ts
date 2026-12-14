@@ -185,14 +185,19 @@ export function gateArticulation(
       continue;
     }
     if (driver.type === "copy") {
-      const finding = copyInfluenceFinding(`${source}.influence`, driver.influence);
+      const finding = copyInfluenceFinding(
+        `${source}.influence`,
+        driver.influence,
+      );
       if (finding !== null) out.items.push(finding);
       continue;
     }
     if (driver.type !== "aim" && driver.type !== "ik") continue;
     const label: string = driver.type === "aim"
       ? "aim"
-      : driver.solver === "twoBone" ? "two-bone IK" : "iterative IK";
+      : driver.solver === "twoBone"
+        ? "two-bone IK"
+        : "iterative IK";
     const finding = worldDriverInfluenceFinding(
       label,
       `${source}.influence`,
@@ -201,11 +206,18 @@ export function gateArticulation(
     if (finding !== null) out.items.push(finding);
     if (driver.type === "aim") {
       for (const axis of ["aimAxis", "upAxis", "worldUp"] as const) {
-        const vector = aimVectorFinding(axis, `${source}.${axis}`, driver[axis]);
+        const vector = aimVectorFinding(
+          axis,
+          `${source}.${axis}`,
+          driver[axis],
+        );
         if (vector !== null) out.items.push(vector);
       }
     } else if (driver.solver !== "twoBone") {
-      const iterations = iterativeIKIterationFinding(`${source}.iterations`, driver.iterations);
+      const iterations = iterativeIKIterationFinding(
+        `${source}.iterations`,
+        driver.iterations,
+      );
       const chain = iterativeIKChainFinding(`${source}.chain`, driver.chain);
       if (iterations !== null) out.items.push(iterations);
       if (chain !== null) out.items.push(chain);

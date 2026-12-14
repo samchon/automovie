@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { holdingSide } from "./holdingSide";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { holdingSide } from "./holdingSide";
 
 /**
  * The contact-window part a bearing effector's contact is recorded on: the

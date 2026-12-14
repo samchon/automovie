@@ -1,5 +1,4 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -16,18 +15,19 @@ import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanMaterialContactPosture } from "../posture/prepareHumanMaterialContactPosture";
+import type { IHumanMaterialContactSnapshot } from "../site/IHumanMaterialContactSnapshot";
+import type { IHumanPreparedMaterialContactSite } from "../site/IHumanPreparedMaterialContactSite";
 import {
   prepareHumanMaterialContact,
 } from "../site/prepareHumanMaterialContact";
-import type { IHumanMaterialContactSnapshot } from "../site/IHumanMaterialContactSnapshot";
 import { readHumanMaterialContactSnapshot } from "../site/readHumanMaterialContactSnapshot";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HUMAN_SEATED_MATERIAL_BONES } from "./HUMAN_SEATED_MATERIAL_BONES";
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
-import type { IHumanPreparedMaterialContactSite } from "../site/IHumanPreparedMaterialContactSite";
 import type { ISeat as IPrepareSeatedMaterialSeat } from "./prepare-seated-material/ISeat";
 import { refusal as prepareSeatedMaterialRefusal } from "./prepare-seated-material/refusal";
 import { seatAffordance } from "./prepare-seated-material/seatAffordance";
@@ -46,7 +46,10 @@ export function prepareSeatedMaterial(
 ): IAutoMovieResult<IPrepareSeatedMaterialSeat | undefined, IAutoMovieMotionError, null> {
   const carrier: string | undefined = seat.carrier;
   if (carrier === undefined) return { success: true, value: undefined };
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, carrier);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    carrier,
+  );
   if (!bound.success) return bound;
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const named: ReturnType<typeof seatAffordance> = seat.point === undefined
@@ -65,11 +68,15 @@ export function prepareSeatedMaterial(
   // The seat already reports the shared articulation. The backrest contributes
   // its own face findings while using that same pose and world transform.
   const backSample: IHumanMaterialContactSnapshot | undefined =
-    shared?.diagnostics === undefined ? shared : {
-      frame: shared.frame,
-      posed: shared.posed,
-      placed: shared.placed === undefined ? undefined : { ...shared.placed, diagnostics: undefined },
-    };
+    shared?.diagnostics === undefined
+      ? shared
+      : {
+          frame: shared.frame,
+          posed: shared.posed,
+          placed: shared.placed === undefined
+            ? undefined
+            : { ...shared.placed, diagnostics: undefined },
+        };
   const back: IHumanPreparedMaterialContactSite | undefined =
     seat.back === undefined
       ? undefined
@@ -118,8 +125,12 @@ export function prepareSeatedMaterial(
       ],
     }, bound, named, seatOpening, backOpening, regions, backFit);
   const pelvis: ReturnType<typeof regions.value> = regions.value(["hips"]);
-  const left: ReturnType<typeof regions.value> = regions.value(["leftUpperLeg"]);
-  const right: ReturnType<typeof regions.value> = regions.value(["rightUpperLeg"]);
+  const left: ReturnType<typeof regions.value> = regions.value([
+    "leftUpperLeg",
+  ]);
+  const right: ReturnType<typeof regions.value> = regions.value([
+    "rightUpperLeg",
+  ]);
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
     first.frame.rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,
@@ -176,5 +187,13 @@ export function prepareSeatedMaterial(
           },
         }),
   };
-  return withContactWarnings({ success: true, value }, bound, named, seatOpening, backOpening, regions, backFit);
+  return withContactWarnings(
+    { success: true, value },
+    bound,
+    named,
+    seatOpening,
+    backOpening,
+    regions,
+    backFit,
+  );
 }

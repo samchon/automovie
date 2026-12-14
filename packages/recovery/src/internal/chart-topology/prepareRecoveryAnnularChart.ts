@@ -36,7 +36,7 @@ export function prepareRecoveryAnnularChart(
     );
   const edges: Map<string, IRecoveryAnnularChartEdgesEntryItem[]> = new Map();
   for (const [face, triangle] of input.triangles.entries()) {
-      if (
+    if (
         new Set(triangle).size !== 3 ||
         triangle.some(
           (id: number): boolean => !Number.isInteger(id) || id < 0 || id >= input.verticesMm.length,
@@ -45,29 +45,29 @@ export function prepareRecoveryAnnularChart(
         return refuseRecoveryAdmission(`$input.triangles[${face}]`, triangle,
           "Three distinct source vertex addresses.", "Private annular triangle addresses are invalid",
           "Use the original registered triangle indices.");
-      for (const vertex of triangle) incident[vertex]!.push(face);
-      for (let k: number = 0; k < 3; k++) {
-        const a: number = triangle[k]!,
+    for (const vertex of triangle) incident[vertex]!.push(face);
+    for (let k: number = 0; k < 3; k++) {
+      const a: number = triangle[k]!,
           b: number = triangle[(k + 1) % 3]!,
           key: string = edgeKey(a, b),
           p: Readonly<AutoMovieVector3Tuple> = input.verticesMm[a]!,
           q: Readonly<AutoMovieVector3Tuple> = input.verticesMm[b]!;
-        const distance: number = Math.hypot(
-          p[0] - q[0],
-          p[1] - q[1],
-          p[2] - q[2],
-        );
+      const distance: number = Math.hypot(
+        p[0] - q[0],
+        p[1] - q[1],
+        p[2] - q[2],
+      );
         // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-        if (distance <= 0 || distance === Infinity)
+      if (distance <= 0 || distance === Infinity)
           return refuseRecoveryAdmission(`$input.triangles[${face}]`, { edge: [a, b], distanceMm: distance },
             "An edge with positive representable physical length.", "A private annular chart edge is collapsed",
             "Remove the collapsed triangle or restore the registered edge endpoints.");
-        adjacency[a]!.set(b, distance);
-        adjacency[b]!.set(a, distance);
-        const rows: IRecoveryAnnularChartRow[] = edges.get(key) ?? [];
-        rows.push({ face, a, b });
-        edges.set(key, rows);
-      }
+      adjacency[a]!.set(b, distance);
+      adjacency[b]!.set(a, distance);
+      const rows: IRecoveryAnnularChartRow[] = edges.get(key) ?? [];
+      rows.push({ face, a, b });
+      edges.set(key, rows);
+    }
   }
   for (const [edge, rows] of edges)
     if (rows.length > 2 || (rows.length === 2 && rows[0]!.a !== rows[1]!.b))
@@ -247,7 +247,17 @@ export function prepareRecoveryAnnularChart(
         throw new Error(
           "Cut annulus side does not follow its actual triangle fan",
         );
-  return { success: true, value: { verticesMm, triangles, vertexKeys, sides, seam, seamLengthMm: distance[target]! } };
+  return {
+    success: true,
+    value: {
+      verticesMm,
+      triangles,
+      vertexKeys,
+      sides,
+      seam,
+      seamLengthMm: distance[target]!,
+    },
+  };
 }
 
 interface IRecoveryAnnularChartEdgesEntryItem {

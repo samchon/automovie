@@ -5,17 +5,17 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSurface,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -223,5 +223,7 @@ export function prepareSurfaceBoardRide(
       }),
     ),
   });
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

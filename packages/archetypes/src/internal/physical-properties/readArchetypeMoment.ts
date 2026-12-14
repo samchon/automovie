@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { aboutMassArchetype } from "./aboutMassArchetype";
@@ -34,5 +34,8 @@ export function readArchetypeMoment(
       reason: "a moment needs a finite nonzero line direction",
       fix: "give a finite direction along the line",
     });
-  return { success: true, value: aboutMassArchetype(properties, through, direction) };
+  return {
+    success: true,
+    value: aboutMassArchetype(properties, through, direction),
+  };
 }

@@ -16,15 +16,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { KINDS } from "../object-affordances/operation/operate-drive/KINDS";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { KINDS } from "../object-affordances/operation/operate-drive/KINDS";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanStopScalarCurve } from "../prepared-tracks/prepareHumanStopScalarCurve";
 import { prepareHumanPropReferenceReader } from "../reference-frames/prepareHumanPropReferenceReader";
-import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { locateHumanObjectFinding } from "./locateHumanObjectFinding";
+import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
 
 /** Bind one receiver's material site to the curve published for its hinge. */
 export function prepareHumanArticulatedToolTarget(
@@ -38,7 +38,9 @@ export function prepareHumanArticulatedToolTarget(
   const sites: readonly IAutoMovieAffordance[] = receiver.prop.affordances ?? [];
   const { rest, articulated }: ReturnType<typeof prepareHumanObjectAffordance> =
     prepareHumanObjectAffordance(receiver.prop, target.site);
-  const joint: IAutoMovieAffordance | undefined = sites.find(({ id }: IAutoMovieAffordance): boolean => id === rest?.rides);
+  const joint: IAutoMovieAffordance | undefined = sites.find(
+    ({ id }: IAutoMovieAffordance): boolean => id === rest?.rides,
+  );
   if (
     joint === undefined ||
     (!KINDS.hinge.includes(joint.kind) && !KINDS.knob.includes(joint.kind)) ||
@@ -53,7 +55,11 @@ export function prepareHumanArticulatedToolTarget(
       fix: "name the material contact on the joint the tool turns",
     }, context.offset + start);
   const state: Readonly<Record<string, number>> = receiver.state?.(context.offset + start) ?? {};
-  const base: number | null = AutoMovieEngineAffordanceArticulation.travel(sites, state, joint.id);
+  const base: number | null = AutoMovieEngineAffordanceArticulation.travel(
+    sites,
+    state,
+    joint.id,
+  );
   if (base === null)
     return refuseHumanMotion({
       kind: "affordance",
@@ -65,15 +71,24 @@ export function prepareHumanArticulatedToolTarget(
   const { minimum, maximum }: ReturnType<typeof AutoMovieEngineAffordanceValidation.affordanceTravelRange> =
     AutoMovieEngineAffordanceValidation.affordanceTravelRange(joint);
   const targetTravel: number = base + angle;
-  const finish: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("angle", targetTravel, {
-    kind: "range", minimum: minimum ?? null, maximum: maximum ?? null, unit: "deg",
-  });
+  const finish: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "angle",
+    targetTravel,
+    {
+      kind: "range",
+      minimum: minimum ?? null,
+      maximum: maximum ?? null,
+      unit: "deg",
+    },
+  );
   if (!finish.success) return finish;
   const travel: IAutoMovieMotionHumanPreparedCurve = prepareHumanStopScalarCurve(
     { type: "stop", time: start, value: base },
     { type: "stop", time: end, value: finish.value },
   );
-  const valueAt: (seconds: number) => number = prepareReadPreparedScalar(travel);
+  const valueAt: (seconds: number) => number = prepareReadPreparedScalar(
+    travel,
+  );
   const articulation: string = joint.id;
   const otherState: Readonly<Record<string, number>> = Object.fromEntries(
     Object.entries(state).filter(([id]: [string, number]): boolean =>
@@ -103,11 +118,15 @@ export function prepareHumanArticulatedToolTarget(
         fix: "keep the named contact on the articulated model",
       }, film), warnings };
     }
-    const value: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(receiver.frame(film))({
-      position: at.frame.translation,
-      rotation: at.frame.rotation,
-    });
-    return errors.length > 0 ? { success: false, value, errors, warnings } : { success: true, value, warnings };
+    const value: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(receiver.frame(film))(
+      {
+        position: at.frame.translation,
+        rotation: at.frame.rotation,
+      },
+    );
+    return errors.length > 0
+      ? { success: false, value, errors, warnings }
+      : { success: true, value, warnings };
   }
   const reader: IAutoMovieMotionHumanPropReader = {
     ...receiver,
@@ -123,7 +142,8 @@ export function prepareHumanArticulatedToolTarget(
     drive: { prop: target.entity, articulation, travel },
     posed: {
       ...context,
-      prop: (name: string): IAutoMovieMotionHumanPropReader => name === target.entity ? reader : context.prop(name),
+      prop: (name: string): IAutoMovieMotionHumanPropReader =>
+        name === target.entity ? reader : context.prop(name),
     },
   };
   return { success: true, value };

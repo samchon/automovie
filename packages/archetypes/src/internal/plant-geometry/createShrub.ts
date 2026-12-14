@@ -4,17 +4,17 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieMesh,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
-  IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SHRUB_BANDS } from "./SHRUB_BANDS";
 import { SHRUB_UNITS } from "./SHRUB_UNITS";
 import { addStemHinge } from "./addStemHinge";
@@ -72,7 +72,9 @@ export function createShrub(
     ];
     for (let i: number = 1; i < LATITUDES; i++) {
       const polar: number = (Math.PI * i) / LATITUDES;
-      points.push(AutoMovieEngineVector3.create(0, middle - up * Math.cos(polar), 0));
+      points.push(
+        AutoMovieEngineVector3.create(0, middle - up * Math.cos(polar), 0),
+      );
       for (let j: number = 0; j <= LONGITUDES; j++) {
         const turn: number = from + (sector * j) / LONGITUDES;
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.create(
@@ -112,7 +114,9 @@ export function createShrub(
   const hull: IAutoMoviePhysicalHullFaces.IHull =
     AutoMovieEnginePhysicalHullFaces.build(surface);
   const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.buildPolyhedron(
-    hull.faces.map((face: IAutoMoviePhysicalHullFaces.IFace): readonly IAutoMovieVector3[] => face.loop),
+    hull.faces.map(
+      (face: IAutoMoviePhysicalHullFaces.IFace): readonly IAutoMovieVector3[] => face.loop,
+    ),
   );
   const indices: number[] = [];
   const weights: number[] = [];
@@ -121,8 +125,8 @@ export function createShrub(
     const z: number = mesh.positions[i + 2]! / across;
     // The crown's projected disk is the incircle of the equilateral triangle
     // with vertices at twice its radius along the three stem bearings.
-    const shares: number[] = bearings.map(
-      (axis: IAutoMovieVector3): number => Math.max(0, 1 + x * axis.x + z * axis.z),
+    const shares: number[] = bearings.map((axis: IAutoMovieVector3): number =>
+      Math.max(0, 1 + x * axis.x + z * axis.z),
     );
     const sum: number = shares[0]! + shares[1]! + shares[2]!;
     indices.push(0, 1, 2, 0);

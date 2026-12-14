@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeVendingMachine } from "../../architecture/AutoMovieArchetypeVendingMachine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { beginServiceCabinet } from "./beginServiceCabinet";
 import { facesServiceCabinet } from "./facesServiceCabinet";
 

@@ -46,7 +46,9 @@ export function prepareReadMotion<T>(
   const first: IAutoMovieKeyframe = frames[0]!;
   const last: IAutoMovieKeyframe = frames[frames.length - 1]!;
   const segmentCount: number = frames.length - 1;
-  const segments: ((t: number) => T)[] = new Array<(t: number) => T>(segmentCount);
+  const segments: ((t: number) => T)[] = new Array<(t: number) => T>(
+    segmentCount,
+  );
   const firstTime: number = first.time;
   const step: number = segmentCount > 0 ? frames[1]!.time - firstTime : 0;
   const stepTolerance: number =

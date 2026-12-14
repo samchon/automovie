@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieResult,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandVoiced,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepare as humanTypingPassagePrepare } from "../internal/device-touch/human-typing-passage/prepare";

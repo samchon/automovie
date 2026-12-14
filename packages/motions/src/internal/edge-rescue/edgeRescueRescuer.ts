@@ -279,7 +279,10 @@ export function edgeRescueRescuer(
         : undefined;
     return known === undefined
       ? context.prepareAim(reference)
-      : (): ReturnType<ReturnType<typeof context.prepareAim>> => ({ success: true, value: known });
+      : (): ReturnType<ReturnType<typeof context.prepareAim>> => ({
+          success: true,
+          value: known,
+        });
   }
   const result: ReturnType<typeof planSupport> = planSupport({
     ...context,
@@ -345,7 +348,10 @@ export function edgeRescueRescuer(
       start: ratio(scene.caught),
       end: ratio(scene.kneel),
     });
-  return { ...result, value: { ...plan, posture, contacts, base: { kind: "kneeling" } } };
+  return {
+    ...result,
+    value: { ...plan, posture, contacts, base: { kind: "kneeling" } },
+  };
 }
 
 /**

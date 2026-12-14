@@ -1,16 +1,24 @@
-import { AutoMovieEngineMath, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedLimb, IAutoMovieResult } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { admitHumanLimbSpeed } from "../action-preparation/admitHumanLimbSpeed";
+import type { IHumanKeyTrack } from "./IHumanKeyTrack";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
-import type { IFittedHumanLimbKey } from "./prepare-fit-human-limb-key/IFittedHumanLimbKey";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
+import type { IFittedHumanLimbKey } from "./prepare-fit-human-limb-key/IFittedHumanLimbKey";
 import type { IFitted } from "./prepare-human-limb-track/IFitted";
 import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
-import type { IHumanKeyTrack } from "./IHumanKeyTrack";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 import { radiansHumanCurve } from "./radiansHumanCurve";
 
@@ -58,11 +66,17 @@ export function prepareHumanLimbTrackResult(
       const between: boolean = before !== undefined && after !== undefined;
       const start: number = between ? props.keys[from - 1]!.time : 0;
       const span: number = between ? props.keys[to]!.time - start : 0;
-      const turn: number = between ? AutoMovieEngineMath.shortestDegrees(after!.swivel - swivel) : 0;
+      const turn: number = between
+        ? AutoMovieEngineMath.shortestDegrees(after!.swivel - swivel)
+        : 0;
       if (!between || span > 0)
         for (let k: number = from; k < to; ++k) {
-          const angle: number = between ? swivel + turn * ((props.keys[k]!.time - start) / span) : swivel;
-          const continued: ReturnType<typeof fit> = fittedKeys[k]!.continueSwivel!(angle);
+          const angle: number = between
+            ? swivel + turn * ((props.keys[k]!.time - start) / span)
+            : swivel;
+          const continued: ReturnType<typeof fit> = fittedKeys[k]!.continueSwivel!(
+            angle,
+          );
           warnings.push(...(continued.warnings ?? []));
           if (!continued.success)
             return { ...continued, ...(warnings.length === 0 ? {} : { warnings }) };
@@ -96,21 +110,31 @@ export function prepareHumanLimbTrackResult(
       };
     },
   );
-  const placed: ReturnType<NonNullable<IHumanLimbTrackKeys["positionResult"]>> | undefined = props.positionResult?.(props.keys);
+  const placed: ReturnType<NonNullable<IHumanLimbTrackKeys["positionResult"]>> | undefined = props.positionResult?.(
+    props.keys,
+  );
   warnings.push(...(placed?.warnings ?? []));
   if (placed?.success === false)
     return { ...placed, ...(warnings.length === 0 ? {} : { warnings }) };
   function curve(channel: IHumanKeyTrack): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null> {
-    const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(channel);
+    const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(
+      channel,
+    );
     if (read.warnings !== undefined) warnings.push(...read.warnings);
     if (!read.success) return { ...read, warnings };
-    return { success: true, value: prepareHumanCurve(channel, false, read.value) };
+    return {
+      success: true,
+      value: prepareHumanCurve(channel, false, read.value),
+    };
   }
   let position: IAutoMovieMotionHumanPreparedCurve | undefined = placed?.value ?? props.position?.(props.keys);
   if (position === undefined) {
     const path: ReturnType<typeof curve> = curve({
       type: "vector",
-      keys: fitted.map(({ key }: IFitted): ReturnType<typeof keyHumanLimbPoint> => keyHumanLimbPoint(key)),
+      keys: fitted.map(
+        ({ key }: IFitted): ReturnType<typeof keyHumanLimbPoint> =>
+          keyHumanLimbPoint(key),
+      ),
     });
     if (!path.success) return path;
     position = path.value;
@@ -122,7 +146,9 @@ export function prepareHumanLimbTrackResult(
   });
   if (!rotation.success) return rotation;
   let wrist: IAutoMovieMotionHumanPreparedCurve | undefined;
-  if (fitted.every(({ wristAngles }: IFitted): boolean => wristAngles !== undefined)) {
+  if (fitted.every(
+    ({ wristAngles }: IFitted): boolean => wristAngles !== undefined,
+  )) {
     const angles: ReturnType<typeof curve> = curve({
       type: "vector",
       keys: fitted.map(({ type, time, wristAngles }: IFitted): AutoMovieEngineMotionKeyCurve.IVectorKey =>
@@ -156,10 +182,17 @@ export function prepareHumanLimbTrackResult(
     twist: radiansHumanCurve(twist.value),
   };
   if (props.pace !== undefined) {
-    const admitted: ReturnType<typeof admitHumanLimbSpeed> = admitHumanLimbSpeed(track, props.pace);
+    const admitted: ReturnType<typeof admitHumanLimbSpeed> = admitHumanLimbSpeed(
+      track,
+      props.pace,
+    );
     warnings.push(...(admitted.warnings ?? []));
     if (!admitted.success)
       return { ...admitted, ...(warnings.length === 0 ? {} : { warnings }) };
   }
-  return { success: true, value: track, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: track,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

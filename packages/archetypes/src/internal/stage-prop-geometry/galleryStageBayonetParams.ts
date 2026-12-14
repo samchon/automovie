@@ -5,9 +5,11 @@ import { createLongGunArchetype } from "../stage-mechanisms/createLongGunArchety
 /** A gallery reference fitted to the default musket. */
 export function galleryStageBayonetParams(): Readonly<AutoMovieArchetypeStageBayonet.IParams> {
   return {
-    gun: requireStockArchetype(createLongGunArchetype({
-      kind: "musket",
-      id: "bayonet-reference-musket",
-    })),
+    gun: requireStockArchetype(
+      createLongGunArchetype({
+        kind: "musket",
+        id: "bayonet-reference-musket",
+      }),
+    ),
   };
 }

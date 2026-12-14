@@ -196,12 +196,15 @@ export function prepare(
       ratio: u,
     };
   }
-  return { success: true, value: {
-    deploy,
-    open,
-    flare,
-    touchdown,
-    landing: AutoMovieEngineVector3.scale(flareDirection, TOUCH_FORWARD),
-    at,
-  } };
+  return {
+    success: true,
+    value: {
+      deploy,
+      open,
+      flare,
+      touchdown,
+      landing: AutoMovieEngineVector3.scale(flareDirection, TOUCH_FORWARD),
+      at,
+    },
+  };
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { IArchetypeTowedLineTail } from "./IArchetypeTowedLineTail";
 

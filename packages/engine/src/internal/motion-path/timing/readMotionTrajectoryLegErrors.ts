@@ -17,7 +17,13 @@ export function readMotionTrajectoryLegErrors(
     feasible?: IAutoMovieMotionTrajectory.IError["feasible"],
   ): void => {
     errors.push(
-      readMotionTrajectoryError(`trajectory.${path}`, value, reason, fix, feasible),
+      readMotionTrajectoryError(
+        `trajectory.${path}`,
+        value,
+        reason,
+        fix,
+        feasible,
+      ),
     );
   };
   if (legs.length === 0)
@@ -61,10 +67,17 @@ export function readMotionTrajectoryLegErrors(
   }
 
   if (jerk !== undefined && jerk > 0) {
-    const rest: IAutoMovieMotionTrajectory.IError["feasible"] = { kind: "range", minimum: 0, maximum: 0, unit: "m/s" };
+    const rest: IAutoMovieMotionTrajectory.IError["feasible"] = {
+      kind: "range",
+      minimum: 0,
+      maximum: 0,
+      unit: "m/s",
+    };
     if (startSpeed > 0 && (speeds !== undefined || startSpeed <= cruise))
       add("startSpeed", startSpeed, "A jerk-capped trajectory starts at rest.", "Set startSpeed to 0.", rest);
-    const last: number | undefined = speeds === undefined ? endSpeed : speeds.at(-1);
+    const last: number | undefined = speeds === undefined
+      ? endSpeed
+      : speeds.at(-1);
     if (last !== undefined && last > 0)
       add(speeds === undefined ? "endSpeed" : `speeds[${speeds.length - 1}]`, last, "A jerk-capped trajectory ends at rest.", "Set the final speed to 0.", rest);
   }

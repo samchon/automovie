@@ -5,10 +5,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IAnchor as IHumanHoldMeshAnchor } from "../interaction-mesh/human-hold-mesh/IAnchor";
 import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
 import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the fixed joints in authored order. */
 export function prepareHumanMeetingMeshAnchors(

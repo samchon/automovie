@@ -18,7 +18,6 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { type ISupportStepKey } from "../locomotion/ISupportStepKey";
 import { type ISupportStepped } from "../locomotion/ISupportStepped";
 import { type ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
@@ -26,6 +25,7 @@ import { SUPPORT_MISS } from "../locomotion/SUPPORT_MISS";
 import { SUPPORT_SECONDS } from "../locomotion/SUPPORT_SECONDS";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { supportPlan } from "../locomotion/supportPlan";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IElevatedHeel } from "./IElevatedHeel";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportContactStance } from "./ISupportContactStance";
@@ -103,9 +103,17 @@ export function planSupport(
   for (let i: number = first; i < stances.length; ++i) {
     const { duration }: ISupportContactStance = stances[i]!;
     if (duration !== undefined) {
-      const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("seconds", duration, {
-        kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-      });
+      const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+        "seconds",
+        duration,
+        {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "s",
+        },
+      );
       if (!admitted.success) return admitted;
     }
   }
@@ -206,7 +214,9 @@ export function planSupport(
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
     if (on !== undefined) return undefined;
     const contact: ISupportContactPlaced | undefined =
-      onStance.find((placed: ISupportContactPlaced): boolean => placed.target === "on");
+      onStance.find(
+        (placed: ISupportContactPlaced): boolean => placed.target === "on",
+      );
     if (contact === undefined) return undefined;
     return humanValidationFailure(context, [{
       kind: "parameter",
@@ -217,14 +227,19 @@ export function planSupport(
     }], time, entry.root);
   }
 
-  const assistance: ReturnType<typeof prepareSupportAssist> = prepareSupportAssist(context);
+  const assistance: ReturnType<typeof prepareSupportAssist> = prepareSupportAssist(
+    context,
+  );
   if (!assistance.success && (assistance.value === null || assistance.value.phases <= first))
     return withContactWarnings({ ...assistance, value: null }, selected);
   const { read: paired, phases: available }: NonNullable<typeof assistance.value> = assistance.value!;
   const expectedOpening: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined =
     missingSurface(opening?.contacts ?? stances[0]!.contacts, 0);
   if (expectedOpening !== undefined) return withContactWarnings(expectedOpening, selected, assistance);
-  const sampledWarnings: IAutoMovieMotionError[] = [...(selected.warnings ?? []), ...(assistance.warnings ?? [])];
+  const sampledWarnings: IAutoMovieMotionError[] = [
+    ...(selected.warnings ?? []),
+    ...(assistance.warnings ?? []),
+  ];
   const floor: ReturnType<typeof prepareSupportFloor> = prepareSupportFloor(
     body,
     context.entry,
@@ -282,14 +297,16 @@ export function planSupport(
   const transfers: ReturnType<typeof supportTransition>[] =
     stances.slice(0, available).map(supportTransition);
   const step: ReturnType<typeof prepareSupportStep> | undefined =
-    transfers.some(({ moved }): boolean => moved.length !== 0) ? prepareSupportStep({
-      body,
-      form,
-      solve,
-      heels,
-      record: floor.record,
-      trajectory,
-    }) : undefined;
+    transfers.some(({ moved }): boolean => moved.length !== 0)
+      ? prepareSupportStep({
+          body,
+          form,
+          solve,
+          heels,
+          record: floor.record,
+          trajectory,
+        })
+      : undefined;
 
   // A key's solve starts from the nearest posture that already bears on
   // its contacts: an l1 penalty method started from a far parent can stop
@@ -352,8 +369,12 @@ export function planSupport(
     if (stationary && i > first && trajectory === undefined && paired === undefined && heel === undefined) {
       time = ends[i]!;
       keys.push({
-        posture: before.posture, time, name: stance.event ?? `stance${i}`,
-        contacts: stance.contacts, located, legs: [],
+        posture: before.posture,
+        time,
+        name: stance.event ?? `stance${i}`,
+        contacts: stance.contacts,
+        located,
+        legs: [],
       });
       events?.push({ stance: keys.length - 2, bear: undefined });
       return { success: true, value: undefined };
@@ -412,9 +433,7 @@ export function planSupport(
       // The helper needs the same grip key to follow the same timed trajectory.
       time += move / 2;
       const midway: SupportStepLocated =
-        paired !== undefined && i === 1
-          ? locate(i - 0.5, time)
-          : located;
+        paired !== undefined && i === 1 ? locate(i - 0.5, time) : located;
       const place: SupportContactPlace = midway(laid);
       const heldAt: ReturnType<SupportKeySolve> = solve(
         prefer(before.posture, place),
@@ -507,7 +526,10 @@ export function planSupport(
     if (!fitted.success) return fitted;
     const posture: IAutoMovieMotionHumanPosture = fitted.value;
     if (heel !== undefined) {
-      const checked: ReturnType<IElevatedHeel["check"]> = heel.check(posture, time);
+      const checked: ReturnType<IElevatedHeel["check"]> = heel.check(
+        posture,
+        time,
+      );
       sampledWarnings.push(...(checked.warnings ?? []));
       if (!checked.success) return checked;
     }
@@ -532,8 +554,14 @@ export function planSupport(
     const priorFloor: SupportFloorLaid = laid;
     const priorTime: number = time;
     const read: IAutoMovieResult<ReturnType<typeof fitStance>, IAutoMovieMotionError, null> =
-      readHumanValidation(context, (): ReturnType<typeof fitStance> => fitStance(i), priorTime);
-    const fitted: ReturnType<typeof fitStance> = read.success ? read.value : read;
+      readHumanValidation(
+        context,
+        (): ReturnType<typeof fitStance> => fitStance(i),
+        priorTime,
+      );
+    const fitted: ReturnType<typeof fitStance> = read.success
+      ? read.value
+      : read;
     if (fitted.success && aimErrors.length === 0) continue;
     // A missing authored target cannot be replaced with a solved floor place.
     failure = aimErrors.length !== 0
@@ -556,19 +584,23 @@ export function planSupport(
     return withContactWarnings({ success: false, value: null, errors }, { warnings: sampledWarnings });
   const places: SupportFloorLaid = laid;
   const validated: IAutoMovieResult<ReturnType<typeof supportPlan>, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): ReturnType<typeof supportPlan> => supportPlan(
-      context,
-      keys.map(
-        ({ located, ...key }: ISupportStepKey): ISupportPlanKey => ({
-          ...key,
-          place: located(places),
-        }),
+    readHumanValidation(context, (): ReturnType<typeof supportPlan> =>
+      supportPlan(
+        context,
+        keys.map(
+          ({ located, ...key }: ISupportStepKey): ISupportPlanKey => ({
+            ...key,
+            place: located(places),
+          }),
+        ),
+        time,
+        opening === undefined ? entry : preferred,
+        trajectory,
       ),
-      time,
-      opening === undefined ? entry : preferred,
-      trajectory,
-    ));
-  const prepared: ReturnType<typeof supportPlan> = validated.success ? validated.value : validated;
+    );
+  const prepared: ReturnType<typeof supportPlan> = validated.success
+    ? validated.value
+    : validated;
   sampledWarnings.push(...(prepared.warnings ?? []));
   const notices: Pick<ReturnType<typeof planSupport>, "warnings"> =
     sampledWarnings.length === 0 ? {} : { warnings: sampledWarnings };
@@ -580,10 +612,12 @@ export function planSupport(
   if (incomplete) return { success: false, value: plan, errors, ...notices };
   return {
     success: true,
-    value: events === undefined ? plan : {
-      ...plan,
-      events: eventsOf!(plan.events, events),
-    },
+    value: events === undefined
+      ? plan
+      : {
+          ...plan,
+          events: eventsOf!(plan.events, events),
+        },
     ...notices,
   };
 }

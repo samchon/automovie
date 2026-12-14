@@ -7,11 +7,11 @@ import type {
 
 import { RUN_GAITS } from "../gait-admission/RUN_GAITS";
 import { planHumanGait } from "../gait-admission/planHumanGait";
-import type { IHumanStyledGait } from "./IHumanStyledGait";
 import { HUMAN_GAIT_DOUBLE } from "./HUMAN_GAIT_DOUBLE";
 import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
+import type { IHumanStyledGait } from "./IHumanStyledGait";
 import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 
 /**

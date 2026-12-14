@@ -6,30 +6,30 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanReach,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { observeHumanReach } from "../reach-placement/observeHumanReach";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../prepared-tracks/IHumanLimbTrackKeys";
+import { placeHumanPathSamples } from "../prepared-tracks/placeHumanPathSamples";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
-import { placeHumanPathSamples } from "../prepared-tracks/placeHumanPathSamples";
+import { observeHumanReach } from "../reach-placement/observeHumanReach";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanReachTrajectoryBlend } from "../reach-placement/prepareHumanReachTrajectoryBlend";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IKeyedLimb } from "./IKeyedLimb";
 import type { IObservedReachFit } from "./IObservedReachFit";
@@ -80,8 +80,8 @@ export function keyedLimb(
   const target: IAutoMovieMotionFrameTarget | undefined =
     props.on !== undefined
       ? { type: "link", link: props.on }
-      : props.movingSite ??
-        (props.onRoot === true ? { type: "root" } : undefined);
+      : (props.movingSite ??
+        (props.onRoot === true ? { type: "root" } : undefined));
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
     target === undefined
       ? undefined
@@ -99,7 +99,9 @@ export function keyedLimb(
   const under: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
-    context.beneath?.length ? prepareAssembleHumanPosture(context.body) : undefined;
+    context.beneath?.length
+      ? prepareAssembleHumanPosture(context.body)
+      : undefined;
   const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
@@ -109,16 +111,35 @@ export function keyedLimb(
   function goalAt(posture: IAutoMovieMotionHumanPosture, time: number): IGoalRead {
     if (time === trajectory.start || time === trajectory.end) return { success: true, value: entry };
     const retreat: boolean = trajectory.end !== undefined && time > trajectory.relax;
-    const requested: number = time < trajectory.ready ? trajectory.ready : retreat ? trajectory.relax : time;
+    const requested: number = time < trajectory.ready
+      ? trajectory.ready
+      : retreat
+        ? trajectory.relax
+        : time;
     const observed: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
       observeHumanReach(trajectory.read, posture, requested);
     if (!observed.success) return observed;
     const goal: IAutoMovieHumanLimbGoal = time < trajectory.ready
-      ? blend(entry, observed.value, rise((time - trajectory.start) / (trajectory.ready - trajectory.start)))
+      ? blend(
+          entry,
+          observed.value,
+          rise(
+            (time - trajectory.start) / (trajectory.ready - trajectory.start),
+          ),
+        )
       : retreat
-        ? blend(observed.value, entry, share((time - trajectory.relax) / (trajectory.end! - trajectory.relax)))
+        ? blend(
+            observed.value,
+            entry,
+            share(
+              (time - trajectory.relax) / (trajectory.end! - trajectory.relax),
+            ),
+          )
         : observed.value;
-    return { ...observed, value: { ...goal, rotation: goal.rotation ?? entry.rotation } };
+    return {
+      ...observed,
+      value: { ...goal, rotation: goal.rotation ?? entry.rotation },
+    };
   }
   interface ISample {
     posture: IAutoMovieMotionHumanPosture;
@@ -127,7 +148,9 @@ export function keyedLimb(
   }
   type ISampleRead = IAutoMovieResult<ISample, IAutoMovieMotionError, null>;
   function sample(time: number): ISampleRead {
-    const observed: ReturnType<typeof under> = under(humanOutgoingTrackSecond(time, props.end));
+    const observed: ReturnType<typeof under> = under(
+      humanOutgoingTrackSecond(time, props.end),
+    );
     if (!observed.success) return observed;
     const posture: IAutoMovieMotionHumanPosture = observed.value;
     const aimed: IGoalRead = goalAt(posture, time);
@@ -135,9 +158,20 @@ export function keyedLimb(
     if (ridden === undefined)
       return withContactWarnings({ ...aimed, value: { posture, goal: aimed.value } }, observed);
     const frame: ReturnType<typeof ridden.frame> = ridden.frame(posture, time);
-    return withContactWarnings(frame.success
-      ? { ...frame, value: { posture, goal: ridden.local(aimed.value, frame.value), frame: frame.value } }
-      : frame, observed, aimed);
+    return withContactWarnings(
+      frame.success
+        ? {
+            ...frame,
+            value: {
+              posture,
+              goal: ridden.local(aimed.value, frame.value),
+              frame: frame.value,
+            },
+          }
+        : frame,
+      observed,
+      aimed,
+    );
   }
   type IKeyRead = IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null>;
   function keyAt(key: ITrajectoryKey, read: ISample): IKeyRead {
@@ -192,17 +226,25 @@ export function keyedLimb(
     );
     const timed: ReturnType<typeof placeHumanPathSamples<ISample>> = placeHumanPathSamples(
       sample,
-      ({ goal }: ISample): IAutoMovieRigidTransform => ({ position: goal.point, rotation: goal.rotation }),
+      ({ goal }: ISample): IAutoMovieRigidTransform => ({
+        position: goal.point,
+        rotation: goal.rotation,
+      }),
       stops,
       keys.map((key: ITrajectoryKey): number => key.time),
     );
     if (!timed.success) return { ...timed, value: null };
     warnings.push(...(timed.warnings ?? []));
     for (const [index, time] of timed.value.times.entries()) {
-      const prepared: IKeyRead = keyAt({
-        type: index === 0 || index === timed.value.times.length - 1 || stops.has(time) ? "stop" : "pass",
-        time,
-      }, timed.value.keys[index]!);
+      const prepared: IKeyRead = keyAt(
+        {
+          type: index === 0 || index === timed.value.times.length - 1 || stops.has(time)
+            ? "stop"
+            : "pass",
+          time,
+        },
+        timed.value.keys[index]!,
+      );
       if (!prepared.success) return withContactWarnings(prepared, { warnings });
       warnings.push(...(prepared.warnings ?? []));
       preparedKeys.push(prepared.value);
@@ -218,20 +260,24 @@ export function keyedLimb(
       preparedKeys.push(prepared.value);
     }
   }
-  const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-    start: trajectory.start,
-    end: trajectory.end ?? props.end,
-    body: context.body,
-    limb: props.limb,
-    ...(input === undefined ? {} : { input: input.name }),
-    keys: preparedKeys,
-    ...(props.position === undefined ? {} : { position: props.position }),
-    ...(props.wristAngles === undefined ? {} : { wristAngles: props.wristAngles }),
-    command: props.command,
-    ...(context.work === undefined ? {} : { work: context.work }),
-  });
+  const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
+      start: trajectory.start,
+      end: trajectory.end ?? props.end,
+      body: context.body,
+      limb: props.limb,
+      ...(input === undefined ? {} : { input: input.name }),
+      keys: preparedKeys,
+      ...(props.position === undefined ? {} : { position: props.position }),
+      ...(props.wristAngles === undefined ? {} : { wristAngles: props.wristAngles }),
+      command: props.command,
+      ...(context.work === undefined ? {} : { work: context.work }),
+    },
+  );
   warnings.push(...(fitted.warnings ?? []));
-  const metadata: Pick<IAutoMovieResult<IKeyedLimb, IAutoMovieMotionError, null>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const metadata: Pick<IAutoMovieResult<IKeyedLimb, IAutoMovieMotionError, null>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!fitted.success) return { ...fitted, ...metadata };
   const track: IAutoMovieMotionHumanPreparedLimb = fitted.value;
   const observation: IReachObservation | undefined = props.observation;

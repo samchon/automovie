@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { MACHINE_PRODUCERS } from "./MACHINE_PRODUCERS";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { MACHINE_PRODUCERS } from "./MACHINE_PRODUCERS";
 
 /** Read a saved machine recipe and call the corresponding fixed producer. */
 export function createMachineArchetype(

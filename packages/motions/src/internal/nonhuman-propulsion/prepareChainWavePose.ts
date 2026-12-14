@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineMotionChain,
   AutoMovieEngineRigidTransform,
+  type IAutoMovieEngineKernelError,
   type IAutoMovieEngineMotionChainHinges,
   type IAutoMovieEngineMotionChainWaveSerpenoid,
   type IAutoMovieEngineMotionChainWaveTransverse,
-  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
@@ -35,7 +35,11 @@ export function prepareChainWavePose<Link extends string>(
   IAutoMovieMotionEntityPlan<Link>,
   IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainHinges.RefusalKind | "clock">
 > {
-  const bound = AutoMovieEngineMotionChain.hinges({ rig: entity.rig, hinges, wave });
+  const bound = AutoMovieEngineMotionChain.hinges({
+    rig: entity.rig,
+    hinges,
+    wave,
+  });
   const clock: IAutoMovieEngineKernelError<"clock"> | null = end > start
     ? null
     : {
@@ -46,12 +50,20 @@ export function prepareChainWavePose<Link extends string>(
         axis: "end",
         path: "$input.end",
         value: end,
-        feasible: { kind: "range", minimum: start, maximum: null, open: "minimum", unit: "s" },
+        feasible: {
+          kind: "range",
+          minimum: start,
+          maximum: null,
+          open: "minimum",
+          unit: "s",
+        },
         expected: `a film time later than ${start} seconds`,
         reason: "The wave window has no positive duration.",
         fix: "End the wave after it starts.",
       };
-  const advice = bound.warnings === undefined ? {} : { warnings: bound.warnings };
+  const advice = bound.warnings === undefined
+    ? {}
+    : { warnings: bound.warnings };
   if (!bound.success || clock !== null) {
     const held = copy({ root: placement, links: {}, travels: {} });
     return {
@@ -65,7 +77,10 @@ export function prepareChainWavePose<Link extends string>(
         pose: (): IAutoMovieMotionPose<Link> => copy(held),
         rate: (): null => null,
       },
-      errors: [...(clock === null ? [] : [clock]), ...(bound.success ? [] : bound.errors)],
+      errors: [
+        ...(clock === null ? [] : [clock]),
+        ...(bound.success ? [] : bound.errors),
+      ],
       ...advice,
     };
   }

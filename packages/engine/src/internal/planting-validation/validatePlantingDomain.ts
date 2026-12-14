@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMoviePlantingBudget,
   IAutoMoviePlantingChild,
   IAutoMoviePlantingStructure,
   IAutoMovieValidatePlantingDomain,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

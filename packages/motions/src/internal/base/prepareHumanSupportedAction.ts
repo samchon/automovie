@@ -24,7 +24,9 @@ export function prepareHumanSupportedAction(
       IAutoMovieMotionHumanPrepared | ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>,
       IAutoMovieMotionError,
       null
-    > = readHumanValidation(context, (): ReturnType<typeof prepare> => prepare(base));
+    > = readHumanValidation(context, (): ReturnType<typeof prepare> =>
+      prepare(base),
+    );
     const placed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = !supplied.success
       ? supplied
       : "success" in supplied.value
@@ -47,14 +49,17 @@ export function prepareHumanSupportedAction(
     failure: IAutoMovieResult.IFailure<unknown, IAutoMovieMotionError>,
     base: IAutoMovieMotionHumanPreparedPart & Partial<Pick<IAutoMovieMotionHumanPrepared, "end">>,
   ): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPrepared | null, IAutoMovieMotionError> {
-    const displayed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: {
-        end: base.end ?? phases.end,
-        events: (): [] => [],
+    const displayed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+      context,
+      {
+        phases: {
+          end: base.end ?? phases.end,
+          events: (): [] => [],
+        },
+        base,
+        parts: [],
       },
-      base,
-      parts: [],
-    });
+    );
     const warnings: IAutoMovieMotionError[] = [
       ...(failure.warnings ?? []),
       ...(displayed.warnings ?? []),
@@ -62,7 +67,9 @@ export function prepareHumanSupportedAction(
     return {
       ...failure,
       value: displayed.value,
-      errors: displayed.success ? failure.errors : [...failure.errors, ...displayed.errors],
+      errors: displayed.success
+        ? failure.errors
+        : [...failure.errors, ...displayed.errors],
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }

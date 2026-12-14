@@ -2,16 +2,16 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchEffectorDirectionChoice,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_TOUCH_EFFECTOR_AXES } from "./prepare-human-touch-effector-direction/HUMAN_TOUCH_EFFECTOR_AXES";
 import { readDirection } from "./prepare-human-touch-effector-direction/readDirection";
 import { prepareHumanTouchEffectorAxis } from "./prepareHumanTouchEffectorAxis";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A direction of the hand in its rest frame.

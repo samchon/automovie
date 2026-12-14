@@ -1,5 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";

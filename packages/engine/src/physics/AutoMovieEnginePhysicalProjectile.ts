@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieHit,
   IAutoMovieMotionInterval,
   IAutoMoviePhysicalShape,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieProjectileFirstContact,
   IAutoMovieProjectileFlight,
   IAutoMovieProjectileState,
+  IAutoMovieResult,
   IAutoMovieSphere,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,8 +25,8 @@ import { PROJECTILE_DRAG_INTEGRATION } from "../internal/projectile-flight/PROJE
 import { prepareContinuedProjectile } from "../internal/projectile-flight/prepareContinuedProjectile";
 import { prepareProjectileContinue } from "../internal/projectile-flight/prepareProjectileContinue";
 import { prepareProjectileDragFlight } from "../internal/projectile-flight/prepareProjectileDragFlight";
-import type { AutoMovieEngineMotionBallistic } from "../motion/AutoMovieEngineMotionBallistic";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { AutoMovieEngineMotionBallistic } from "../motion/AutoMovieEngineMotionBallistic";
 import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 
 /** Samples projectile flight and resolves its continuation and contacts. */
@@ -88,7 +88,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
     colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
     options: IPlaneContactOptions,
   ): IAutoMovieResult<IPlaneContact | null, IAutoMovieEngineKernelError<PlaneContactRefusal>, null> {
-    return admitKernelResult(findFirstProjectilePlaneContact(flight, colliders, options));
+    return admitKernelResult(
+      findFirstProjectilePlaneContact(flight, colliders, options),
+    );
   }
 
   /**

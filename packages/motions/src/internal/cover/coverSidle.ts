@@ -23,7 +23,11 @@ export function coverSidle(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
   p: IAutoMovieMotionHumanCoverSidle,
 ): ReturnType<typeof coverTravel> {
-  const wall: ReturnType<typeof readCoverWall> = readCoverWall(context, p.wall, p.face);
+  const wall: ReturnType<typeof readCoverWall> = readCoverWall(
+    context,
+    p.wall,
+    p.face,
+  );
   if (!wall.success) return wall;
   const face: ICoverFace = wall.value;
   if (Math.abs(p.along) > face.half)

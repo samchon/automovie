@@ -10,13 +10,21 @@ const NC_STATE: string =
 export const FLOWER_BANDS: Readonly<
   Record<AutoMovieArchetypeFlower.Dimension, IAutoMovieArchetypeBand>
 > = {
-  height: AutoMovieArchetypeBand.metres(0.3048, 0.9144, `${NC_STATE}: height 1 ft to 3 ft`),
+  height: AutoMovieArchetypeBand.metres(
+    0.3048,
+    0.9144,
+    `${NC_STATE}: height 1 ft to 3 ft`,
+  ),
   bloom: AutoMovieArchetypeBand.metres(
     0.0254,
     0.0508,
     `${NC_STATE}: a single bloom measures 1-2 inches in diameter`,
   ),
-  leaf: AutoMovieArchetypeBand.metres(0.0762, 0.1524, `${NC_STATE}: leaf length 3-6 inches`),
+  leaf: AutoMovieArchetypeBand.metres(
+    0.0762,
+    0.1524,
+    `${NC_STATE}: leaf length 3-6 inches`,
+  ),
   mass: AutoMovieArchetypeBand.of(
     "kg",
     0.00103,

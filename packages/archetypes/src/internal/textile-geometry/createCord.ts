@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,11 +9,11 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCord } from "../../props/AutoMovieArchetypeCord";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { UP } from "../world-axes/UP";
 import { CORD_BANDS } from "./CORD_BANDS";
 import { CORD_UNITS } from "./CORD_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * Build a rope or a lace straight on the floor with a grip at each end, and

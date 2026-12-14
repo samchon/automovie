@@ -5,10 +5,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { HUMAN_INFLUENCE_RAMP } from "./HUMAN_INFLUENCE_RAMP";
-import type { IHumanPhaseReadProps } from "../phase-clock/IHumanPhaseReadProps";
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanPhaseReadProps } from "../phase-clock/IHumanPhaseReadProps";
+import { HUMAN_INFLUENCE_RAMP } from "./HUMAN_INFLUENCE_RAMP";
 
 /**
  * An influence over two instants, its ramps 0.1 of the window each and its
@@ -34,10 +34,14 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   const window: number = end - start;
   const errors: IAutoMovieMotionError[] = [];
   function report(finding: IHumanMotionFinding, time: number): void {
-    errors.push(toHumanMotionError(
-      placement === undefined ? finding : { ...finding, performer: placement.subject },
-      placement === undefined ? undefined : placement.offset + time,
-    ));
+    errors.push(
+      toHumanMotionError(
+        placement === undefined
+          ? finding
+          : { ...finding, performer: placement.subject },
+        placement === undefined ? undefined : placement.offset + time,
+      ),
+    );
   }
   if (window <= 0)
     report({
@@ -81,10 +85,8 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   }
   if (window > 0) {
     fall = check("fall", fall, window);
-    if (fall >= 0 && fall <= window)
-      rise = check("rise", rise, window - fall);
-    else if (rise < 0 || rise > window)
-      check("rise", rise, window);
+    if (fall >= 0 && fall <= window) rise = check("rise", rise, window - fall);
+    else if (rise < 0 || rise > window) check("rise", rise, window);
   }
   const peak: number = spec.peak ?? 1;
   if (peak < 0 || peak > 1)

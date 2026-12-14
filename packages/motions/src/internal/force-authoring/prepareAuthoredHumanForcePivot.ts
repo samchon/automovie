@@ -1,4 +1,3 @@
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -17,13 +16,14 @@ import type { IHumanForceExchangeAnswer } from "../force-exchange/IHumanForceExc
 import type { IHumanForceExchangeThrow } from "../force-exchange/IHumanForceExchangeThrow";
 import { prepareHumanForceExchangeAnswer } from "../force-exchange/prepareHumanForceExchangeAnswer";
 import { prepareHumanForceExchangeThrown } from "../force-exchange/prepareHumanForceExchangeThrown";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
 import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { prepareKeyHumanPath } from "../prepared-tracks/prepareKeyHumanPath";
 import { prepareAuthoredHumanForcePath } from "./prepareAuthoredHumanForcePath";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A drawn body turned over the thrower's fulcrum and thrown: from the break
@@ -40,11 +40,7 @@ export function prepareAuthoredHumanForcePivot<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.end;
   const answer: ReturnType<typeof prepareHumanForceExchangeAnswer> =
-    prepareHumanForceExchangeAnswer(
-    context,
-    start,
-    "drawn",
-    );
+    prepareHumanForceExchangeAnswer(context, start, "drawn");
   if (!answer.success) return answer;
   const answered: IHumanForceExchangeAnswer = answer.value;
   const flight: ReturnType<typeof prepareHumanForceExchangeThrown> = prepareHumanForceExchangeThrown(
@@ -53,7 +49,10 @@ export function prepareAuthoredHumanForcePivot<Instant extends string>(
     props,
     start,
   );
-  const flightWarnings: readonly IAutoMovieMotionError[] = [...(answer.warnings ?? []), ...(flight.warnings ?? [])];
+  const flightWarnings: readonly IAutoMovieMotionError[] = [
+    ...(answer.warnings ?? []),
+    ...(flight.warnings ?? []),
+  ];
   if (flight.value === null) return { ...noHumanMotionValue(flight), ...(flightWarnings.length === 0 ? {} : { warnings: flightWarnings }) };
   const thrown: IHumanForceExchangeThrow = flight.value;
   const broken: number = start + answered.broken;
@@ -94,10 +93,17 @@ export function prepareAuthoredHumanForcePivot<Instant extends string>(
     ...(flight.success ? [] : flight.errors),
     ...(fitted.success ? [] : fitted.errors),
   ];
-  const warnings: IAutoMovieMotionError[] = [...flightWarnings, ...(fitted.warnings ?? [])];
-  const notices: Pick<typeof fitted, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: IAutoMovieMotionError[] = [
+    ...flightWarnings,
+    ...(fitted.warnings ?? []),
+  ];
+  const notices: Pick<typeof fitted, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (fitted.value === null) return { success: false, value: null, errors, ...notices };
-  const keys: readonly IHumanPathKey[] = prepareKeyHumanPath(path)(fitted.value);
+  const keys: readonly IHumanPathKey[] = prepareKeyHumanPath(path)(
+    fitted.value,
+  );
   const preparedEnd: number = keys.at(-1)!.time;
   const release: number = broken + thrown.release;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({

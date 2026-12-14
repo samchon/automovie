@@ -1,17 +1,17 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanLapPrefix } from "./IHumanLapPrefix";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { planSitOnLap } from "./planSitOnLap";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanLapPrefix } from "./IHumanLapPrefix";
+import { planSitOnLap } from "./planSitOnLap";
 
 /** Bind the existing bilateral lap fit to its authored contact clock. */
 export function prepareBaseLap<Instant extends string>(
@@ -38,14 +38,20 @@ export function prepareBaseLap<Instant extends string>(
     if (prefix === null || prefix.contacts.some(
       (contact: typeof prefix.contacts[number]): boolean => contact.part === "seat",
     )) return { ...prepared, value: null };
-    const partial: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(prepared, context);
+    const partial: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+      prepared,
+      context,
+    );
     return {
       ...partial,
       success: false,
       errors: partial.success ? prepared.errors : partial.errors,
-      value: partial.value === null ? null : {
-        ...prepareHumanPlan(partial.value), end: partial.value.end,
-      },
+      value: partial.value === null
+        ? null
+        : {
+            ...prepareHumanPlan(partial.value),
+            end: partial.value.end,
+          },
     };
   }
   const native: IAutoMovieMotionHumanActionPlan = prepared.value;
@@ -71,7 +77,10 @@ export function prepareBaseLap<Instant extends string>(
     }).errors);
   if (errors.length !== 0)
     return { ...prepared, success: false, value: null, errors };
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(prepared, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    prepared,
+    context,
+  );
   if (!placed.success) return { ...placed, value: placed.value === null ? null : {
     ...prepareHumanPlan(placed.value), end: placed.value.end,
   } };
@@ -81,7 +90,9 @@ export function prepareBaseLap<Instant extends string>(
     if (authored === undefined) return [];
     const time: number = phases.time(authored);
     const fitted: number | undefined =
-      native.events.find((event: typeof native.events[number]): boolean => event.name === name)?.time;
+      native.events.find(
+        (event: typeof native.events[number]): boolean => event.name === name,
+      )?.time;
     if (
       fitted !== undefined &&
       Math.abs(fitted - time) <= 16 * Number.EPSILON * Math.max(1, fitted, time)

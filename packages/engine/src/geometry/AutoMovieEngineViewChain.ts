@@ -1,8 +1,8 @@
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieViewChain,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewChain,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/conic/engineViewChain";

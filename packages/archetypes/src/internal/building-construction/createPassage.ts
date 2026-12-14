@@ -56,14 +56,16 @@ export function createPassage(
   if (recipe.width <= 0 || depth <= 0) {
     const axis: string = recipe.width <= 0 ? "width" : "thickness";
     const value: number = recipe.width <= 0 ? recipe.width : depth;
-    return staticRefusal(refuseArchetypeOperation({
-      kind: "parameter",
-      archetype: "passage",
-      axis,
-      value,
-      reason: "passage width and thickness must be positive metres",
-      fix: "Give the passage a positive width and thickness in metres.",
-    }));
+    return staticRefusal(
+      refuseArchetypeOperation({
+        kind: "parameter",
+        archetype: "passage",
+        axis,
+        value,
+        reason: "passage width and thickness must be positive metres",
+        fix: "Give the passage a positive width and thickness in metres.",
+      }),
+    );
   }
   if (
     recipe.kind === "stairs" &&
@@ -116,7 +118,9 @@ export function createPassage(
       recipe.width,
       recipe.clearHeight,
     );
-    const warnings: IAutoMovieError[] = [...new Set([...(origin.warnings ?? []), ...(destination.warnings ?? [])])];
+    const warnings: IAutoMovieError[] = [
+      ...new Set([...(origin.warnings ?? []), ...(destination.warnings ?? [])]),
+    ];
     if (!origin.success || !destination.success)
       return {
         success: false,

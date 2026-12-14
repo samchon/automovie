@@ -14,12 +14,24 @@ export function* liftedAbove(
   // while abduction or external rotation still raises the foot. The same
   // swept clearance test admits every resulting path.
   const directions: readonly (readonly [number, number, number])[] = [
-    [1, 0, 0], [-1, 0, 0],
-    [0, 1, 0], [0, -1, 0],
-    [0, 0, 1], [0, 0, -1],
-    [1, 1, 0], [1, -1, 0], [-1, 1, 0], [-1, -1, 0],
-    [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1],
-    [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1],
+    [1, 0, 0],
+    [-1, 0, 0],
+    [0, 1, 0],
+    [0, -1, 0],
+    [0, 0, 1],
+    [0, 0, -1],
+    [1, 1, 0],
+    [1, -1, 0],
+    [-1, 1, 0],
+    [-1, -1, 0],
+    [1, 0, 1],
+    [1, 0, -1],
+    [-1, 0, 1],
+    [-1, 0, -1],
+    [0, 1, 1],
+    [0, 1, -1],
+    [0, -1, 1],
+    [0, -1, -1],
   ];
   for (const [flexion, abduction, twist] of directions) {
     let highest = contactY;

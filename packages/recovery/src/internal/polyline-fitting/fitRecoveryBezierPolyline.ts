@@ -37,7 +37,8 @@ export function fitRecoveryBezierPolyline(
 ): IAutoMovieResult<IAutoMoviePolylineFit, IAutoMovieRecoveryError.IAdmission, IAutoMoviePolylineFit | null> {
   function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, value,
+      path,
+      value,
       "A representable ordered millimetre polyline within the declared span budget.",
       reason,
       "Correct the named observation, corner or fit budget before retrying the path.",
@@ -128,22 +129,26 @@ export function fitRecoveryBezierPolyline(
     const first: number = ordered[k]!,
       last: number = ordered[k + 1]!;
     const left: AutoMovieVector3Tuple | null = declared.has(first % n)
-        ? unit(
-            AutoMovieEngineCurveMath64.sub(points[first + 1]!, points[first]!),
-          )
-        : tangent(first);
+      ? unit(AutoMovieEngineCurveMath64.sub(points[first + 1]!, points[first]!))
+      : tangent(first);
     const right: AutoMovieVector3Tuple | null = declared.has(last % n)
-        ? unit(AutoMovieEngineCurveMath64.sub(points[last - 1]!, points[last]!))
-        : tangent(last % n);
+      ? unit(AutoMovieEngineCurveMath64.sub(points[last - 1]!, points[last]!))
+      : tangent(last % n);
     if (left === null || right === null) {
       const index: number = (left === null ? first : last) % n;
-      return refuse(`$input.pointsMm[${index}]`, points[index], "Observation tangent is unresolved");
+      return refuse(
+        `$input.pointsMm[${index}]`,
+        points[index],
+        "Observation tangent is unresolved",
+      );
     }
     work.push({
       first,
       last,
       left,
-      right: declared.has(last % n) ? right : AutoMovieEngineCurveMath64.scale(right, -1),
+      right: declared.has(last % n)
+        ? right
+        : AutoMovieEngineCurveMath64.scale(right, -1),
     });
   }
   while (work.length > 0) {

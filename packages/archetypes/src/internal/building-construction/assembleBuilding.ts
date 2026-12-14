@@ -104,7 +104,12 @@ export function assembleBuilding(
         if (placed.warnings !== undefined) warnings.push(...placed.warnings);
         if (!placed.success) return { ...placed, warnings };
       }
-      const placed = addBuildingWallJoints(assembly, level, level.joints, plan.color);
+      const placed = addBuildingWallJoints(
+        assembly,
+        level,
+        level.joints,
+        plan.color,
+      );
       if (placed.warnings !== undefined) warnings.push(...placed.warnings);
       if (!placed.success) return { ...placed, warnings };
     }
@@ -129,13 +134,19 @@ export function assembleBuilding(
         );
     }
   }
-  const lowered = AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(assembly.environment);
+  const lowered = AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
+    assembly.environment,
+  );
   warnings.push(...(lowered.warnings ?? []));
   if (!lowered.success) return { ...lowered, warnings };
-  return { ...lowered, warnings, value: {
-    ...lowered.value,
-    anchors: assembly.anchors,
-    ...(assembly.props.length === 0 ? {} : { props: assembly.props }),
-    ...(assembly.clips.length === 0 ? {} : { objectMotions: assembly.clips }),
-  } };
+  return {
+    ...lowered,
+    warnings,
+    value: {
+      ...lowered.value,
+      anchors: assembly.anchors,
+      ...(assembly.props.length === 0 ? {} : { props: assembly.props }),
+      ...(assembly.clips.length === 0 ? {} : { objectMotions: assembly.clips }),
+    },
+  };
 }

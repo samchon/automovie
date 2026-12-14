@@ -32,6 +32,8 @@ import { AutoMovieArchetypeRhythmicBall } from "../../gym/AutoMovieArchetypeRhyt
 import { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
 import { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
 import { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
 import { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
@@ -95,8 +97,6 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * The archetypes the capture subjects module draws, by subject name: subjects
@@ -116,9 +116,9 @@ export function archetypeCaptureCatalog(): Readonly<
   const gaits: Record<string, ArchetypeCaptureSubjectFactory> = {};
   for (const gait of AutoMovieArchetypeEquineGait.GAITS)
     gaits[`ride-horse-${gait}`] = (): IArchetypeCaptureSubject => {
-      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeHorse.create());
-      return createMovingArchetypeCaptureSubject(
+    return createMovingArchetypeCaptureSubject(
         "horse",
         readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
           horse,
@@ -131,7 +131,7 @@ export function archetypeCaptureCatalog(): Readonly<
         )),
         horse,
       );
-    };
+  };
   return {
     drinkware: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(

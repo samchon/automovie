@@ -1,4 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieLoftSectionNative, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionNative,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftPoint";
 

@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import type { IStrikingWristReach } from "./prepare-striking-wrist-reach/IStrikingWristReach";
 import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
 import { prepareStrikingWristReach } from "./prepareStrikingWristReach";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Choose within the authored freedoms by physical fit. A named pose refusal

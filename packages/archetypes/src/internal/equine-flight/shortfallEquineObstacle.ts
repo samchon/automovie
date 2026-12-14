@@ -54,7 +54,9 @@ export function shortfallEquineObstacle(
   sample: (t: number) => IEquineObstacleSample,
 ): number {
   const leg: IAutoMovieTransform = plan.at(plan.when(start)).placement;
-  const inverseRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(leg.rotation);
+  const inverseRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    leg.rotation,
+  );
   const inverse: IAutoMovieTransform = {
     rotation: inverseRotation,
     translation: AutoMovieEngineQuaternion.rotateVector(
@@ -100,10 +102,17 @@ export function shortfallEquineObstacle(
         floorByPart.set(part.id, entry);
       }
       const floor: (transform: IAutoMovieTransform | null) => number = entry.read;
-      const placed: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(frame, part.transform!);
+      const placed: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+        frame,
+        part.transform!,
+      );
       const low: number = floor(placed);
-      const rear: number = floor(AutoMovieArchetypeFrame.compose(PROBE_FRAMES[1]!, placed));
-      const front: number = floor(AutoMovieArchetypeFrame.compose(PROBE_FRAMES[2]!, placed));
+      const rear: number = floor(
+        AutoMovieArchetypeFrame.compose(PROBE_FRAMES[1]!, placed),
+      );
+      const front: number = floor(
+        AutoMovieArchetypeFrame.compose(PROBE_FRAMES[2]!, placed),
+      );
       for (const obstacle of obstacles) {
         const short: number = obstacle.top + clearance - low;
         if (-front > obstacle.from - start && rear < obstacle.to - start)

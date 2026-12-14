@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
-  IAutoMovieLoftChain,
   IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { applyConstructionContinuation } from "../internal/solid-construction/applyConstructionContinuation";

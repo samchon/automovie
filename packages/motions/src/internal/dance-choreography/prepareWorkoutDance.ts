@@ -16,20 +16,15 @@ import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-import { readMotionManner } from "../phase-clock/readMotionManner";
-import { locatePhaseFailure } from "../phase-clock/locatePhaseFailure";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { locatePhaseFailure } from "../phase-clock/locatePhaseFailure";
+import { readMotionManner } from "../phase-clock/readMotionManner";
 import { HUMAN_WORKOUT_RELAX_CUT as RELAX_CUT } from "../workout-planning/HUMAN_WORKOUT_RELAX_CUT";
 import { WORKOUT_DANCE } from "./WORKOUT_DANCE";
 import { WORKOUT_DANCE_STEP } from "./WORKOUT_DANCE_STEP";
 import { WORKOUT_DANCE_SWING_SHARE } from "./WORKOUT_DANCE_SWING_SHARE";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-
-/** The beat-locked figures: the stepping ones and the planted ones. */
-type Figure =
-  | AutoMovieMotionHumanWorkout.IDanceSteps
-  | AutoMovieMotionHumanWorkout.IDancePlanted;
 
 /** Prepare the beat clock and the feet's and hips' figure for a standing dance. */
 export function prepareWorkoutDance(
@@ -70,14 +65,20 @@ export function prepareWorkoutDance(
       end: "end",
       ...feet,
     });
-    const action: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(context, phases, feetPlaced, (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: clock.success ? phases : { ...phases, events: () => [] },
-      base,
-      family: "dance",
-      parts: [],
-      interrupts: { dance: RELAX_CUT, stand: RELAX_CUT, walk: RELAX_CUT },
-      ...(clock.success ? { decisive: "beat1" } : {}),
-    }));
+    const action: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
+      context,
+      phases,
+      feetPlaced,
+      (base) =>
+        AutoMovieMotionHumanAuthoring.prepareResult(context, {
+          phases: clock.success ? phases : { ...phases, events: () => [] },
+          base,
+          family: "dance",
+          parts: [],
+          interrupts: { dance: RELAX_CUT, stand: RELAX_CUT, walk: RELAX_CUT },
+          ...(clock.success ? { decisive: "beat1" } : {}),
+        }),
+    );
     const warnings = [...(clock.warnings ?? []), ...(action.warnings ?? [])];
     if (!clock.success) return {
       ...clock, value: action.value, warnings,
@@ -147,12 +148,24 @@ export function prepareWorkoutDance(
   switch (params.kind) {
     case "stepTouch":
     case "boxStep": {
-      const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, params.manner);
+      const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+        context,
+        params.manner,
+      );
       if (!manner.success) {
-        const failure: ReturnType<typeof locatePhaseFailure> = locatePhaseFailure(context, manner);
-        return withContactWarnings(clock.success ? failure : {
-          ...failure, errors: [...clock.errors, ...failure.errors],
-        }, clock);
+        const failure: ReturnType<typeof locatePhaseFailure> = locatePhaseFailure(
+          context,
+          manner,
+        );
+        return withContactWarnings(
+          clock.success
+            ? failure
+            : {
+                ...failure,
+                errors: [...clock.errors, ...failure.errors],
+              },
+          clock,
+        );
       }
       // The stepping figures walk a floor pattern.
       return withContactWarnings(base(
@@ -173,6 +186,11 @@ export function prepareWorkoutDance(
       return planted(params);
   }
 }
+
+/** The beat-locked figures: the stepping ones and the planted ones. */
+type Figure =
+  | AutoMovieMotionHumanWorkout.IDanceSteps
+  | AutoMovieMotionHumanWorkout.IDancePlanted;
 
 /** Scale a pattern's forward offsets from figure steps to shoulder widths. */
 function forwardInSteps(

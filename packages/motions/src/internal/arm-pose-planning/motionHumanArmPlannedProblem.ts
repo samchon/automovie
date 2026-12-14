@@ -58,7 +58,9 @@ export function motionHumanArmPlannedProblem(
   const required: number[] = [...(span.knots ?? [])];
   for (const c of carries)
     if (c.span !== undefined) required.push(c.span.ready, c.span.relax);
-  const own: number[] = [...new Set(required)].sort((a: number, b: number): number => a - b);
+  const own: number[] = [...new Set(required)].sort(
+    (a: number, b: number): number => a - b,
+  );
 
   function spaced(start: number, end: number, sign: -1 | 1, pose?: IAutoMoviePose): number[] {
     if (end <= start) return [];
@@ -93,7 +95,9 @@ export function motionHumanArmPlannedProblem(
         carry: c,
         goal,
         held: holding(c),
-        site: fixed === undefined ? locate : (): IHumanArmTrajectoryModelSite => fixed,
+        site: fixed === undefined
+          ? locate
+          : (): IHumanArmTrajectoryModelSite => fixed,
       };
     },
   );
@@ -115,17 +119,29 @@ export function motionHumanArmPlannedProblem(
     const sample = (t: number): number[] =>
       arms.flatMap(({ goal, site }: IArm): number[] => {
         const { point, rotation } = site(at(t).pose, goal(t));
-        const up: IAutoMovieVector3 = rotation === undefined ? UP : AutoMovieEngineQuaternion.rotateVector(rotation, UP);
-        const ahead: IAutoMovieVector3 = rotation === undefined ? FORWARD : AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD);
+        const up: IAutoMovieVector3 = rotation === undefined
+          ? UP
+          : AutoMovieEngineQuaternion.rotateVector(rotation, UP);
+        const ahead: IAutoMovieVector3 = rotation === undefined
+          ? FORWARD
+          : AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD);
         return [
-          1000 * point.x, 1000 * point.y, 1000 * point.z,
-          hand * up.x, hand * up.y, hand * up.z,
-          hand * ahead.x, hand * ahead.y, hand * ahead.z,
+          1000 * point.x,
+          1000 * point.y,
+          1000 * point.z,
+          hand * up.x,
+          hand * up.y,
+          hand * up.z,
+          hand * ahead.x,
+          hand * ahead.y,
+          hand * ahead.z,
         ];
       });
     // Keep every admission station. Only the coordinates supplied to
     // the knot selector are invariant under a certified static hold.
-    const constant: number[] | undefined = scope.steady ? sample(start) : undefined;
+    const constant: number[] | undefined = scope.steady
+      ? sample(start)
+      : undefined;
     return prepareHumanAdaptiveKnots({
       start,
       end,
@@ -183,8 +199,7 @@ export function motionHumanArmPlannedProblem(
     const ready: number = (c.span ?? span).ready;
     // The test below needs both t near the end and ready near t.
     // Outside their overlapping windows no endpoint can use the seed.
-    if (ready < (span.end - 1e-9) - 1e-9)
-      return (): undefined => undefined;
+    if (ready < (span.end - 1e-9) - 1e-9) return (): undefined => undefined;
     const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
       prepareHumanArmAnglesAngles(c.side);
     const limb: "leftArm" | "rightArm" =

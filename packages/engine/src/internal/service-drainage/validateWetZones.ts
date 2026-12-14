@@ -2,10 +2,10 @@ import type {
   AutoMovieWetGrade,
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintValidation,
   IAutoMovieServiceNode,
   IAutoMovieServiceSystem,
   IAutoMovieValidateWetZones,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
   IAutoMovieWetZone,
 } from "@automovie/interface";

@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
 
-import type { LeggedTableDuties } from "./LeggedTableDuties";
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import type { ILeggedTableSlot } from "./ILeggedTableSlot";
+import type { LeggedTableDuties } from "./LeggedTableDuties";
 import { limb } from "./limb";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 import { readLeggedTableLead } from "./readLeggedTableLead";

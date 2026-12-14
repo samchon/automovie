@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { admitPhysicalPointBounds } from "../physical-point-bounds/admitPhysicalPointBounds";
-import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
 import { PHYSICAL_SIMULATION_ADMITTED } from "../physical-simulation/PHYSICAL_SIMULATION_ADMITTED";
+import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 import type { PhysicalContactBindingAdmissionAdmit } from "./PhysicalContactBindingAdmissionAdmit";
 import type { PhysicalContactBindingAdmissionBody } from "./PhysicalContactBindingAdmissionBody";
@@ -104,7 +104,12 @@ export function preparePhysicalContactBindingAdmissionBody(
       )
         return invalid(index, binding, "a nonzero surface normal for a contact binding");
     }
-    const bounds = admitPhysicalPointBounds(profiles, body.id, pointBounds, ids);
+    const bounds = admitPhysicalPointBounds(
+      profiles,
+      body.id,
+      pointBounds,
+      ids,
+    );
     if (!bounds.success) return bounds;
     if (!hasSelf && bindings.length + pointBounds.length === 0)
       return PHYSICAL_SIMULATION_ADMITTED;
@@ -136,7 +141,10 @@ export function preparePhysicalContactBindingAdmissionBody(
 
   function budget(value: number, limit: number, unit: string): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
     return refusePhysicalSimulation({
-      kind: "budget", path: "$input.bindings", value, expected: `at most ${limit} ${unit}`,
+      kind: "budget",
+      path: "$input.bindings",
+      value,
+      expected: `at most ${limit} ${unit}`,
       reason: `The target uses ${value} ${unit}, exceeding the available ${limit}.`,
       fix: "Simplify the relationship geometry or reduce the number of concurrent constraints.",
       location: { subject: body.id },
@@ -149,7 +157,10 @@ export function preparePhysicalContactBindingAdmissionBody(
     expected: string,
   ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
     return refusePhysicalSimulation({
-      kind: "relationship", path: `$input.bindings[${index}]`, value, expected,
+      kind: "relationship",
+      path: `$input.bindings[${index}]`,
+      value,
+      expected,
       reason: `Contact binding ${value.id} cannot be prepared.`,
       fix: "Correct the named colliders, normal, actuator chain or fit settings.",
       location: { subject: body.id },

@@ -16,5 +16,10 @@ export function newWheelServiceBuilder<Id extends string>(
     undefined,
   );
   draw.derive("mass", mass);
-  return new AutoMovieArchetypeBuilder<Id, "mass">({ id: id ?? archetype, name: label, material, draw });
+  return new AutoMovieArchetypeBuilder<Id, "mass">({
+    id: id ?? archetype,
+    name: label,
+    material,
+    draw,
+  });
 }

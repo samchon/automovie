@@ -1,32 +1,32 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieResult,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
 import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
 import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
 import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
+import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
 import { HUMAN_SWORD_GUARD_GUARDS } from "./HUMAN_SWORD_GUARD_GUARDS";
 import { humanSwordHeld } from "./humanSwordHeld";
 import { humanSwordSetup } from "./humanSwordSetup";
 import { humanSwordTimingSetting } from "./humanSwordTimingSetting";
 import { prepareStagedPhrase } from "./prepareStagedPhrase";
-import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
 
 /**
  * Take a guard and hold it: the hilt reaches the guard's place after the

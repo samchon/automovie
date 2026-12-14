@@ -9,11 +9,11 @@ import type {
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { kinematicsPrepareFitHingedChainCandidate } from "../motion-kinematics/kinematicsPrepareFitHingedChainCandidate";
 import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import { AutoMovieEnginePlantResidualEpsilon } from "../../motion/AutoMovieEnginePlantResidualEpsilon";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";
 import { prepareResolvePreparedChainLower } from "../motion-chain/resolve-prepared-chain-lower/prepareResolvePreparedChainLower";
+import { kinematicsPrepareFitHingedChainCandidate } from "../motion-kinematics/kinematicsPrepareFitHingedChainCandidate";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "./prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
 
 /**

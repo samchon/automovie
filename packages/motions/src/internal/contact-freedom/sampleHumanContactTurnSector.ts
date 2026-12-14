@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineHingedArmSwivel,
+} from "@automovie/engine";
 import type { IAutoMovieMotionContactFreedomSlab } from "@automovie/interface";
 
 /**
@@ -10,11 +13,15 @@ export function* sampleHumanContactTurnSector(
 ): Iterable<readonly number[]> {
   if (turn === undefined || turn.to <= turn.from) return;
   const { from, to } = turn;
-  let spans: number = Math.max(2, Math.ceil((to - from) / AutoMovieEngineHingedArmSwivel.STEP));
-  const first: Set<number> = new Set(Array.from(
-    { length: spans + 1 },
-    (_, index) => index === spans ? to : from + ((to - from) * index) / spans,
-  ));
+  let spans: number = Math.max(
+    2,
+    Math.ceil((to - from) / AutoMovieEngineHingedArmSwivel.STEP),
+  );
+  const first: Set<number> = new Set(
+    Array.from({ length: spans + 1 }, (_, index) =>
+      index === spans ? to : from + ((to - from) * index) / spans,
+    ),
+  );
   if (bias !== undefined) first.add(Math.min(to, Math.max(from, bias)));
   yield [...first];
 

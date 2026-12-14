@@ -1,12 +1,13 @@
 import type {
-  IAutoMovieResult,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceDirected,
   IAutoMovieMotionHumanForceImpulsed,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
+
 import { readHumanPushImpulse } from "../internal/body-kinematics/readHumanPushImpulse";
 import { prepareAuthoredHumanForceEntry } from "../internal/force-authoring/prepareAuthoredHumanForceEntry";
 import { prepareAuthoredHumanForcePivot } from "../internal/force-authoring/prepareAuthoredHumanForcePivot";
@@ -85,7 +86,10 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPull<Instant>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return prepareAuthoredHumanPull<Instant>(context, { ...props, type: "pull" });
+    return prepareAuthoredHumanPull<Instant>(context, {
+      ...props,
+      type: "pull",
+    });
   }
 
   /**
@@ -108,7 +112,10 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IUnbalance<Instant>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return prepareAuthoredHumanPull<Instant>(context, { ...props, type: "unbalance" });
+    return prepareAuthoredHumanPull<Instant>(context, {
+      ...props,
+      type: "unbalance",
+    });
   }
 
   /**

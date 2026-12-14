@@ -16,13 +16,12 @@ import type {
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
-
 import type { IAxle } from "./driveAckermann-operations/IAxle";
 import type { IPedal } from "./driveAckermann-operations/IPedal";
 import { prepareLoad } from "./driveAckermann-operations/prepareLoad";
 import { preparePress } from "./driveAckermann-operations/preparePress";
 import { prepareVehicleSlides } from "./prepareVehicleSlides";
+import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
 import { admitVehicleLock, admitVehicleSteps } from "./vehicleAdmission";
 import {
   prepareVehicleRideSpring,
@@ -103,7 +102,9 @@ export function driveAckermann<Link extends string>(
     },
   );
   const load: ((speed: number) => number) | undefined =
-    vehicle.accelerator === undefined && vehicle.brake === undefined ? undefined : prepareLoad(vehicle);
+    vehicle.accelerator === undefined && vehicle.brake === undefined
+      ? undefined
+      : prepareLoad(vehicle);
   const bicycle: ReturnType<
     typeof AutoMovieEngineMotionVehicle.prepareAckermann
   > = AutoMovieEngineMotionVehicle.prepareAckermann({

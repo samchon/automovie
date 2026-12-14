@@ -1,9 +1,8 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
-  IAutoMovieRecoveryError,
-  IAutoMovieResult,
   IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
@@ -13,18 +12,19 @@ import type {
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySlabs,
   IAutoMovieRecoverySlabsInput,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
-import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import {
   bindRecoverySavedSectionCuts,
@@ -71,7 +71,9 @@ export function observeRecoverySlabs(
       return interruptedRecovery(operator, recoveryCancellation("source-slab-admission"));
 
     function checkpoint(phase: string = "source-slab-cuts"): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
-      return pollRecoveryCancellation(cancellation) ? recoveryCancellation(phase) : undefined;
+      return pollRecoveryCancellation(cancellation)
+        ? recoveryCancellation(phase)
+        : undefined;
     }
     function progress(phase: string, done: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
       const before: ReturnType<typeof checkpoint> = checkpoint(phase);
@@ -113,7 +115,11 @@ export function observeRecoverySlabs(
             `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           ],
         );
-    let stopped: ReturnType<typeof progress> = progress("source-slab-cuts", 0, input.savedSections.length);
+    let stopped: ReturnType<typeof progress> = progress(
+      "source-slab-cuts",
+      0,
+      input.savedSections.length,
+    );
     if (stopped?.success === false) return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
@@ -153,7 +159,9 @@ export function observeRecoverySlabs(
         slabs,
       };
       return completeRecovery(
-        operator, coverage, value,
+        operator,
+        coverage,
+        value,
         [
           "Caller source/selection/artifact identities were compared, not hashed; the caller owns byte and registration verification",
           "Raw contour ordinals, source face sets and admitted closure were verified; symbolic curve names do not verify coefficients, degree, phase, direction, fit error or transverse jets",
@@ -168,7 +176,10 @@ export function observeRecoverySlabs(
     ): IAutoMovieRecoveryResult<IAutoMovieRecoverySlabs> {
       return sections.length === 0 && slabs.length === 0
         ? interruptedRecovery(operator, { ...failure, value: null })
-        : observation(slabs, "partial", [...(failure.warnings ?? []), ...failure.errors]);
+        : observation(slabs, "partial", [
+            ...(failure.warnings ?? []),
+            ...failure.errors,
+          ]);
     }
     for (const [sectionIndex, saved] of input.savedSections.entries()) {
       stopped = checkpoint();
@@ -255,15 +266,15 @@ export function observeRecoverySlabs(
     if (!observed.success) return interrupted(observed, observed.value ?? []);
     stopped = checkpoint("source-slab-publication");
     if (stopped?.success === false) return interrupted(stopped, observed.value);
-    return observation(observed.value, partial ? "partial" : "complete", observed.warnings ?? []);
-  } catch (failure: unknown) {
-    return terminateRecovery(
-      operator,
-      "failed",
-      [
-        failure instanceof Error ? failure.message : String(failure),
-      ],
+    return observation(
+      observed.value,
+      partial ? "partial" : "complete",
+      observed.warnings ?? [],
     );
+  } catch (failure: unknown) {
+    return terminateRecovery(operator, "failed", [
+      failure instanceof Error ? failure.message : String(failure),
+    ]);
   }
 }
 

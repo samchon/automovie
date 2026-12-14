@@ -5,8 +5,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPropReader,
@@ -16,6 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "./IHumanFastenGeometry";
 import { OPPOSITION as PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION } from "./OPPOSITION";
 import { X as PREPARE_HUMAN_FASTEN_GEOMETRY_X } from "./X";
@@ -26,8 +28,6 @@ import { fixedFastenProp } from "./fixedFastenProp";
 import { flatButtonIndex } from "./flatButtonIndex";
 import { flatButtonOpening } from "./flatButtonOpening";
 import { outward as prepareHumanFastenGeometryOutward } from "./outward";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Port the fixed button and zip admissions into the hand command. */
 export function prepare(
@@ -89,7 +89,11 @@ export function prepare(
     );
   const min: number = -(slider.reverse ?? 0);
   const max: number = slider.travel;
-  const state: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, () => reader.state?.(film)?.[slider.id] ?? 0, time);
+  const state: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(
+    context,
+    () => reader.state?.(film)?.[slider.id] ?? 0,
+    time,
+  );
   if (!state.success) return state;
   const from: number = state.value;
   // On the stock pouch increasing travel opens the coupled lips. The button
@@ -120,7 +124,11 @@ export function prepare(
     deltaAxis,
     to - from,
   );
-  const located: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(context, () => reader.frame(film), time);
+  const located: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(
+    context,
+    () => reader.frame(film),
+    time,
+  );
   if (!located.success) return located;
   const frame: IAutoMovieRigidTransform = located.value;
   const world: (point: IAutoMovieVector3) => IAutoMovieVector3 =
@@ -183,7 +191,15 @@ export function prepare(
       ? shapes[0]
       : undefined;
     if (fastener.opposite === undefined) {
-      const received: ReturnType<typeof prepareHumanFastenGeometryButtonOpposite> = prepareHumanFastenGeometryButtonOpposite(opening, shape, thumb, initial, localDelta, direction, film);
+      const received: ReturnType<typeof prepareHumanFastenGeometryButtonOpposite> = prepareHumanFastenGeometryButtonOpposite(
+        opening,
+        shape,
+        thumb,
+        initial,
+        localDelta,
+        direction,
+        film,
+      );
       if (!received.success) return received;
       opposite = received.value;
     } else {
@@ -200,7 +216,15 @@ export function prepare(
       );
       if (!received.success) return received;
       const index: IAutoMovieAffordance = received.value;
-      const cleared: ReturnType<typeof flatButtonOpening> = flatButtonOpening(reader, opening, shape, initial, localDelta, direction, film);
+      const cleared: ReturnType<typeof flatButtonOpening> = flatButtonOpening(
+        reader,
+        opening,
+        shape,
+        initial,
+        localDelta,
+        direction,
+        film,
+      );
       if (!cleared.success) return cleared;
       opposite = AutoMovieEngineVector3.add(index.frame.translation, initial);
       indexSite = index.id;

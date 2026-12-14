@@ -30,8 +30,8 @@ import type {
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
-import { environmentItemPath as itemPath } from "./environmentItemPath";
 import { environmentFrameError } from "./environmentFrameError";
+import { environmentItemPath as itemPath } from "./environmentItemPath";
 import { environmentPathError } from "./environmentPathError";
 import { invalidEnvironmentId } from "./invalidEnvironmentId";
 
@@ -55,11 +55,17 @@ export function createEnvironment(
   recipe: IAutoMovieEnvironmentRecipe,
 ): IAutoMovieResult<IAutoMovieEnvironment, IAutoMovieError, IAutoMovieEnvironment | null> {
   type Frame = IAutoMovieResult<IAutoMovieTransform, IAutoMovieError, null>;
-  const invalidId: string | undefined = environmentPathError(recipe.id, "$input.id");
+  const invalidId: string | undefined = environmentPathError(
+    recipe.id,
+    "$input.id",
+  );
   if (invalidId !== undefined) return refuse("$input.id", recipe.id, invalidId);
   const root: IAutoMovieTransform =
     recipe.frame ?? AutoMovieEngineTransform.identity();
-  const invalidRoot: string | undefined = environmentFrameError(root, "$input.frame");
+  const invalidRoot: string | undefined = environmentFrameError(
+    root,
+    "$input.frame",
+  );
   if (invalidRoot !== undefined) return refuse("$input.frame", root, invalidRoot);
 
   const items: Map<string, IAutoMovieEnvironmentItem> = new Map(
@@ -93,12 +99,19 @@ export function createEnvironment(
   }
 
   function refuseCombination(findings: readonly IAutoMovieError[]): IAutoMovieResult.IFailure<null, IAutoMovieError> {
-    return { success: false, value: null, errors: [...new Set([...errors, ...findings])], warnings: [...warnings] };
+    return {
+      success: false,
+      value: null,
+      errors: [...new Set([...errors, ...findings])],
+      warnings: [...warnings],
+    };
   }
 
   function refuseIdentity(label: string, id: string): IAutoMovieResult.IFailure<null, IAutoMovieError> {
     const path: string = `$input.${label}`;
-    return refuseCombination(refuse(path, id, `${path}: invalid or duplicate id "${id}"`).errors);
+    return refuseCombination(
+      refuse(path, id, `${path}: invalid or duplicate id "${id}"`).errors,
+    );
   }
 
   /**
@@ -118,7 +131,11 @@ export function createEnvironment(
     if (entries !== undefined && Object.hasOwn(entries, name))
       return { success: true, value: entries[name]!, warnings: item.warnings };
     if (!item.success) return { ...item, value: null };
-    return refuse(caller, reference, `${caller}: unknown environment anchor "${reference}"`);
+    return refuse(
+      caller,
+      reference,
+      `${caller}: unknown environment anchor "${reference}"`,
+    );
   }
 
   /**
@@ -308,13 +325,20 @@ export function createEnvironment(
       ).errors);
   }
   if (props.length !== 0) {
-    const validation = AutoMovieEngineProp.validatePropPlacements({ set, props, builtEnvironments });
+    const validation = AutoMovieEngineProp.validatePropPlacements({
+      set,
+      props,
+      builtEnvironments,
+    });
     for (const warning of validation.warnings ?? []) warnings.add(warning);
     if (!validation.success) return refuseCombination(validation.errors);
   }
 
   const spaces: readonly IAutoMovieSpace[] = merged.spaces ?? [];
-  const invalidSpace: string | undefined = invalidEnvironmentId(spaces, (space: IAutoMovieSpace): string => space.id);
+  const invalidSpace: string | undefined = invalidEnvironmentId(
+    spaces,
+    (space: IAutoMovieSpace): string => space.id,
+  );
   if (invalidSpace !== undefined) return refuseIdentity("spaces", invalidSpace);
   const space: IAutoMovieSpace | undefined =
     spaces.length !== 0
@@ -324,7 +348,9 @@ export function createEnvironment(
         )
       : undefined;
   if (space !== undefined) {
-    const validation = AutoMovieEngineProductionValidation.validateSpace({ space });
+    const validation = AutoMovieEngineProductionValidation.validateSpace({
+      space,
+    });
     for (const warning of validation.warnings ?? []) warnings.add(warning);
     if (!validation.success) return refuseCombination(validation.errors);
   }
@@ -347,17 +373,18 @@ export function createEnvironment(
     if (invalid !== undefined) return refuseIdentity(`world.${label}`, invalid);
   }
 
-  const support = AutoMovieEngineBuiltEnvironmentWorkflow.environmentSupportReport({
-    set,
-    models: [...models.values()],
-    props,
-    ...(space !== undefined ? { space } : {}),
-    mounts,
-    buildings,
-  });
+  const support = AutoMovieEngineBuiltEnvironmentWorkflow.environmentSupportReport(
+    {
+      set,
+      models: [...models.values()],
+      props,
+      ...(space !== undefined ? { space } : {}),
+      mounts,
+      buildings,
+    },
+  );
   for (const warning of support.warnings ?? []) warnings.add(warning);
-  if (!support.success)
-    for (const error of support.errors) errors.add(error);
+  if (!support.success) for (const error of support.errors) errors.add(error);
   const value: IAutoMovieEnvironment = {
     stage: {
       set: [...set],

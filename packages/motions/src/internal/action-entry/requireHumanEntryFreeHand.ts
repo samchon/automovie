@@ -1,16 +1,16 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type {
   AutoMovieMotionHumanEntry,
 } from "../../authoring/AutoMovieMotionHumanEntry";
-import { readHumanEntrySupport } from "./readHumanEntrySupport";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanEntrySupport } from "./readHumanEntrySupport";
 
 /** Read whether the displayed hand is available at entry. */
 export function admitHumanEntryFreeHand(

@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieRecoveryError,
-  IAutoMovieResult,
   IAutoMovieRecoveryCameraBudget,
   IAutoMovieRecoveryCameraPolicy,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

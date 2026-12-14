@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -9,12 +13,16 @@ export function parameter(
   value: unknown,
   fix: string,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return refuseHumanMotion({
-    kind: "parameter",
-    performer: context.subject,
-    axis,
-    value,
-    reason: "the glide inputs do not fit its path or clock",
-    fix,
-  }, context.offset, context.entry.posture.root);
+  return refuseHumanMotion(
+    {
+      kind: "parameter",
+      performer: context.subject,
+      axis,
+      value,
+      reason: "the glide inputs do not fit its path or clock",
+      fix,
+    },
+    context.offset,
+    context.entry.posture.root,
+  );
 }

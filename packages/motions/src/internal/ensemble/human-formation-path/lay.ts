@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { ILaid as IHumanFormationPathLaid } from "./ILaid";
 import type { ILayResult } from "./ILayResult";
 import type { IStretch } from "./IStretch";
@@ -21,7 +22,6 @@ import type { IStretchLeg } from "./IStretchLeg";
 import { normalizeHeading } from "./normalizeHeading";
 import { normalizeSpeed } from "./normalizeSpeed";
 import { refuse } from "./refuse";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /*
  * A path frame laid out on the film clock: where its origin is and which way it
@@ -177,22 +177,32 @@ export function lay(
       stretches: profiled,
     });
   const locate = (source: IAutoMovieMotionTrajectory.IError): IAutoMovieMotionError =>
-    toHumanMotionError({
-      kind: "parameter",
-      axis: "frame.speed",
-      value: source.value,
-      feasible: source.feasible,
-      reason: source.reason,
-      fix: source.fix,
-      source,
-    }, start, corners[0], source.severity);
+    toHumanMotionError(
+      {
+        kind: "parameter",
+        axis: "frame.speed",
+        value: source.value,
+        feasible: source.feasible,
+        reason: source.reason,
+        fix: source.fix,
+        source,
+      },
+      start,
+      corners[0],
+      source.severity,
+    );
   const warnings = planned.warnings === undefined
     ? {}
     : { warnings: planned.warnings.map(locate) };
   const profile = planned.value;
   if (profile === null) {
     if (planned.success) throw new Error("An admitted formation path must provide a speed profile.");
-    return { success: false, value: null, errors: planned.errors.map(locate), ...warnings };
+    return {
+      success: false,
+      value: null,
+      errors: planned.errors.map(locate),
+      ...warnings,
+    };
   }
   const heading: IAutoMovieMotionHumanFormationHeading = normalizeHeading(
     frame.heading,

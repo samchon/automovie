@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { WIDTH as HUMAN_TYPING_PASSAGE_WIDTH } from "./WIDTH";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { WIDTH as HUMAN_TYPING_PASSAGE_WIDTH } from "./WIDTH";
 
 /** Admit the key field before reading the keyboard placement. */
 export function placeBoard(
@@ -28,7 +28,8 @@ export function placeBoard(
   const affordances: readonly IAutoMovieAffordance[] =
     read.prop.affordances ?? [];
   function missing(id: string): ReturnType<typeof refuseHumanMotion> {
-    return refuseHumanMotion({
+    return refuseHumanMotion(
+      {
         kind: "affordance",
         axis: "keyboard",
         value: subject,
@@ -38,11 +39,17 @@ export function placeBoard(
         },
         reason: `${subject} declares no ${id}`,
         fix: `give the keyboard a ${id} contact, as AutoMovieArchetypeKeyboard.create does`,
-    }, offset);
+      },
+      offset,
+    );
   }
-  const found: IAutoMovieAffordance | undefined = affordances.find((a: IAutoMovieAffordance): boolean => a.id === "homeRow");
+  const found: IAutoMovieAffordance | undefined = affordances.find(
+    (a: IAutoMovieAffordance): boolean => a.id === "homeRow",
+  );
   if (found === undefined) return missing("homeRow");
-  const keys: IAutoMovieAffordance | undefined = affordances.find((a: IAutoMovieAffordance): boolean => a.id === "keys");
+  const keys: IAutoMovieAffordance | undefined = affordances.find(
+    (a: IAutoMovieAffordance): boolean => a.id === "keys",
+  );
   if (keys === undefined) return missing("keys");
   if ((keys.width ?? 0) < HUMAN_TYPING_PASSAGE_WIDTH)
     return refuseHumanMotion({

@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { WOODEN_DUMMY_BANDS } from "./WOODEN_DUMMY_BANDS";
 import { WOODEN_DUMMY_MIDDLE_TO_LEG } from "./WOODEN_DUMMY_MIDDLE_TO_LEG";
 import { WOODEN_DUMMY_UNITS } from "./WOODEN_DUMMY_UNITS";
 import { WOODEN_DUMMY_UPPER_TO_MIDDLE } from "./WOODEN_DUMMY_UPPER_TO_MIDDLE";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A wing chun wooden dummy: an upright trunk with two upper arms, a middle arm

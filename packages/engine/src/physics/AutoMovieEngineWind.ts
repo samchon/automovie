@@ -1,14 +1,14 @@
-import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
-import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 import type {
   IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
 
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import { prepareBranchSway } from "../internal/wind/prepareBranchSway";
 import { prepareWindField } from "../internal/wind/prepareWindField";
 import { readWindElementForce } from "../internal/wind/readWindElementForce";
+import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 
 /** Ambient air velocity and the aerodynamic load on a surface element. */
 export namespace AutoMovieEngineWind {

@@ -2,11 +2,11 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieMotion,
+  type IAutoMovieConstraintValidation,
   type IAutoMovieHumanoidRetargetProps,
   type IAutoMovieHumanoidRetargetResult,
   type IAutoMovieHumanoidRigCharacterization,
   type IAutoMovieRestFrame,
-  type IAutoMovieConstraintValidation,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -48,10 +48,8 @@ export function retargetingRetargetHumanoidMotion(
       motion: props.motion,
       skeleton: props.source,
     });
-  appendNested(
-    collector,
-    sourceValidation,
-    (path: string): string => path.replace("$input", "$input.motion"),
+  appendNested(collector, sourceValidation, (path: string): string =>
+    path.replace("$input", "$input.motion"),
   );
 
   const sourceAdmitted: boolean = validateSkeleton(

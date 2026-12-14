@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineComposition,
@@ -42,6 +40,7 @@ import {
   AutoMovieMotionHumanPosture,
 } from "@automovie/motions";
 import { AutoMovieRenderFormation } from "@automovie/render";
+import assert from "node:assert/strict";
 
 type Representation = "individual" | "instanced";
 type Density = "sparse" | "dense";
@@ -196,12 +195,6 @@ export namespace StagedCrowdScenario {
     return { performance, people, groupPeople, groups, articulated };
   }
 
-  function requireChain(composition: IPlaygroundComposition): IAutoMovieComposition {
-    const result = PlaygroundChain.build(composition);
-    assert(result.success, !result.success ? result.errors.map(({ reason }) => reason).join("\n") : undefined);
-    return result.value;
-  }
-
   /** The last member crosses an unlinked actor between two accepted windows. */
   export function verifyStagedCrowdRefusal(contact: IContactBody, duration: number) {
     const people = contactPeople(3, 0);
@@ -256,6 +249,17 @@ export namespace StagedCrowdScenario {
         motions,
       });
     });
+  }
+
+  function requireChain(composition: IPlaygroundComposition): IAutoMovieComposition {
+    const result = PlaygroundChain.build(composition);
+    assert(
+      result.success,
+      !result.success
+        ? result.errors.map(({ reason }) => reason).join("\n")
+        : undefined,
+    );
+    return result.value;
   }
 }
 
@@ -640,7 +644,10 @@ function probeMotion(
     });
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(context, { phases });
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
   const travel: ReturnType<typeof AutoMovieMotionHumanPose.root> = AutoMovieMotionHumanPose.root(context, {
     phases,
     keys: [

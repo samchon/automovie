@@ -104,7 +104,9 @@ export function continueSeamStations(
     const coefficientSlopes: number[] =
       !native && layer.coefficientSource === undefined ? cS[k]! : layer.slopes;
     const coefficientCurvatures: number[] | undefined =
-      !native && layer.coefficientSource === undefined ? cM[k]! : layer.curvatures;
+      !native && layer.coefficientSource === undefined
+        ? cM[k]!
+        : layer.curvatures;
     if (coefficientCurvatures === undefined && !native)
       return refuseGeometry("surface", "A retained coefficient source carries no station curvatures", {
         path: `$input.chain.layers[${k}].curvatures`,

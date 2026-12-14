@@ -14,14 +14,14 @@ import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
-import { FIREARM_POSES } from "../internal/firearm/FIREARM_POSES";
-import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
-import { firearmEyeFrame } from "../internal/firearm/firearmEyeFrame";
-import { humanWeaponFirearmDraw } from "../internal/staged-motion/prop-poses/humanWeaponFirearmDraw";
-import { humanWeaponFirearmHolster } from "../internal/staged-motion/prop-poses/humanWeaponFirearmHolster";
 import { baseStand } from "../internal/base/baseStand";
+import { FIREARM_POSES } from "../internal/firearm/FIREARM_POSES";
+import { firearmEyeFrame } from "../internal/firearm/firearmEyeFrame";
 import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../internal/human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
+import { humanWeaponFirearmDraw } from "../internal/staged-motion/prop-poses/humanWeaponFirearmDraw";
+import { humanWeaponFirearmHolster } from "../internal/staged-motion/prop-poses/humanWeaponFirearmHolster";
 
 /**
  * A handgun drawn from its holster, presented and fired, holstered again, and
@@ -131,23 +131,39 @@ export namespace AutoMovieMotionHumanFirearm {
   export function present(
     context: IAutoMovieMotionHumanActionContext<IPresent>,
   ): ReturnType<typeof wield> {
-    const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? 1, {
-      kind: "range", minimum: 0, maximum: null, unit: "s",
-    });
-    if (!hold.success) return humanValidationFailure(context, hold.errors);
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"raise" | "presented">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "raise", length: 0.7, event: false },
-        { name: "presented", length: hold.value, fixed: true },
-      ],
-    });
-    if (!clock.success) return clock;
-    return wield(context, clock.value, "presented", [
+    const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "hold",
+      context.params.hold ?? 1,
       {
-        time: "presented",
-        pose: FIREARM_POSES[context.params.carriage ?? "aim"],
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
       },
-    ], clock.warnings);
+    );
+    if (!hold.success) return humanValidationFailure(context, hold.errors);
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"raise" | "presented">> = AutoMovieMotionHumanPhases.sequenceResult(
+      context,
+      {
+        phases: [
+          { name: "raise", length: 0.7, event: false },
+          { name: "presented", length: hold.value, fixed: true },
+        ],
+      },
+    );
+    if (!clock.success) return clock;
+    return wield(
+      context,
+      clock.value,
+      "presented",
+      [
+        {
+          time: "presented",
+          pose: FIREARM_POSES[context.params.carriage ?? "aim"],
+        },
+      ],
+      clock.warnings,
+    );
   }
 
   /**
@@ -169,19 +185,28 @@ export namespace AutoMovieMotionHumanFirearm {
   export function fire(
     context: IAutoMovieMotionHumanActionContext<IFire>,
   ): ReturnType<typeof wield> {
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"press" | "break" | "risen">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "press", length: 0.1, event: false },
-        { name: "break", length: 0.07 },
-        { name: "risen", length: 0.25 },
-      ],
-    });
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"press" | "break" | "risen">> = AutoMovieMotionHumanPhases.sequenceResult(
+      context,
+      {
+        phases: [
+          { name: "press", length: 0.1, event: false },
+          { name: "break", length: 0.07 },
+          { name: "risen", length: 0.25 },
+        ],
+      },
+    );
     if (!clock.success) return clock;
-    return wield(context, clock.value, "break", [
-      { time: "break", pose: FIREARM_POSES.aim },
-      { time: "risen", pose: FIREARM_POSES.recoil },
-      { time: "end", pose: FIREARM_POSES.aim },
-    ], clock.warnings);
+    return wield(
+      context,
+      clock.value,
+      "break",
+      [
+        { time: "break", pose: FIREARM_POSES.aim },
+        { time: "risen", pose: FIREARM_POSES.recoil },
+        { time: "end", pose: FIREARM_POSES.aim },
+      ],
+      clock.warnings,
+    );
   }
 
   /** A surrender held with the hands on the head. */
@@ -211,20 +236,32 @@ export namespace AutoMovieMotionHumanFirearm {
   export function surrender(
     context: IAutoMovieMotionHumanActionContext<ISurrender>,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? 2, {
-      kind: "range", minimum: 0, maximum: null, unit: "s",
-    });
+    const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "hold",
+      context.params.hold ?? 2,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+      },
+    );
     if (!hold.success) return humanValidationFailure(context, hold.errors);
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"raise" | "surrendered">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "raise", length: 0.8, event: false },
-        { name: "surrendered", length: hold.value, fixed: true },
-      ],
-    });
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"raise" | "surrendered">> = AutoMovieMotionHumanPhases.sequenceResult(
+      context,
+      {
+        phases: [
+          { name: "raise", length: 0.8, event: false },
+          { name: "surrendered", length: hold.value, fixed: true },
+        ],
+      },
+    );
     if (!clock.success) return clock;
     const phases: typeof clock.value = clock.value;
     const stood: ReturnType<typeof baseStand> = baseStand(context, { phases });
-    const base: ReturnType<typeof baseStand> = clock.warnings === undefined ? stood : { ...stood, warnings: [...clock.warnings, ...(stood.warnings ?? [])] };
+    const base: ReturnType<typeof baseStand> = clock.warnings === undefined
+      ? stood
+      : { ...stood, warnings: [...clock.warnings, ...(stood.warnings ?? [])] };
     if (!base.success) return base;
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
@@ -262,7 +299,9 @@ export namespace AutoMovieMotionHumanFirearm {
     warnings: ReturnType<typeof baseStand>["warnings"],
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const stood: ReturnType<typeof baseStand> = baseStand(context, { phases });
-    const base: ReturnType<typeof baseStand> = warnings === undefined ? stood : { ...stood, warnings: [...warnings, ...(stood.warnings ?? [])] };
+    const base: ReturnType<typeof baseStand> = warnings === undefined
+      ? stood
+      : { ...stood, warnings: [...warnings, ...(stood.warnings ?? [])] };
     if (!base.success) return base;
     const hand: AutoMovieHumanSide = context.params.hand ?? "right";
     const aimed: ReturnType<typeof firearmEyeFrame> = firearmEyeFrame(

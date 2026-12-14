@@ -5,8 +5,8 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPropReader,
@@ -19,15 +19,15 @@ import type {
 
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { readProp } from "../grip/readProp";
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanPostureBones } from "../reference-frames/prepareHumanPostureBones";
 import type { ISolids } from "./ISolids";
 import { digitBones } from "./digitBones";
 import { placed } from "./placed";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 export function prepareSolidsAt(
   context: IAutoMovieMotionHumanActionContext,
@@ -106,7 +106,12 @@ export function prepareSolidsAt(
     prepareHumanColliderPlacement(performer.body);
   const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
     performer.prepareBones();
-  return readHumanValidation(context, (): ISolids => ({
-    grip: "power", colliders: placed(place(bones(context.offset + t))),
-  }), t);
+  return readHumanValidation(
+    context,
+    (): ISolids => ({
+      grip: "power",
+      colliders: placed(place(bones(context.offset + t))),
+    }),
+    t,
+  );
 }

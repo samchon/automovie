@@ -29,5 +29,7 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const candidate: ReturnType<typeof prepareHumanTrunkCrouchCandidate<Instant>> =
     prepareHumanTrunkCrouchCandidate(context, props);
-  return candidate.success ? { ...candidate, value: candidate.value.complete() } : candidate;
+  return candidate.success
+    ? { ...candidate, value: candidate.value.complete() }
+    : candidate;
 }

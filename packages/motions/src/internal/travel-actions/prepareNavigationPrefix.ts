@@ -1,5 +1,13 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanStep, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanNavigation } from "../../authoring/AutoMovieMotionHumanNavigation";
 import type { prepareLocomotion } from "../step/prepareLocomotion";
@@ -25,7 +33,13 @@ export function prepareNavigationPrefix(
     const sequence: IAutoMovieVector3[] = [];
     for (const { origin, to, start, span, delta } of spans) {
       if (distance <= start + span) {
-        sequence.push(AutoMovieEngineVector3.addScaled(origin, delta, (distance - start) / span));
+        sequence.push(
+          AutoMovieEngineVector3.addScaled(
+            origin,
+            delta,
+            (distance - start) / span,
+          ),
+        );
         break;
       }
       sequence.push(to);

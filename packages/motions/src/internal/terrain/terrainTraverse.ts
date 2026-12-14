@@ -9,9 +9,9 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
@@ -67,35 +67,48 @@ export function terrainTraverse(
     ...(on === undefined ? {} : { on }),
   });
   // Footwork already normalizes each plant to the admitted interval.
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: footwork.success || footwork.value === null
-      ? phases
-      : { ...phases, end: footwork.value.end },
-    base: footwork,
-    parts: [],
-    decisive: "arrived",
-    family: "traverseTerrain",
-    interrupts: defineHumanCuts({
-      rows: [
-        {
-          target: "traverseTerrain",
-          window: { start: "arrived", end: 1 },
-          blend: "deliberate",
-          keep: ["stanceFoot"],
-        },
-      ],
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: footwork.success || footwork.value === null
+        ? phases
+        : { ...phases, end: footwork.value.end },
+      base: footwork,
+      parts: [],
+      decisive: "arrived",
+      family: "traverseTerrain",
+      interrupts: defineHumanCuts({
+        rows: [
+          {
+            target: "traverseTerrain",
+            window: { start: "arrived", end: 1 },
+            blend: "deliberate",
+            keep: ["stanceFoot"],
+          },
+        ],
+      }),
+      yields: ["head", "leftArm", "rightArm", "leftHand", "rightHand"],
     }),
-    yields: ["head", "leftArm", "rightArm", "leftHand", "rightHand"],
-  }), clock);
+    clock,
+  );
 
   function refuseDuration(axis: string, value: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return refuseHumanMotion({
-      kind: "parameter",
-      axis,
-      value,
-      feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" },
-      reason: "a traverse step or final stance needs positive time",
-      fix: "give the step or hold a positive duration in seconds",
-    }, context.offset, context.entry.posture.root);
+    return refuseHumanMotion(
+      {
+        kind: "parameter",
+        axis,
+        value,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "s",
+        },
+        reason: "a traverse step or final stance needs positive time",
+        fix: "give the step or hold a positive duration in seconds",
+      },
+      context.offset,
+      context.entry.posture.root,
+    );
   }
 }

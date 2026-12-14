@@ -1,19 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BOARD_BANDS } from "./BOARD_BANDS";
 import { BOARD_ESTIMATES as ESTIMATES } from "./BOARD_ESTIMATES";
 import { BOARD_NAMES as NAMES } from "./BOARD_NAMES";
 import { BOARD_SIZES } from "./BOARD_SIZES";
 import { BOARD_UNITS } from "./BOARD_UNITS";
 import type { IBoardSize } from "./IBoardSize";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A wall board: a whiteboard, a blackboard or a cork notice board. */
 export function createBoardArchetype(

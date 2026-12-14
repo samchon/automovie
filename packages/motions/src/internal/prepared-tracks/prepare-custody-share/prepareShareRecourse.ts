@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -11,6 +10,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import type { IShareHolder } from "./IShareHolder";
 import type { IShareReachKey } from "./IShareReachKey";
@@ -52,7 +52,9 @@ export function prepareShareRecourse({
       }));
     },
   );
-  const requested: number = Number(initial.errors[0]?.axis.match(/^holders\[(\d+)\]/)?.[1]);
+  const requested: number = Number(
+    initial.errors[0]?.axis.match(/^holders\[(\d+)\]/)?.[1],
+  );
   const side: AutoMovieHumanSide = setup.local.find(
     (holder: IShareHolder): boolean => holder.index === requested,
   )?.side ?? setup.local[0]!.side;
@@ -77,8 +79,14 @@ export function prepareShareRecourse({
     const poses: ReturnType<typeof prepareKeys> = prepareKeys(adjusted);
     if (!poses.success) return withContactWarnings(poses, prepared);
     const alternative: ReturnType<typeof hands> = hands(poses.value);
-    const warnings: readonly IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(poses.warnings ?? []), ...(alternative.warnings ?? [])];
-    const metadata: Pick<typeof alternative, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    const warnings: readonly IAutoMovieMotionError[] = [
+      ...(prepared.warnings ?? []),
+      ...(poses.warnings ?? []),
+      ...(alternative.warnings ?? []),
+    ];
+    const metadata: Pick<typeof alternative, "warnings"> = warnings.length === 0
+      ? {}
+      : { warnings };
     if (!alternative.success) {
       if (alternative.errors.every(({ kind }) => kind === "reach")) continue;
       return { ...alternative, ...metadata };

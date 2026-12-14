@@ -1,14 +1,17 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { SIDES as MEASURE_HUMAN_HAND_VOICE_SIDES } from "../../../reference-frames/SIDES";
+import { locateHumanFrameFailure } from "../../../reference-frames/locateHumanFrameFailure";
 import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "../prepare-human-hand-voice-timing/IHumanVoiceTiming";
 import { prepare as prepareHumanHandVoiceTimingPrepare } from "../prepare-human-hand-voice-timing/prepare";
 import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
@@ -29,9 +32,6 @@ import { midi as measureHumanHandVoiceMidi } from "./midi";
 import { missing as measureHumanHandVoiceMissing } from "./missing";
 import { prepareApproach } from "./prepareApproach";
 import { transition as measureHumanHandVoiceTransition } from "./transition";
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
-import { locateHumanFrameFailure } from "../../../reference-frames/locateHumanFrameFailure";
 
 /**
  * Choose a path through simultaneous string/fret/finger states as in
@@ -69,9 +69,15 @@ export function measure(
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
     }));
   if (instrument.type === "fretted") {
-    collect(admitHumanNumericRange("instrument.frets", instrument.frets, {
-      kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
-    }));
+    collect(
+      admitHumanNumericRange("instrument.frets", instrument.frets, {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        whole: true,
+        unit: "",
+      }),
+    );
     const sounding: AutoMovieHumanSide = (instrument.stop ?? "left") === "left"
       ? "right"
       : "left";
@@ -82,7 +88,9 @@ export function measure(
         fix: "enable the sounding hand or ask for fretting only",
       }));
     for (const [index, { site, pitch }] of instrument.strings.entries()) {
-      collect(measureHumanHandVoiceMidi(`instrument.strings[${index}].pitch`, pitch));
+      collect(
+        measureHumanHandVoiceMidi(`instrument.strings[${index}].pitch`, pitch),
+      );
       if (!prop.success) continue;
       const string: IAutoMovieAffordance | undefined = prop.value.prop.affordances?.find(
         (affordance: IAutoMovieAffordance): boolean => affordance.id === site,
@@ -105,7 +113,10 @@ export function measure(
     left: instrumentDigits(context, "left"),
     right: instrumentDigits(context, "right"),
   };
-  const approach: ReturnType<typeof prepareApproach> = prepareApproach(context, reader);
+  const approach: ReturnType<typeof prepareApproach> = prepareApproach(
+    context,
+    reader,
+  );
   const order: number[] = [...clock.keys()];
   if (clock.some(({ at, contact }): boolean => at !== contact))
     order.sort((a: number, b: number): number => clock[a]!.contact - clock[b]!.contact);

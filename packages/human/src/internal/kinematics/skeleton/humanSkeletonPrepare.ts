@@ -23,9 +23,9 @@ import { humanFootSurfaceDerive } from "../../foot/foot-surface/humanFootSurface
 import { humanBindingInputsRings } from "../../joint/binding-inputs/humanBindingInputsRings";
 import { humanJointCentresDerive } from "../../joint/joint-centres/humanJointCentresDerive";
 import { humanNeckSurfaceDerive } from "../../neck/neck-surface/humanNeckSurfaceDerive";
-import { humanResultFailure } from "../../result/humanResultFailure";
 import { HUMAN_NEUTRAL_LEVEL } from "../../rest-pose/neutral/HUMAN_NEUTRAL_LEVEL";
 import { humanNeutralDerive } from "../../rest-pose/neutral/humanNeutralDerive";
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanPreparedKinematicsPrepare } from "../prepared-kinematics/humanPreparedKinematicsPrepare";
 
 /**
@@ -39,7 +39,9 @@ export function humanSkeletonPrepare(
   params: IAutoMovieHumanParameters,
   options: IAutoMovieHumanSkeleton.IPrepareOptions = {},
 ): IAutoMovieResult<IAutoMovieHumanPoseEvaluator, IAutoMovieGeometryError, null> {
-  const anatomy: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
+  const anatomy: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(
+    params,
+  );
   const height: number = anatomy.stature;
   if (height <= 0)
     return humanResultFailure(
@@ -54,7 +56,9 @@ export function humanSkeletonPrepare(
   const warnings: IAutoMovieGeometryError[] = [];
   let calibration: IAutoMovieHumanBodyCalibration;
   if (options.calibration === undefined) {
-    const authored: ReturnType<typeof humanBodyLawCalibrate> = humanBodyLawCalibrate(params);
+    const authored: ReturnType<typeof humanBodyLawCalibrate> = humanBodyLawCalibrate(
+      params,
+    );
     if (!authored.success) return authored;
     if (authored.warnings !== undefined) warnings.push(...authored.warnings);
     calibration = authored.value.body;
@@ -63,7 +67,10 @@ export function humanSkeletonPrepare(
   const scale: number = mmScale / 1000;
   let footSurface: IAutoMovieHumanFootSurface.IOutput | undefined;
   if (options.footSurface) {
-    const foot: ReturnType<typeof humanFootSurfaceDerive> = humanFootSurfaceDerive(calibration, scale);
+    const foot: ReturnType<typeof humanFootSurfaceDerive> = humanFootSurfaceDerive(
+      calibration,
+      scale,
+    );
     if (foot.warnings !== undefined) warnings.push(...foot.warnings);
     if (!foot.success) return { ...foot, warnings };
     footSurface = foot.value;
@@ -81,14 +88,22 @@ export function humanSkeletonPrepare(
     neckSurface = neck.value;
   }
 
-  const centres: ReturnType<typeof humanJointCentresDerive> = humanJointCentresDerive(calibration);
+  const centres: ReturnType<typeof humanJointCentresDerive> = humanJointCentresDerive(
+    calibration,
+  );
   if (centres.warnings !== undefined) warnings.push(...centres.warnings);
   if (!centres.success) return { ...centres, warnings };
   const bind: IAutoMovieHumanJointCentres.IJoint[] = centres.value;
-  const rings: ReturnType<typeof humanBindingInputsRings> = humanBindingInputsRings(calibration, HUMAN_NEUTRAL_LEVEL);
+  const rings: ReturnType<typeof humanBindingInputsRings> = humanBindingInputsRings(
+    calibration,
+    HUMAN_NEUTRAL_LEVEL,
+  );
   if (rings.warnings !== undefined) warnings.push(...rings.warnings);
   if (!rings.success) return { ...rings, warnings };
-  const neutral: IAutoMovieHumanNeutral.IOutput = humanNeutralDerive(rings.value, bind);
+  const neutral: IAutoMovieHumanNeutral.IOutput = humanNeutralDerive(
+    rings.value,
+    bind,
+  );
   const joints: IAutoMovieHumanJointCentres.IJoint[] = neutral.joints;
   const kinematics: IAutoMovieHumanPreparedKinematics.IPrepared =
     humanPreparedKinematicsPrepare(joints, neutral, scale, mmScale);

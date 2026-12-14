@@ -6,15 +6,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareWalkStation } from "../locomotion/prepareWalkStation";
 import type { IPreparedWalkStation } from "../locomotion/IPreparedWalkStation";
+import type { IWalkDrill } from "../locomotion/IWalkDrill";
+import { prepareWalkStation } from "../locomotion/prepareWalkStation";
 import { type IWalkStationPlan } from "./IWalkStationPlan";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { type IWalkTempoPlan } from "./IWalkTempoPlan";
 import { retimeWalk } from "./retimeWalk";
 import { prepareUnevenness } from "./walk-clock/prepareUnevenness";
 import { walkClockEntrainment } from "./walkClockEntrainment";
-import type { IWalkDrill } from "../locomotion/IWalkDrill";
 import { walkTempo } from "./walkTempo";
 
 /**
@@ -63,16 +63,21 @@ export function walkClock(
   // A gait that draws its own tempo keeps its station by matching the slot's speed; a cadenced one keeps its count.
   const stationed: IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError> =
     station === undefined || gait.called === true
-    ? { success: true, value: tempo }
-    : prepareWalkStation(
-        context,
-        tempo,
-        station.point,
-        context.offset,
-        station.end,
-      );
-  const warnings: IAutoMovieMotionError[] = [...(entrained.warnings ?? []), ...(stationed.warnings ?? [])];
-  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+      ? { success: true, value: tempo }
+      : prepareWalkStation(
+          context,
+          tempo,
+          station.point,
+          context.offset,
+          station.end,
+        );
+  const warnings: IAutoMovieMotionError[] = [
+    ...(entrained.warnings ?? []),
+    ...(stationed.warnings ?? []),
+  ];
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (entrained.success && stationed.success) return { ...stationed, ...notes };
   return {
     success: false,

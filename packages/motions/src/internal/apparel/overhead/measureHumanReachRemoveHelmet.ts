@@ -43,5 +43,8 @@ export function measureHumanReachRemoveHelmet(
   const lifted: number = placed + humanTimingTransport(
     AutoMovieEngineVector3.distance(seated.position, raised.position),
   );
-  return { ...prepared, value: { placed, lifted, release: lifted + HUMAN_TIMING_PAUSES.brief } };
+  return {
+    ...prepared,
+    value: { placed, lifted, release: lifted + HUMAN_TIMING_PAUSES.brief },
+  };
 }

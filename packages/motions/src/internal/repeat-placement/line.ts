@@ -3,8 +3,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieResult,
@@ -12,10 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanStrokeFramed } from "./humanStrokeFramed";
-import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { humanStrokeFramed } from "./humanStrokeFramed";
+import { humanStrokeSideOf } from "./humanStrokeSideOf";
 
 /**
  * A held tool's grip-to-face line at a second, a unit vector in the stroke
@@ -36,16 +36,28 @@ export function line(
       reason: "only a held tool has a grip-to-face line to slide along",
       fix: "give the slide's direction as a vector in the goal's frame",
     }, context.offset + t);
-  const side: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, effector, t);
+  const side: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(
+    context,
+    effector,
+    t,
+  );
   if (!side.success) return side;
-  const target: ReturnType<typeof humanStrokeFramed> = humanStrokeFramed(context, effector, t);
+  const target: ReturnType<typeof humanStrokeFramed> = humanStrokeFramed(
+    context,
+    effector,
+    t,
+  );
   if (!target.success) return withContactWarnings(target, side);
   const grip: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "site", site: side.value === "left" ? "gripLeft" : "gripRight" },
     })(t);
-  const face: typeof grip = AutoMovieMotionHumanFrame.prepareAt(context, { target: target.value })(t);
-  const frame: typeof grip = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal })(t);
+  const face: typeof grip = AutoMovieMotionHumanFrame.prepareAt(context, { target: target.value })(
+    t,
+  );
+  const frame: typeof grip = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal })(
+    t,
+  );
   if (!grip.success || !face.success || !frame.success)
     return withContactWarnings<ReturnType<typeof line>>({
       success: false,
@@ -56,11 +68,22 @@ export function line(
         ...(frame.success ? [] : frame.errors),
       ],
     }, side, target, grip, face, frame);
-  return withContactWarnings({
-    ...frame,
-    value: AutoMovieEngineVector3.normalize(AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.value.rotation),
-      AutoMovieEngineVector3.subtract(face.value.position, grip.value.position),
-    )),
-  }, side, target, grip, face);
+  return withContactWarnings(
+    {
+      ...frame,
+      value: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(frame.value.rotation),
+          AutoMovieEngineVector3.subtract(
+            face.value.position,
+            grip.value.position,
+          ),
+        ),
+      ),
+    },
+    side,
+    target,
+    grip,
+    face,
+  );
 }

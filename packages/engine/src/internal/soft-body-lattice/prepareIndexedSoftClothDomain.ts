@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieIndexedSoftCloth,
-  IAutoMovieConstraintValidation,
   IAutoMovieConstraintError,
+  IAutoMovieConstraintValidation,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieResult,
 } from "@automovie/interface";
 

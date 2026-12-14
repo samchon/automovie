@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionRotorcraft, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionRotorcraft,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 
 import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
@@ -35,12 +38,19 @@ export function autorotate<Link extends string>(
   const course = prepared.value;
   const value: IAutoMovieMotionEntityPlan<Link> = course !== null
     ? (binding === undefined ? bind(entity, 0, course, [rotor]) : bindEntityRootMotion(entity, course)).value
-    : holdEntityPlan(entity, {
-        position: descent.position,
-        rotation: AutoMovieEngineQuaternion.prepareFromEuler()({
-          order: "YXZ", x: descent.pitch, y: descent.heading % 360, z: 0,
-        }),
-      }, descent.time);
+    : holdEntityPlan(
+        entity,
+        {
+          position: descent.position,
+          rotation: AutoMovieEngineQuaternion.prepareFromEuler()({
+            order: "YXZ",
+            x: descent.pitch,
+            y: descent.heading % 360,
+            z: 0,
+          }),
+        },
+        descent.time,
+      );
   if (prepared.success) {
     if (binding === undefined) return { ...prepared, value };
     return {
@@ -50,11 +60,23 @@ export function autorotate<Link extends string>(
       ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
     };
   }
-  const errors: AutoMovieMotionRotorcraft.IError[] = prepared.errors.map((error) => {
-    const index: string | undefined = /^keys\[(\d+)\]/u.exec(error.axis)?.[1];
-    const point = index === undefined ? descent : descent.keys[Number(index)] ?? descent;
-    return { ...error, location: { subject: entity.id, filmTime: point.time, point: point.position, ...error.location } };
-  });
+  const errors: AutoMovieMotionRotorcraft.IError[] = prepared.errors.map(
+    (error) => {
+      const index: string | undefined = /^keys\[(\d+)\]/u.exec(error.axis)?.[1];
+      const point = index === undefined
+        ? descent
+        : (descent.keys[Number(index)] ?? descent);
+      return {
+        ...error,
+        location: {
+          subject: entity.id,
+          filmTime: point.time,
+          point: point.position,
+          ...error.location,
+        },
+      };
+    },
+  );
   if (binding !== undefined) errors.push(binding);
   return { ...prepared, value, errors };
 }

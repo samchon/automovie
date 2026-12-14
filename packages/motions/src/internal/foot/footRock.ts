@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareRocked } from "./prepareRocked";
 import { turned } from "./turned";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Raises a planted foot's heel over its ball, or its toes over its heel, by

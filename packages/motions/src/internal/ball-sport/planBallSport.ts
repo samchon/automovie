@@ -2,10 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBallSport,
@@ -15,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -36,9 +36,11 @@ import {
   prepareHumanPlacedShoulders,
 } from "../body-placement/prepareHumanPlacedShoulders";
 import { ballCourt } from "../court-ball/ballCourt";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import {
   prepareHumanPlacedJoint,
 } from "../martial-forms/prepareHumanPlacedJoint";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   composeMotionHumanAction,
 } from "../phase-clock/composeMotionHumanAction";
@@ -51,7 +53,6 @@ import { humanBasePlants } from "../stance-preparation/humanBasePlants";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { prepareHumanPlacedGrid } from "../stretching/prepareHumanPlacedGrid";
 import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanTrunkPoseSway } from "../trunk-pose/humanTrunkPoseSway";
 import {
   prepareHumanTrunkPosePivot,
@@ -70,7 +71,6 @@ import { RELEASE } from "./plan-ball-sport/RELEASE";
 import { SET_HAND } from "./plan-ball-sport/SET_HAND";
 import { palmExtent } from "./plan-ball-sport/palmExtent";
 import { throwInRelease } from "./throwInRelease";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -145,17 +145,35 @@ export function planBallSport(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     body.measure;
-  const admittedCount: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", p.count ?? 4, {
-    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
-  });
+  const admittedCount: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "count",
+    p.count ?? 4,
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: Number.MAX_SAFE_INTEGER,
+      whole: true,
+      unit: "",
+    },
+  );
   if (!admittedCount.success) return admittedCount;
   const count: typeof admittedCount.value = admittedCount.value;
   const hold: number = p.hold ?? HOLD;
-  const admittedHold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", hold, {
-    kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s",
-  });
+  const admittedHold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    hold,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: Number.MAX_VALUE,
+      unit: "s",
+    },
+  );
   if (!admittedHold.success) return admittedHold;
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, p.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    p.manner,
+  );
   if (!manner.success) return manner;
   const modifiers: IAutoMovieMotionManner.IModifiers = manner.value;
   // The ready stance has no stroke: it is held through `strokeEnd`, as the
@@ -210,10 +228,12 @@ export function planBallSport(
   );
   const arm: number = m.upperArm + m.forearm;
   // All these strokes keep the entry heading while the trunk sinks or pitches.
-  const local: ReturnType<typeof prepareHumanFramePoint> = prepareHumanFramePoint({
-    origin: { x: 0, y: 0, z: 0 },
-    yaw: entry.yaw,
-  });
+  const local: ReturnType<typeof prepareHumanFramePoint> = prepareHumanFramePoint(
+    {
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: entry.yaw,
+    },
+  );
   function rest(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanArmAngles.IAngles {
@@ -247,7 +267,9 @@ export function planBallSport(
       ? crouch(0.08, 25)
       : crouch(0.05, p.kind === "set" ? 5 : 15);
   if (lowering?.success === false) return withContactWarnings(lowering, manner, phaseResult);
-  const primitives: IAutoMovieMotionHumanPrimitive[] = lowering === undefined ? [] : [lowering.value];
+  const primitives: IAutoMovieMotionHumanPrimitive[] = lowering === undefined
+    ? []
+    : [lowering.value];
 
   // A throw-in's real ball: its grips and its launch.
   let thrown: ReturnType<typeof throwInRelease>["value"] = undefined;
@@ -530,14 +552,19 @@ export function planBallSport(
       break;
     }
   }
-  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-    base: humanBaseStill(clock.end, entry, humanBasePlants()),
-    clock,
-    primitives,
-    contact: "stroke",
-  });
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base: humanBaseStill(clock.end, entry, humanBasePlants()),
+      clock,
+      primitives,
+      contact: "stroke",
+    },
+  );
   if (!composed.success) return withContactWarnings(composed, manner, phaseResult, lowering);
-  const planned: IAutoMovieMotionHumanActionPlan = { ...composed.value, events: phases.events() };
+  const planned: IAutoMovieMotionHumanActionPlan = {
+    ...composed.value,
+    events: phases.events(),
+  };
   const value: IAutoMovieMotionHumanActionPlan = thrown === undefined
     ? planned
     : {
@@ -545,5 +572,10 @@ export function planBallSport(
         contacts: [...planned.contacts, ...thrown.contacts],
         launches: [...(planned.launches ?? []), ...thrown.launches],
       };
-  return withContactWarnings({ ...composed, value }, manner, phaseResult, lowering);
+  return withContactWarnings(
+    { ...composed, value },
+    manner,
+    phaseResult,
+    lowering,
+  );
 }

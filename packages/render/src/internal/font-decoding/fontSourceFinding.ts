@@ -8,5 +8,14 @@ export function fontSourceFinding(
   reason: string,
   fix: string,
 ): IAutoMovieConstraintError {
-  return { domain: "constraint", kind: "type", severity: "error", path, value, expected, reason, fix };
+  return {
+    domain: "constraint",
+    kind: "type",
+    severity: "error",
+    path,
+    value,
+    expected,
+    reason,
+    fix,
+  };
 }

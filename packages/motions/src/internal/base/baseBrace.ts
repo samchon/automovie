@@ -13,9 +13,9 @@ import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
 import { prepareBrace } from "../floor-support/bracing/prepareBrace";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
 import { prepareBaseBracePalms } from "../material-contact/geometry/prepareBaseBracePalms";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Step into a wide, lowered stance with the palms raised toward the force.
@@ -78,7 +78,9 @@ export function baseBrace<Instant extends string>(
   if (palms === undefined) return { ...stance, value: base };
   const fitted: ReturnType<typeof palms.value> = palms.value(base);
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(palms.warnings ?? []), ...(stance.warnings ?? []), ...(fitted.warnings ?? []),
+    ...(palms.warnings ?? []),
+    ...(stance.warnings ?? []),
+    ...(fitted.warnings ?? []),
   ];
   return warnings.length === 0 ? fitted : { ...fitted, warnings };
 }

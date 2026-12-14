@@ -38,7 +38,10 @@ export function nearestQuadrupedForeRoot<Fit>(
       const middle: number = near + (far - near) / 2;
       const inside: Fit | undefined = fit(middle);
       if (inside !== undefined && middle !== near) {
-        let selected: IQuadrupedForeRootFit<Fit> = { height: middle, fit: inside };
+        let selected: IQuadrupedForeRootFit<Fit> = {
+          height: middle,
+          fit: inside,
+        };
         AutoMovieEngineMath.bracketedBisection(
           (height: number): boolean => {
             const fitted: Fit | undefined = fit(height);

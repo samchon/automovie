@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { readMotionTrajectoryError } from "./readMotionTrajectoryError";
 
@@ -14,6 +17,8 @@ export function refuseTrajectory(
   return {
     success: false,
     value: null,
-    errors: [readMotionTrajectoryError(axis, value, reason, fix, feasible, kind)],
+    errors: [
+      readMotionTrajectoryError(axis, value, reason, fix, feasible, kind),
+    ],
   };
 }

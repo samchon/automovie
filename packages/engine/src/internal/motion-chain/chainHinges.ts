@@ -13,10 +13,10 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineMotionChainHinges } from "../../motion/IAutoMovieEngineMotionChainHinges";
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { prepareArticulatedRig } from "../articulated-rig/prepareArticulatedRig";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import { chainWave } from "./chainWave";
@@ -117,7 +117,10 @@ export function chainHinges<Link extends string>(
   let station: number = first.z;
   for (const [k, frame] of frames.entries()) {
     const at: IAutoMovieVector3 = frame.translation;
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, first);
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      at,
+      first,
+    );
     const lateral: number = Math.abs(AutoMovieEngineVector3.dot(offset, side));
     if (lateral > FILM_REFINEMENT)
       return refuseKernel(

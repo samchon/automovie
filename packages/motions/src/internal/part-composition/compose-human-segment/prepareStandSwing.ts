@@ -51,7 +51,11 @@ export function prepareStandSwing(
   const { context: { entry } }: ISegment = segment;
   if (transition?.kind !== "inertialize" || transition.offset === undefined)
     return undefined;
-  const track: ReturnType<typeof standSwingLeg> = standSwingLeg(segment.name, entry, segment.motion);
+  const track: ReturnType<typeof standSwingLeg> = standSwingLeg(
+    segment.name,
+    entry,
+    segment.motion,
+  );
   if (track === undefined) return undefined;
   const side: AutoMovieHumanSide = track.limb === "leftLeg" ? "left" : "right";
   const limb: IStandSwing["limb"] = `${side}Leg`;
@@ -64,10 +68,14 @@ export function prepareStandSwing(
     rotation: prepareReadPreparedRotation(track.rotation)(track.end),
     toes: 0,
   };
-  const low: ReturnType<typeof prepareLevelClearance> = prepareLevelClearance(body, side);
+  const low: ReturnType<typeof prepareLevelClearance> = prepareLevelClearance(
+    body,
+    side,
+  );
   const floor: number = low(to, to.toes);
   const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    foot.rotation, { x: 1, y: 0, z: 0 },
+    foot.rotation,
+    { x: 1, y: 0, z: 0 },
   );
   const from: IWalkFootEnd = {
     ...foot,
@@ -92,11 +100,20 @@ export function prepareStandSwing(
     clearanceAt: (placement: IAutoMovieMotionHumanFoot.IPlacement, flexion: number): number =>
       low(placement, clampToes(flexion)) - floor,
   });
-  const range: ReturnType<typeof prepareSwingAnkleAt> = prepareSwingAnkleAt(body, side, foot.rotation);
+  const range: ReturnType<typeof prepareSwingAnkleAt> = prepareSwingAnkleAt(
+    body,
+    side,
+    foot.rotation,
+  );
   const unloadedAnkle: ReturnType<ReturnType<typeof prepareWalkLegAnkleRange>> =
     prepareWalkLegAnkleRange(body)(humanFootHeading(foot.rotation));
-  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [hip, knee]);
-  const reference: ReturnType<typeof prepareHumanLimbReference> = prepareHumanLimbReference(limb);
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    hip,
+    knee,
+  ]);
+  const reference: ReturnType<typeof prepareHumanLimbReference> = prepareHumanLimbReference(
+    limb,
+  );
   return {
     limb,
     read(

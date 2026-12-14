@@ -3,17 +3,17 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { planHumanWalk } from "../walk-footprints/planHumanWalk";
-import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
+import { planHumanWalk } from "../walk-footprints/planHumanWalk";
+import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
 
 /**
  * Walks to a root frame in whole steps between two instants of the act and
@@ -44,7 +44,11 @@ export function stepToward<Instant extends string>(
     path: [target.position],
     face: humanFrameHeading(target.rotation),
   };
-  const walked: ReturnType<typeof planHumanWalk> = planHumanWalk(context, route, start);
+  const walked: ReturnType<typeof planHumanWalk> = planHumanWalk(
+    context,
+    route,
+    start,
+  );
   if (!walked.success) return withContactWarnings(walked, requested);
   const plan: IHumanWalkPlan = walked.value;
   if (start + plan.end > end + 1e-9)
@@ -61,5 +65,9 @@ export function stepToward<Instant extends string>(
       reason: `the steps take ${plan.end.toFixed(3)} s, but ${props.start} to ${props.end} lasts ${(end - start).toFixed(3)} s`,
       fix: "lengthen the window to the steps' seconds or step to a nearer target",
     }], start, target.position), requested, walked);
-  return withContactWarnings(prepareHumanWalk(context, plan, route, start, props.phases.end), requested, walked);
+  return withContactWarnings(
+    prepareHumanWalk(context, plan, route, start, props.phases.end),
+    requested,
+    walked,
+  );
 }

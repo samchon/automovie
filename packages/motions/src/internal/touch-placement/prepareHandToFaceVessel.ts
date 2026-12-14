@@ -1,13 +1,13 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDrinkingArm,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTouchDrink,
   IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

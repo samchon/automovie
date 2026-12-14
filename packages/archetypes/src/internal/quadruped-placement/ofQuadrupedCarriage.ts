@@ -1,5 +1,5 @@
-import { admitQuadrupedCarriage } from "./admitQuadrupedCarriage";
 import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
+import { admitQuadrupedCarriage } from "./admitQuadrupedCarriage";
 
 /*
  * Explicit rigid carriers for a quadruped's accessories and contacts. Species

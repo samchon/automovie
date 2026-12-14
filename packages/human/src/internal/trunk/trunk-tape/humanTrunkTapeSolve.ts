@@ -7,18 +7,18 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieConstructionView,
-  IAutoMovieHumanTrunkTape,
   IAutoMovieGeometryError,
+  IAutoMovieHumanTrunkTape,
+  IAutoMovieResult,
   IAutoMovieViewCurves,
   IAutoMovieViewPart,
   IAutoMovieViewSection,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanResultFailure } from "../../result/humanResultFailure";
-import { HUMAN_TRUNK_TAPE_PHASES } from "./HUMAN_TRUNK_TAPE_PHASES";
-import { humanResultReason } from "../../result/humanResultReason";
 import { humanResultContext } from "../../result/humanResultContext";
+import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanResultReason } from "../../result/humanResultReason";
+import { HUMAN_TRUNK_TAPE_PHASES } from "./HUMAN_TRUNK_TAPE_PHASES";
 
 /**
  * Solve the base's shoulder at the site.

@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieSolidMesh,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanBodySurface,
   IAutoMovieResult,
+  IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
 import { humanBodySurfaceGenerate } from "../internal/body-surface/body-surface/humanBodySurfaceGenerate";

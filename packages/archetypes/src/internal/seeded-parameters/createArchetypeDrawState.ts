@@ -1,7 +1,7 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
 
 /** Start an independent draw session's seed and mutable result records. */

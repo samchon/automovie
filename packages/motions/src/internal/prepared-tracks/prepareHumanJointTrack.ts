@@ -13,7 +13,11 @@ export function prepareHumanJointTrack(
     type: "joint",
     ...prepareHumanTrackBase(keys),
     bone: keys.bone,
-    angles: prepareHumanCurve({ type: "vector", keys: keys.angles }, false, read),
+    angles: prepareHumanCurve(
+      { type: "vector", keys: keys.angles },
+      false,
+      read,
+    ),
     blend: keys.blend,
   };
 }

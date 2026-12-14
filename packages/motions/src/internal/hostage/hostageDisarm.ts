@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetSite,
@@ -14,6 +13,7 @@ import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Take a knife or a handgun from a resisting partner.
@@ -45,20 +45,23 @@ export function hostageDisarm(
       to: wrist,
     })(0);
   if (!distance.success) return distance;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "gripped" | "taken">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      {
-        name: "approach",
-        length: {
-          type: "transport",
-          reach: distance.value,
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "gripped" | "taken">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        {
+          name: "approach",
+          length: {
+            type: "transport",
+            reach: distance.value,
+          },
+          event: false,
         },
-        event: false,
-      },
-      { name: "gripped", length: lever ?? 0.5, fixed: true },
-      { name: "taken", length: 0.4 },
-    ],
-  });
+        { name: "gripped", length: lever ?? 0.5, fixed: true },
+        { name: "taken", length: 0.4 },
+      ],
+    },
+  );
   if (!clock.success) return withContactWarnings(clock, distance);
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "gripped" | "taken" | "end"> = clock.value;
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {

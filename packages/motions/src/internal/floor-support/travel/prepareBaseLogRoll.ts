@@ -66,7 +66,13 @@ export function prepareBaseLogRoll(
   })(0);
   if (!frame.success) return frame;
   const pelvis: IAutoMovieVector3 = frame.value.position;
-  const measured: ReturnType<typeof count> = count(p, from.turn, step, pelvis, travel);
+  const measured: ReturnType<typeof count> = count(
+    p,
+    from.turn,
+    step,
+    pelvis,
+    travel,
+  );
   if (!measured.success) return withContactWarnings(measured, frame);
   const halves: number = measured.value;
   if (!Number.isSafeInteger(halves) || halves < 1 || halves >= 0xffff_ffff)
@@ -116,30 +122,33 @@ export function prepareBaseLogRoll(
       },
     }),
   );
-  const rolled: ReturnType<typeof poseKeysResult> = poseKeysResult(
+  const rolled: ReturnType<typeof poseKeysResult> = poseKeysResult(context, {
+    phases,
+    keys,
+    channels: [
+      "root",
+      "trunk",
+      "head",
+      "leftLeg",
+      "rightLeg",
+      "leftArm",
+      "rightArm",
+    ],
+    support: { type: "surface", under: entry.root },
+    pivot: "hips",
+  });
+  const resting: ReturnType<typeof prepareHeldBase> = prepareHeldBase(
     context,
-    {
-      phases,
-      keys,
-      channels: [
-        "root",
-        "trunk",
-        "head",
-        "leftLeg",
-        "rightLeg",
-        "leftArm",
-        "rightArm",
-      ],
-      support: { type: "surface", under: entry.root },
-      pivot: "hips",
-    },
+    { phases },
+    "lying",
   );
-  const resting: ReturnType<typeof prepareHeldBase> = prepareHeldBase(context, { phases }, "lying");
   if (!resting.success) return withContactWarnings(resting, frame, clock, rolled);
   const held: IAutoMovieMotionHumanLogRoll.IPrepared["base"] = resting.value;
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(frame.warnings ?? []), ...(clock.warnings ?? []),
-    ...(rolled.warnings ?? []), ...(resting.warnings ?? []),
+    ...(frame.warnings ?? []),
+    ...(clock.warnings ?? []),
+    ...(rolled.warnings ?? []),
+    ...(resting.warnings ?? []),
   ];
   if (!rolled.success)
     return { ...rolled, value: { phases, base: held }, ...(warnings.length === 0 ? {} : { warnings }) };
@@ -149,5 +158,9 @@ export function prepareBaseLogRoll(
     contacts: [],
     ends: context.entry.base,
   };
-  return { success: true, value: { phases, base, part: rolled.value }, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: { phases, base, part: rolled.value },
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

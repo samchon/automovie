@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieContinuityTolerances,
   IAutoMovieValidateContinuity,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

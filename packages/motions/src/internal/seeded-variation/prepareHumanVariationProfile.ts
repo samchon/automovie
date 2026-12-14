@@ -27,7 +27,9 @@ export function prepareHumanVariationProfile(
   body: IAutoMovieMotionHumanBody,
   props: IAutoMovieMotionHumanVariationProfile,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null> {
-  const selected: ReturnType<typeof humanVariationProfileRow> = humanVariationProfileRow(props);
+  const selected: ReturnType<typeof humanVariationProfileRow> = humanVariationProfileRow(
+    props,
+  );
   if (!selected.success) return selected;
   const row: IHumanVariationProfileRow = selected.value;
   const m: IAutoMovieBodyMeasure = body.measure;

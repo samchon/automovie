@@ -1,11 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { ITrayConstructionDrawModel } from "./ITrayConstructionDrawModel";
 import type { ITrayConstructionDrawResult } from "./ITrayConstructionDrawResult";
 import { TRAY_BANDS } from "./TRAY_BANDS";
@@ -13,8 +15,6 @@ import { TRAY_MODELS } from "./TRAY_MODELS";
 import { TRAY_UNITS } from "./TRAY_UNITS";
 import { TRAY_WALL } from "./TRAY_WALL";
 import type { TrayConstructionBuilder } from "./TrayConstructionBuilder";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Resolve a recorded carrier and build its common floor and walls.

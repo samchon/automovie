@@ -4,8 +4,8 @@ import {
   IAutoMovieProductionAcousticResponse,
   type IAutoMovieAcousticReceiver,
   type IAutoMovieAcousticSource,
-  type IAutoMovieDeriveInteriorAcousticResponse,
   type IAutoMovieConstraintError,
+  type IAutoMovieDeriveInteriorAcousticResponse,
 } from "@automovie/interface";
 
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
@@ -77,9 +77,11 @@ export function deriveInteriorAcousticResponse(
   if (bindingErrors.length !== 0)
     return { success: false, value: { type: "not-run", path }, errors: bindingErrors };
 
-  const analysis: ReturnType<typeof analyzeRoomAcoustics> = analyzeRoomAcoustics({
-    request: props.request,
-  });
+  const analysis: ReturnType<typeof analyzeRoomAcoustics> = analyzeRoomAcoustics(
+    {
+      request: props.request,
+    },
+  );
   if (!analysis.success)
     return { ...analysis, value: { type: "not-run", path } };
   // The bounded acoustic analyzer always seals a solved run; unsupported

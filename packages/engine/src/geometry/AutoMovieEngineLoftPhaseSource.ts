@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieLoftPhaseSource,
-  IAutoMovieViewConic,
   IAutoMovieGeometryError,
+  IAutoMovieLoftPhaseSource,
   IAutoMovieResult,
+  IAutoMovieViewConic,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftPhaseSource";

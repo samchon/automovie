@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustodyWear,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -26,7 +26,10 @@ export function prepareWardrobeJacketSeat(
   context: IAutoMovieMotionHumanActionContext,
   { prop, hand = "right" }: AutoMovieMotionHumanWardrobe.IJacketOn,
 ): IAutoMovieResult<AutoMovieMotionHumanWardrobe.IPreparedJacketSeat, IAutoMovieMotionError, null> {
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    prop,
+  );
   if (!binding.success) return binding;
   const jacket: IAutoMovieMotionHumanProp = binding.value.prop;
   if (jacket.soft !== undefined)
@@ -54,7 +57,10 @@ export function prepareWardrobeJacketSeat(
     readWardrobeHoldingHand(context, { prop, side: hand, axis: "prop" });
   if (!held.success) return held;
   const side: AutoMovieHumanSide = held.value;
-  const chest: IAutoMovieMotionFrameTargetLink = { type: "link", link: "chest" };
+  const chest: IAutoMovieMotionFrameTargetLink = {
+    type: "link",
+    link: "chest",
+  };
   const collarAt: ReturnType<typeof wardrobeCollar> = wardrobeCollar(context);
   if (!collarAt.success) return withContactWarnings(collarAt, held);
   const collar: IAutoMovieMotionFrameTargetWorld = {
@@ -62,7 +68,9 @@ export function prepareWardrobeJacketSeat(
     transform: collarAt.value,
   };
   const offset: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> =
-    AutoMovieMotionHumanFrame.prepareRelative(context, { target: collar, in: chest })(0);
+    AutoMovieMotionHumanFrame.prepareRelative(context, { target: collar, in: chest })(
+      0,
+    );
   if (!offset.success) return withContactWarnings(offset, held, collarAt);
   const target: IAutoMovieMotionHumanCustodyWear = {
     type: "wear",

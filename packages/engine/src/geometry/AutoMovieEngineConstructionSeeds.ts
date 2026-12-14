@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionSeed,
   IAutoMovieConstructionSeedTrace,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { CONSTRUCTION_SEEDS_GRID } from "../internal/solid-construction/CONSTRUCTION_SEEDS_GRID";

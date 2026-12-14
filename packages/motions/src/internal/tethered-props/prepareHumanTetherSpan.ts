@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanTether,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

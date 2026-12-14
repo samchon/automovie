@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
-import { stretch as stretchingStretch } from "../internal/stretching/stretch";
 import { prepareFloorFold } from "../internal/stretching/prepareFloorFold";
 import { preparePnfHamstring } from "../internal/stretching/preparePnfHamstring";
+import { stretch as stretchingStretch } from "../internal/stretching/stretch";
 
 /** Supported standing and floor stretches held and released. */
 export namespace AutoMovieMotionHumanStretching {

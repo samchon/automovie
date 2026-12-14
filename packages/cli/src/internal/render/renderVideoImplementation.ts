@@ -3,10 +3,10 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieControlRecord,
   IAutoMovieDeliveryContentAudit,
+  IAutoMovieDeliveryDecodeError,
   IAutoMovieDialogueLipSync,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieDeliveryDecodeError,
   IAutoMovieLoudnessMeter,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
@@ -34,6 +34,7 @@ import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashBytes } from "../file/hashBytes";
 import { readErrorCode } from "../file/readErrorCode";
 import { readProductionRevision } from "../production/readProductionRevision";
+import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
 import { auditAlphaSamples } from "./auditAlphaSamples";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
@@ -41,7 +42,6 @@ import { publishRenderAttempt } from "./publishRenderAttempt";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
 import { writeRenderReportJson } from "./writeRenderReportJson";
-import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
 
 /**
  * Renders one subject and publishes an approved film beside its shared report.
@@ -294,7 +294,10 @@ export async function renderVideoImplementation(
           ),
         }),
       };
-      const formerRefused: string = path.join(path.dirname(pendingReport), "previous-" + refused);
+      const formerRefused: string = path.join(
+        path.dirname(pendingReport),
+        "previous-" + refused,
+      );
       const keptFormer: boolean = await move(blockedVideo, formerRefused);
       let installedRefused: boolean = false;
       try {
@@ -529,16 +532,22 @@ export async function renderVideoImplementation(
       drawWarnings = drawnResult.warnings;
       if (!drawnResult.success) {
         recordingRefusal = true;
-        const value: AutoMovieCliRender.IRenderFailureOutput = await recordFailure({
-          phase,
-          message: drawnResult.errors.map((finding: IAutoMovieVideoEncodingError): string => finding.reason).join("\n"),
-          findings: drawnResult.errors,
-        }, drawnResult.errors);
+        const value: AutoMovieCliRender.IRenderFailureOutput = await recordFailure(
+          {
+            phase,
+            message: drawnResult.errors.map((finding: IAutoMovieVideoEncodingError): string => finding.reason).join(
+              "\n",
+            ),
+            findings: drawnResult.errors,
+          },
+          drawnResult.errors,
+        );
         return { ...drawnResult, value };
       }
       const result: IAutoMovieDrawnVideoResult = drawnResult.value;
       const auditRate: IAutoMovieDeliveryContentAudit.Ratio = [
-        result.frameRate.numerator, result.frameRate.denominator,
+        result.frameRate.numerator,
+        result.frameRate.denominator,
       ];
       phase = "audit";
       request("audit");
@@ -579,7 +588,7 @@ export async function renderVideoImplementation(
             thresholds,
             run,
           );
-      const videoStream: IAutoMovieDeliveryContentAudit.IStream =
+        const videoStream: IAutoMovieDeliveryContentAudit.IStream =
           streamedReferenceVideo.success
             ? (await readDeliveryDecode(streamedReferenceVideo.value, expected))
                 .video
@@ -756,12 +765,20 @@ export async function renderVideoImplementation(
       };
     } catch (cause) {
       if (recordingRefusal) throw cause;
-      const finding: IAutoMovieVideoEncodingError = renderDeliveryFailure(phase, cause);
+      const finding: IAutoMovieVideoEncodingError = renderDeliveryFailure(
+        phase,
+        cause,
+      );
       const value: AutoMovieCliRender.IRenderFailureOutput = await recordFailure(
         { phase, message: finding.reason, findings: [finding] },
         cause,
       );
-      return { success: false, value, errors: [finding], warnings: drawWarnings };
+      return {
+        success: false,
+        value,
+        errors: [finding],
+        warnings: drawWarnings,
+      };
     }
   }
   let rendered: Awaited<ReturnType<typeof renderVideoImplementation>>;
@@ -796,11 +813,14 @@ export async function renderVideoImplementation(
   const cleaned: (IAutoMovieVideoEncodingError | null)[] = await Promise.all([
     clean("session.close", (): Promise<void> | undefined => session?.close()),
     clean("staging.remove", (): Promise<void> | undefined =>
-      staging === undefined ? undefined : fs.rm(staging, { recursive: true })),
+      staging === undefined ? undefined : fs.rm(staging, { recursive: true }),
+    ),
     clean("scratch.remove", (): Promise<void> | undefined =>
-      scratch === undefined ? undefined : fs.rm(scratch, { recursive: true })),
+      scratch === undefined ? undefined : fs.rm(scratch, { recursive: true }),
+    ),
     clean("candidate.remove", (): Promise<void> | undefined =>
-      rendered.success ? fs.rm(blockedVideo, { force: true }) : undefined),
+      rendered.success ? fs.rm(blockedVideo, { force: true }) : undefined,
+    ),
   ]);
   // Keep the reservation until the filesystem effects on this output finish.
   if (reservationTicket !== undefined)
@@ -812,7 +832,10 @@ export async function renderVideoImplementation(
   );
   if (cleanupFindings.length === 0) return rendered;
   return rendered.success
-    ? { ...rendered, warnings: [...(rendered.warnings ?? []), ...cleanupFindings] }
+    ? {
+        ...rendered,
+        warnings: [...(rendered.warnings ?? []), ...cleanupFindings],
+      }
     : { ...rendered, errors: [...rendered.errors, ...cleanupFindings] };
 }
 
@@ -842,13 +865,18 @@ function refusedReferenceVideo(cause: unknown): IStreamedReferenceVideo {
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "inspection", kind: "delivery-decode", severity: "error",
-      path: "reference.video", value: cause,
-      expected: "A complete video reference-decode log",
-      reason: cause instanceof Error ? cause.message : String(cause),
-      fix: "Run the delivery render again with a working reference decoder",
-    }],
+    errors: [
+      {
+        domain: "inspection",
+        kind: "delivery-decode",
+        severity: "error",
+        path: "reference.video",
+        value: cause,
+        expected: "A complete video reference-decode log",
+        reason: cause instanceof Error ? cause.message : String(cause),
+        fix: "Run the delivery render again with a working reference decoder",
+      },
+    ],
   };
 }
 

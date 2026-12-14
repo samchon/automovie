@@ -8,15 +8,15 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import type { IEntityReader } from "./IEntityReader";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { EntityStage } from "./EntityStage";
+import type { IEntityReader } from "./IEntityReader";
 import { ORIGIN } from "./ORIGIN";
 import {
   prepareFirstHumanBinding,
 } from "./prepareFirstHumanBinding";
 import { prepareRefusedFrameTarget } from "./prepareRefusedFrameTarget";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Place a prop on the wearer's displayed bone through its authored offset.

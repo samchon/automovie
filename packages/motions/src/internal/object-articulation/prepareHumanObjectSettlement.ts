@@ -4,19 +4,19 @@ import type {
   IAutoMovieAffordanceArticulation,
   IAutoMovieArchetypeError,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { locateHumanObjectFinding } from "./locateHumanObjectFinding";
 import type { IHumanObjectSettlement } from "./prepare-human-object-settlement/IHumanObjectSettlement";
 import type { IHumanObjectWriter } from "./prepare-human-object-settlement/IHumanObjectWriter";
 import { prepareSettledHumanObjectTravel } from "./prepare-human-object-settlement/prepareSettledHumanObjectTravel";
 import { readHumanObjectArticulation } from "./readHumanObjectArticulation";
-import { locateHumanObjectFinding } from "./locateHumanObjectFinding";
 
 /** Admit each prop's writers, then publish their settled readers together. */
 export function prepareHumanObjectSettlement(

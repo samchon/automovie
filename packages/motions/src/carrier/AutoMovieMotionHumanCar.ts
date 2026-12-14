@@ -28,10 +28,7 @@ export namespace AutoMovieMotionHumanCar {
   export function getIn(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const entry = AutoMovieMotionHumanBase.carEntry(
-      context,
-      context.params,
-    );
+    const entry = AutoMovieMotionHumanBase.carEntry(context, context.params);
     if (!entry.success) return entry.value === null
       ? { ...entry, value: null }
       : AutoMovieMotionHumanAuthoring.prepareResult(context, {

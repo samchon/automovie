@@ -1,8 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPropReader,
@@ -11,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { humanStrokeSideOf } from "./humanStrokeSideOf";
 
 /**
  * An effector's frame target: a held prop's site as an offset on the held
@@ -26,7 +29,11 @@ export function humanStrokeFramed(
   if (effector.type === "held") {
     if (effector.site === undefined)
       return { success: true, value: { type: "held", prop: effector.prop } };
-    const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, effector.prop, time);
+    const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      effector.prop,
+      time,
+    );
     if (!bound.success) return bound;
     const reader: IAutoMovieMotionHumanPropReader = bound.value;
     const name: string = effector.site;
@@ -49,20 +56,30 @@ export function humanStrokeFramed(
       reader.prepareSite?.(name)(context.offset);
     if (placed?.success === false) return { ...placed, value: null };
     const transform: IAutoMovieRigidTransform = placed !== undefined
-      ? AutoMovieEngineRigidTransform.prepareRelative(reader.frame(context.offset))(placed.value)
+      ? AutoMovieEngineRigidTransform.prepareRelative(reader.frame(context.offset))(
+          placed.value,
+        )
       : {
           position: affordance?.frame.translation ?? point!.point,
           rotation: affordance === undefined
             ? AutoMovieEngineQuaternion.identity()
             : AutoMovieEngineQuaternion.normalize(affordance.frame.rotation),
         };
-    return { success: true, ...(placed?.warnings === undefined ? {} : { warnings: placed.warnings }), value: {
-      type: "offset",
-      of: { type: "held", prop: effector.prop },
-      transform,
-    } };
+    return {
+      success: true,
+      ...(placed?.warnings === undefined ? {} : { warnings: placed.warnings }),
+      value: {
+        type: "offset",
+        of: { type: "held", prop: effector.prop },
+        transform,
+      },
+    };
   }
-  const side: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, effector, time);
+  const side: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(
+    context,
+    effector,
+    time,
+  );
   if (!side.success) return side;
   const Side: "Left" | "Right" = side.value === "left" ? "Left" : "Right";
   if (effector.type === "foot")

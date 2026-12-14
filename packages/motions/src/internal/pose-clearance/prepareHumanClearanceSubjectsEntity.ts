@@ -32,7 +32,10 @@ export function prepareHumanClearanceSubjectsEntity(
     const { bones, segments }: typeof performer.body.colliders = performer.body.colliders;
     if (segments.length === 0) return undefined;
     const place: ReturnType<typeof prepareHumanColliderPlacementPlace> =
-      prepareHumanColliderPlacementPlace(segments, (_: IAutoMovieMotionHumanColliders.ISegment, index: number): number => index);
+      prepareHumanColliderPlacementPlace(
+        segments,
+        (_: IAutoMovieMotionHumanColliders.ISegment, index: number): number => index,
+      );
     const readBones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
       performer.prepareBones(bones);
     return {

@@ -4,10 +4,10 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
-import { solidDomainContains } from "../solid-trace/solidDomainContains";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { rejectSolidTraceTrial } from "../solid-trace/rejectSolidTraceTrial";
+import { solidDomainContains } from "../solid-trace/solidDomainContains";
+import { solidDomainJet } from "../solid-trace/solidDomainJet";
 
 export function solidTraceTrial(
   host: IAutoMovieSolidAtlas,
@@ -25,7 +25,10 @@ export function solidTraceTrial(
     const sample = solidDomainJet(current, u, v);
     return sample.value === null
       ? rejectSolidTraceTrial(
-          observation, "host-jet-unavailable", [u, v], face,
+          observation,
+          "host-jet-unavailable",
+          [u, v],
+          face,
           sample.success ? undefined : sample.errors,
         )
       : { face, u, v, crossed: false, jet: sample.value };

@@ -25,7 +25,8 @@ export function fitRecoveryEpipolarMatrix(
 ): IAutoMovieResult<IAutoMovieRecoveryEpipolarMatrixFitting.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      "$input", value,
+      "$input",
+      value,
       "Eight or more paired pixels with a representable rank-two fundamental matrix.",
       reason,
       "Supply distinct matched points with enough nondegenerate camera geometry.",
@@ -33,9 +34,15 @@ export function fitRecoveryEpipolarMatrix(
   }
   if (first.length !== second.length || first.length < 8)
     return refuse({ first: first.length, second: second.length }, "camera-design: at least eight paired points required");
-  const normalizedFirst: ReturnType<typeof normalizeRecoveryImagePoints> = normalizeRecoveryImagePoints(first, "$input.first");
+  const normalizedFirst: ReturnType<typeof normalizeRecoveryImagePoints> = normalizeRecoveryImagePoints(
+    first,
+    "$input.first",
+  );
   if (!normalizedFirst.success) return normalizedFirst;
-  const normalizedSecond: ReturnType<typeof normalizeRecoveryImagePoints> = normalizeRecoveryImagePoints(second, "$input.second");
+  const normalizedSecond: ReturnType<typeof normalizeRecoveryImagePoints> = normalizeRecoveryImagePoints(
+    second,
+    "$input.second",
+  );
   if (!normalizedSecond.success) return normalizedSecond;
   const a: IAutoMovieRecoveryImagePointsNormalization.IResult = normalizedFirst.value;
   const b: IAutoMovieRecoveryImagePointsNormalization.IResult = normalizedSecond.value;

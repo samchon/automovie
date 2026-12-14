@@ -1,7 +1,10 @@
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** An end lies on no walkable surface of its space. */
-export interface IAutoMovieBuiltRouteOffFloor extends IAutoMovieErrorBase<"route", "offFloor"> {
+export interface IAutoMovieBuiltRouteOffFloor extends IAutoMovieErrorBase<
+  "route",
+  "offFloor"
+> {
   /** Which end. */
   end: "from" | "to";
 

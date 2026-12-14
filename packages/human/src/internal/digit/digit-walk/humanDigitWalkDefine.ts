@@ -1,14 +1,14 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanDigitWalk,
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSource,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanWalkPart,
-  IAutoMovieGeometryError,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";

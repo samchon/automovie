@@ -43,9 +43,17 @@ export function stagePropCue(
       fix: "enter the cue with only the named hand holding the prop",
     }, context.offset);
   for (const axis of ["approach", "hold", "recover"] as const) {
-    const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, context.params[axis], {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+    const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      context.params[axis],
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!duration.success) return duration;
   }
   type Phase = "approach" | "accent" | "restore";
@@ -79,7 +87,10 @@ export function stagePropCue(
   )(0);
   if (!origin.success) return withContactWarnings(origin, clock);
   const entry: IAutoMovieRigidTransform = origin.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
   const defaultMargin: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "reach.margin",
   }).value;

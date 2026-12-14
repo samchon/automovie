@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
@@ -10,11 +10,11 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
 import { WINDOW_SASH as SASH } from "./WINDOW_SASH";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /** Build a casement, hung or sliding window above its floor-level base. */
 export function createWindowArchetype(
@@ -45,8 +45,19 @@ export function createWindowArchetype(
     );
   const kind: AutoMovieArchetypeWindow.Kind = params.kind;
   if (!Object.hasOwn(WINDOW_BANDS, kind)) {
-    const variant = refuseArchetypeVariant(draw.archetype, "kind", kind, WINDOW_BANDS);
-    return { ...variant, errors: [...variant.errors, ...refusedArchetypeConstruction(errors).errors] };
+    const variant = refuseArchetypeVariant(
+      draw.archetype,
+      "kind",
+      kind,
+      WINDOW_BANDS,
+    );
+    return {
+      ...variant,
+      errors: [
+        ...variant.errors,
+        ...refusedArchetypeConstruction(errors).errors,
+      ],
+    };
   }
   const d: Partial<Record<AutoMovieArchetypeWindow.Dimension, number>> =
     draw.dimensions(WINDOW_BANDS[kind], WINDOW_BANDS);

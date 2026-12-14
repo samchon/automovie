@@ -1,5 +1,3 @@
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineMotionChain,
   AutoMovieEngineQuaternion,
@@ -13,8 +11,8 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedAim,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInfluence,
   IAutoMovieResult,
@@ -27,6 +25,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
@@ -34,6 +33,7 @@ import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
 import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
 import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanAimTrack } from "../prepared-tracks/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
@@ -60,7 +60,10 @@ export function prepareHumanLookAim<Instant extends string>(
   let carrier: AutoMovieHumanoidBone;
   if (props.effector.type === "bone") carrier = props.effector.bone;
   else {
-    const hand: ReturnType<typeof holdingSide> = holdingSide(context, props.effector.prop);
+    const hand: ReturnType<typeof holdingSide> = holdingSide(
+      context,
+      props.effector.prop,
+    );
     if (!hand.success) return withContactWarnings(hand, timed);
     if (hand.warnings !== undefined) warnings.push(...hand.warnings);
     carrier = hand.value === "left" ? "leftHand" : "rightHand";
@@ -115,7 +118,9 @@ export function prepareHumanLookAim<Instant extends string>(
       target: props.target,
       delay: props.delay,
     });
-  const frozen: ReturnType<typeof readTarget> | undefined = live ? undefined : readTarget(influence.start);
+  const frozen: ReturnType<typeof readTarget> | undefined = live
+    ? undefined
+    : readTarget(influence.start);
   if (frozen?.success === false) return withContactWarnings(frozen, { warnings });
   if (frozen?.warnings !== undefined) warnings.push(...frozen.warnings);
   // The chain solved once per key on the entry posture, refused where the
@@ -179,17 +184,21 @@ export function prepareHumanLookAim<Instant extends string>(
         }, context);
     if (!aim.success) return withContactWarnings(aim, { warnings });
     if (aim.warnings !== undefined) warnings.push(...aim.warnings);
-    return { success: true, ...(warnings.length === 0 ? {} : { warnings }), value: prepareHumanPart({
-      tracks: [aim.value],
-      inputs: [
-        {
-          name: input,
-          target: props.target,
-          ...(props.delay === undefined ? {} : { delay: props.delay }),
-        },
-      ],
-      defaults: [tolerance.use],
-    }) };
+    return {
+      success: true,
+      ...(warnings.length === 0 ? {} : { warnings }),
+      value: prepareHumanPart({
+        tracks: [aim.value],
+        inputs: [
+          {
+            name: input,
+            target: props.target,
+            ...(props.delay === undefined ? {} : { delay: props.delay }),
+          },
+        ],
+        defaults: [tolerance.use],
+      }),
+    };
   }
   return { success: true, ...(warnings.length === 0 ? {} : { warnings }), value: prepareHumanPart({
     tracks: bones.map(

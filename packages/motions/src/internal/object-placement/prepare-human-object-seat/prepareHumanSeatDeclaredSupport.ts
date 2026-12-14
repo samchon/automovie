@@ -52,8 +52,12 @@ export function prepareHumanSeatDeclaredSupport(
   return {
     success: true,
     value: (world: IAutoMovieRigidTransform): IHumanSeatDeclaredSupport => {
-      const l: IAutoMovieMotionHumanSeated.IHandhold | undefined = left.value?.frame(world);
-      const r: IAutoMovieMotionHumanSeated.IHandhold | undefined = right.value?.frame(world);
+      const l: IAutoMovieMotionHumanSeated.IHandhold | undefined = left.value?.frame(
+        world,
+      );
+      const r: IAutoMovieMotionHumanSeated.IHandhold | undefined = right.value?.frame(
+        world,
+      );
       return {
         at: {
           ...(l === undefined ? {} : { left: l.position }),

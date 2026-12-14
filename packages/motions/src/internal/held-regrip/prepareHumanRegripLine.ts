@@ -7,9 +7,9 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
-  IAutoMovieResult,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -27,7 +27,11 @@ export function prepareHumanRegripLine(
   id: string,
   filmTime?: number,
 ): IAutoMovieResult<(frame: IAutoMovieRigidTransform) => IHumanRegripLine, IAutoMovieMotionError, null> {
-  const site: ReturnType<typeof readHumanRegripSite> = readHumanRegripSite(prop, id, filmTime);
+  const site: ReturnType<typeof readHumanRegripSite> = readHumanRegripSite(
+    prop,
+    id,
+    filmTime,
+  );
   if (!site.success) return site;
   const affordance: IAutoMovieAffordance = site.value;
   let low: number = 0;

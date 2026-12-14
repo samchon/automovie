@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanRest, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanRest,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { PAIRED } from "./PAIRED";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { PAIRED } from "./PAIRED";
 
 /**
  * Refuse places that cannot be held together.

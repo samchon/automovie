@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -16,13 +15,14 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { handoverContact } from "../partner-exchange/handoverContact";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareCustodyOffer } from "../prop-custody/prepareCustodyOffer";
 import { defaulted } from "./defaulted";
 import { frameOf } from "./frameOf";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Hands a held prop to another performer at a shared meeting, the giver's
@@ -70,9 +70,18 @@ export function custodyGive<Instant extends string>(
         "the giver would open before the receiver's grip has held for the overlap",
       fix: "hold at the meeting at least the overlap before the release",
     }, context.offset + opens);
-  const located: ReturnType<typeof frameOf> = frameOf(context, props.meeting, context.offset + props.meeting.time);
+  const located: ReturnType<typeof frameOf> = frameOf(
+    context,
+    props.meeting,
+    context.offset + props.meeting.time,
+  );
   if (!located.success) return located;
-  const timing: ReturnType<typeof handoverContact> = handoverContact(props.phases, contact, props.meeting, context.offset);
+  const timing: ReturnType<typeof handoverContact> = handoverContact(
+    props.phases,
+    contact,
+    props.meeting,
+    context.offset,
+  );
   if (!timing.success) return timing;
   const frame: IAutoMovieRigidTransform = located.value;
   const at: number = timing.value;
@@ -161,5 +170,12 @@ export function custodyGive<Instant extends string>(
       holds: kept ? [humanHeldHold(context, held)] : [],
     }),
   ]);
-  return withContactWarnings({ success: true, value }, located, timing, holding, reached, opened);
+  return withContactWarnings(
+    { success: true, value },
+    located,
+    timing,
+    holding,
+    reached,
+    opened,
+  );
 }

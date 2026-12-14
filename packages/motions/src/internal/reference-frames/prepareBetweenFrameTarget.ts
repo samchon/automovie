@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { EntityStage } from "./EntityStage";
 import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { EntityStage } from "./EntityStage";
 import { humanFrameHeading } from "./humanFrameHeading";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
@@ -46,30 +46,38 @@ export function prepareBetweenFrameTarget(
     const heading: ReturnType<IEntityBinding["scope"]["reader"]>["root"] | undefined = axes === "root"
       ? binding.scope.reader(subject).root
       : undefined;
-    return readWorldFrameTarget((film, input): ReturnType<HumanFrameAtResult> => {
-      const start: ReturnType<HumanFrameAtResult> = first(film, input);
-      if (!start.success) return start;
-      const end: ReturnType<HumanFrameAtResult> = second(film, input);
-      if (!end.success) return withContactWarnings(end, start);
-      const from: IAutoMovieRigidTransform = start.value;
-      const to: IAutoMovieRigidTransform = end.value;
-      return withContactWarnings({
-        ...end,
-        value: {
-          position: AutoMovieEngineVector3.addScaled(
-            from.position,
-            AutoMovieEngineVector3.subtract(to.position, from.position),
-            share,
-          ),
-          rotation: heading !== undefined
-            ? humanFrameTurn(humanFrameHeading(heading(film, input).rotation))
-            : axes === "a"
-              ? from.rotation
-              : axes === "b"
-                ? to.rotation
-                : world,
-        },
-      }, start);
-    }, fixed ? subject : undefined);
+    return readWorldFrameTarget(
+      (film, input): ReturnType<HumanFrameAtResult> => {
+        const start: ReturnType<HumanFrameAtResult> = first(film, input);
+        if (!start.success) return start;
+        const end: ReturnType<HumanFrameAtResult> = second(film, input);
+        if (!end.success) return withContactWarnings(end, start);
+        const from: IAutoMovieRigidTransform = start.value;
+        const to: IAutoMovieRigidTransform = end.value;
+        return withContactWarnings(
+          {
+            ...end,
+            value: {
+              position: AutoMovieEngineVector3.addScaled(
+                from.position,
+                AutoMovieEngineVector3.subtract(to.position, from.position),
+                share,
+              ),
+              rotation: heading !== undefined
+                ? humanFrameTurn(
+                    humanFrameHeading(heading(film, input).rotation),
+                  )
+                : axes === "a"
+                  ? from.rotation
+                  : axes === "b"
+                    ? to.rotation
+                    : world,
+            },
+          },
+          start,
+        );
+      },
+      fixed ? subject : undefined,
+    );
   };
 }

@@ -5,12 +5,12 @@ import {
 import type {
   AutoMovieHumanLimb,
   IAutoMovieJointPose,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedFits,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResult,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
@@ -158,7 +158,9 @@ export function prepareHumanLimbSeeds(
 
 const EMPTY_LEGS: IHumanLegSeeds = {};
 const EMPTY_ARMS: ReturnType<TrajectoryLimbSwivelsReader> = {};
-const EMPTY_NEAR: IAutoMovieMotionHumanResolveHumanPosture.INear = Object.freeze({});
+const EMPTY_NEAR: IAutoMovieMotionHumanResolveHumanPosture.INear = Object.freeze(
+  {},
+);
 const EMPTY_FITS: IAutoMovieMotionHumanPreparedFits = Object.freeze({
   near: (): IAutoMovieMotionHumanResolveHumanPosture.INear => EMPTY_NEAR,
 });

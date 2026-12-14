@@ -3,7 +3,12 @@ import {
   AutoMovieEngineVector3,
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { HumanFittedKeyProbe } from "../prepared-tracks/HumanFittedKeyProbe";
@@ -27,7 +32,10 @@ export function prepareHumanLiveGazeKeys<Key extends Pick<IHumanGazeFittedTrack,
       ? fit(times[0]!)
       : { success: true, value: opening[0]! };
     if (!only.success) return only;
-    const value: IHumanFittedKeys<Key> = { times: [...times], keys: [only.value] };
+    const value: IHumanFittedKeys<Key> = {
+      times: [...times],
+      keys: [only.value],
+    };
     return { ...only, value };
   }
   const bound: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;

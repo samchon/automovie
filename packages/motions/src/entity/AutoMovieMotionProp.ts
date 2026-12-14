@@ -8,11 +8,11 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBilliards,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBowling,
   IAutoMovieMotionHumanPrecisionDeck,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
   IAutoMovieMotionHumanWaterPolo,

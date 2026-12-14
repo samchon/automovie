@@ -24,7 +24,9 @@ export function createHumanDialogueCues(
           fix: "place the end at or after the line's start",
         }, line.end)],
       };
-    const cues: IAutoMovieScheduleCue[] = [{ name: "lineStart", time: line.start }];
+    const cues: IAutoMovieScheduleCue[] = [
+      { name: "lineStart", time: line.start },
+    ];
     for (const field of ["accents", "phrases"] as const) {
       const times: readonly number[] = line[field] ?? [];
       const name: string = field === "accents" ? "accent" : "phraseEnd";

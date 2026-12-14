@@ -1,4 +1,10 @@
-import type { IAutoMovieCaptureSubject, IAutoMovieDrawCall, IAutoMovieDrawnPicture, IAutoMovieInspectionRequest, IAutoMovieRenderSpec } from "@automovie/interface";
+import type {
+  IAutoMovieCaptureSubject,
+  IAutoMovieDrawCall,
+  IAutoMovieDrawnPicture,
+  IAutoMovieInspectionRequest,
+  IAutoMovieRenderSpec,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "./IAutoMovieRenderDrawnVideoProps";
 

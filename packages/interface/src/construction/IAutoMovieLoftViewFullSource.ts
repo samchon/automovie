@@ -1,6 +1,6 @@
-import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieLoftSectionNative } from "./IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftViewSource } from "./IAutoMovieLoftViewSource";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";

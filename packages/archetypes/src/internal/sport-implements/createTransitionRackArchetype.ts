@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTransitionRack } from "../../sport/AutoMovieArchetypeTransitionRack";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { TRANSITION_RACK_BANDS } from "./TRANSITION_RACK_BANDS";
 import { TRANSITION_RACK_BAR } from "./TRANSITION_RACK_BAR";
 import { TRANSITION_RACK_STEEL } from "./TRANSITION_RACK_STEEL";
 import { TRANSITION_RACK_UNITS } from "./TRANSITION_RACK_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** One bay of a triathlon transition rack: a horizontal bar on two A-frame ends. */
 export function createTransitionRackArchetype(

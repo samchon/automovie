@@ -1,5 +1,6 @@
-import type { IFixtureFinding } from "./IFixtureFinding";
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
+
+import type { IFixtureFinding } from "./IFixtureFinding";
 
 /**
  * A link the rig lacks, or whose joint is not one of the types its role takes.

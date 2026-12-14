@@ -4,9 +4,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Admit the whole cycle count obtained by rounding the authored value. */
 export function admitHumanToolCycleCount(

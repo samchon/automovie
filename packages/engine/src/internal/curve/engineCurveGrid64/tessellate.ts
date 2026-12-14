@@ -93,7 +93,11 @@ export function tessellate(
       return refuseGeometry("surface", "Open normalized millimetre cubic paths required", {
         path: address, value: path,
       });
-    const phases = admitNormalizedPhases64(path.phaseIntervals, path.spans.length, `${address}.phaseIntervals`);
+    const phases = admitNormalizedPhases64(
+      path.phaseIntervals,
+      path.spans.length,
+      `${address}.phaseIntervals`,
+    );
     if (!phases.success) return phases;
     partitions.push(phases.value);
   }

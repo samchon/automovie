@@ -55,8 +55,13 @@ export function prepareShareReach(
       })),
     },
   );
-  const warnings: readonly IAutoMovieMotionError[] = [...(timed.warnings ?? []), ...(fitted.warnings ?? [])];
-  const metadata: Pick<typeof fitted, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(timed.warnings ?? []),
+    ...(fitted.warnings ?? []),
+  ];
+  const metadata: Pick<typeof fitted, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!fitted.success) return { ...fitted, ...metadata };
   const fit: IAutoMovieMotionHumanPreparedPart = fitted.value;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({

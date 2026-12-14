@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { observeHumanReach } from "../observeHumanReach";
 import type { HumanReachTrajectoryRead } from "../HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryHold } from "../IHumanReachTrajectoryHold";
+import { observeHumanReach } from "../observeHumanReach";
 import { prepareHumanReachTrajectoryBlend } from "../prepareHumanReachTrajectoryBlend";
 
 /**
@@ -38,9 +38,12 @@ export function prepareMove(
     const before: Reading = observeHumanReach(from.read, posture, t);
     if (weight <= 0 || !before.success) return before;
     const after: Reading = observeHumanReach(to.read, posture, t);
-    return withContactWarnings(after.success
-      ? { ...after, value: blend(before.value, after.value, weight) }
-      : after, before);
+    return withContactWarnings(
+      after.success
+        ? { ...after, value: blend(before.value, after.value, weight) }
+        : after,
+      before,
+    );
   }
   return Object.assign(read, { observe });
 }

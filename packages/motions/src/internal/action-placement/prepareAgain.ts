@@ -70,11 +70,14 @@ export function prepareAgain(
     const handover: IPreparePaceHumanMotionHandover =
       preparePaceHumanMotionHandover({ arms, seats, mount, fixed });
     const { notice: _notice, ...settled } = settle(context);
-    const prepared = readAuthoredHumanMotion({
-      ...settled,
-      handover,
-      ...(stops.length === 0 ? {} : { stops }),
-    }, template);
+    const prepared = readAuthoredHumanMotion(
+      {
+        ...settled,
+        handover,
+        ...(stops.length === 0 ? {} : { stops }),
+      },
+      template,
+    );
     const value = prepared.value ?? original;
     const preview: boolean = attempted || !prepared.success;
     const motion: IAutoMovieMotionHumanPrepared = located(preview
@@ -94,9 +97,16 @@ export function prepareAgain(
     mount = undefined;
     handover.mount = undefined;
     stationarySeatAdmissionRelease(handover);
-    const metadata: Pick<typeof prepared, "warnings"> = filterWarnings(prepared.warnings);
+    const metadata: Pick<typeof prepared, "warnings"> = filterWarnings(
+      prepared.warnings,
+    );
     return prepared.success
       ? { success: true, value: motion, ...metadata }
-      : { success: false, value: motion, errors: prepared.errors.map(locateFinding), ...metadata };
+      : {
+          success: false,
+          value: motion,
+          errors: prepared.errors.map(locateFinding),
+          ...metadata,
+        };
   };
 }

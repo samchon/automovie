@@ -1,15 +1,15 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanScene,
-  IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { BINDING } from "./BINDING";
 import { readBoardSite } from "./readBoardSite";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Refuse a snowboard ride whose entry ankles miss the board's bindings. */
 export function admitBindings(
@@ -23,7 +23,12 @@ export function admitBindings(
     context.entry.feet.right.ankle,
   ];
   for (const binding of ["frontBinding", "rearBinding"] as const) {
-    const placed: ReturnType<typeof readBoardSite> = readBoardSite(context, board, binding, 0);
+    const placed: ReturnType<typeof readBoardSite> = readBoardSite(
+      context,
+      board,
+      binding,
+      0,
+    );
     if (placed.warnings !== undefined) warnings.push(...placed.warnings);
     if (!placed.success) {
       errors.push(...placed.errors);
@@ -51,6 +56,15 @@ export function admitBindings(
       }, context.offset, site?.position));
   }
   return errors.length === 0
-    ? { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) }
-    : { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+    ? {
+        success: true,
+        value: undefined,
+        ...(warnings.length === 0 ? {} : { warnings }),
+      }
+    : {
+        success: false,
+        value: null,
+        errors,
+        ...(warnings.length === 0 ? {} : { warnings }),
+      };
 }

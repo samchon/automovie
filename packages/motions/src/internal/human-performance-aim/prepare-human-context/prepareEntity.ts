@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareHumanFrameScope } from "../../reference-frames/prepareHumanFrameScope";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A planned entity's own reader, which the playing must declare it reads; any

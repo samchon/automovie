@@ -1,12 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DRINKWARE_BANDS } from "./DRINKWARE_BANDS";
 import { DRINKWARE_BREAKING } from "./DRINKWARE_BREAKING";
 import { DRINKWARE_CAPACITY } from "./DRINKWARE_CAPACITY";
@@ -15,8 +17,6 @@ import { DRINKWARE_MODELS } from "./DRINKWARE_MODELS";
 import { DRINKWARE_NAMES } from "./DRINKWARE_NAMES";
 import { DRINKWARE_UNITS } from "./DRINKWARE_UNITS";
 import type { IDrinkwareModel } from "./IDrinkwareModel";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /** Creates a drinking vessel with its contacts on the generated geometry. */
 export function createDrinkwareArchetype(
@@ -48,8 +48,19 @@ export function createDrinkwareArchetype(
       fix: "give a fill from 0 to 1",
     }));
   if (!Object.hasOwn(DRINKWARE_BANDS, kind)) {
-    const variant = refuseArchetypeVariant(draw.archetype, "kind", kind, DRINKWARE_BANDS);
-    return { ...variant, errors: [...variant.errors, ...refusedArchetypeConstruction(errors).errors] };
+    const variant = refuseArchetypeVariant(
+      draw.archetype,
+      "kind",
+      kind,
+      DRINKWARE_BANDS,
+    );
+    return {
+      ...variant,
+      errors: [
+        ...variant.errors,
+        ...refusedArchetypeConstruction(errors).errors,
+      ],
+    };
   }
   const drawn: Partial<
     Record<AutoMovieArchetypeDrinkware.Dimension, number>

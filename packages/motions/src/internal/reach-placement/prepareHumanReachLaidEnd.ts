@@ -1,20 +1,19 @@
 import type {
   IAutoMovieHumanLimbGoal,
-  IAutoMovieRigidTransform,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { observeHumanReach } from "./observeHumanReach";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
+import { observeHumanReach } from "./observeHumanReach";
 import { prepareHumanReachTrajectoryArmResult } from "./prepareHumanReachTrajectoryArmResult";
 import { prepareHumanReachTrajectoryLeg } from "./prepareHumanReachTrajectoryLeg";
-
 import { readHumanReachDistalShare as distalShare } from "./readHumanReachDistalShare";
 
 /**
@@ -40,18 +39,25 @@ export function prepareHumanReachLaidEnd(
   const trajectory: typeof prepareHumanReachTrajectoryArmResult = arm
     ? prepareHumanReachTrajectoryArmResult
     : prepareHumanReachTrajectoryLeg;
-  const read: ReturnType<typeof trajectory> = trajectory(context, {
-    side: props.side,
-    goal: { effector, target: { type: "world", transform: ORIGIN }, align },
-    shape: "relaxed",
-    opening: 0,
-    contact: 0,
-    back: 0,
-    uses: [],
-    variations: [],
-  }, held);
+  const read: ReturnType<typeof trajectory> = trajectory(
+    context,
+    {
+      side: props.side,
+      goal: { effector, target: { type: "world", transform: ORIGIN }, align },
+      shape: "relaxed",
+      opening: 0,
+      contact: 0,
+      back: 0,
+      uses: [],
+      variations: [],
+    },
+    held,
+  );
   if (!read.success) return read;
   const goal: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
     observeHumanReach(read.value, context.entry.posture, 0);
-  return withContactWarnings(goal.success ? { ...goal, value: goal.value.point } : goal, read);
+  return withContactWarnings(
+    goal.success ? { ...goal, value: goal.value.point } : goal,
+    read,
+  );
 }

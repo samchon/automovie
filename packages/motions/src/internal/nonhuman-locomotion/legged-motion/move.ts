@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
-import type { ILeggedPlanAdmitted } from "../ILeggedPlanAdmitted";
-import type { ILeggedMovePreparation } from "../ILeggedMovePreparation";
 
+import type { ILeggedMovePreparation } from "../ILeggedMovePreparation";
+import type { ILeggedPlanAdmitted } from "../ILeggedPlanAdmitted";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import { planLeggedPose } from "../leggedPose-operations/planLeggedPose";
 import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 import { prepareLeggedTableReading } from "../leggedTable-operations/prepareLeggedTableReading";

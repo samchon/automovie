@@ -51,10 +51,10 @@ export function humanHeadCanonicalPrepare(
   const placement: ReturnType<typeof humanHeadNeckLayoutCreate> =
     places?.neckOriginal === undefined
       ? humanHeadNeckLayoutCreate(
-      input,
-      bottom,
-      HUMAN_HEAD_MASS_PART_SPACING,
-      places?.tragion,
+          input,
+          bottom,
+          HUMAN_HEAD_MASS_PART_SPACING,
+          places?.tragion,
         )
       : { success: true, value: places.neckOriginal };
   if (!placement.success) return { ...placement, value: null };

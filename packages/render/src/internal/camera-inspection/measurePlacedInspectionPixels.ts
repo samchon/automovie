@@ -1,4 +1,7 @@
-import type { IAutoMoviePlacedPixelsError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMoviePlacedPixelsError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import { Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";

@@ -297,7 +297,9 @@ export function prepareDescendDigitTasks(
           negGrad[i] = -negGrad[i]!;
         const secondaryGram: number[][] = gram(M, local);
         const solveSecondary: ((right: readonly number[]) => number[]) | null =
-          mu > 0 ? prepareDenseCholesky(secondaryGram, mu, choleskyLower) : null;
+          mu > 0
+            ? prepareDenseCholesky(secondaryGram, mu, choleskyLower)
+            : null;
         const z: number[] | null =
           solveSecondary !== null
             ? solveSecondary(negGrad)

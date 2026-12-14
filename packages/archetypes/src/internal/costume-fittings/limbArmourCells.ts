@@ -95,8 +95,28 @@ export function limbArmourCells(
     // share of the length and ride their own bones, as does the thumb.
     const knuckle: number = half - 2 * half * ARMOUR_PALM_SHARE;
     hand("hand", undefined, -rx, rx, knuckle, half / 3, -rz, rz / 2, false);
-    hand("fingers", "MiddleProximal", -rx, rx, -half, knuckle, -rz, rz / 2, true);
-    hand("thumb", "ThumbProximal", -rx / 2, rx / 2, -half / 3, half / 3, rz / 2, rz, true);
+    hand(
+      "fingers",
+      "MiddleProximal",
+      -rx,
+      rx,
+      -half,
+      knuckle,
+      -rz,
+      rz / 2,
+      true,
+    );
+    hand(
+      "thumb",
+      "ThumbProximal",
+      -rx / 2,
+      rx / 2,
+      -half / 3,
+      half / 3,
+      rz / 2,
+      rz,
+      true,
+    );
   }
   return cells;
 

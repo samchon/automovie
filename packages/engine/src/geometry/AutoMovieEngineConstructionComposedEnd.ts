@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieConstructionSkinCut,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { createConstructionComposedEnd } from "../internal/construction-split/createConstructionComposedEnd";

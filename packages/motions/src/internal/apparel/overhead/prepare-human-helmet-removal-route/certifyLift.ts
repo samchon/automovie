@@ -53,8 +53,7 @@ export function certifyLift(
       if (bound.lower >= floor) continue;
       if (bound.upper >= floor) {
         if (witness === undefined) witness = raisedWitness(swept, upward);
-        if (separates(witness, obstacle, upward).lower > 0)
-          continue;
+        if (separates(witness, obstacle, upward).lower > 0) continue;
       }
       return refuse(
         "reach",

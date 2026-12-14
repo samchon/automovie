@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionContactFreedom, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type {
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Require directions and slide limits in the limb's rest frame. */
 export function requireResolvedContactFreedom(

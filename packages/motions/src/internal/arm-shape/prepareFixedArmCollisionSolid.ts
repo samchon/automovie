@@ -33,7 +33,9 @@ export function prepareFixedArmCollisionSolid(): (
           place = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
           geometry.set(shape, place);
         }
-        const placed: AutoMovieEnginePhysicsGjkTypes.ISolid = place(placement.pose);
+        const placed: AutoMovieEnginePhysicsGjkTypes.ISolid = place(
+          placement.pose,
+        );
         read = (): AutoMovieEnginePhysicsGjkTypes.ISolid => placed;
       } catch (error: unknown) {
         read = (): never => {

@@ -1,10 +1,13 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { interpolateHumanSoftCoordinate } from "./interpolateHumanSoftCoordinate";
 import { prepareHumanSoftTrajectorySample } from "./prepareHumanSoftTrajectorySample";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Sample the prepared trajectory by film time, interpolating ordered particle positions. */
 export function prepareHumanSoftParticlePositions(

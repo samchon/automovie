@@ -1,5 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import {
   AutoMovieEngineConstructionPortCurve,
   AutoMovieEngineLoftRelief,
@@ -32,6 +30,8 @@ import { humanPathRunsNearest } from "../../kinematics/path-runs/humanPathRunsNe
 import { humanPathRunsPlace } from "../../kinematics/path-runs/humanPathRunsPlace";
 import { humanSegmentFrameMid } from "../../kinematics/segment-frame/humanSegmentFrameMid";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { HUMAN_F1_HEAD_SITE_MM } from "../f1-native-sites-data/HUMAN_F1_HEAD_SITE_MM";
 import { HUMAN_F1_NECK_SITE_MM } from "../f1-native-sites-data/HUMAN_F1_NECK_SITE_MM";
 import { HUMAN_F1_PIT_SAMPLE_STEP_MM } from "../f1-native-sites-data/HUMAN_F1_PIT_SAMPLE_STEP_MM";
@@ -147,13 +147,15 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
 
   // ISO 8559-1 5.3.4 bust point level, the bust's most anterior point (on the bare breast, not in a bra): the breast source's
   // farthest-forward point over 65 stations by 128 phases, on the trunk path.
-  const breastReader: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(
-    humanConicLoftSource(breast),
-  ));
+  const breastReader: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
+    AutoMovieEngineLoftViewFullSource.create(humanConicLoftSource(breast)),
+  );
   let apex: AutoMovieVector3Tuple | null = null;
   for (let i: number = 0; i <= 64; ++i) {
     const s: number = breastReader.domain[0] + ((breastReader.domain[1] - breastReader.domain[0]) * i) / 64;
-    const at: (phase: number) => readonly number[] = humanCalibratedSection(breastReader.pointAt(s));
+    const at: (phase: number) => readonly number[] = humanCalibratedSection(
+      breastReader.pointAt(s),
+    );
     for (let k: number = 0; k < 128; ++k) {
       const p: readonly number[] = at((2 * Math.PI * k) / 128);
       if (apex === null || p[0]! > apex[0]) apex = [p[0]!, p[1]!, p[2]!];

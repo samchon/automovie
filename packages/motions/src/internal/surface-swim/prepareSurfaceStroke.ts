@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanSwim,
   IAutoMovieMotionManner,
@@ -9,8 +9,8 @@ import type {
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -43,19 +43,33 @@ export function prepareSurfaceStroke(
       refuseHumanMotion({ ...finding, performer: context.subject }, context.offset, context.entry.posture.root),
     );
   if (!stationary && kind === "falter") {
-    const single: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", cycles, {
-      kind: "range", minimum: 1, maximum: 1, unit: "",
-    });
+    const single: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "count",
+      cycles,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: 1,
+        unit: "",
+      },
+    );
     if (!single.success) return single;
   }
-  const turned: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("turn", turn ?? 0, {
-    kind: "range",
-    minimum: kind === "dogPaddle" ? -90 : 0,
-    maximum: kind === "dogPaddle" ? 90 : 0,
-    unit: "deg",
-  });
+  const turned: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "turn",
+    turn ?? 0,
+    {
+      kind: "range",
+      minimum: kind === "dogPaddle" ? -90 : 0,
+      maximum: kind === "dogPaddle" ? 90 : 0,
+      unit: "deg",
+    },
+  );
   if (!turned.success) return turned;
-  const styled: ReturnType<typeof readMotionManner> = readMotionManner(context, manner);
+  const styled: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    manner,
+  );
   if (!styled.success) return styled;
   const modifiers: IAutoMovieMotionManner.IModifiers = styled.value;
   const { entry, connect } = prepareSurfaceSwimTransfer(
@@ -101,6 +115,9 @@ export function prepareSurfaceStroke(
   const result: ReturnType<typeof prepareSurfaceStroke> = value === null
     ? noHumanMotionValue(plan)
     : placeHumanActionResult({ ...plan, value: connect(value) }, context);
-  const warnings: IAutoMovieMotionError[] = [...(styled.warnings ?? []), ...(result.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(styled.warnings ?? []),
+    ...(result.warnings ?? []),
+  ];
   return warnings.length === 0 ? result : { ...result, warnings };
 }

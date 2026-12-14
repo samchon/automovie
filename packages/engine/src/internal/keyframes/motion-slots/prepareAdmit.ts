@@ -34,7 +34,9 @@ export function prepareAdmit(
       (): IIndexedSlotClaim[] => [],
     );
     for (const [index, claim] of claims.entries()) {
-      const slotIndex: number | undefined = byEntity.get(claim.entity)?.get(claim.site);
+      const slotIndex: number | undefined = byEntity.get(claim.entity)?.get(
+        claim.site,
+      );
       const slot: IAutoMovieMotionSlot.ISlot | undefined = slotIndex === undefined
         ? undefined
         : slots[slotIndex]!.slot;

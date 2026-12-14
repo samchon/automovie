@@ -59,7 +59,12 @@ export function humanTrunkBuildDefine(
     ...input,
     legs: humanTrunkLegsPair(input, first),
   };
-  const masses1: IHumanTrunkBuildMass[] = humanTrunkBuildMasses(firstInput, first.part, [], sources);
+  const masses1: IHumanTrunkBuildMass[] = humanTrunkBuildMasses(
+    firstInput,
+    first.part,
+    [],
+    sources,
+  );
 
   // The original-source tape-plane envelope sets the base's shoulders.
   // This is not a cut of final Boolean skin or a whole-body tape proof.

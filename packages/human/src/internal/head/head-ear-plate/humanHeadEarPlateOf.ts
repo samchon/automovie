@@ -1,4 +1,3 @@
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import {
   AutoMovieEngineLoftSectionNative,
   AutoMovieEngineLoftViewRead,
@@ -17,11 +16,12 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanHeadMassPartSideAt } from "../head-mass-part/humanHeadMassPartSideAt";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
 import { humanHeadTreeSource } from "../head-tree/humanHeadTreeSource";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Author the plate and its named source/scalp endpoints together.

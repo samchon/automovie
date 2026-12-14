@@ -14,15 +14,6 @@ import { prepareReadHumanArmJointRotation } from "../arm-trajectory/kinematics/p
 import type { IHumanArmChart } from "./IHumanArmChart";
 import type { IHumanArmPlanningSetup } from "./IHumanArmPlanningSetup";
 
-/** The chart's rays, one every 5 degrees of azimuth. */
-const RAYS: number = 72;
-
-/** Degrees between the boundary's first samples along a ray. */
-const MARCH: number = 2;
-
-/** Halvings of the bracket around a ray's boundary. */
-const HALVINGS: number = 24;
-
 /**
  * Prepare an arm's shoulder planning chart, once per arm setup.
  *
@@ -180,3 +171,12 @@ export function prepareHumanArmChart(
     },
   };
 }
+
+/** The chart's rays, one every 5 degrees of azimuth. */
+const RAYS: number = 72;
+
+/** Degrees between the boundary's first samples along a ray. */
+const MARCH: number = 2;
+
+/** Halvings of the bracket around a ray's boundary. */
+const HALVINGS: number = 24;

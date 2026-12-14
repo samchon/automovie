@@ -14,8 +14,8 @@ import type { AutoMovieArchetypeEquineCare } from "../../animals/AutoMovieArchet
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
 import type { IEquineCareBinding } from "./IEquineCareBinding";

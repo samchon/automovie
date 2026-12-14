@@ -18,6 +18,7 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
@@ -27,7 +28,6 @@ import { JUMP_LANDING_HEEL_ROLL } from "./JUMP_LANDING_HEEL_ROLL";
 import { admitFlightLegKeys } from "./admitFlightLegKeys";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { refuseFlightLanding } from "./refuseFlightLanding";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Adapt the existing swing's cubic landing absorption and minimum-jerk rise. */
 export function prepareFlightLandingPart(
@@ -38,12 +38,18 @@ export function prepareFlightLandingPart(
   const { body }: IAutoMovieMotionHumanActionContext = context;
   if (depth !== undefined) {
     const admitted = admitHumanNumericRange("depth", depth, {
-      kind: "range", minimum: 0, maximum: 130, unit: "deg",
+      kind: "range",
+      minimum: 0,
+      maximum: 130,
+      unit: "deg",
     });
     if (!admitted.success) return admitted;
   }
   const descent = admitHumanNumericRange("speed", speed, {
-    kind: "range", minimum: 0, maximum: null, unit: "m/s",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "m/s",
   });
   if (!descent.success) return descent;
   const standing: IAutoMovieVector3 = prepareStandRoot(body)(
@@ -75,7 +81,11 @@ export function prepareFlightLandingPart(
     : (3 * sink) / speed;
   const lowest: number = start + compression;
   const recover = admitHumanNumericRange("end", end, {
-    kind: "range", minimum: lowest, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: lowest,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!recover.success) return recover;
   const ascentRate: number = 1 / (end - lowest);

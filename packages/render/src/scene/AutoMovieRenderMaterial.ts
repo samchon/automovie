@@ -12,9 +12,9 @@ import { applyRenderShaderPatches } from "../internal/material-textures/applyRen
 import { buildRenderMaterial } from "../internal/material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../internal/material-textures/createDefaultRenderMaterial";
 import { readMaterialTextureSources as readMaterialTextureSourcesImplementation } from "../internal/material-textures/readMaterialTextureSources";
+import type { AutoMovieRenderTextureResolver } from "./AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderMaterialShaderPatch } from "./IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
-import type { AutoMovieRenderTextureResolver } from "./AutoMovieRenderTextureResolver";
 
 /** Public operations for Auto Movie Render Material. */
 export namespace AutoMovieRenderMaterial {

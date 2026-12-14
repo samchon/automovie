@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeControl } from "../../architecture/AutoMovieArchetypeControl";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -6,15 +7,14 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CONTROL_BANDS } from "./CONTROL_BANDS";
 import { CONTROL_LEVERS } from "./CONTROL_LEVERS";
 import { CONTROL_RISE as RISE } from "./CONTROL_RISE";
 import { CONTROL_SELECTOR } from "./CONTROL_SELECTOR";
 import { CONTROL_UNITS } from "./CONTROL_UNITS";
 import type { IControlModel } from "./IControlModel";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A hand control on a panel: a ball lever or a selector dial. */
 export function createControlArchetype(
@@ -46,7 +46,11 @@ export function createControlArchetype(
       fix: "choose a lever or a dial",
     }));
   const model: IControlModel | undefined = kind === "lever"
-    ? draw.model<AutoMovieArchetypeControl.Lever>("lever", params.lever, CONTROL_LEVERS)
+    ? draw.model<AutoMovieArchetypeControl.Lever>(
+        "lever",
+        params.lever,
+        CONTROL_LEVERS,
+      )
     : undefined;
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<

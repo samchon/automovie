@@ -10,13 +10,19 @@ export function admitQuadrupedRecord(animal: {
 }): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadruped.IRecord> {
   const record: IAutoMovieArchetypeRecord | undefined = animal.record;
   if (record?.kind === "quadruped") return { success: true, value: record };
-  return { success: false, value: null, errors: [createArchetypeError({
-    kind: "parameter",
-    archetype: animal.archetype,
-    axis: "animal",
-    path: "$input.animal",
-    value: animal.archetype,
-    reason: `a ${animal.archetype} is no quadruped`,
-    fix: "ride an animal createQuadruped builds",
-  })] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      createArchetypeError({
+        kind: "parameter",
+        archetype: animal.archetype,
+        axis: "animal",
+        path: "$input.animal",
+        value: animal.archetype,
+        reason: `a ${animal.archetype} is no quadruped`,
+        fix: "ride an animal createQuadruped builds",
+      }),
+    ],
+  };
 }

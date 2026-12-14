@@ -18,12 +18,12 @@ import {
 import * as THREE from "three";
 
 import { AutoMovieArchetypeMarks } from "../core/AutoMovieArchetypeMarks";
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The archetypes as the subjects a draw-only page offers, for `automovie

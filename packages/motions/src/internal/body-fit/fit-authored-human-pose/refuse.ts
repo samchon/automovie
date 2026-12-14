@@ -5,9 +5,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { FIT_CENTRE_PER_DEGREE } from "./FIT_CENTRE_PER_DEGREE";
 import { FIT_CONTACT } from "./FIT_CONTACT";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse an infeasible nominal fit by the row it misses most: a hold the

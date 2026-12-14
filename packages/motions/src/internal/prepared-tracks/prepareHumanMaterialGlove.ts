@@ -31,6 +31,9 @@ import { DIGIT_SURFACES as HUMAN_HAND_DIGIT_SURFACES } from "../hand-placement/h
 import { halfBreadth as humanHandHalfBreadth } from "../hand-placement/human-hand/halfBreadth";
 import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareWritePreparedJoint } from "../prepared-track-sampling/prepareWritePreparedJoint";
@@ -53,9 +56,6 @@ import { refuse } from "./prepare-human-material-glove/refuse";
 import { vector } from "./prepare-human-material-glove/vector";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Insert one hand through a prior indexed glove solve into its common chamber.
@@ -104,7 +104,10 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       collider.kind === "body-capsule" && collider.actor === context.subject))
     return refuse("opening", props.opening, "solve the glove independently of the wearer");
 
-  const cuff = readSoftClothCuff(AutoMovieEngineSoftBody.measureDomainPieces(domain), marker);
+  const cuff = readSoftClothCuff(
+    AutoMovieEngineSoftBody.measureDomainPieces(domain),
+    marker,
+  );
   if (cuff === undefined)
     return refuse("opening", marker, "the glove needs one connected fabric chamber with the cuff as its sole opening");
   const times: Set<number> = new Set([0, ready, opening, clear, end]);
@@ -344,15 +347,17 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       retainFittedWrist: true,
     }))];
     try {
-      const prepared: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-        body,
-        limb,
-        start: 0,
-        end,
-        keys,
-        command: "AutoMovieMotionHumanReach.thread",
-        ...(context.work === undefined ? {} : { work: context.work }),
-      });
+      const prepared: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+        {
+          body,
+          limb,
+          start: 0,
+          end,
+          keys,
+          command: "AutoMovieMotionHumanReach.thread",
+          ...(context.work === undefined ? {} : { work: context.work }),
+        },
+      );
       warnings.push(...(prepared.warnings ?? []));
       if (!prepared.success) {
         if (prepared.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach"))
@@ -361,7 +366,10 @@ export function prepareHumanMaterialGlove<Instant extends string>(
         continue;
       }
       const track: typeof prepared.value = prepared.value;
-      const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(body, track);
+      const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
+        body,
+        track,
+      );
       if (assigned !== undefined) {
         const direct = prepareGloveStallArm(
           body,
@@ -375,7 +383,9 @@ export function prepareHumanMaterialGlove<Instant extends string>(
           ...digitTracks,
         ];
         const read = prepareGloveJoints(body, entry.posture, tracks);
-        const point = AutoMovieEngineRigidTransform.preparePoint(wrist(read(opening)))(palm);
+        const point = AutoMovieEngineRigidTransform.preparePoint(wrist(read(opening)))(
+          palm,
+        );
         const miss: number = vector.length(project(point));
         if (miss > AutoMovieEngineFilmTolerance.SITE) {
           blockedStall ??= refuse("opening", miss, "land the palm centre on the measured cuff at the opening cue", offset + opening, point).errors;
@@ -408,13 +418,16 @@ export function prepareHumanMaterialGlove<Instant extends string>(
           blockedPassage ??= passage;
           continue;
         }
-        return finish({ success: true, value: prepareHumanPart({
-          tracks,
-          events: [
-            { name: "opening", time: opening },
-            { name: "clear", time: clear },
-          ],
-        }) });
+        return finish({
+          success: true,
+          value: prepareHumanPart({
+            tracks,
+            events: [
+              { name: "opening", time: opening },
+              { name: "clear", time: clear },
+            ],
+          }),
+        });
       }
       const limbBounds = measureHandEnvelope(
         probes,
@@ -468,11 +481,13 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   }
   const errors = blockedPassage ?? blockedStall ?? unreachable;
   if (errors !== undefined) return finish({ success: false, value: null, errors });
-  return finish(refuse(
-    "opening",
-    clear,
-    "five named stalls have no common displayed insertion depth",
-  ));
+  return finish(
+    refuse(
+      "opening",
+      clear,
+      "five named stalls have no common displayed insertion depth",
+    ),
+  );
 
   function finish(
     result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>,

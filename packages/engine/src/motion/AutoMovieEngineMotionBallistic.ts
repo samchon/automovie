@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieHit,
   IAutoMovieModel,
   IAutoMovieMotionInterval,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieProjectileFirstContact,
   IAutoMovieProjectileState,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieStagedSet,
   IAutoMovieVector3,

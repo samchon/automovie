@@ -8,7 +8,11 @@ export function finishImprintPreparation(
   contacts: readonly (AutoMovieEngineGroundImprint.IContact & { index: number })[],
   errors: IAutoMovieConstraintError[],
 ): ReturnType<typeof AutoMovieEngineGroundImprint.prepare> {
-  const result = AutoMovieEngineGroundImprint.prepare({ ground, material, contacts });
+  const result = AutoMovieEngineGroundImprint.prepare({
+    ground,
+    material,
+    contacts,
+  });
   if (!result.success)
     for (const error of result.errors)
       errors.push({

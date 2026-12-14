@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanBreath, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBreath,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import type { IBout } from "./IBout";
 import { ONSET } from "./ONSET";
 import { RECOVERY } from "./RECOVERY";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 export function admitExertion(
   exertion: readonly IAutoMovieMotionHumanBreath.IExertion[],
@@ -39,5 +43,7 @@ export function admitExertion(
         Math.max(0, Math.min(1, (t - start) / ONSET, 1 - (t - end) / recovery)),
     });
   }
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

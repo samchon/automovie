@@ -72,9 +72,12 @@ export function prepareHumanReachVariationAimed(
     });
   if (!prepared.success) return prepared;
   const movement: IAutoMovieMotionHumanVariation.IMovement = prepared.value;
-  return { success: true, value: {
-    progress: (ratio: number): number => movement.ratio(ratio),
-    uses: tolerance === undefined ? [] : [tolerance.use],
-    variations: movement.uses,
-  } };
+  return {
+    success: true,
+    value: {
+      progress: (ratio: number): number => movement.ratio(ratio),
+      uses: tolerance === undefined ? [] : [tolerance.use],
+      variations: movement.uses,
+    },
+  };
 }

@@ -6,13 +6,13 @@ import type {
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
 import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
 import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * The refusal of a span whose fixed first instant, each arm's rest, lies inside

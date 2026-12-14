@@ -1,13 +1,13 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConicFieldJet,
-  IAutoMovieViewChain,
-  IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewChain,
+  IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
  * Build the view source's chain controls at one station.

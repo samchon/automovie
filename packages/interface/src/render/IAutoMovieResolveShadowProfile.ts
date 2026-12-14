@@ -1,5 +1,5 @@
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
 import type { IAutoMovieSceneShadows } from "../scene/IAutoMovieSceneShadows";
 

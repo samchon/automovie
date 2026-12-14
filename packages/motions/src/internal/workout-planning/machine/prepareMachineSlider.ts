@@ -20,7 +20,14 @@ export function prepareMachineSlider(
     const to: number = keys[i]!.value;
     const duration: number = times[i]! - times[i - 1]!;
     const cubic: number = (to - from) / duration / duration / duration;
-    coefficients.push(from, 0, 0, 10 * cubic, -15 * cubic / duration, 6 * cubic / duration / duration);
+    coefficients.push(
+      from,
+      0,
+      0,
+      10 * cubic,
+      -15 * cubic / duration,
+      6 * cubic / duration / duration,
+    );
     if (i > 1) stops.push(to);
   }
   return { times, width: 1, degree: 5, coefficients, stops };

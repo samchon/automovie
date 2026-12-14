@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieDesignAnalysis,
   IAutoMovieDesignIssue,
   IAutoMovieDesignReference,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieObservedCandidate,
   IAutoMovieObservedPrimitive,
   IAutoMovieValidateDesignReference,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

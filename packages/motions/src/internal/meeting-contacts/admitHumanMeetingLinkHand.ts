@@ -1,16 +1,16 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
 
 /** Check the held and receiving surfaces are representable in a contact window. */
 export function admitHumanMeetingLinkHand(

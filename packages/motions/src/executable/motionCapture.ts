@@ -306,7 +306,10 @@ function report(capture: IMotionCaptureCase, built: string): number {
   let errors: number = 0;
   for (const diagnostic of capture.diagnostics ?? []) {
     if (diagnostic.severity === "error") ++errors;
-    console.log(`  ${diagnostic.severity === "error" ? "FAIL" : "warning"}`, diagnostic);
+    console.log(
+      `  ${diagnostic.severity === "error" ? "FAIL" : "warning"}`,
+      diagnostic,
+    );
   }
   return errors + verdicts.filter((v: IMotionCaptureCase.IVerdict): boolean => !v.passed).length;
 }

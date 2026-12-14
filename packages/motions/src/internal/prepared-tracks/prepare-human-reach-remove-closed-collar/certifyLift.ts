@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "../../apparel/overhead/IHumanClosedCollarRemovalCourse";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /** Bound the rigid sweep and its wrist fit's allowed positional drift. */

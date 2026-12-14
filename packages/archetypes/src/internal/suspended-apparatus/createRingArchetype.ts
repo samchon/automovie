@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,6 +9,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { RING_APRON } from "./RING_APRON";
 import { RING_BANDS } from "./RING_BANDS";
 import { RING_LEVELS } from "./RING_LEVELS";
@@ -16,7 +17,6 @@ import { RING_POST } from "./RING_POST";
 import { RING_ROPE } from "./RING_ROPE";
 import { RING_SIDES } from "./RING_SIDES";
 import { RING_UNITS } from "./RING_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A boxing or kickboxing ring: a square raised platform with a corner post at

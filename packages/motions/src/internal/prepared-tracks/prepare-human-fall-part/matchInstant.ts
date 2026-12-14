@@ -1,6 +1,10 @@
-import { sameInstant } from "./sameInstant";
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { sameInstant } from "./sameInstant";
 
 /** Admit a named second within the rounding of the phase-clock arithmetic. */
 export function matchInstant(

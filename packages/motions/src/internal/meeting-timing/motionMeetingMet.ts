@@ -14,10 +14,10 @@ import type {
 
 import type { IAgreeMotionJointTimingRole } from "../authored-motion-timing/IAgreeMotionJointTimingRole";
 import { agreeMotionJointTiming } from "../authored-motion-timing/agreeMotionJointTiming";
-import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
 
 /**
  * A kind's meeting of the roles present.
@@ -100,10 +100,14 @@ export function motionMeetingMet(
         ? ordered[0]!.posture.yaw
         : (Math.atan2(across.x, across.z) * 180) / Math.PI,
   };
-  const surfaced: IAutoMovieMotionMeetingKind.ISurfaceResult | undefined = solid ? kind.surfaces?.(ordered) : undefined;
+  const surfaced: IAutoMovieMotionMeetingKind.ISurfaceResult | undefined = solid
+    ? kind.surfaces?.(ordered)
+    : undefined;
   if (surfaced?.success === false && surfaced.value === null) return { ...surfaced, value: null };
   const surfaces: Record<string, IAutoMovieMotionMeetingKind.ISurface> | null | undefined = surfaced?.value;
-  const placed = solid && surfaces === undefined ? kind.placeResult?.(ordered) : undefined;
+  const placed = solid && surfaces === undefined
+    ? kind.placeResult?.(ordered)
+    : undefined;
   if (placed?.success === false && placed.value === null) return { ...placed, value: null };
   let world: Record<string, IAutoMovieVector3>;
   let normals: Record<string, IAutoMovieVector3> | undefined;
@@ -141,9 +145,15 @@ export function motionMeetingMet(
   // Every role names the three phases in one order, so the agreed phases are
   // these three in it.
   const timings: IAgreeMotionJointTimingRole[] = [];
-  const warnings: IAutoMovieMotionError[] = [...(surfaced?.warnings ?? []), ...(placed?.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(surfaced?.warnings ?? []),
+    ...(placed?.warnings ?? []),
+  ];
   for (const role of ordered) {
-    const authored: ReturnType<IAutoMovieMotionMeetingKind["timing"]> = kind.timing(role, world);
+    const authored: ReturnType<IAutoMovieMotionMeetingKind["timing"]> = kind.timing(
+      role,
+      world,
+    );
     let timing: IAutoMovieMotionMeetingTiming;
     if ("success" in authored) {
       warnings.push(...(authored.warnings ?? []));
@@ -169,7 +179,9 @@ export function motionMeetingMet(
       ],
     });
   }
-  const agreement: ReturnType<typeof agreeMotionJointTiming> = agreeMotionJointTiming(timings);
+  const agreement: ReturnType<typeof agreeMotionJointTiming> = agreeMotionJointTiming(
+    timings,
+  );
   warnings.push(...(agreement.warnings ?? []));
   if (!agreement.success) return { ...agreement, warnings };
   const [readied, struck, relaxed]: readonly IAutoMovieMotionJointTiming.IPhase[] =
@@ -195,7 +207,9 @@ export function motionMeetingMet(
     relax: window?.end ?? relaxed!.end + shift,
   };
   const tabletop: ReturnType<NonNullable<IAutoMovieMotionMeetingKind["tabletop"]>> | undefined =
-    surfaced?.success === false || placed?.success === false ? undefined : kind.tabletop?.(ordered, instants);
+    surfaced?.success === false || placed?.success === false
+      ? undefined
+      : kind.tabletop?.(ordered, instants);
 
   // A coupling is the kind's, from the ordered roles, and only when every
   // role is present.
@@ -239,6 +253,10 @@ export function motionMeetingMet(
   function refuse(
     finding: IHumanMotionAbortProps,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return { success: false, value: null, errors: [toHumanMotionError(finding, context.start)] };
+    return {
+      success: false,
+      value: null,
+      errors: [toHumanMotionError(finding, context.start)],
+    };
   }
 }

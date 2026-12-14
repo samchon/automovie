@@ -18,9 +18,12 @@ export function solidMeshWriteOutward(
     jet.value.u,
     jet.value.v,
   );
-  return { ...jet, value: [
-    value[0] * surface.orientation,
-    value[1] * surface.orientation,
-    value[2] * surface.orientation,
-  ] };
+  return {
+    ...jet,
+    value: [
+      value[0] * surface.orientation,
+      value[1] * surface.orientation,
+      value[2] * surface.orientation,
+    ],
+  };
 }

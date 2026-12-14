@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -10,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -36,7 +36,10 @@ export function custodyTool(
       reason: `${props.prop} does not enter in the working hand`,
       fix: "pick up the tool before declaring its working sites",
     }, context.offset);
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+  );
   if (!bound.success) return bound;
   const sites: readonly IAutoMovieAffordance[] = bound.value.prop.affordances ?? [];
   for (const point of [props.tip, props.from, props.edge])

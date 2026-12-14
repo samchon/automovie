@@ -15,16 +15,18 @@ export function refuseCaptureAdmission(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "inspection",
-      kind: "capture-admission",
-      severity: "error",
-      type,
-      path,
-      value,
-      expected,
-      reason,
-      fix,
-    }],
+    errors: [
+      {
+        domain: "inspection",
+        kind: "capture-admission",
+        severity: "error",
+        type,
+        path,
+        value,
+        expected,
+        reason,
+        fix,
+      },
+    ],
   };
 }

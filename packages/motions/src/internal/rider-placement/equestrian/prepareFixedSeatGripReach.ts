@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { RADIANS } from "../../angle-units/RADIANS";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { FORWARD } from "../../reference-frames/FORWARD";
 import { LEFT } from "../../reference-frames/LEFT";
 import type { OptionalCheck } from "./prepareFixedSeatGripReach-operations/OptionalCheck";
@@ -21,7 +22,6 @@ import { angle } from "./prepareFixedSeatGripReach-operations/angle";
 import { clavicleCone } from "./prepareFixedSeatGripReach-operations/clavicleCone";
 import { restTurn } from "./prepareFixedSeatGripReach-operations/restTurn";
 import { trunkTurn } from "./prepareFixedSeatGripReach-operations/trunkTurn";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Exclude two wrist goals only when the same grounded pelvis and thorax cannot

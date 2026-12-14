@@ -2,13 +2,13 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedAim,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanAimTrackKeys } from "./IHumanAimTrackKeys";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Aim a bone chain at a live input on every sample.

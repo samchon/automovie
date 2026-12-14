@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { railAtConstructionSplitBand } from "../construction-split/railAtConstructionSplitBand";

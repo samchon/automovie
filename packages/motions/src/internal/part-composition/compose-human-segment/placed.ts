@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IHumanRetiming } from "../../action-admission/IHumanRetiming";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { retimeHumanTrack } from "../../prepared-motion-travel/retimeHumanTrack";
 import type { ISegment } from "./ISegment";
 
@@ -23,7 +23,12 @@ export function placed(
   tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
 ): IAutoMovieMotionHumanPreparedPart {
   const end: number = offset + duration;
-  const retiming: IHumanRetiming = { offset, scale: 1, sourceEnd: duration, targetEnd: duration };
+  const retiming: IHumanRetiming = {
+    offset,
+    scale: 1,
+    sourceEnd: duration,
+    targetEnd: duration,
+  };
   function name(input: string): string {
     return `${entry}:${input}`;
   }

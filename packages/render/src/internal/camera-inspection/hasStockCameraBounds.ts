@@ -15,7 +15,9 @@ export function hasStockCameraBounds(
     isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
   const meshPrototype: THREE.Mesh = Object.getPrototypeOf(mesh);
   const stockMesh: boolean = skin === undefined
-    ? runtimes.some(({ Mesh }: ICameraThreeRuntime): boolean => meshPrototype === Mesh.prototype)
+    ? runtimes.some(
+        ({ Mesh }: ICameraThreeRuntime): boolean => meshPrototype === Mesh.prototype,
+      )
     : meshPrototype === PosedSkinnedMesh.prototype;
   if (
     !stockMesh ||

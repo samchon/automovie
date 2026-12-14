@@ -204,8 +204,7 @@ export function bindRecoverySavedFits(
               traces.push(trace);
             },
           });
-        if (!observation.success)
-          return unavailable(observation.errors);
+        if (!observation.success) return unavailable(observation.errors);
         const observed: IAutoMovieRecoverySectionObservation.IResult = observation.value;
         const fitted: IAutoMovieCubicBezierCurve64 | undefined =
           observed.section.loops[0]?.curve ?? observed.report.open[0]?.curve;
@@ -328,7 +327,11 @@ export function bindRecoverySavedFits(
     ? { success: true, value }
     : {
         success: false,
-        value: value.some((row: IAutoMovieRecoverySavedCurveBinding): boolean => (row.completedStages?.length ?? 0) > 0) ? value : null,
+        value: value.some(
+          (row: IAutoMovieRecoverySavedCurveBinding): boolean => (row.completedStages?.length ?? 0) > 0,
+        )
+          ? value
+          : null,
         errors,
       };
 }

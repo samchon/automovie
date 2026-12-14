@@ -5,20 +5,20 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieErrorRange,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IScreen } from "./IScreen";
-import type { ISwipe } from "./ISwipe";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type { IScreen } from "./IScreen";
+import type { ISwipe } from "./ISwipe";
 
 /**
  * Resolve the fixed glass and finite width shares as world geometry.
@@ -30,9 +30,22 @@ export function prepareScreen(
   context: IAutoMovieMotionHumanActionContext,
   props: ISwipe,
 ): IAutoMovieResult<IScreen, IAutoMovieMotionError, null> {
-  const widthShare: IAutoMovieErrorRange = { kind: "range", minimum: -0.5, maximum: 0.5, unit: "" };
-  const firstShare: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("from", props.from, widthShare);
-  const lastShare: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("to", props.to, widthShare);
+  const widthShare: IAutoMovieErrorRange = {
+    kind: "range",
+    minimum: -0.5,
+    maximum: 0.5,
+    unit: "",
+  };
+  const firstShare: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "from",
+    props.from,
+    widthShare,
+  );
+  const lastShare: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "to",
+    props.to,
+    widthShare,
+  );
   if (!firstShare.success || !lastShare.success)
     return humanValidationFailure(context, [
       ...(firstShare.success ? [] : firstShare.errors),
@@ -72,9 +85,17 @@ export function prepareScreen(
     }, context.offset + props.start);
   const first: number = from * screen.width;
   const last: number = to * screen.width;
-  const extent: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("swipe distance", Math.abs(last - first), {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
-  });
+  const extent: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "swipe distance",
+    Math.abs(last - first),
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "m",
+    },
+  );
   if (!extent.success) return humanValidationFailure(context, extent.errors, props.start);
   const distance: number = extent.value;
   const frame: IAutoMovieRigidTransform =
@@ -83,19 +104,22 @@ export function prepareScreen(
     )({ position: screen.frame.translation, rotation: screen.frame.rotation });
   const at: (p: IAutoMovieVector3) => IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.preparePoint(frame);
-  return { success: true, value: {
-    first: at({ x: first, y: 0, z: 0 }),
-    last: at({ x: last, y: 0, z: 0 }),
-    distance,
-    inward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0,
-      y: -1,
-      z: 0,
-    }),
-    forward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    }),
-  } };
+  return {
+    success: true,
+    value: {
+      first: at({ x: first, y: 0, z: 0 }),
+      last: at({ x: last, y: 0, z: 0 }),
+      distance,
+      inward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: -1,
+        z: 0,
+      }),
+      forward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: 0,
+        z: 1,
+      }),
+    },
+  };
 }

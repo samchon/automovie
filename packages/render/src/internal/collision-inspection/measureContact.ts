@@ -43,7 +43,12 @@ export function measureContact(
     measured.kind === "support" && input.kind === "support"
       ? [
           { name: "gap", value: measured.gap, limit: input.maxGap, unit: "m" },
-          { name: "slip", value: measured.slip, limit: input.maxSlip, unit: "m" },
+          {
+            name: "slip",
+            value: measured.slip,
+            limit: input.maxSlip,
+            unit: "m",
+          },
         ]
       : measured.kind === "grip" && input.kind === "grip"
         ? [

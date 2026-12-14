@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
@@ -10,12 +14,18 @@ export function refuse(
   reason: string,
   fix: string,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return { success: false, value: null, errors: [toHumanMotionError({
-    kind: "parameter",
-    axis,
-    value,
-    feasible: null,
-    reason,
-    fix,
-  })] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      toHumanMotionError({
+        kind: "parameter",
+        axis,
+        value,
+        feasible: null,
+        reason,
+        fix,
+      }),
+    ],
+  };
 }

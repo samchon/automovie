@@ -38,6 +38,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import type { HumanFittedKeyProbe } from "../prepared-tracks/HumanFittedKeyProbe";
@@ -47,13 +48,11 @@ import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimb
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathProjection } from "../reference-frames/prepareHumanBeneathProjection";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { prepareHumanWarpSkew } from "./prepareHumanWarpSkew";
+import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
 import type { IHumanWarpOffset } from "./IHumanWarpOffset";
 import type { IHumanWarpPrefix } from "./IHumanWarpPrefix";
-import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
 import type { IPrepareHumanWarpEffectorSample as IEffectorWarpSample } from "./IPrepareHumanWarpEffectorSample";
 import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS as FIT_ROUNDS } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS";
 import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE as FIT_TOLERANCE } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE";
@@ -61,6 +60,7 @@ import { admitHumanWarpMask } from "./admitHumanWarpMask";
 import { admitHumanWarpWindow } from "./admitHumanWarpWindow";
 import { prepareHumanWarpEffectorTurn as prepareTurn } from "./prepareHumanWarpEffectorTurn";
 import { prepareHumanWarpMovement } from "./prepareHumanWarpMovement";
+import { prepareHumanWarpSkew } from "./prepareHumanWarpSkew";
 
 /** Warp the effector along the target frame while preserving its bound channels. */
 export function prepareHumanWarpEffector<Instant extends string>(
@@ -80,7 +80,10 @@ export function prepareHumanWarpEffector<Instant extends string>(
   if (!window.success) return window;
   const landTime: number = window.value;
   const end: number = props.phases.end;
-  const masked: ReturnType<typeof admitHumanWarpMask> = admitHumanWarpMask(props.mask, context);
+  const masked: ReturnType<typeof admitHumanWarpMask> = admitHumanWarpMask(
+    props.mask,
+    context,
+  );
   if (!masked.success) return masked;
   const mask: IAutoMovieMotionWarp.IMask | undefined = masked.value;
   const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
@@ -171,7 +174,9 @@ export function prepareHumanWarpEffector<Instant extends string>(
   function point(t: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     if (t === start || t === landTime) return { success: true, value: t === start ? opening : landing };
     const measured: ReturnType<typeof source> = source(t);
-    return measured.success ? { ...measured, value: measured.value.point } : measured;
+    return measured.success
+      ? { ...measured, value: measured.value.point }
+      : measured;
   }
   const landed: ReturnType<typeof source> = source(landTime);
   if (!landed.success) return landed;
@@ -180,7 +185,9 @@ export function prepareHumanWarpEffector<Instant extends string>(
   const landing: IAutoMovieVector3 = landed.value.point;
   const opening: IAutoMovieVector3 = opened.value.point;
   const length: ReturnType<typeof prepareHumanWarpSkew> | undefined =
-    mode === "skew" ? prepareHumanWarpSkew(point, start, landTime, context.offset) : undefined;
+    mode === "skew"
+      ? prepareHumanWarpSkew(point, start, landTime, context.offset)
+      : undefined;
   if (length?.success === false) return withContactWarnings(length, { warnings });
   warnings.push(...(length?.warnings ?? []));
   const skew: ((t: number) => number) | undefined = length?.value;
@@ -238,16 +245,25 @@ export function prepareHumanWarpEffector<Instant extends string>(
       : (): null => null;
   warnings.push(...(targetAtLanding.warnings ?? []));
   function offsetAt(t: number, sample: IEffectorWarpSample): IAutoMovieResult<IHumanWarpOffset, IAutoMovieMotionError, null> {
-    const aim: ReturnType<typeof target> = t >= landTime ? targetAtLanding : target(t);
+    const aim: ReturnType<typeof target> = t >= landTime
+      ? targetAtLanding
+      : target(t);
     if (!aim.success) return aim;
     if (t < landTime) warnings.push(...(aim.warnings ?? []));
-    return { success: true, value: {
-      offset: shift(t, sample.posture, sample.point, aim.value),
-      frame: sample.frame,
-    } };
+    return {
+      success: true,
+      value: {
+        offset: shift(t, sample.posture, sample.point, aim.value),
+        frame: sample.frame,
+      },
+    };
   }
   function key(t: number): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
-    const observed: ReturnType<typeof source> = t === start ? opened : t === landTime ? landed : source(t);
+    const observed: ReturnType<typeof source> = t === start
+      ? opened
+      : t === landTime
+        ? landed
+        : source(t);
     if (!observed.success) return observed;
     const movedBy: ReturnType<typeof offsetAt> = offsetAt(t, observed.value);
     if (!movedBy.success) return movedBy;
@@ -347,7 +363,14 @@ export function prepareHumanWarpEffector<Instant extends string>(
         operation: "fitHumanLimb",
         command: "AutoMovieMotionHumanWarp.effector",
       });
-      const result: ReturnType<typeof fit> = fit(pose, next, [], undefined, undefined, context.offset + t);
+      const result: ReturnType<typeof fit> = fit(
+        pose,
+        next,
+        [],
+        undefined,
+        undefined,
+        context.offset + t,
+      );
       if (!result.success) return result;
       warnings.push(...(result.warnings ?? []));
       const fitted: IAutoMovieSeededChainFit = result.value;
@@ -443,14 +466,22 @@ export function prepareHumanWarpEffector<Instant extends string>(
   });
   warnings.push(...(placed.warnings ?? []));
   function locate(finding: IAutoMovieMotionError): IAutoMovieMotionError {
-    return finding.axis !== "to" || typeof finding.value !== "number" ? finding : {
-      ...finding,
-      performer: context.subject,
-      location: { ...finding.location, subject: context.subject, filmTime: context.offset + finding.value },
-    };
+    return finding.axis !== "to" || typeof finding.value !== "number"
+      ? finding
+      : {
+          ...finding,
+          performer: context.subject,
+          location: {
+            ...finding.location,
+            subject: context.subject,
+            filmTime: context.offset + finding.value,
+          },
+        };
   }
   if (placed.value === null) {
-    const failure: ReturnType<typeof noHumanMotionValue> = noHumanMotionValue(placed);
+    const failure: ReturnType<typeof noHumanMotionValue> = noHumanMotionValue(
+      placed,
+    );
     return {
       ...failure,
       errors: failure.errors.map(locate),

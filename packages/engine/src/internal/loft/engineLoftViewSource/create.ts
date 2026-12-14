@@ -91,7 +91,13 @@ export function create(
     const touch: AutoMovieLoftViewSourceOutlines | null =
       fullness.touch === undefined
         ? null
-        : group(fullness.touch, ends, "touch", findings, "$input.fullness.touch");
+        : group(
+            fullness.touch,
+            ends,
+            "touch",
+            findings,
+            "$input.fullness.touch",
+          );
     function admit(
       split: IAutoMovieViewPart.ISplit,
       name: string,
@@ -101,7 +107,13 @@ export function create(
         curve(split.u, ends, `${name} u`, findings, `${path}.u`),
         curve(split.v, ends, `${name} v`, findings, `${path}.v`),
         curve(split.angle, {}, `${name} angle`, findings, `${path}.angle`),
-        curve(split.shoulder, {}, `${name} shoulder`, findings, `${path}.shoulder`),
+        curve(
+          split.shoulder,
+          {},
+          `${name} shoulder`,
+          findings,
+          `${path}.shoulder`,
+        ),
       ];
       return parts.some(
         (p: IAutoMovieViewOutline.IOutline | null): boolean => p === null,
@@ -191,7 +203,13 @@ export function create(
     const departures: AutoMovieLoftViewSourceOutlines | null =
       fullness.departures === undefined
         ? null
-        : group(fullness.departures, {}, "departure", findings, "$input.fullness.departures");
+        : group(
+            fullness.departures,
+            {},
+            "departure",
+            findings,
+            "$input.fullness.departures",
+          );
     admitted =
       owner === null ||
       (fullness.departures !== undefined && departures === null)

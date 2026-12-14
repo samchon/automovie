@@ -2,10 +2,14 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieQuaternion, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieQuaternion,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { Endpoint } from "./Endpoint";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { Endpoint } from "./Endpoint";
 
 /**
  * Require the rectangle level: its farthest corner within a rigid contact's

@@ -12,13 +12,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { IHumanFootPedalStroke } from "../instrument-performance/IHumanFootPedalStroke";
 import { prepareHumanFootPedalTiming } from "../instrument-performance/prepareHumanFootPedalTiming";
 import { prepareHumanFootPedalTransfer } from "../instrument-performance/prepareHumanFootPedalTransfer";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { humanBeneathPosed } from "../reference-frames/humanBeneathPosed";
-import type { IHumanFootPedalStroke } from "../instrument-performance/IHumanFootPedalStroke";
 import { groupHumanKeyIndices } from "./groupHumanKeyIndices";
 import type { IPlacement } from "./prepare-human-foot-pedal/IPlacement";
 import type { IPlate } from "./prepare-human-foot-pedal/IPlate";
@@ -33,7 +34,6 @@ import { preparePedalLeg } from "./prepare-human-foot-pedal/preparePedalLeg";
 import { preparePlate } from "./prepare-human-foot-pedal/preparePlate";
 import { prepareRocker } from "./prepare-human-foot-pedal/prepareRocker";
 import { prepareHumanCurve } from "./prepareHumanCurve";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Plan the pedal coordinate and the corresponding foot rocker on one clock. */
 export function prepareHumanFootPedal<Instant extends string>(
@@ -43,10 +43,14 @@ export function prepareHumanFootPedal<Instant extends string>(
   const { side, staging, phases }: typeof props = props;
   const end: number = phases.end;
   const warnings: IAutoMovieMotionError[] = [];
-  const timed: ReturnType<typeof prepareHumanFootPedalTiming> = read(prepareHumanFootPedalTiming(props.presses, end, staging, context));
+  const timed: ReturnType<typeof prepareHumanFootPedalTiming> = read(
+    prepareHumanFootPedalTiming(props.presses, end, staging, context),
+  );
   if (!timed.success) return declined(timed);
   const timing: typeof timed.value = timed.value;
-  const plated: ReturnType<typeof preparePlate> = read(preparePlate(context, props.target, props.articulation));
+  const plated: ReturnType<typeof preparePlate> = read(
+    preparePlate(context, props.target, props.articulation),
+  );
   if (!plated.success) return declined(plated);
   const plate: IPlate = plated.value;
   const pivot: "heel" | "ankle" = props.pivot ?? "heel";
@@ -56,26 +60,30 @@ export function prepareHumanFootPedal<Instant extends string>(
   const toes: number = context.entry.pose.joints.find((joint) => joint.bone === `${side}Toes`)?.flexion ?? 0;
   const transferred: ReturnType<typeof prepareHumanFootPedalTransfer> | undefined = staging === undefined
     ? undefined
-    : read(prepareHumanFootPedalTransfer(
-        context,
-        side,
-        pivot,
-        staging,
-        { position: resting.point, rotation: resting.rotation },
-        plate.halfDepth,
-        toes,
-      ));
+    : read(
+        prepareHumanFootPedalTransfer(
+          context,
+          side,
+          pivot,
+          staging,
+          { position: resting.point, rotation: resting.rotation },
+          plate.halfDepth,
+          toes,
+        ),
+      );
   if (transferred?.success === false) return declined(transferred);
   const transfer: NonNullable<typeof transferred>["value"] | undefined = transferred?.value;
-  const rocked: ReturnType<typeof prepareRocker> = read(prepareRocker(
-    context,
-    side,
-    pivot,
-    plate,
-    resting,
-    transfer?.rest ?? context.entry.feet[side],
-    toes,
-  ));
+  const rocked: ReturnType<typeof prepareRocker> = read(
+    prepareRocker(
+      context,
+      side,
+      pivot,
+      plate,
+      resting,
+      transfer?.rest ?? context.entry.feet[side],
+      toes,
+    ),
+  );
   if (!rocked.success) return declined(rocked);
   const rocker: IRocker = rocked.value;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
@@ -83,12 +91,16 @@ export function prepareHumanFootPedal<Instant extends string>(
   const times: ITimeTravel[] = [];
   const stops: IStop[] = [];
   const peaks: ReadonlyMap<number, readonly number[]> = groupHumanKeyIndices(
-    timing.strokes.map((press: IHumanFootPedalStroke): number => plate.travel * press.share),
+    timing.strokes.map(
+      (press: IHumanFootPedalStroke): number => plate.travel * press.share,
+    ),
   );
   const positions: Map<number, IPlacement> = new Map([[0, rocker.rest]]);
   const strokes: Map<number, readonly ITravelStation[]> = new Map();
   function position(travel: number, time: number): ReturnType<IRocker["at"]> {
-    const frame: ReturnType<IPlate["at"]> = read(plate.at(travel, context.offset + time));
+    const frame: ReturnType<IPlate["at"]> = read(
+      plate.at(travel, context.offset + time),
+    );
     if (!frame.success) return frame;
     return read(rocker.at(frame.value, time));
   }
@@ -98,7 +110,10 @@ export function prepareHumanFootPedal<Instant extends string>(
       strokes.set(motion, []);
       continue;
     }
-    const peak: ReturnType<typeof position> = position(motion, timing.strokes[indices[0]!]!.peak);
+    const peak: ReturnType<typeof position> = position(
+      motion,
+      timing.strokes[indices[0]!]!.peak,
+    );
     if (!peak.success) return declined(peak);
     positions.set(motion, peak.value);
     strokes.set(motion, prepareStroke(motion, peak.value.pitch));
@@ -132,13 +147,18 @@ export function prepareHumanFootPedal<Instant extends string>(
     interior.map((index: number): number => times[index]!.value),
   );
   for (const [travel, indices] of stations) {
-    const placed: ReturnType<typeof position> = position(travel, times[interior[indices[0]!]!]!.time);
+    const placed: ReturnType<typeof position> = position(
+      travel,
+      times[interior[indices[0]!]!]!.time,
+    );
     if (!placed.success) return declined(placed);
     positions.set(travel, placed.value);
   }
   const keys: ITimePlacement[] = times.map(
     ({ type, time, value }: ITimeTravel): ITimePlacement => ({
-      type, time, placement: positions.get(value)!,
+      type,
+      time,
+      placement: positions.get(value)!,
     }),
   );
   if (staging !== undefined && transfer !== undefined && transfer !== null) {
@@ -168,10 +188,15 @@ export function prepareHumanFootPedal<Instant extends string>(
       reason: "the pedal's key seconds must strictly increase at the supplied time resolution",
       fix: "separate the ramp and transfer boundaries by more time",
     }], keys[duplicate]!.time));
-  const fitted: ReturnType<typeof preparePedalLeg> = read(preparePedalLeg(context, side, plate.site, keys));
+  const fitted: ReturnType<typeof preparePedalLeg> = read(
+    preparePedalLeg(context, side, plate.site, keys),
+  );
   if (!fitted.success) return declined(fitted);
   const track: IAutoMovieMotionHumanPreparedLimb = fitted.value;
-  const travel: ReturnType<typeof prepareHumanCurve> = prepareHumanCurve({ type: "scalar", keys: stops });
+  const travel: ReturnType<typeof prepareHumanCurve> = prepareHumanCurve({
+    type: "scalar",
+    keys: stops,
+  });
   const lay: ReturnType<typeof prepareLayPreparedLimb> =
     prepareLayPreparedLimb(context.body, track);
   const foot: ReturnType<typeof preparePlacePreparedBone> =
@@ -182,7 +207,10 @@ export function prepareHumanFootPedal<Instant extends string>(
   // Check the displayed rocker after the evaluator clamps its joints.
   // Check between neighboring keys as well as at the keys.
   for (const { time, value } of times) {
-    const admitted: ReturnType<typeof admit> = admit(time, positions.get(value)!.plate);
+    const admitted: ReturnType<typeof admit> = admit(
+      time,
+      positions.get(value)!.plate,
+    );
     if (!admitted.success) return declined(admitted);
   }
   for (let i: number = 1; i < times.length; ++i) {
@@ -190,7 +218,9 @@ export function prepareHumanFootPedal<Instant extends string>(
     const to: ITimeTravel = times[i]!;
     if (from.value === to.value) continue;
     const middle: number = midpoint(from.time, to.time);
-    const frame: ReturnType<IPlate["at"]> = read(plate.at(travelAt(middle), context.offset + middle));
+    const frame: ReturnType<IPlate["at"]> = read(
+      plate.at(travelAt(middle), context.offset + middle),
+    );
     if (!frame.success) return declined(frame);
     const admitted: ReturnType<typeof admit> = admit(middle, frame.value);
     if (!admitted.success) return declined(admitted);
@@ -222,12 +252,24 @@ export function prepareHumanFootPedal<Instant extends string>(
         [midpoint(start, middle), undefined],
         [midpoint(middle, finish), undefined],
       ] as const) {
-        const admitted: ReturnType<typeof transfer.admit> = read(transfer.admit(foot(lay(time, [], neutral)), target, context.offset + time));
+        const admitted: ReturnType<typeof transfer.admit> = read(
+          transfer.admit(
+            foot(lay(time, [], neutral)),
+            target,
+            context.offset + time,
+          ),
+        );
         if (!admitted.success) return declined(admitted);
       }
     }
     for (const time of [staging.start, staging.end]) {
-      const admitted: ReturnType<typeof transfer.admit> = read(transfer.admit(foot(lay(time, [], neutral)), transfer.entry, context.offset + time));
+      const admitted: ReturnType<typeof transfer.admit> = read(
+        transfer.admit(
+          foot(lay(time, [], neutral)),
+          transfer.entry,
+          context.offset + time,
+        ),
+      );
       if (!admitted.success) return declined(admitted);
     }
   }
@@ -242,7 +284,9 @@ export function prepareHumanFootPedal<Instant extends string>(
 
   function admit(time: number, frame: IPlateFrame): ReturnType<IRocker["admit"]> {
     const displayed: IAutoMovieRigidTransform = foot(lay(time, [], neutral));
-    return read(rocker.admit(displayed.position, displayed.rotation, frame, time));
+    return read(
+      rocker.admit(displayed.position, displayed.rotation, frame, time),
+    );
   }
 
   function read<T extends Pick<ReturnType<typeof prepareHumanFootPedal<Instant>>, "warnings">>(result: T): T {
@@ -268,7 +312,10 @@ export function prepareHumanFootPedal<Instant extends string>(
   function prepareStroke(motion: number, pitch: number): readonly ITravelStation[] {
     // A circular chord's sagitta is r * (1 - cos(angle / 2)).
     // The maximum slope of the minimum-jerk share is 15/8.
-    const segments: number = Math.max(4, Math.ceil((15 / 8) * Math.abs(pitch) / rocker.step));
+    const segments: number = Math.max(
+      4,
+      Math.ceil((15 / 8) * Math.abs(pitch) / rocker.step),
+    );
     const stations: ITravelStation[] = [];
     for (let i: number = 1; i < segments; ++i) {
       const ratio: number = i / segments;

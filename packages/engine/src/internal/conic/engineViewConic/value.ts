@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieViewConic } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { value as arcValue } from "../engineConicArc/value";

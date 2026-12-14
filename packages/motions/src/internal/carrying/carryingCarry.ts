@@ -1,7 +1,6 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
@@ -18,6 +17,7 @@ import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotio
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { INTERRUPTS } from "./INTERRUPTS";
 import type { Instant } from "./Instant";
@@ -31,17 +31,28 @@ export function carryingCarry(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { type, prop, leftSite, rightSite, to, arrival, speed }: AutoMovieMotionHumanCarrying.IParams =
     context.params;
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!entered.success) return entered;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, prop);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    prop,
+  );
   if (!bound.success) return bound;
-  const planned: ReturnType<typeof AutoMovieMotionHumanStep.prepareLocomote> = AutoMovieMotionHumanStep.prepareLocomote(context, {
-    mode: "walk",
-    path: [to],
-    ...(speed === undefined ? {} : { speed }),
-  });
+  const planned: ReturnType<typeof AutoMovieMotionHumanStep.prepareLocomote> = AutoMovieMotionHumanStep.prepareLocomote(
+    context,
+    {
+      mode: "walk",
+      path: [to],
+      ...(speed === undefined ? {} : { speed }),
+    },
+  );
   if (planned.value === null) return noHumanMotionValue(planned);
   const walk: NonNullable<typeof planned.value> = planned.value;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<Instant>, IAutoMovieMotionError, null> =
@@ -56,12 +67,19 @@ export function carryingCarry(
     start: "start",
     end: "end",
   });
-  const warnings: readonly IAutoMovieMotionError[] = [...(planned.warnings ?? []), ...(clock.warnings ?? []), ...(placed.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(planned.warnings ?? []),
+    ...(clock.warnings ?? []),
+    ...(placed.warnings ?? []),
+  ];
   const support: typeof placed = planned.success
     ? { ...placed, warnings }
-    : { ...planned, warnings, value: placed.value, errors: [
-      ...planned.errors, ...(placed.success ? [] : placed.errors),
-    ] };
+    : {
+        ...planned,
+        warnings,
+        value: placed.value,
+        errors: [...planned.errors, ...(placed.success ? [] : placed.errors)],
+      };
   return prepareHumanSupportedAction(context, phases, support, (
     base: IAutoMovieMotionHumanPreparedPart,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {

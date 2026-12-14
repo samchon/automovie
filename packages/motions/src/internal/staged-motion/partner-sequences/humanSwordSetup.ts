@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { measureStrikingFistRadius } from "../../striking-contact/measureStrikingFistRadius";
-import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { createBareStrikingTool } from "../../striking-held/createBareStrikingTool";
 import { readStrikingHeldFrame } from "../../striking-held/readStrikingHeldFrame";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
@@ -34,19 +34,25 @@ export function humanSwordSetup(
   const p: IAutoMovieMotionHumanSword.IWield = context.params;
   const side: AutoMovieHumanSide = p.hand ?? "right";
   const held: ReturnType<typeof readMotionHumanHeld> | undefined =
-    p.blade === undefined ? undefined : readMotionHumanHeld(context, side, p.blade);
+    p.blade === undefined
+      ? undefined
+      : readMotionHumanHeld(context, side, p.blade);
   if (held?.success === false) return held;
   const framed: ReturnType<typeof readStrikingHeldFrame> | undefined =
-    held === undefined ? undefined : readStrikingHeldFrame(
-        held.value,
-        p.tip === undefined
-          ? undefined
-          : { tip: p.tip, ...(p.edge === undefined ? {} : { edge: p.edge }) },
-        context.offset,
-      );
+    held === undefined
+      ? undefined
+      : readStrikingHeldFrame(
+          held.value,
+          p.tip === undefined
+            ? undefined
+            : { tip: p.tip, ...(p.edge === undefined ? {} : { edge: p.edge }) },
+          context.offset,
+        );
   if (framed?.success === false) return withContactWarnings(framed, held);
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool =
-    framed === undefined ? createBareStrikingTool(context.body, side) : framed.value;
+    framed === undefined
+      ? createBareStrikingTool(context.body, side)
+      : framed.value;
   const twoHanded: boolean =
     held !== undefined &&
     held.value.affordances.some(

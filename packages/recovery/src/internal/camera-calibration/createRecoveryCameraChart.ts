@@ -1,9 +1,9 @@
 import { AutoMovieEngineMatrix3 } from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryError,
-  IAutoMovieResult,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairInput,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
@@ -20,8 +20,11 @@ export function createRecoveryCameraChart(
 ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, view.camera, "An invertible pinhole chart with distinct image-axis increments.",
-      reason, "Use positive focal lengths and a calibration that resolves individual pixels.",
+      path,
+      view.camera,
+      "An invertible pinhole chart with distinct image-axis increments.",
+      reason,
+      "Use positive focal lengths and a calibration that resolves individual pixels.",
     );
   }
   const [fx, fy]: [number, number] = view.camera.focalPx;

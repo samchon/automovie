@@ -1,14 +1,20 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { ISeatedAnkleCrossChair } from "./ISeatedAnkleCrossChair";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { ISeatedAnkleCrossChair } from "./ISeatedAnkleCrossChair";
 
 /** Bind the chair material once when the entered seat belongs to a prop. */
 export function readSeatedAnkleCrossChair(
   context: IAutoMovieMotionHumanActionContext,
   end: number,
 ): IAutoMovieResult<ISeatedAnkleCrossChair | null, IAutoMovieMotionError> {
-  const seat = context.entry.supports.find(({ part, kind }) => part === "seat" && kind === "seat")?.support;
+  const seat = context.entry.supports.find(
+    ({ part, kind }) => part === "seat" && kind === "seat",
+  )?.support;
   if (seat?.kind !== "prop") return { success: true, value: null };
   const reader = context.prop(seat.subject);
   const { prop } = reader;
@@ -22,6 +28,7 @@ export function readSeatedAnkleCrossChair(
     });
   const shapes = prop.shapes;
   const value = shapes === undefined || shapes.length === 0
-    ? null : { shapes, frame: reader.frame(context.offset) };
+    ? null
+    : { shapes, frame: reader.frame(context.offset) };
   return { success: true, value };
 }

@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { XpbdJointPlace } from "../internal/xpbd-joint/XpbdJointPlace";
 import { prepareProjectPhysicalJointRotation } from "../internal/physical-joint-targets/prepareProjectPhysicalJointRotation";
+import type { XpbdJointPlace } from "../internal/xpbd-joint/XpbdJointPlace";
 import { prepareReadXpbdJointDirections } from "../internal/xpbd-joint/prepareReadXpbdJointDirections";
 import { prepareReadXpbdJointRelation } from "../internal/xpbd-joint/prepareReadXpbdJointRelation";
 import { prepareXpbdJointAxes } from "../internal/xpbd-joint/prepareXpbdJointAxes";

@@ -32,9 +32,15 @@ export function humanSwungLegBounds(
   const fixed: IAutoMovieAngleRange = { min: 0, max: 0 };
   const bend: IAutoMovieAngleRange = constraint.flexion ?? fixed;
   const away: ReturnType<typeof AutoMovieEngineKinematics.prepareFlexedRange> =
-    AutoMovieEngineKinematics.prepareFlexedRange(constraint, HUMAN_SWUNG_LEG_AXES[1]);
+    AutoMovieEngineKinematics.prepareFlexedRange(
+      constraint,
+      HUMAN_SWUNG_LEG_AXES[1],
+    );
   const twist: ReturnType<typeof AutoMovieEngineKinematics.prepareFlexedRange> =
-    AutoMovieEngineKinematics.prepareFlexedRange(constraint, HUMAN_SWUNG_LEG_AXES[2]);
+    AutoMovieEngineKinematics.prepareFlexedRange(
+      constraint,
+      HUMAN_SWUNG_LEG_AXES[2],
+    );
   return (axis: AtAngleAxis, flexion: number): IAutoMovieAngleRange =>
-    axis === 0 ? bend : (axis === 1 ? away : twist)(flexion) ?? fixed;
+    axis === 0 ? bend : ((axis === 1 ? away : twist)(flexion) ?? fixed);
 }

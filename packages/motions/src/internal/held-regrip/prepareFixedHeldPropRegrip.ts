@@ -23,6 +23,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { prepareCustodyAxialTurn } from "../prepared-tracks/prepareCustodyAxialTurn";
@@ -31,7 +32,6 @@ import { prepareCustodyRollOffset } from "../prop-custody/prepareCustodyRollOffs
 import { prepareHumanRegripShift } from "./humanRegripShifted";
 import { readHumanRegripSite } from "./humanRegripSite";
 import { humanRegripStill } from "./humanRegripStill";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Move a rigid prop on its current grip without publishing a second hold.
@@ -58,7 +58,11 @@ export function prepareFixedHeldPropRegrip(
   const { side, prop: subject, frame: initial } = held;
   const prop: IAutoMovieMotionHumanProp = context.prop(subject).prop;
   const id: string = move.type === "twist" ? move.axis : move.site.site;
-  const located: ReturnType<typeof readHumanRegripSite> = readHumanRegripSite(prop, id, film);
+  const located: ReturnType<typeof readHumanRegripSite> = readHumanRegripSite(
+    prop,
+    id,
+    film,
+  );
   if (!located.success) return located;
   const site: NonNullable<typeof located.value> = located.value;
   const other: "left" | "right" = side === "left" ? "right" : "left";
@@ -82,9 +86,18 @@ export function prepareFixedHeldPropRegrip(
     }, film);
 
   if (move.type === "twist") {
-    const turned: ReturnType<typeof prepareCustodyAxialTurn> = prepareCustodyAxialTurn(context, held, site, move.angle, {
-        start, end, through: motionEnd, motionEnd,
-    });
+    const turned: ReturnType<typeof prepareCustodyAxialTurn> = prepareCustodyAxialTurn(
+      context,
+      held,
+      site,
+      move.angle,
+      {
+        start,
+        end,
+        through: motionEnd,
+        motionEnd,
+      },
+    );
     if (!turned.success) return turned;
     const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
       turned.value,

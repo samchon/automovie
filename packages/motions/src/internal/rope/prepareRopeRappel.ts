@@ -30,15 +30,16 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { standQuietKey } from "../locomotion/standQuietKey";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
 import type { IClock as IRopeHoldsClock } from "./rope-holds/IClock";
@@ -50,21 +51,30 @@ import type { ILine as IRopeLineLine } from "./rope-line/ILine";
 import { prepareAtHeight } from "./rope-line/prepareAtHeight";
 import { read as ropeLineRead } from "./rope-line/read";
 import { refusal as ropeLineRefusal } from "./rope-line/refusal";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Land from a near-floor rope lock without changing the entered braking station. */
 export function prepareRopeRappel(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRopeDescend,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["hanging"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["hanging"],
+  );
   if (!entered.success) return entered;
 
   const { rope, line: site } = props;
-  const stagedProp: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, rope);
+  const stagedProp: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    rope,
+  );
   if (!stagedProp.success) return stagedProp;
   const reader: ReturnType<IAutoMovieMotionHumanActionContext["prop"]> = stagedProp.value;
-  const line: ReturnType<typeof ropeLineRead> = ropeLineRead({ ...context, prop: () => reader }, rope, site);
+  const line: ReturnType<typeof ropeLineRead> = ropeLineRead(
+    { ...context, prop: () => reader },
+    rope,
+    site,
+  );
   if (!line.success) return line;
   const bar: IRopeLineLine = line.value;
   const upright: number = Math.cos(
@@ -88,10 +98,13 @@ export function prepareRopeRappel(
       fix: "enter holding this line with one hand and both feet locked",
     }, context.offset);
   const side: AutoMovieHumanSide = brakes[0]!;
-  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, {
-    side: side === "left" ? "right" : "left",
-    axis: "hand",
-  });
+  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    {
+      side: side === "left" ? "right" : "left",
+      axis: "hand",
+    },
+  );
   if (!free.success) return free;
   for (const foot of SIDES) {
     const lock: IAutoMovieMotionHumanEntryState.ISupport | null =
@@ -145,10 +158,13 @@ export function prepareRopeRappel(
   const held: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(context, rope, site);
   if (!held.success) return held;
   const holder: IRopeHoldsOn = held.value;
-  const framed: ReturnType<typeof AutoMovieMotionHumanFrame.bar> = AutoMovieMotionHumanFrame.bar(context, {
-    target: { type: "site", entity: rope, site },
-    time: 0,
-  });
+  const framed: ReturnType<typeof AutoMovieMotionHumanFrame.bar> = AutoMovieMotionHumanFrame.bar(
+    context,
+    {
+      target: { type: "site", entity: rope, site },
+      time: 0,
+    },
+  );
   if (!framed.success) return withContactWarnings(framed, held);
   const frame: typeof framed.value = framed.value;
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -197,7 +213,11 @@ export function prepareRopeRappel(
       duration: beat.value,
     },
   ];
-  const timed: ReturnType<typeof ropeHoldsClock> = ropeHoldsClock(context, steps, props.manner);
+  const timed: ReturnType<typeof ropeHoldsClock> = ropeHoldsClock(
+    context,
+    steps,
+    props.manner,
+  );
   if (!timed.success) return withContactWarnings(timed, held, framed, landedLeft, landedRight);
   const clock: IRopeHoldsClock = timed.value;
   const stationary: ReturnType<typeof readHumanValidation<boolean>> = readHumanValidation(
@@ -233,29 +253,37 @@ export function prepareRopeRappel(
     },
   };
   const prepared: ReturnType<typeof AutoMovieMotionHumanBase.hang> = withContactWarnings(
-    AutoMovieMotionHumanBase.hang(staged, clock), held, framed, landedLeft, landedRight, timed,
+    AutoMovieMotionHumanBase.hang(staged, clock),
+    held,
+    framed,
+    landedLeft,
+    landedRight,
+    timed,
   );
   const base: IAutoMovieMotionHumanPreparedPart | null = prepared.value;
   if (base === null) return noHumanMotionValue(prepared);
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: clock.phases,
-    base: { ...prepared, value: {
-      ...base,
-      ...(prepared.success ? { ends: { kind: "standing" } } : {}),
-      contacts: base.contacts.map(
-        (contact): IAutoMovieMotionHumanPreparedContact =>
-          contact.support.kind === "prop" && contact.support.subject === rope
-            ? {
-                ...contact,
-                support: {
-                  ...contact.support,
-                  carries: false,
-                  affordance: site,
-                },
-              }
-            : contact,
-      ),
-    } },
+    base: {
+      ...prepared,
+      value: {
+        ...base,
+        ...(prepared.success ? { ends: { kind: "standing" } } : {}),
+        contacts: base.contacts.map(
+          (contact): IAutoMovieMotionHumanPreparedContact =>
+            contact.support.kind === "prop" && contact.support.subject === rope
+              ? {
+                  ...contact,
+                  support: {
+                    ...contact.support,
+                    carries: false,
+                    affordance: site,
+                  },
+                }
+              : contact,
+        ),
+      },
+    },
     parts: [
       prepareHumanPart({
         defaults: [

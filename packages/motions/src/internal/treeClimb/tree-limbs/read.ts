@@ -5,9 +5,9 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -36,7 +36,10 @@ export function read(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
 ): IAutoMovieResult<ITree, IAutoMovieMotionError, null> {
-  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, subject);
+  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    subject,
+  );
   if (reader === undefined)
     return refusal("tree", subject, `the performance has no tree named ${subject}`, context.offset);
   const items: readonly IAutoMovieAffordance[] =
@@ -103,12 +106,15 @@ export function read(
   }
   if (branches.length === 0)
     return refusal("tree", subject, `${subject} has no branches to climb`, context.offset);
-  return { success: true, value: {
-    subject,
-    bole: {
-      foot: { ...centre, y: centre.y - bole.length / 2 },
-      radius: bole.radius,
+  return {
+    success: true,
+    value: {
+      subject,
+      bole: {
+        foot: { ...centre, y: centre.y - bole.length / 2 },
+        radius: bole.radius,
+      },
+      branches,
     },
-    branches,
-  } };
+  };
 }

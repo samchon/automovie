@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
@@ -10,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 import type { IPlannedAim } from "./IPlannedAim";
 import { ballistic } from "./ballistic";
@@ -71,9 +71,12 @@ export function prepareAimed(
         };
         const velocity: ReturnType<typeof aimHumanCustodyAngle> =
           aimHumanCustodyAngle(point, angle, context.offset + t);
-        return withContactWarnings(velocity.success
-          ? { ...velocity, value: { velocity: velocity.value, aim: angle } }
-          : velocity, frame);
+        return withContactWarnings(
+          velocity.success
+            ? { ...velocity, value: { velocity: velocity.value, aim: angle } }
+            : velocity,
+          frame,
+        );
       };
     }
   }

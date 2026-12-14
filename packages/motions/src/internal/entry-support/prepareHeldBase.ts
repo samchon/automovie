@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { admitExpectedHumanBase } from "./expectHumanBase";
@@ -15,7 +15,10 @@ export function prepareHeldBase(
   props: IAutoMovieMotionHumanBase.IProps<string>,
   kind: "seated" | "kneeling" | "lying",
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, kind);
+  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
+    context,
+    kind,
+  );
   if (!entry.success) return entry;
   return { ...entry, value: prepareEnteredBase(context, props) };
 }

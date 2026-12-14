@@ -3,12 +3,12 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { STAGE_BLADE_CARRIER_KINDS } from "../stage-prop-geometry/STAGE_BLADE_CARRIER_KINDS";
 import { buildStageCarrierConstruction } from "../stage-prop-geometry/buildStageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
 import { HOLSTER_THROAT } from "./HOLSTER_THROAT";
 import { HOLSTER_THROAT_LIP } from "./HOLSTER_THROAT_LIP";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { STAGE_BLADE_CARRIER_KINDS } from "../stage-prop-geometry/STAGE_BLADE_CARRIER_KINDS";
 
 /** Worn blade carrier silhouette. */
 export function createStageBladeCarrierArchetype(

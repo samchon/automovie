@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";

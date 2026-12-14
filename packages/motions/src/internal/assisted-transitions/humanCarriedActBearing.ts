@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { HUMAN_CARRIED_COUPLING_FIRST } from "./HUMAN_CARRIED_COUPLING_FIRST";
 import type { Instant } from "./Instant";
 import type { Rows } from "./Rows";
@@ -16,7 +17,6 @@ import { humanCarriedCouplingKey } from "./humanCarriedCouplingKey";
 import { paired } from "./paired";
 import { timed } from "./timed";
 import { window } from "./window";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A bearer's act: the first bearer's, or the second helper's when its carry
@@ -59,11 +59,7 @@ export function humanCarriedActBearing(
       : paired(lead, params.beside, "beside");
   if (pairedCarry?.success === false) return pairedCarry;
   const other: IAutoMovieMotionHumanCarried.Carry | undefined = pairedCarry?.value;
-  const clock: ReturnType<typeof timed> = timed(
-    context,
-    params,
-    take,
-  );
+  const clock: ReturnType<typeof timed> = timed(context, params, take);
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {

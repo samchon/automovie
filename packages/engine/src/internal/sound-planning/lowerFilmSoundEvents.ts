@@ -140,10 +140,16 @@ export function lowerFilmSoundEvents(
     const declared: IAutoMovieLowerFilmSoundEvents.IShot | undefined =
       props.shots.get(shot);
     if (declared === undefined) {
-      errors.push(productionSoundFinding("coverage", shotPath, shot, "A compiled sound source for the played shot",
-        `Film "${props.film}" plays shot "${shot}", which its sound lowering does not declare.`,
-        "Supply the played shot's compiled sound source.",
-      ));
+      errors.push(
+        productionSoundFinding(
+          "coverage",
+          shotPath,
+          shot,
+          "A compiled sound source for the played shot",
+          `Film "${props.film}" plays shot "${shot}", which its sound lowering does not declare.`,
+          "Supply the played shot's compiled sound source.",
+        ),
+      );
       continue;
     }
     const prepared: ReturnType<typeof prepareShotSoundSource> = prepareShotSoundSource(
@@ -188,14 +194,17 @@ export function lowerFilmSoundEvents(
             })));
           }
           if (profileFindings.length !== 0) continue;
-          const planned: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation({
-            distanceMeters: sample.rmsDistanceMeters,
-            emissionFrame: frame,
-            segmentEndFrame: span.end,
-            fps: props.fps,
-            totalFrames: props.totalFrames,
-            profile,
-          }, profileFindings);
+          const planned: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation(
+            {
+              distanceMeters: sample.rmsDistanceMeters,
+              emissionFrame: frame,
+              segmentEndFrame: span.end,
+              fps: props.fps,
+              totalFrames: props.totalFrames,
+              profile,
+            },
+            profileFindings,
+          );
           if (!planned.success) {
             for (const finding of planned.errors)
               errors.push({

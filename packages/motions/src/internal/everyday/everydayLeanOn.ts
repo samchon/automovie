@@ -1,24 +1,24 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import type { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import type { LeanOnInstant } from "./LeanOnInstant";
-import { leanOnSole } from "./leanOnSole";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import type { LeanOnInstant } from "./LeanOnInstant";
+import { leanOnSole } from "./leanOnSole";
 
 /**
  * Leans on a wall, counter or rail before returning to the entry stance.
@@ -28,21 +28,44 @@ export function everydayLeanOn(
 ): ReturnType<typeof prepareHumanSupportedAction> {
   const { effector, target, angle, approach, hold, recovery }: AutoMovieMotionHumanEveryday.ILeanOn =
     context.params;
-  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!standing.success) return standing;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   if (effector.type === "forearm") {
-    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side: effector.side, axis: "effector.side" });
+    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+      context,
+      { side: effector.side, axis: "effector.side" },
+    );
     if (!free.success) return free;
   }
-  for (const [axis, value, unit] of [["angle", angle, "degrees"], ["approach", approach, "s"], ["hold", hold, "s"], ["recovery", recovery, "s"]] as const) {
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum: 0, maximum: null, unit, open: "minimum",
-    });
+  for (const [axis, value, unit] of [
+    ["angle", angle, "degrees"],
+    ["approach", approach, "s"],
+    ["hold", hold, "s"],
+    ["recovery", recovery, "s"],
+  ] as const) {
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit,
+        open: "minimum",
+      },
+    );
     if (!admitted.success) return admitted;
   }
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<LeanOnInstant>> = AutoMovieMotionHumanPhases.sequenceResult<LeanOnInstant>(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<LeanOnInstant>> = AutoMovieMotionHumanPhases.sequenceResult<LeanOnInstant>(
+    context,
+    {
       phases: [
         {
           name: "approach",
@@ -62,7 +85,8 @@ export function everydayLeanOn(
           fixed: true,
         },
       ],
-  });
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<LeanOnInstant> = clock.value;
   const left: ReturnType<typeof leanOnSole> = leanOnSole(context, "left");

@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { readHumanOccupiedHand } from "../law/refuseHumanOccupiedHand";
-import type { IPickUpLift } from "./IPickUpLift";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanOccupiedHand } from "../law/refuseHumanOccupiedHand";
+import type { IPickUpLift } from "./IPickUpLift";
 
 /** Admit the lift for the hand taking the grip, before choosing a grasp. */
 export function resolvePickUpLift(
@@ -45,9 +45,22 @@ export function resolvePickUpLift(
   const height: IAutoMovieMotionHumanDefault.INumbered | undefined = lift === undefined
     ? AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
     : undefined;
-  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("lift", lift ?? height!.value, {
-    kind: "range", minimum: 0, maximum: null, unit: "m",
-  });
+  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "lift",
+    lift ?? height!.value,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m",
+    },
+  );
   if (!admitted.success) return admitted;
-  return { ...admitted, value: { height: admitted.value, defaults: height === undefined ? [] : [height.use] } };
+  return {
+    ...admitted,
+    value: {
+      height: admitted.value,
+      defaults: height === undefined ? [] : [height.use],
+    },
+  };
 }

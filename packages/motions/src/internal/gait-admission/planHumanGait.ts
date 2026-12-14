@@ -17,12 +17,12 @@ import { on as humanSupportCarryOn } from "../carrier-support/human-support-carr
 import { board as humanSupportFrameBoard } from "../carrier-support/human-support-frame/board";
 import { prepareAt } from "../carrier-support/human-support-frame/prepareAt";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import type { IHumanWalkCarrier } from "../walking-terrain/IHumanWalkCarrier";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { walkLevelSupport } from "../walking-terrain/walkLevelSupport";
-import { walkLocomote } from "../walking-terrain/walkLocomote";
 import type { IWalkDrill } from "../locomotion/IWalkDrill";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHumanWalkCarrier } from "../walking-terrain/IHumanWalkCarrier";
+import { walkLevelSupport } from "../walking-terrain/walkLevelSupport";
+import { walkLocomote } from "../walking-terrain/walkLocomote";
 
 /**
  * A whole walk or run in a gait, at the level its entry stands on and carried
@@ -44,7 +44,10 @@ export function planHumanGait(
   const support: string | undefined = props.on?.prop;
   let carrier: IHumanWalkCarrier | undefined;
   if (support !== undefined) {
-    const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, support);
+    const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      support,
+    );
     if (!binding.success) return binding;
     const reader: IAutoMovieMotionHumanPropReader = binding.value;
     const opening: ReturnType<ReturnType<typeof prepareAt>> = prepareAt(
@@ -57,11 +60,19 @@ export function planHumanGait(
     carrier = { reader, frame: opening.value };
   }
   const read: IAutoMovieResult<ReturnType<typeof walkLevelSupport>, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): ReturnType<typeof walkLevelSupport> => walkLevelSupport(
-      carrier === undefined ? context : { ...context, entry: humanSupportCarryEntry(context, carrier.frame) },
-      carrier,
-      (given: typeof context): ReturnType<typeof walkLocomote> => walkLocomote(given, props.gait, lead, drill),
-    ));
+    readHumanValidation(context, (): ReturnType<typeof walkLevelSupport> =>
+      walkLevelSupport(
+        carrier === undefined
+          ? context
+          : {
+              ...context,
+              entry: humanSupportCarryEntry(context, carrier.frame),
+            },
+        carrier,
+        (given: typeof context): ReturnType<typeof walkLocomote> =>
+          walkLocomote(given, props.gait, lead, drill),
+      ),
+    );
   if (!read.success) return read;
   const planned: ReturnType<typeof walkLevelSupport> = read.value;
   if (carrier === undefined) return planned;
@@ -70,7 +81,15 @@ export function planHumanGait(
       contact.kind === "prop" && contact.subject === support);
     return !entered || planned.value === null
       ? planned
-      : { ...planned, value: humanSupportCarryOn(context.offset, planned.value, carrier.reader, carrier.frame) };
+      : {
+          ...planned,
+          value: humanSupportCarryOn(
+            context.offset,
+            planned.value,
+            carrier.reader,
+            carrier.frame,
+          ),
+        };
   }
   const board: ReturnType<typeof humanSupportFrameBoard> = humanSupportFrameBoard(
     context,
@@ -83,5 +102,17 @@ export function planHumanGait(
     carrier.frame.velocity,
   );
   if (!board.success) return withContactWarnings(board, planned);
-  return withContactWarnings({ success: true, value: humanSupportCarryOn(context.offset, planned.value, carrier.reader, carrier.frame) }, planned, board);
+  return withContactWarnings(
+    {
+      success: true,
+      value: humanSupportCarryOn(
+        context.offset,
+        planned.value,
+        carrier.reader,
+        carrier.frame,
+      ),
+    },
+    planned,
+    board,
+  );
 }

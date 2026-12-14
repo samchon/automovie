@@ -3,7 +3,6 @@ import type {
 } from "@automovie/interface";
 
 import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
-
 import type { ITrackedBelt } from "./ITrackedBelt";
 import type { ITrackedBeltInput } from "./ITrackedBeltInput";
 import type { ITrackedShoe } from "./ITrackedShoe";

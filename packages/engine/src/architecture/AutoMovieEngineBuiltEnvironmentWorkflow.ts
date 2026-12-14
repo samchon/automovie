@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieSetPieceSupport,
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
@@ -11,6 +10,7 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieResolveBuiltPlacementBody,
   IAutoMovieResult,
+  IAutoMovieSetPieceSupport,
   IAutoMovieSpace,
   IAutoMovieSubjectContribution,
   IAutoMovieViolationAppendSink,

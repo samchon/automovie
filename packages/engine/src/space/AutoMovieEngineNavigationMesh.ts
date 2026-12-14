@@ -1,10 +1,10 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFootprint,
-  IAutoMovieRouteAttempt,
   IAutoMovieNavigationRouteOffFloor,
   IAutoMovieNavigationRouteUnreachable,
   IAutoMovieResult,
+  IAutoMovieRouteAttempt,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

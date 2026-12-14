@@ -121,6 +121,8 @@ export function prepareBodySpeed(
       total += w * (distalReach[boneIdx] ?? 0);
     for (const [boneIdx, w] of jointAdd)
       total += w * (distalReach[boneIdx] ?? 0);
-    return Number.isFinite(total) ? total * (1 + 8 * Number.EPSILON) : undefined;
+    return Number.isFinite(total)
+      ? total * (1 + 8 * Number.EPSILON)
+      : undefined;
   };
 }

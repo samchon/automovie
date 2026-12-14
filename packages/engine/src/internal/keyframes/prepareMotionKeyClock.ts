@@ -1,6 +1,5 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import {
   roundMotionKeyFraction,
   scaleMotionKeyFraction,
@@ -8,6 +7,7 @@ import {
   toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IMotionKeyClock } from "./key-clock/IMotionKeyClock";
 import type { IMotionKeyLocation } from "./key-clock/IMotionKeyLocation";
 import { prepareSegment } from "./keyframeSearch/prepareSegment";

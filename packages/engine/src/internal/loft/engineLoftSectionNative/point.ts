@@ -20,11 +20,19 @@ export function point(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> {
   if (declares(inputs)) {
-    const mapped: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> = valued(inputs);
+    const mapped: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> = valued(
+      inputs,
+    );
     if (!mapped.success) return mapped;
-    const built: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> = section(mapped.value);
+    const built: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> = section(
+      mapped.value,
+    );
     return built.success ? { ...built, value: chainPoint(built.value) } : built;
   }
-  const prepared: IAutoMovieResult<IAutoMovieViewConic.ICurve, IAutoMovieGeometryError, null> = prepare(inputs);
-  return prepared.success ? { ...prepared, value: pointFrom(prepared.value) } : prepared;
+  const prepared: IAutoMovieResult<IAutoMovieViewConic.ICurve, IAutoMovieGeometryError, null> = prepare(
+    inputs,
+  );
+  return prepared.success
+    ? { ...prepared, value: pointFrom(prepared.value) }
+    : prepared;
 }

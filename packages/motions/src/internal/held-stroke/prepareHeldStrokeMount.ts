@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
@@ -28,7 +28,11 @@ export function prepareHeldStrokeMount(
   ratio: number,
   time: number,
 ): IAutoMovieResult<IAutoMovieMotionPropMount, IAutoMovieMotionError, null> {
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, onto, time);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    onto,
+    time,
+  );
   if (!binding.success) return binding;
   const sites: readonly IAutoMovieAffordance[] =
     binding.value.prop.affordances ?? [];

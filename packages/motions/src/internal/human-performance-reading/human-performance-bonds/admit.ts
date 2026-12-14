@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieMotionPropWear,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionPropWear,
   IAutoMovieMotionPropWearLink,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IBound } from "./IBound";
 import type { Refused } from "./Refused";
 import { limbOf } from "./limbOf";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The limbs a link binds, refusing a malformed link.
@@ -25,14 +25,17 @@ export function admit(
     reason: string,
     fix: string,
   ): ReturnType<typeof refuseHumanMotion> {
-    return refuseHumanMotion({
-      kind: "parameter",
-      performer: wearer,
-      axis: `wears.link.${axis}`,
-      value,
-      reason,
-      fix,
-    }, filmTime);
+    return refuseHumanMotion(
+      {
+        kind: "parameter",
+        performer: wearer,
+        axis: `wears.link.${axis}`,
+        value,
+        reason,
+        fix,
+      },
+      filmTime,
+    );
   }
   if (link.slack < 0)
     return refuse(

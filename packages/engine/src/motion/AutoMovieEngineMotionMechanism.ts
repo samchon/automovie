@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieJointCouplingCrankSlider,
   IAutoMovieJointCouplingRatio,
   IAutoMovieJointCouplingTable,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -13,8 +13,8 @@ import { mechanismGear } from "../internal/motion-mechanism/mechanismGear";
 import { mechanismPrepareAlong } from "../internal/motion-mechanism/mechanismPrepareAlong";
 import { mechanismPulley } from "../internal/motion-mechanism/mechanismPulley";
 import { mechanismRackPinion } from "../internal/motion-mechanism/mechanismRackPinion";
-import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**

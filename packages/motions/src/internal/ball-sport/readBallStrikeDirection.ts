@@ -26,13 +26,18 @@ export function readBallStrikeDirection(
   if (!ball.success) return ball;
   if (target === undefined) {
     const root: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "root" } })(0);
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "root" } })(
+        0,
+      );
     if (!root.success) return withContactWarnings(root, ball);
     const heading: number = (AutoMovieMotionHumanFrame.heading(root.value.rotation) * Math.PI) / 180;
-    return withContactWarnings({
-      ...root,
-      value: { x: Math.sin(heading), y: 0, z: Math.cos(heading) },
-    }, ball);
+    return withContactWarnings(
+      {
+        ...root,
+        value: { x: Math.sin(heading), y: 0, z: Math.cos(heading) },
+      },
+      ball,
+    );
   }
   const frame: ReturnType<typeof AutoMovieMotionHumanFrame.of> =
     AutoMovieMotionHumanFrame.of(context, { target, facing: "entry" });
@@ -53,5 +58,9 @@ export function readBallStrikeDirection(
       reason: `the target stands over the ball, so the ${strike} has no direction`,
       fix: `aim the ${strike} at a point away from the ball`,
     }, context.offset + t, ball.value.position), ball, frame, aim);
-  return withContactWarnings({ ...aim, value: AutoMovieEngineVector3.normalize(level) }, ball, frame);
+  return withContactWarnings(
+    { ...aim, value: AutoMovieEngineVector3.normalize(level) },
+    ball,
+    frame,
+  );
 }

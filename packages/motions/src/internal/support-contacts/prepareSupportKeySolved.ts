@@ -22,8 +22,6 @@ import { HumanFitPairs } from "../body-fit/pairs/HumanFitPairs";
 import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { prepareRaisedKneeSupport } from "../body-fit/prepareRaisedKneeSupport";
-import { prepareFastSupportMerit } from "./prepareFastSupportMerit";
-import { supportContactOnFloor } from "./supportContactOnFloor";
 import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
 import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
 import { prepareSupportKeyHeels } from "../body-kinematics/prepareSupportKeyHeels";
@@ -40,8 +38,10 @@ import { type SupportContactPlace } from "./SupportContactPlace";
 import type { SupportKeySolve } from "./SupportKeySolve";
 import { prepareBilateralSupport } from "./prepareBilateralSupport";
 import { prepareDirectFloorSupport } from "./prepareDirectFloorSupport";
+import { prepareFastSupportMerit } from "./prepareFastSupportMerit";
 import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /**
  * The key posture on a set of contacts, refused where a contact misses.
@@ -111,7 +111,9 @@ export function prepareSupportKeySolved(
     let floorIndex: number = 0;
     const floors: (number | undefined)[] = [];
     const film: number | undefined =
-      second === undefined || occurrence === undefined ? undefined : occurrence.offset + second;
+      second === undefined || occurrence === undefined
+        ? undefined
+        : occurrence.offset + second;
     for (const [k, form] of forms.entries()) {
       const bearing: RegExp | undefined = form.bearing;
       if (bearing !== undefined && !body.colliders.segments.some(({ bone, shapes }: typeof body.colliders.segments[number]): boolean =>
@@ -188,7 +190,9 @@ export function prepareSupportKeySolved(
       pairs,
       key,
       HUMAN_BODY_FIT_PRICE,
-      allFloor ? AutoMovieEngineFilmTolerance.REFINEMENT : HUMAN_BODY_FIT_TOLERANCE,
+      allFloor
+        ? AutoMovieEngineFilmTolerance.REFINEMENT
+        : HUMAN_BODY_FIT_TOLERANCE,
       allFloor
         ? (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180
         : HUMAN_BODY_FIT_TOLERANCE,
@@ -359,12 +363,16 @@ export function prepareSupportKeySolved(
       on: IAutoMovieMotionHumanBodyFitTypes.ITarget[],
       seed: IAutoMovieMotionHumanPosture = start,
     ): IAutoMovieMotionHumanBodyFitTypes.IResult {
-      return getFit()({
-        posture: preferred,
-        start: seed,
-        targets: on,
-        bearing,
-      }, undefined, on === targets ? { key, merit, stated } : undefined);
+      return getFit()(
+        {
+          posture: preferred,
+          start: seed,
+          targets: on,
+          bearing,
+        },
+        undefined,
+        on === targets ? { key, merit, stated } : undefined,
+      );
     }
     function misses(r: IAutoMovieMotionHumanBodyFitTypes.IResult): boolean {
       return contacts.some((_contact, k: number): boolean => {
@@ -374,8 +382,15 @@ export function prepareSupportKeySolved(
     }
     function measured(r: IAutoMovieMotionHumanBodyFitTypes.IResult, k: number): number | null {
       const floor: number | undefined = floors[k];
-      const height: number | null = floor === undefined ? 0 : r.bearing?.[floor] ?? null;
-      return height === null ? null : Math.max(Math.abs(height), points[k] === null ? 0 : r.residuals[k]!.point);
+      const height: number | null = floor === undefined
+        ? 0
+        : (r.bearing?.[floor] ?? null);
+      return height === null
+        ? null
+        : Math.max(
+            Math.abs(height),
+            points[k] === null ? 0 : r.residuals[k]!.point,
+          );
     }
     // A stepping part's swing is an aim of the step, never one of what
     // bears: where its top cannot be reached with every contact kept (a

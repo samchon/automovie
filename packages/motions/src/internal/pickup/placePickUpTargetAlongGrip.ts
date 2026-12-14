@@ -7,8 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IPickUpAlongContext } from "./IPickUpAlongContext";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import type { IPickUpAlongContext } from "./IPickUpAlongContext";
 
 /**
  * A pick up's grasp target moved to the place along its grip's band the
@@ -27,9 +27,16 @@ export function placePickUpTargetAlongGrip<
   const along: IAutoMovieMotionHumanPickUp.Along | undefined =
     context.params.along;
   if (along === undefined) return { success: true, value: target };
-  const shift: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("along", along, {
-    kind: "range", minimum: 0, maximum: 1, unit: "",
-  });
+  const shift: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "along",
+    along,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: 1,
+      unit: "",
+    },
+  );
   if (!shift.success) return shift;
   const length: number =
     context

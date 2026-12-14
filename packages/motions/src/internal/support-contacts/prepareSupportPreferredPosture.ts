@@ -81,7 +81,8 @@ export function prepareSupportPreferredPosture(
         const yaw: number = Math.atan2(along.x, along.z) * 180 / Math.PI;
         const support: readonly ISupportContactPlaced[] = [...hands, ...feet];
         return register(stance, ROPE_TRAVERSE_MONKEY, stance.turn ?? yaw - base.yaw)(
-          from, (contact: ISupportContactPlaced): IAutoMovieVector3 => points[support.indexOf(contact)]!,
+          from,
+          (contact: ISupportContactPlaced): IAutoMovieVector3 => points[support.indexOf(contact)]!,
         );
       };
     }

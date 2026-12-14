@@ -1,11 +1,14 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanRidePostingPosting } from "./IHumanRidePostingPosting";
 import type { IHumanRidePostingRising } from "./IHumanRidePostingRising";
 import type { IWindow } from "./prepareHumanRidePosting-operations/IWindow";
-import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A rising trot's posting: the seat lifts off the saddle along the mount's own

@@ -26,6 +26,8 @@ import type {
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
@@ -39,8 +41,6 @@ import { prepareForceExchangeTurnIn } from "./prepareForceExchangeTurnIn";
 import { prepareHumanForceExchangeFrozen } from "./prepareHumanForceExchangeFrozen";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * A drawn body's throw over a thrower's fulcrum from its break.
@@ -268,16 +268,32 @@ export function prepareHumanForceExchangeThrown(
       };
     },
   };
-  const warnings: IAutoMovieMotionError[] = (rotation.warnings ?? []).map(report);
+  const warnings: IAutoMovieMotionError[] = (rotation.warnings ?? []).map(
+    report,
+  );
   const notices: Pick<ReturnType<typeof prepareHumanForceExchangeThrown>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   if (rotation.success || landed) return { success: true, value, ...notices };
-  return { success: false, value, errors: rotation.errors.map(report), ...notices };
+  return {
+    success: false,
+    value,
+    errors: rotation.errors.map(report),
+    ...notices,
+  };
 
   function report(source: IAutoMovieTrajectoryIntegrationError): IAutoMovieMotionError {
-    return toHumanMotionError({
-      kind: "reach", axis: "rotation", value: source.time,
-      reason: source.reason, fix: source.fix, source,
-    }, context.offset + actionStart + broken + swing!.release + source.time, path(source.time), source.severity);
+    return toHumanMotionError(
+      {
+        kind: "reach",
+        axis: "rotation",
+        value: source.time,
+        reason: source.reason,
+        fix: source.fix,
+        source,
+      },
+      context.offset + actionStart + broken + swing!.release + source.time,
+      path(source.time),
+      source.severity,
+    );
   }
 }

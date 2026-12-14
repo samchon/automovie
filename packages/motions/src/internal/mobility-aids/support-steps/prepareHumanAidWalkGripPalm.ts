@@ -2,12 +2,12 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieResult,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
@@ -52,13 +52,19 @@ export function prepareHumanAidWalkGripPalm(
       limbs.leftLeg?.on === undefined &&
       limbs.rightLeg?.on === undefined
     ) {
-      const stance: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve(posture);
+      const stance: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve(
+        posture,
+      );
       if (stance.admission?.success === false) return stance.admission;
       const fit: ReturnType<typeof refit.result> = withContactWarnings(
-        refit.result(stance.pose, goalOf(arm), {}), stance.admission,
+        refit.result(stance.pose, goalOf(arm), {}),
+        stance.admission,
       );
       if (!fit.success) return { ...fit, value: null };
-      return { ...fit, value: place(fit.value.pose)[AutoMovieEngineBoneIndex[hand]]! };
+      return {
+        ...fit,
+        value: place(fit.value.pose)[AutoMovieEngineBoneIndex[hand]]!,
+      };
     }
     const fit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve({
       ...posture,

@@ -4,8 +4,8 @@ import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRender
 import { ASSEMBLY } from "./ASSEMBLY";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
-import { recordedPartsByUuid } from "./recordedPartsByUuid";
 import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
+import { recordedPartsByUuid } from "./recordedPartsByUuid";
 
 /**
  * Read original placements for a bound assembly.

@@ -10,8 +10,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
 
 /**
  * Compose the retained lower source, one regular bridge and the upper head.

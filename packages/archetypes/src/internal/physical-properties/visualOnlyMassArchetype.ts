@@ -1,4 +1,5 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** The refusal for the moment of a visual-only model. */

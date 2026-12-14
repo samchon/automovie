@@ -3,21 +3,21 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../limb-swivel/ITrajectoryLimbSwivelKnotsSwivelKnot";
 import { prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates } from "../../limb-swivel/prepareTrajectoryLimbSwivelKnotsRates";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHeld as IAquaticHeldHeld } from "./IHeld";
 import type { IProps as IAquaticHeldProps } from "./IProps";
 import type { IReading as IAquaticHeldReading } from "./IReading";

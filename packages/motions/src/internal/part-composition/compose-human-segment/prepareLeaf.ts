@@ -179,7 +179,12 @@ export function prepareLeaf(
       }
       seeds[limb] = fitted.value.seed;
       if (baked?.admitted !== true) {
-        const checked: ReturnType<typeof admitCarry> = admitCarry(side, carry, fitted.value.pose, t);
+        const checked: ReturnType<typeof admitCarry> = admitCarry(
+          side,
+          carry,
+          fitted.value.pose,
+          t,
+        );
         if (!checked.success) errors.push(...checked.errors);
         if (checked.warnings !== undefined) warnings.push(...checked.warnings);
       }
@@ -187,8 +192,15 @@ export function prepareLeaf(
     }
     const admission: IAutoMovieMotionHumanComposed.IFits["admission"] =
       errors.length > 0
-        ? { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) }
-        : warnings.length > 0 ? { success: true, value: null, warnings } : undefined;
+        ? {
+            success: false,
+            value: null,
+            errors,
+            ...(warnings.length === 0 ? {} : { warnings }),
+          }
+        : warnings.length > 0
+          ? { success: true, value: null, warnings }
+          : undefined;
     return {
       posture,
       closed: evaluated.closed,

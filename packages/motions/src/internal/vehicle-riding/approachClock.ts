@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -15,9 +15,23 @@ export function approachClock<Cue extends string>(
   duration: number,
   cue: Cue,
 ): IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "end" | "approach" | Cue>, IAutoMovieMotionError, null> {
-  const range: Parameters<typeof admitHumanNumericRange>[2] = { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" } as const;
-  const opening: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("approach", approach, range);
-  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", duration, range);
+  const range: Parameters<typeof admitHumanNumericRange>[2] = {
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
+  } as const;
+  const opening: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "approach",
+    approach,
+    range,
+  );
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "duration",
+    duration,
+    range,
+  );
   if (!opening.success || !held.success)
     return {
       success: false, value: null,

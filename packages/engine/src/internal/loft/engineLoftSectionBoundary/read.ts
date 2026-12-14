@@ -1,14 +1,14 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftViewRead,
-  IAutoMovieViewSectionField,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { admit } from "./admit";
 import { copy } from "./copy";
 import { inverse } from "./inverse";
@@ -53,5 +53,8 @@ export function read(
   };
   return valid(inputs)
     ? { success: true, value: inputs }
-    : refuseGeometry("measurement", "The native continuation's effective scalar2 overflows, underflows or reaches a shoulder boundary.");
+    : refuseGeometry(
+        "measurement",
+        "The native continuation's effective scalar2 overflows, underflows or reaches a shoulder boundary.",
+      );
 }

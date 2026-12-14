@@ -14,27 +14,39 @@ export function prepareHumanCrankJack(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IJackCrank>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { handle, side, angle } = context.params;
-  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side, axis: "side" },
+  );
   if (!free.success) return free;
   const clock: ReturnType<typeof prepareWheelStrokePhases> =
     prepareWheelStrokePhases(context, context.params);
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [AutoMovieMotionHumanGrip.drive(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
       phases,
-      target: handle,
-      effector: { type: "hand", surface: "grip", side },
-      mechanism: { type: "turn", angle },
-      time: "engaged",
-      holdEnd: "turned",
-      end: "returned",
-    })],
-    decisive: "turned",
-    family: "crankJack",
-  });
-  return free.warnings === undefined ? prepared
-    : { ...prepared, warnings: [...free.warnings, ...(prepared.warnings ?? [])] };
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanGrip.drive(context, {
+          phases,
+          target: handle,
+          effector: { type: "hand", surface: "grip", side },
+          mechanism: { type: "turn", angle },
+          time: "engaged",
+          holdEnd: "turned",
+          end: "returned",
+        }),
+      ],
+      decisive: "turned",
+      family: "crankJack",
+    },
+  );
+  return free.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...free.warnings, ...(prepared.warnings ?? [])],
+      };
 }

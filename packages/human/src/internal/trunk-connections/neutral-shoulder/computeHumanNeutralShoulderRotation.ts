@@ -1,4 +1,3 @@
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import {
   AutoMovieEngineLoftPoint,
   AutoMovieEngineSolidVector,
@@ -19,6 +18,7 @@ import { humanSegmentFrameMultiplyVector } from "../../kinematics/segment-frame/
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
 import { humanSegmentFrameTranspose } from "../../kinematics/segment-frame/humanSegmentFrameTranspose";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanClearanceSample } from "./IHumanClearanceSample";
 import type { IHumanNeutralShoulderAssembly } from "./IHumanNeutralShoulderAssembly";
 import type { IHumanNeutralShoulderParams } from "./IHumanNeutralShoulderParams";

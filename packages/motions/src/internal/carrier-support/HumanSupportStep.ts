@@ -22,10 +22,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { readSupportObservation } from "./readSupportObservation";
 import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { planWalkResult } from "../gait-admission/planWalkResult";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -43,12 +42,13 @@ import { EASE as HUMAN_SUPPORT_STEP_DATA_EASE } from "./human-support-step-data/
 import type { IAssigned as IHumanSupportStepPlantsAssigned } from "./human-support-step-plants/IAssigned";
 import type { IPlant as IHumanSupportStepPlantsPlant } from "./human-support-step-plants/IPlant";
 import type { ISurface as IHumanSupportStepPlantsSurface } from "./human-support-step-plants/ISurface";
+import type { ISurfacesContext } from "./human-support-step-plants/ISurfacesContext";
 import type { PrepareMoved as HumanSupportStepPlantsPrepareMoved } from "./human-support-step-plants/PrepareMoved";
 import { holds as humanSupportStepPlantsHolds } from "./human-support-step-plants/holds";
 import { prepareAssign as humanSupportStepPlantsPrepareAssign } from "./human-support-step-plants/prepareAssign";
 import { prepareSurfaces } from "./human-support-step-plants/prepareSurfaces";
-import type { ISurfacesContext } from "./human-support-step-plants/ISurfacesContext";
 import { admitRise as humanSupportStepAdmitRise } from "./human-support-step/admitRise";
+import { readSupportObservation } from "./readSupportObservation";
 
 /**
  * Step from one support to another, either of which may move: from a fixed
@@ -86,7 +86,9 @@ export function HumanSupportStep(
   /** Move the support as a whole, before assigning a material surface. */
   function prepareFrame(prop: string): (t: number) => IAutoMovieRigidTransform {
     const reader: IAutoMovieMotionHumanPropReader = carriers.get(prop)!;
-    return (t: number): IAutoMovieRigidTransform => reader.frame(context.offset + t);
+    return (t: number): IAutoMovieRigidTransform => reader.frame(
+      context.offset + t,
+    );
   }
 
   // A material frame is read only when its plant is observed. At planning time
@@ -224,13 +226,19 @@ export function HumanSupportStep(
   // leaves by more than a tread's thickness is a step up or down, the
   // swing clearing the edge and landing at the surface's height, which a
   // one-tread climb plans (`climbStairs`).
-  const rise: ReturnType<typeof humanSupportStepAdmitRise> = humanSupportStepAdmitRise(to.y - level, onto);
+  const rise: ReturnType<typeof humanSupportStepAdmitRise> = humanSupportStepAdmitRise(
+    to.y - level,
+    onto,
+  );
   if (!rise.success) return humanValidationFailure(context, rise.errors);
   // The gait, support motion and displayed surfaces all use the same two bindings.
   const carriers: Map<string, IAutoMovieMotionHumanPropReader> = new Map();
   for (const subject of new Set([from, onto])) {
     if (subject === undefined) continue;
-    const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+    const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      subject,
+    );
     if (!binding.success) return binding;
     carriers.set(subject, binding.value);
   }
@@ -323,7 +331,9 @@ export function HumanSupportStep(
     from === undefined ? undefined : prepareSurfaces(surfaces, from);
   const ontoSurfaces: ReturnType<typeof prepareSurfaces> | undefined =
     onto === undefined ? undefined : prepareSurfaces(surfaces, onto);
-  const opening: ReturnType<NonNullable<typeof fromSurfaces>> | undefined = fromSurfaces?.(0);
+  const opening: ReturnType<NonNullable<typeof fromSurfaces>> | undefined = fromSurfaces?.(
+    0,
+  );
   if (opening?.success === false) return { ...opening, value: null };
   const warnings: IAutoMovieMotionError[] = [...(opening?.warnings ?? [])];
   const settled: number =

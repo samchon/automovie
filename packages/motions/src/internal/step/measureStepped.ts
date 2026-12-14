@@ -31,7 +31,9 @@ export function measureStepped(
   const footfalls: IAutoMovieMotionHumanStep.ILocomoteFootfall[] = [];
   for (const { start, plan } of stepped.stages)
     for (const event of plan.events) {
-      const landing: RegExpExecArray | null = WALK_LANDING_EVENT.exec(event.name);
+      const landing: RegExpExecArray | null = WALK_LANDING_EVENT.exec(
+        event.name,
+      );
       if (landing === null) continue;
       const side: AutoMovieHumanSide = landing[1] === "left" ? "left" : "right";
       const bones: IAutoMovieResolvedBones = feet.map(

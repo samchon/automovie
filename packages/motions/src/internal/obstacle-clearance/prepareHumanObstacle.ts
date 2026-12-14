@@ -5,17 +5,17 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { PrepareHumanObstacleOfContext as OfContext } from "./PrepareHumanObstacleOfContext";
-import type { IObstacle as IHumanObstacleObstacle } from "./human-obstacle/IObstacle";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { PrepareHumanObstacleOfContext as OfContext } from "./PrepareHumanObstacleOfContext";
+import type { IObstacle as IHumanObstacleObstacle } from "./human-obstacle/IObstacle";
 
 /**
  * The obstacle a prop is, where the action starts.
@@ -30,7 +30,10 @@ export function prepareHumanObstacle(
   context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
   subject: string,
 ): IAutoMovieResult<(from?: IAutoMovieVector3) => IHumanObstacleObstacle, IAutoMovieMotionError, null> {
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!bound.success) return bound;
   const read: IAutoMovieMotionHumanPropReader = bound.value;
   const affordances: readonly IAutoMovieAffordance[] =

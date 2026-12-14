@@ -69,4 +69,7 @@ export function standingExerciseStride(
 }
 
 /** The arms hanging a little open with soft elbows. */
-const ARMS: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms([0, 5, 0], 5);
+const ARMS: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms(
+  [0, 5, 0],
+  5,
+);

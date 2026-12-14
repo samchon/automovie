@@ -314,7 +314,10 @@ export function buildHumanPolygonModule(
     for (const index of ring) edges.push(index, apex);
   }
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-  const vertices: THREE.Float32BufferAttribute = new THREE.Float32BufferAttribute(positions, 3);
+  const vertices: THREE.Float32BufferAttribute = new THREE.Float32BufferAttribute(
+    positions,
+    3,
+  );
   geometry.setAttribute("position", vertices);
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
@@ -325,7 +328,10 @@ export function buildHumanPolygonModule(
   lines.setAttribute("position", vertices);
   lines.setIndex(edges);
   geometries.push(lines);
-  const outline: THREE.LineSegments = new THREE.LineSegments(lines, lineMaterial);
+  const outline: THREE.LineSegments = new THREE.LineSegments(
+    lines,
+    lineMaterial,
+  );
   // Only the diagnostic parent moves. Its child stays in the bind frame.
   outline.matrixAutoUpdate = false;
   diagnostic.add(outline);
@@ -333,8 +339,17 @@ export function buildHumanPolygonModule(
   group.add(part);
   POLYGON_CONTACT_PARTS.set(group, part);
   for (const node of [group, diagnostic]) {
-    node.position.set(placement.position.x, placement.position.y, placement.position.z);
-    node.quaternion.set(placement.rotation.x, placement.rotation.y, placement.rotation.z, placement.rotation.w);
+    node.position.set(
+      placement.position.x,
+      placement.position.y,
+      placement.position.z,
+    );
+    node.quaternion.set(
+      placement.rotation.x,
+      placement.rotation.y,
+      placement.rotation.z,
+      placement.rotation.w,
+    );
   }
 
   return { group, diagnostic, part };

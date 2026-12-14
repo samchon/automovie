@@ -1,18 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMirror } from "../../architecture/AutoMovieArchetypeMirror";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IMirrorSize } from "./IMirrorSize";
 import { MIRROR_BANDS } from "./MIRROR_BANDS";
 import { MIRROR_ESTIMATES as ESTIMATES } from "./MIRROR_ESTIMATES";
 import { MIRROR_SIZES } from "./MIRROR_SIZES";
 import { MIRROR_UNITS } from "./MIRROR_UNITS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A mirror: a framed mirror on a wall, or a standing (cheval) mirror on the

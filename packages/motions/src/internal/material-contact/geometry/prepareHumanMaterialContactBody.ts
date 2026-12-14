@@ -27,5 +27,7 @@ export function prepareHumanMaterialContactBody(
 > {
   const regions: ReturnType<typeof prepareHumanMaterialContactRegions> =
     prepareHumanMaterialContactRegions(body, contact);
-  return regions.success ? { ...regions, value: regions.value(names) } : regions;
+  return regions.success
+    ? { ...regions, value: regions.value(names) }
+    : regions;
 }

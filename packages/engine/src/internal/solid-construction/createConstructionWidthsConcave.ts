@@ -58,5 +58,8 @@ export function createConstructionWidthsConcave(
   const N: number = (sign * AutoMovieEngineSolidVector.dot(j.vv, n)) / length;
   const mean: number = (E * N - 2 * F * M + G * L) / (2 * det);
   const gauss: number = (L * N - M * M) / det;
-  return { success: true, value: mean + Math.sqrt(Math.max(0, mean * mean - gauss)) };
+  return {
+    success: true,
+    value: mean + Math.sqrt(Math.max(0, mean * mean - gauss)),
+  };
 }

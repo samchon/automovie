@@ -8,9 +8,9 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMat } from "../../exercise/AutoMovieMotionHumanMat";
+import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -151,12 +151,13 @@ function take(
  */
 function bench(edge: number, yaw: number): IAutoMovieMotionHumanProp {
   const model =
-    requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind: "backlessBench" }));
+    requireArchetypeFixture(
+      AutoMovieArchetypeSeat.create({ kind: "backlessBench" }),
+    );
   const seat: IAutoMovieAffordance | undefined = model.affordances.find(
     (affordance: IAutoMovieAffordance): boolean => affordance.id === "seat",
   );
-  if (seat === undefined)
-    throw new Error("A backless bench declares its seat");
+  if (seat === undefined) throw new Error("A backless bench declares its seat");
   // The seat's front edge lies `forward` ahead of the bench's origin in its own
   // frame; turned by `yaw`, it lies that far toward the performer.
   const forward: number = seat.frame.translation.z;

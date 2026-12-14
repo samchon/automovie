@@ -38,11 +38,14 @@ export function constructionSplitRealizeFanLoop(
               s.from + (s.to - s.from) * f,
               (s.to - s.from) * rate,
             )
-          : { success: true, value: constructionSplitRealizeOnSeam(
-              s.curve,
-              s.forward ? f : 1 - f,
-              s.forward ? rate : -rate,
-            ) };
+          : {
+              success: true,
+              value: constructionSplitRealizeOnSeam(
+                s.curve,
+                s.forward ? f : 1 - f,
+                s.forward ? rate : -rate,
+              ),
+            };
       }
       k += s.columns;
     }

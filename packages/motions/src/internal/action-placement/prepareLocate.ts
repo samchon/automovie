@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
+import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
+import { runLocatedHumanRefusal } from "../human-refusal-diagnostics/runLocatedHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { Read } from "./Read";
 import { readHumanPerformanceWhere } from "./index";
-import { runLocatedHumanRefusal } from "../human-refusal-diagnostics/runLocatedHumanRefusal";
-import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 
 /**
  * A placed motion whose refusal at a read names its act: its posture tracks,
@@ -28,9 +28,8 @@ export function prepareLocate(
       readHumanPerformanceWhere(self, intent);
     function located(read: Read): Read {
       return (...args: Parameters<Read>): IAutoMovieMotionHumanPosture =>
-        runLocatedHumanRefusal(
-          where,
-          (): IAutoMovieMotionHumanPosture => read(...args),
+        runLocatedHumanRefusal(where, (): IAutoMovieMotionHumanPosture =>
+          read(...args),
         );
     }
     function locatedReads(

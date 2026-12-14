@@ -1,10 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGeometryError,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError, IAutoMovieGeometryError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRacket } from "../../sport/AutoMovieArchetypeRacket";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IRacketMaterial } from "./IRacketMaterial";
 import { RACKET_BANDS } from "./RACKET_BANDS";
 import { RACKET_HEAD_COLORS } from "./RACKET_HEAD_COLORS";
@@ -13,8 +18,6 @@ import { RACKET_PADEL_RIM_SEGMENTS } from "./RACKET_PADEL_RIM_SEGMENTS";
 import { RACKET_THICKNESS } from "./RACKET_THICKNESS";
 import { RACKET_UNITS } from "./RACKET_UNITS";
 import { buildTennisRacketHead } from "./buildTennisRacketHead";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A tennis, badminton, squash or padel racket, or a table tennis bat. */
 export function createRacketArchetype(
@@ -98,12 +101,12 @@ export function createRacketArchetype(
       },
     );
     const shaped = buildTennisRacketHead(
-        d.headWidth,
-        d.headLength,
-        thick,
-        d.handleLength - head.y,
-        d.gripDiameter / 2,
-      );
+      d.headWidth,
+      d.headLength,
+      thick,
+      d.handleLength - head.y,
+      d.gripDiameter / 2,
+    );
     if (!shaped.success) return shaped;
     if (shaped.warnings !== undefined) warnings.push(...shaped.warnings);
     const { rim, strings, support } = shaped.value;

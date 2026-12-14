@@ -14,7 +14,10 @@ export function baseNestle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.INestle<Instant>,
 ): ReturnType<typeof prepareBaseNestle<Instant>> {
-  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "lying");
+  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
+    context,
+    "lying",
+  );
   if (!admitted.success) return admitted;
   return prepareBaseNestle(
     context,

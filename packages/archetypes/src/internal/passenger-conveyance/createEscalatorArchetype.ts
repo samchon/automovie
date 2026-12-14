@@ -3,8 +3,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
@@ -13,6 +13,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
 import { ESCALATOR_LANDING } from "./ESCALATOR_LANDING";
 import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
@@ -20,7 +21,6 @@ import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
 import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
 import { profileEscalatorArchetype } from "./profileEscalatorArchetype";
 import { stationEscalatorArchetype } from "./stationEscalatorArchetype";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * An escalator between two floors: a lower landing at `y = 0` before the lower

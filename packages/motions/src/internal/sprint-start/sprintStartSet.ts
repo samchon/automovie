@@ -20,6 +20,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
@@ -50,7 +51,6 @@ import { readSprintRearAnkle } from "./readSprintRearAnkle";
 import { sprintStartSetChain } from "./sprintStartSetChain";
 import { sprintStartSetFit } from "./sprintStartSetFit";
 import { sprintStartSetHands } from "./sprintStartSetHands";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Fit the hips, legs and hand support of the sprint set.
@@ -322,7 +322,9 @@ export function sprintStartSet(
     posed(q, initial, first.value.feet).pelvis,
   );
   const bent: number = tilt(pelvis, shoulders);
-  const readjusted: ReturnType<typeof solve> = solve(Math.hypot(shoulders.u - pelvis.u, shoulders.v - pelvis.v));
+  const readjusted: ReturnType<typeof solve> = solve(
+    Math.hypot(shoulders.u - pelvis.u, shoulders.v - pelvis.v),
+  );
   if (!readjusted.success) return readjusted;
   const set: ISprintSetSolved = readjusted.value;
   q += tilt(set.chain.hip, set.chain.shoulders) - bent;
@@ -391,5 +393,7 @@ export function sprintStartSet(
           }
         : undefined,
   }, context.offset);
-  return solved.success ? { ...solved, value: read(solved.value.posture) } : solved;
+  return solved.success
+    ? { ...solved, value: read(solved.value.posture) }
+    : solved;
 }

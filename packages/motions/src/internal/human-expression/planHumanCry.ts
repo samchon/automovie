@@ -11,11 +11,10 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
-
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Cover the face with the right palm while the shoulders heave with sobs.
@@ -40,17 +39,25 @@ export function planHumanCry(
     context: IAutoMovieMotionHumanActionContext,
     scale: (seconds: number) => number,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, {
-      side: "right",
-      axis: "hand",
-    });
+    const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+      context,
+      {
+        side: "right",
+        axis: "hand",
+      },
+    );
     if (!hand.success) return hand;
     const side: AutoMovieHumanSide = hand.value;
     const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
       "prepare" | "cover" | "release"
     >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
-        { name: "prepare", length: scale(CLUTCH_REACH), fixed: true, event: false },
+        {
+          name: "prepare",
+          length: scale(CLUTCH_REACH),
+          fixed: true,
+          event: false,
+        },
         { name: "cover", length: 4, fixed: true, event: false },
         { name: "release", length: scale(CLUTCH_RETURN), fixed: true },
       ],

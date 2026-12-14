@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAffect,
   IAutoMovieMotionHumanBreath,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanLayer,
-  IAutoMovieResult,
   IAutoMovieMotionHumanSecondary,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareAffect } from "../internal/performance-affect/prepareAffect";

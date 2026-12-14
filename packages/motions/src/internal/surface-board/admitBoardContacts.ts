@@ -8,8 +8,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Check both supporting feet and all requested handholds before fitting the rider. */
 export function admitBoardContacts(

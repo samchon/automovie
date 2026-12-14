@@ -25,13 +25,19 @@ export function prepareFilmCameraTargets<Source>(
       source.paths !== null && typeof source.paths === "object"
       ? Object.values(source.paths)
       : [];
-  const paths: string[] = values.filter((path: unknown): path is string => typeof path === "string");
+  const paths: string[] = values.filter(
+    (path: unknown): path is string => typeof path === "string",
+  );
   const authored: ReadonlySet<string> = new Set(paths);
-  const terminalNames: ReadonlySet<string> = new Set(paths.flatMap((path: string): string[] => {
-    const name: string = terminalName(path);
-    return [name, name.replace(/#\d+$/u, "")];
-  }));
-  const needsUnnamed: boolean = paths.some((path: string): boolean => /\.children\[\d+\]$/u.test(path));
+  const terminalNames: ReadonlySet<string> = new Set(
+    paths.flatMap((path: string): string[] => {
+      const name: string = terminalName(path);
+      return [name, name.replace(/#\d+$/u, "")];
+    }),
+  );
+  const needsUnnamed: boolean = paths.some((path: string): boolean =>
+    /\.children\[\d+\]$/u.test(path),
+  );
 
   // A name itself can contribute more than one path segment.
   function terminalName(path: string): string {

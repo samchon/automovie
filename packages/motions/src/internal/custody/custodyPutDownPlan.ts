@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -21,7 +21,10 @@ export function custodyPutDownPlan(
   action: IAutoMovieMotionHumanActionPlan,
   side: AutoMovieHumanSide,
 ): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
-  const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(action, context);
+  const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+    action,
+    context,
+  );
   if (!placed.success) return { ...placed, value: null };
   const motion: typeof placed.value = placed.value;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"placement">> =

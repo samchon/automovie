@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionError } from "@automovie/interface";
+
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../human-arm-trajectory-model/IEvaluation";
 import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
 

@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
@@ -6,13 +7,12 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSledgehammer } from "../../props/AutoMovieArchetypeSledgehammer";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
 import { SLEDGEHAMMER_BANDS } from "./SLEDGEHAMMER_BANDS";
 import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
 import { SLEDGEHAMMER_UNITS } from "./SLEDGEHAMMER_UNITS";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A sledgehammer or a pickaxe: a heavy head on a long handle, swung in two
@@ -59,7 +59,13 @@ export function createSledgehammerArchetype(
         FOREST_AXE_HICKORY * Math.PI * SLEDGEHAMMER_HANDLE_RADIUS ** 2 * (length - 0.08))
     : band.minimum;
   const { mass }: Record<"mass", number> = draw.dimensions({
-    mass: AutoMovieArchetypeBand.of("kg", minimum, band.maximum, band.source, band.provisional),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      minimum,
+      band.maximum,
+      band.source,
+      band.provisional,
+    ),
   });
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const pick: boolean = kind === "pickaxe";

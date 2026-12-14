@@ -3,7 +3,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
   IAutoMovieJointPose,
@@ -13,6 +12,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieProficiency,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -22,8 +22,8 @@ import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHu
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 /*
  * The shared steps of the step 2 to 5 family capture cases: a polygon man of
@@ -87,7 +87,9 @@ export namespace FamilyCaseKit {
     composition: IAutoMovieComposition,
     props: readonly IAutoMovieMotionHumanProp[] = [],
   ): IAutoMovieMotionHumanPerformance.IView {
-    return requireCapturePerformance(input(seed, performers, composition, props));
+    return requireCapturePerformance(
+      input(seed, performers, composition, props),
+    );
   }
 
   /** Prepare a capture's choreography with its original outcomes. */
@@ -97,27 +99,9 @@ export namespace FamilyCaseKit {
     composition: IAutoMovieComposition,
     props: readonly IAutoMovieMotionHumanProp[] = [],
   ): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> {
-    return AutoMovieMotionHumanPerformance.prepare(input(seed, performers, composition, props));
-  }
-
-  function input(
-    seed: string,
-    performers: readonly IPerformPerformersItem[],
-    composition: IAutoMovieComposition,
-    props: readonly IAutoMovieMotionHumanProp[],
-  ): IAutoMovieMotionHumanPerformance.IInput {
-    return {
-      seed,
-      performers: performers.map((p) => ({
-        subject: p.subject,
-        body: p.body,
-        at: p.at ?? { x: 0, y: 0, z: 0 },
-        yaw: p.yaw ?? 0,
-        proficiency: { type: "level", level: p.level ?? "trained" },
-      })),
-      props: [...props],
-      composition,
-    };
+    return AutoMovieMotionHumanPerformance.prepare(
+      input(seed, performers, composition, props),
+    );
   }
 
   /*
@@ -264,7 +248,12 @@ export namespace FamilyCaseKit {
     name: string,
     result: Pick<IAutoMovieResult.IFailure<unknown>, "errors" | "warnings">,
   ): IMotionCaptureCase {
-    return { name, times: [], performers: [], diagnostics: [...result.errors, ...(result.warnings ?? [])] };
+    return {
+      name,
+      times: [],
+      performers: [],
+      diagnostics: [...result.errors, ...(result.warnings ?? [])],
+    };
   }
 
   /** Keep the performed figure and its duration when a later action refuses. */
@@ -278,7 +267,10 @@ export namespace FamilyCaseKit {
     if (end === undefined || end <= 0) return capture;
     return {
       ...capture,
-      times: [{ time: 0, label: "entry" }, { time: end, label: "prepared end" }],
+      times: [
+        { time: 0, label: "entry" },
+        { time: end, label: "prepared end" },
+      ],
       performers: [figure(result.value, man)],
     };
   }
@@ -305,6 +297,7 @@ export namespace FamilyCaseKit {
       return null;
     }
   }
+
   /*
    * The lowest point of the colliders of the bones a test selects, at a film
    * second.
@@ -328,7 +321,6 @@ export namespace FamilyCaseKit {
       performance.bones(subject);
     return (t: number): number => minima(bonesOf(t))[0]!;
   }
-
   /*
    * The worst dynamic margin of stability over a span, on the 24 Hz grid.
    * Parameter performance: The performance.
@@ -423,6 +415,26 @@ export namespace FamilyCaseKit {
       );
     }
     return worst;
+  }
+
+  function input(
+    seed: string,
+    performers: readonly IPerformPerformersItem[],
+    composition: IAutoMovieComposition,
+    props: readonly IAutoMovieMotionHumanProp[],
+  ): IAutoMovieMotionHumanPerformance.IInput {
+    return {
+      seed,
+      performers: performers.map((p) => ({
+        subject: p.subject,
+        body: p.body,
+        at: p.at ?? { x: 0, y: 0, z: 0 },
+        yaw: p.yaw ?? 0,
+        proficiency: { type: "level", level: p.level ?? "trained" },
+      })),
+      props: [...props],
+      composition,
+    };
   }
 }
 

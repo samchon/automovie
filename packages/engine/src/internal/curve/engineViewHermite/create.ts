@@ -1,14 +1,14 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConstructionOutlineRange,
+  IAutoMovieGeometryError,
   IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { lowerFactor } from "./lowerFactor";
 
 /** Admit normalized source jets and an optional scalar hull bound. */

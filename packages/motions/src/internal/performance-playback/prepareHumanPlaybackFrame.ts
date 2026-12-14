@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {

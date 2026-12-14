@@ -5,9 +5,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedInput,
@@ -24,12 +24,15 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import type { IHumanWindow } from "../action-admission/IHumanWindow";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { ZERO } from "../reference-frames/ZERO";
@@ -48,9 +51,6 @@ import { sameFrame } from "./prepare-step-board/sameFrame";
 import { siteRefusal } from "./prepare-step-board/siteRefusal";
 import { still } from "./prepare-step-board/still";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import type { IHumanWindow } from "../action-admission/IHumanWindow";
 
 /**
  * Transfer two planted feet through ordered swings. A swing is expressed in
@@ -64,11 +64,14 @@ export function prepareStepBoard<Instant extends string>(
   props: IAutoMovieMotionHumanStep.IBoard<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { phases }: typeof props = props;
-  const beats: IAutoMovieResult<IHumanWindow & { leadOn: number }, IAutoMovieMotionError, null> = readHumanValidation(context, () => ({
-    start: phases.time(props.start),
-    leadOn: phases.time(props.time),
-    end: phases.time(props.end),
-  }));
+  const beats: IAutoMovieResult<IHumanWindow & { leadOn: number }, IAutoMovieMotionError, null> = readHumanValidation(
+    context,
+    () => ({
+      start: phases.time(props.start),
+      leadOn: phases.time(props.time),
+      end: phases.time(props.end),
+    }),
+  );
   if (!beats.success) return beats;
   const { start, leadOn, end } = beats.value;
   if (start < 0 || leadOn <= start || end <= leadOn || phases.end < end)
@@ -77,9 +80,14 @@ export function prepareStepBoard<Instant extends string>(
       reason: "the leading landing must follow the first lift and precede the trailing landing",
       fix: "order start, time and end within the phases",
     }], start);
-  const based: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const based: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!based.success) return based;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const clearance = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.clearance",
@@ -97,7 +105,10 @@ export function prepareStepBoard<Instant extends string>(
       input,
       support,
       at: target.type === "world"
-        ? (): ReturnType<IBoardFrame["at"]> => ({ success: true, value: still(target.transform) })
+        ? (): ReturnType<IBoardFrame["at"]> => ({
+            success: true,
+            value: still(target.transform),
+          })
         : AutoMovieMotionHumanFrame.prepareSample(context, { target }),
     };
     inputs.push({ name: input, target });
@@ -108,16 +119,22 @@ export function prepareStepBoard<Instant extends string>(
     const support: Support = context.entry.supports.find(({ part }) => part === `${side}Foot`)?.support ?? { kind: "ground" };
     if (support.kind === "ground") return { success: true, value: bind(undefined, support) };
     if (support.kind !== "prop") return siteRefusal(context, "from", side);
-    return readHumanValidation(context, () => bind(
-      support.point === undefined
-        ? { type: "root", entity: support.subject }
-        : { type: "site", entity: support.subject, site: support.point },
-      support,
-    ));
+    return readHumanValidation(context, () =>
+      bind(
+        support.point === undefined
+          ? { type: "root", entity: support.subject }
+          : { type: "site", entity: support.subject, site: support.point },
+        support,
+      ),
+    );
   }
   function destination(side: AutoMovieHumanSide): IAutoMovieResult<IBoardFrame, IAutoMovieMotionError, null> {
     const target: IAutoMovieMotionFrameTarget = props.onto[side];
-    const support: ReturnType<typeof boardSupport> = boardSupport(context, target, side);
+    const support: ReturnType<typeof boardSupport> = boardSupport(
+      context,
+      target,
+      side,
+    );
     return support.success
       ? readHumanValidation(context, () => bind(target, support.value))
       : support;
@@ -155,8 +172,13 @@ export function prepareStepBoard<Instant extends string>(
     if (!sample.success) errors.push(...sample.errors);
     return sample.value;
   }
-  const leftEntry: IAutoMovieMotionFrameSample | null = read(from.left, entered);
-  const rightEntry: IAutoMovieMotionFrameSample | null = from.right === from.left ? leftEntry : read(from.right, entered);
+  const leftEntry: IAutoMovieMotionFrameSample | null = read(
+    from.left,
+    entered,
+  );
+  const rightEntry: IAutoMovieMotionFrameSample | null = from.right === from.left
+    ? leftEntry
+    : read(from.right, entered);
   if (leftEntry === null || rightEntry === null) return { success: false, value: null, errors, warnings };
   const leftSource: IAutoMovieRigidTransform = leftEntry.transform;
   const rightSource: IAutoMovieRigidTransform = rightEntry.transform;
@@ -168,30 +190,57 @@ export function prepareStepBoard<Instant extends string>(
       departures.right,
     ),
   };
-  const leftStart: IAutoMovieMotionFrameSample | null = entered === start ? leftEntry : read(from.left, start);
-  const rightStart: IAutoMovieMotionFrameSample | null = entered === start ? rightEntry :
-    from.right === from.left ? leftStart : read(from.right, start);
+  const leftStart: IAutoMovieMotionFrameSample | null = entered === start
+    ? leftEntry
+    : read(from.left, start);
+  const rightStart: IAutoMovieMotionFrameSample | null = entered === start
+    ? rightEntry
+    : from.right === from.left
+      ? leftStart
+      : read(from.right, start);
   const leftLead: IAutoMovieMotionFrameSample | null = read(onto.left, leadOn);
-  const rightLead: IAutoMovieMotionFrameSample | null = onto.right === onto.left ? leftLead : read(onto.right, leadOn);
+  const rightLead: IAutoMovieMotionFrameSample | null = onto.right === onto.left
+    ? leftLead
+    : read(onto.right, leadOn);
   if (leftStart === null || rightStart === null || leftLead === null || rightLead === null)
     return { success: false, value: null, errors, warnings };
-  const leftLaunch: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(leftStart.transform)(anchored.left);
-  const rightLaunch: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(rightStart.transform)(anchored.right);
+  const leftLaunch: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(leftStart.transform)(
+    anchored.left,
+  );
+  const rightLaunch: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(rightStart.transform)(
+    anchored.right,
+  );
   const lead: AutoMovieHumanSide = props.lead ?? (
     AutoMovieEngineVector3.distance(leftLaunch.position, leftLead.transform.position) <=
     AutoMovieEngineVector3.distance(rightLaunch.position, rightLead.transform.position) ? "left" : "right"
   );
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const trailOff: number = (leadOn + end) / 2;
-  const trailingLaunch: IAutoMovieMotionFrameSample | null = read(from[trail], trailOff);
-  const leadingLaunch: IAutoMovieMotionFrameSample = lead === "left" ? leftStart : rightStart;
+  const trailingLaunch: IAutoMovieMotionFrameSample | null = read(
+    from[trail],
+    trailOff,
+  );
+  const leadingLaunch: IAutoMovieMotionFrameSample = lead === "left"
+    ? leftStart
+    : rightStart;
   const landAtLead: IAutoMovieMotionFrameSample = lead === "left"
     ? leftLead
     : rightLead;
-  const landAtTrail: IAutoMovieMotionFrameSample | null = read(onto[trail], end);
-  const receivingStart: IAutoMovieMotionFrameSample | null = read(onto[lead], start);
-  const trailReception: IAutoMovieMotionFrameSample | null = read(onto[trail], trailOff);
-  const receivingEnd: IAutoMovieMotionFrameSample | null = onto[lead] === onto[trail] ? landAtTrail : read(onto[lead], end);
+  const landAtTrail: IAutoMovieMotionFrameSample | null = read(
+    onto[trail],
+    end,
+  );
+  const receivingStart: IAutoMovieMotionFrameSample | null = read(
+    onto[lead],
+    start,
+  );
+  const trailReception: IAutoMovieMotionFrameSample | null = read(
+    onto[trail],
+    trailOff,
+  );
+  const receivingEnd: IAutoMovieMotionFrameSample | null = onto[lead] === onto[trail]
+    ? landAtTrail
+    : read(onto[lead], end);
   if (trailingLaunch === null || landAtTrail === null || receivingStart === null || trailReception === null || receivingEnd === null)
     return { success: false, value: null, errors, warnings };
   const receivingFrame: IAutoMovieRigidTransform = receivingEnd.transform;
@@ -232,7 +281,14 @@ export function prepareStepBoard<Instant extends string>(
       sourcePose.position,
       landing,
     );
-    const reached: ReturnType<typeof assertReach> = assertReach(context, side, span, maxStep, land, landing);
+    const reached: ReturnType<typeof assertReach> = assertReach(
+      context,
+      side,
+      span,
+      maxStep,
+      land,
+      landing,
+    );
     if (!reached.success) return reached;
     const rise: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(inDestination.position, finish.position)(
       0.5,
@@ -336,7 +392,9 @@ export function prepareStepBoard<Instant extends string>(
   const localRoot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(bearingReference)(
     root,
   );
-  const supportAtStart: IAutoMovieMotionFrameSample = trail === "left" ? leftStart : rightStart;
+  const supportAtStart: IAutoMovieMotionFrameSample = trail === "left"
+    ? leftStart
+    : rightStart;
   const openingRoot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(supportAtStart.transform)(
     localRoot,
   );
@@ -355,7 +413,10 @@ export function prepareStepBoard<Instant extends string>(
   const destinationMiddle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(leadTrack.value.ankle, trailTrack.value.ankle)(
     0.5,
   );
-  const toRoot: IAutoMovieVector3 = AutoMovieEngineVector3.add(destinationMiddle, balance);
+  const toRoot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    destinationMiddle,
+    balance,
+  );
   const openingRate: IAutoMovieVector3 = start === 0
     ? context.entry.velocity.linear
     : pointRate(supportAtStart, openingRoot.position);
@@ -404,22 +465,26 @@ export function prepareStepBoard<Instant extends string>(
     const target = props.hands?.[side];
     if (target === undefined) continue;
     const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
-        { ...context, beneath: [...(context.beneath ?? []), base] },
-        {
-          phases,
-          target,
-          side,
-          time: props.start,
-          release: props.end,
-          take: false,
-        },
+      { ...context, beneath: [...(context.beneath ?? []), base] },
+      {
+        phases,
+        target,
+        side,
+        time: props.start,
+        release: props.end,
+        take: false,
+      },
     );
     warnings.push(...(grip.warnings ?? []));
     if (grip.success) grips.push(grip.value);
     else errors.push(...grip.errors);
   }
-  const value: IAutoMovieMotionHumanPreparedPart = grips.length === 0 ? base : joinHumanParts([base, ...grips]);
-  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const value: IAutoMovieMotionHumanPreparedPart = grips.length === 0
+    ? base
+    : joinHumanParts([base, ...grips]);
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   return errors.length === 0
     ? { success: true, value, ...notes }
     : { success: false, value, errors, ...notes };

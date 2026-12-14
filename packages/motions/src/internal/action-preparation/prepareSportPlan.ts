@@ -21,8 +21,14 @@ export function prepareSportPlan(
     placeHumanActionResult({ ...source, value: plan }, context);
   if (read.value === null) return noHumanMotionValue(read);
   const motion: typeof read.value = read.value;
-  return prepareSportPhase(context, {
-    ...read,
-    value: prepareHumanPlan(motion),
-  }, motion.end, family, motion.decisive);
+  return prepareSportPhase(
+    context,
+    {
+      ...read,
+      value: prepareHumanPlan(motion),
+    },
+    motion.end,
+    family,
+    motion.decisive,
+  );
 }

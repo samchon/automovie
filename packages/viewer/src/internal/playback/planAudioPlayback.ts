@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 

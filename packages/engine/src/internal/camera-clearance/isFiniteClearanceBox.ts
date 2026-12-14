@@ -1,4 +1,7 @@
-import type { IAutoMovieEvaluateCameraClearanceBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieEvaluateCameraClearanceBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Whether the derived point has representable camera-clearance coordinates. */
 export function isFiniteClearancePoint(point: IAutoMovieVector3): boolean {

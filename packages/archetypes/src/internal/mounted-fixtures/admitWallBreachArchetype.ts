@@ -1,5 +1,6 @@
-import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IWallBreaking } from "./IWallBreaking";
 
@@ -44,15 +45,17 @@ export function admitWallBreachArchetype(
       fix: "author the scene's fracture calibration as fractureEnergy, or leave the breach out",
     }));
   if (breach === undefined) {
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "wall",
-      axis: "breach",
-      value: null,
-      feasible: null,
-      reason: "a fracture calibration names no place for the wall to break",
-      fix: "name the breach on the wall's face, or leave the calibration out",
-    }));
+    errors.push(
+      createArchetypeError({
+        kind: "parameter",
+        archetype: "wall",
+        axis: "breach",
+        value: null,
+        feasible: null,
+        reason: "a fracture calibration names no place for the wall to break",
+        fix: "name the breach on the wall's face, or leave the calibration out",
+      }),
+    );
     return null;
   }
   const { centre, bottom, width, height: rise } = breach;
@@ -74,5 +77,7 @@ export function admitWallBreachArchetype(
       reason: "the breach must be a finite rectangle of positive size within the wall's face",
       fix: "keep its bottom at or above the floor, its top at or below the wall's top and its sides within the wall's ends",
     }));
-  return fracture === undefined || errors.length > prior ? null : { breach, fracture };
+  return fracture === undefined || errors.length > prior
+    ? null
+    : { breach, fracture };
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionBandEdge, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionBandEdge,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import type { ConstructionSplitEdgeVec3 } from "./ConstructionSplitEdgeVec3";

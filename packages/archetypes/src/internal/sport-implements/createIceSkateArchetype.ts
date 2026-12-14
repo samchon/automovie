@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -10,9 +10,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeIceSkate } from "../../sport/AutoMovieArchetypeIceSkate";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { ICE_SKATE_FIT } from "./ICE_SKATE_FIT";
 import { ICE_SKATE_GEOMETRY } from "./ICE_SKATE_GEOMETRY";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * One coarse hockey skate, resting on the runner with the toe toward +Z. Its
@@ -24,7 +24,13 @@ export function createIceSkateArchetype(
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeIceSkate.Affordance, "mass"> {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<"mass"> =
-  new AutoMovieArchetypeDrawSession("iceSkate", { mass: "kg" }, seed, params, errors);
+  new AutoMovieArchetypeDrawSession(
+    "iceSkate",
+    { mass: "kg" },
+    seed,
+    params,
+    errors,
+  );
   const { mass }: Record<"mass", number> = draw.dimensions({
     mass: AutoMovieArchetypeBand.of(
       "kg",

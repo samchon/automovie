@@ -23,9 +23,9 @@ import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHum
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareAdmitHumanLimbReach } from "../../limb-chain-placement/prepareAdmitHumanLimbReach";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "../../reference-frames/SIDES";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { placeHumanKeys } from "../placeHumanKeys";
@@ -82,7 +82,9 @@ export function prepare(
       prepareAdmitHumanLimbReach(context.body, `${leg}Leg`);
     for (const { pose, posture, time } of landmarks) {
       const reach: ReturnType<typeof admit> = admit(
-        pose!, prepareStepFootworkGoal(posture, leg), context.offset + time,
+        pose!,
+        prepareStepFootworkGoal(posture, leg),
+        context.offset + time,
       );
       warnings.push(...(reach.warnings ?? []));
       if (!reach.success) errors.push(...reach.errors);
@@ -155,22 +157,24 @@ export function prepare(
     });
   }
   for (const leg of PREPARE_STEP_FOOTWORK_SIDES) {
-    const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-          start: 0,
-          end,
-          body: context.body,
-          limb: `${leg}Leg`,
-          command,
-          ...(context.work === undefined ? {} : { work: context.work }),
-          keys: keys.map(
-            ({ type, time, posture }: IPrepareStepFootworkStepKey, index: number): IHumanLimbKey => ({
-              type,
-              time,
-              goal: prepareStepFootworkGoal(posture, leg),
-              pose: poses[index]!,
-            }),
-          ),
-    });
+    const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+      {
+        start: 0,
+        end,
+        body: context.body,
+        limb: `${leg}Leg`,
+        command,
+        ...(context.work === undefined ? {} : { work: context.work }),
+        keys: keys.map(
+          ({ type, time, posture }: IPrepareStepFootworkStepKey, index: number): IHumanLimbKey => ({
+            type,
+            time,
+            goal: prepareStepFootworkGoal(posture, leg),
+            pose: poses[index]!,
+          }),
+        ),
+      },
+    );
     warnings.push(...(track.warnings ?? []));
     if (!track.success) errors.push(...track.errors);
     else tracks.push(track.value);

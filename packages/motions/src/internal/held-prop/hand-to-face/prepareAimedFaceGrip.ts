@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
@@ -20,8 +19,9 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import { readHumanHeldPoint } from "../prepareHumanHeldPoint";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { readHumanHeldPoint } from "../prepareHumanHeldPoint";
 
 /** Pivot a kept grasp at the face while pointing a separate prop site outward. */
 export function prepareAimedFaceGrip(
@@ -34,8 +34,13 @@ export function prepareAimedFaceGrip(
   const { side, prop }: IAutoMovieMotionHumanHeld.IHeld = held;
   const site: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(held);
   const heldPivot: ReturnType<typeof site> = site(pivot.site, context.offset);
-  const heldRay: typeof heldPivot = pivot.site === aim.site ? heldPivot : site(aim.site, context.offset);
-  const warnings: IAutoMovieMotionError[] = [...(heldPivot.warnings ?? []), ...(heldRay === heldPivot ? [] : heldRay.warnings ?? [])];
+  const heldRay: typeof heldPivot = pivot.site === aim.site
+    ? heldPivot
+    : site(aim.site, context.offset);
+  const warnings: IAutoMovieMotionError[] = [
+    ...(heldPivot.warnings ?? []),
+    ...(heldRay === heldPivot ? [] : (heldRay.warnings ?? [])),
+  ];
   if (!heldPivot.success || !heldRay.success) return {
     warnings,
     success: false,

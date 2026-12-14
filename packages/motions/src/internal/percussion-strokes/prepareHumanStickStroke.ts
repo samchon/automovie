@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanReach,
@@ -23,8 +23,8 @@ import { AutoMovieMotionHumanObject } from "../../perform";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Fit the permitted stick stroke against the level instrument surface.
@@ -39,32 +39,49 @@ export function prepareHumanStickStroke(
   IAutoMovieMotionError,
   Pick<AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan, "phases"> | null
 > {
-  const grip: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
-    prop: stick,
-    side: hand,
-    axis: "stick",
-  });
+  const grip: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    {
+      prop: stick,
+      side: hand,
+      axis: "stick",
+    },
+  );
   if (!grip.success) return grip;
-  const stickCheck: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(context, {
-    prop: stick,
-    sites: ["grip", "face"],
-  });
+  const stickCheck: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(
+    context,
+    {
+      prop: stick,
+      sites: ["grip", "face"],
+    },
+  );
   if (!stickCheck.success) return withContactWarnings(atInput(stickCheck, "stick"), grip);
-  const fixture: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(context, { prop, kind: "fixture" });
+  const fixture: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(
+    context,
+    { prop, kind: "fixture" },
+  );
   if (!fixture.success) return withContactWarnings(atInput(fixture, axis), grip, stickCheck);
-  const admittedSite: ReturnType<typeof AutoMovieMotionHumanObject.site> = AutoMovieMotionHumanObject.site(context, {
-    prop,
-    site,
-    axis,
-    kinds: ["surface"],
-  });
+  const admittedSite: ReturnType<typeof AutoMovieMotionHumanObject.site> = AutoMovieMotionHumanObject.site(
+    context,
+    {
+      prop,
+      site,
+      axis,
+      kinds: ["surface"],
+    },
+  );
   if (!admittedSite.success) return withContactWarnings(admittedSite, grip, stickCheck, fixture);
   const placed: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", entity: prop, site } })(0);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", entity: prop, site } })(
+      0,
+    );
   if (!placed.success) return withContactWarnings(placed, grip, stickCheck, fixture, admittedSite);
   const prior: readonly Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings">[] =
     [grip, stickCheck, fixture, admittedSite, placed];
-  const surface: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: placed.value };
+  const surface: IAutoMovieMotionFrameTargetWorld = {
+    type: "world",
+    transform: placed.value,
+  };
   const level: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareLevel>> =
     AutoMovieMotionHumanFrame.prepareLevel(context, { target: surface })(0);
   if (!level.success) return withContactWarnings(level, ...prior);
@@ -78,9 +95,17 @@ export function prepareHumanStickStroke(
     }]), ...prior);
   const height: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range });
-  const admittedHeight: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("height", height.value, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
-  });
+  const admittedHeight: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "height",
+    height.value,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "m",
+    },
+  );
   if (!admittedHeight.success) return withContactWarnings(humanValidationFailure(context, admittedHeight.errors), ...prior);
   const clearance: number = admittedHeight.value;
   const raised: IAutoMovieMotionFrameTargetOffset = {
@@ -104,51 +129,65 @@ export function prepareHumanStickStroke(
   })(0);
   if (!measured.success) return withContactWarnings(measured, ...prior);
   const travel: number = measured.value.travel;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"raise" | "ready" | "contact1" | "recover">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      {
-        name: "raise",
-        length: { type: "transport", reach: travel },
-        event: false,
-      },
-      { name: "ready", length: { type: "transport", reach: clearance } },
-      { name: "contact1", length: { type: "transport", reach: clearance } },
-      { name: "recover", length: { type: "transport", reach: travel } },
-    ],
-  });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"raise" | "ready" | "contact1" | "recover">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        {
+          name: "raise",
+          length: { type: "transport", reach: travel },
+          event: false,
+        },
+        { name: "ready", length: { type: "transport", reach: clearance } },
+        { name: "contact1", length: { type: "transport", reach: clearance } },
+        { name: "recover", length: { type: "transport", reach: travel } },
+      ],
+    },
+  );
   if (!clock.success) return withContactWarnings(clock, ...prior, measured);
   const phases: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan["phases"] = {
     ...clock.value,
     uses: [height.use, ...(clock.value.uses ?? [])],
   };
-  const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
-    phases: clock.value,
-    side: hand,
-    stages: [
-      {
-        type: "goal",
-        start: "ready",
-        goal: { effector: face, target: raised, align: "contact" },
-      },
-      {
-        type: "goal",
-        start: "contact1",
-        touch: true,
-        goal: { effector: face, target: surface, align: "contact" },
-      },
-      {
-        type: "goal",
-        start: "recover",
-        goal: { effector: face, target: raised, align: "contact" },
-      },
-    ],
-    back: "end",
-  });
+  const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+    context,
+    {
+      phases: clock.value,
+      side: hand,
+      stages: [
+        {
+          type: "goal",
+          start: "ready",
+          goal: { effector: face, target: raised, align: "contact" },
+        },
+        {
+          type: "goal",
+          start: "contact1",
+          touch: true,
+          goal: { effector: face, target: surface, align: "contact" },
+        },
+        {
+          type: "goal",
+          start: "recover",
+          goal: { effector: face, target: raised, align: "contact" },
+        },
+      ],
+      back: "end",
+    },
+  );
   if (!arm.success) return withContactWarnings({ ...arm, value: { phases } }, ...prior, measured, clock);
-  return withContactWarnings({
-    ...arm,
-    value: { phases, arm: joinHumanParts([...arm.value.base, arm.value.part]) },
-  }, ...prior, measured, clock);
+  return withContactWarnings(
+    {
+      ...arm,
+      value: {
+        phases,
+        arm: joinHumanParts([...arm.value.base, arm.value.part]),
+      },
+    },
+    ...prior,
+    measured,
+    clock,
+  );
 
   function atInput(
     checked: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
@@ -156,10 +195,14 @@ export function prepareHumanStickStroke(
   ): typeof checked {
     return {
       ...checked,
-      errors: checked.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => {
-        const path: string = checked.errors.length > 1 ? `${input}.${error.path}` : input;
-        return { ...error, axis: path, path, source: error.source ?? error };
-      }),
+      errors: checked.errors.map(
+        (error: IAutoMovieMotionError): IAutoMovieMotionError => {
+          const path: string = checked.errors.length > 1
+            ? `${input}.${error.path}`
+            : input;
+          return { ...error, axis: path, path, source: error.source ?? error };
+        },
+      ),
     };
   }
 }

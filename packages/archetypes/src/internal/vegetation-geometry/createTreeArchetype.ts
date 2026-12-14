@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -10,6 +10,8 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { TREE_BANDS } from "./TREE_BANDS";
 import { TREE_BRANCH_BANDS } from "./TREE_BRANCH_BANDS";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
@@ -20,8 +22,6 @@ import { TREE_SEAT_OUT } from "./TREE_SEAT_OUT";
 import { TREE_UNITS } from "./TREE_UNITS";
 import { branchCountTreeArchetype } from "./branchCountTreeArchetype";
 import { cantileverTreeArchetype } from "./cantileverTreeArchetype";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A standing tree: a mature white oak or an old-growth Douglas-fir.
@@ -48,10 +48,17 @@ export function createTreeArchetype(
       errors,
     );
   const kind: AutoMovieArchetypeTree.Kind = params.kind;
-  const branches: ReturnType<typeof branchCountTreeArchetype> = branchCountTreeArchetype(params.branches);
+  const branches: ReturnType<typeof branchCountTreeArchetype> = branchCountTreeArchetype(
+    params.branches,
+  );
   const count: number = branches.value ?? 0;
   if (!Object.hasOwn(TREE_BANDS, kind)) {
-    const variant: ReturnType<typeof refuseArchetypeVariant> = refuseArchetypeVariant(draw.archetype, "kind", kind, TREE_BANDS);
+    const variant: ReturnType<typeof refuseArchetypeVariant> = refuseArchetypeVariant(
+      draw.archetype,
+      "kind",
+      kind,
+      TREE_BANDS,
+    );
     if (count > 0) draw.dimensions(TREE_BRANCH_BANDS);
     return {
       ...variant,

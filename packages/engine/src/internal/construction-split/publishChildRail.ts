@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
-import type { ISplitRailVertices } from "./prepareSplitRailVertices";
 import { constructionSplitRealizeEnds } from "./constructionSplitRealizeEnds";
+import type { ISplitRailVertices } from "./prepareSplitRailVertices";
 
 /*
  * Publish the child's rail cycle in increasing child phase, each edge

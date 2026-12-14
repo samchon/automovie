@@ -15,10 +15,15 @@ import { searchBracketedCrossing } from "./searchBracketedCrossing";
 export function bracketedCrossing(
   props: AutoMovieEngineMath.IBracketedCrossingProps,
 ): AutoMovieEngineMath.IBracketedCrossingResult {
-  const result: ReturnType<typeof searchBracketedCrossing<never>> = searchBracketedCrossing<never>({
-    ...props,
-    f: (x: number): IAutoMovieResult.ISuccess<number, never> => ({ success: true, value: props.f(x) }),
-  });
+  const result: ReturnType<typeof searchBracketedCrossing<never>> = searchBracketedCrossing<never>(
+    {
+      ...props,
+      f: (x: number): IAutoMovieResult.ISuccess<number, never> => ({
+        success: true,
+        value: props.f(x),
+      }),
+    },
+  );
   if (!result.success) throw new Error("A total crossing function cannot refuse a sample.");
   return result.value;
 }

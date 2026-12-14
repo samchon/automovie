@@ -5,11 +5,11 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -94,7 +94,9 @@ export function humanFitExteriorPrepare(
       for (const segment of segments)
         if (segment.shapes.length !== 0) posed.add(segment.bone);
     const binding: ReturnType<typeof bindContacts> | undefined =
-      contacts === undefined || contacts.length === 0 ? undefined : bindContacts(scene, contacts, posed);
+      contacts === undefined || contacts.length === 0
+        ? undefined
+        : bindContacts(scene, contacts, posed);
     const held: IHeld | undefined = binding?.value;
     const moving: IMovingShape[][] = segments.map((segment: (typeof segments)[number], s: number): IMovingShape[] => {
       const selected: readonly IHeldMember[] =
@@ -198,6 +200,8 @@ export function humanFitExteriorPrepare(
         }
       return result;
     }
-    return binding === undefined ? { success: true, value: read } : { ...binding, value: read };
+    return binding === undefined
+      ? { success: true, value: read }
+      : { ...binding, value: read };
   };
 }

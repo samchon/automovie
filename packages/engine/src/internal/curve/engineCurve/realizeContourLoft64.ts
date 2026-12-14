@@ -16,9 +16,14 @@ export function realizeContourLoft64(
   IAutoMovieGeometryError,
   IAutoMovieContourLoft64.IResult | null
 > {
-  const document: ReturnType<typeof admitContourDocument64> = admitContourDocument64(input);
+  const document: ReturnType<typeof admitContourDocument64> = admitContourDocument64(
+    input,
+  );
   if (!document.success && document.value === null) return { ...document, value: null };
-  const value: IAutoMovieContourLoft64.IResult = tessellateContourLoft64(input, document.value!);
+  const value: IAutoMovieContourLoft64.IResult = tessellateContourLoft64(
+    input,
+    document.value!,
+  );
   if (document.success && value.unresolved.length === 0) return { success: true, value };
   const errors: IAutoMovieGeometryError[] = [
     ...(document.success ? [] : document.errors),

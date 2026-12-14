@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IJumpRopeHandle } from "./IJumpRopeHandle";
 import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
 import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
 import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
 import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build one skipping-rope handle in its mounting frame. */
 export function createJumpRopeHandleArchetype(

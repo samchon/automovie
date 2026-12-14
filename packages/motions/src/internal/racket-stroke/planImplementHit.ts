@@ -1,5 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
@@ -15,7 +20,9 @@ export function planImplementHit(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSport.ImplementHit>,
 ): IAutoMovieResult<IImplementHitPlan, IAutoMovieMotionError, null> {
   const p: AutoMovieMotionHumanSport.ImplementHit = context.params;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const { ready, swing, recovery }: AutoMovieMotionHumanSport.ImplementHit = p;
   for (const [axis, value, unit] of [
@@ -24,9 +31,17 @@ export function planImplementHit(
     ["recovery", recovery, "s"],
     ["velocity", AutoMovieEngineVector3.length(p.velocity), "m/s"],
   ] as const) {
-    const admit: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit,
-    });
+    const admit: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit,
+      },
+    );
     if (!admit.success) return admit;
   }
   if (p.kind === "golfPutt" && p.velocity.y !== 0)
@@ -37,28 +52,42 @@ export function planImplementHit(
       reason: "a level putt gives the ball no upward or downward launch",
       fix: "give the level putt a horizontal velocity",
     }, context.entry.time);
-  const heldAtEntry: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
-    prop: p.tool,
-    ...(p.hand === undefined ? {} : { side: p.hand }),
-    axis: "tool",
-  });
+  const heldAtEntry: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    {
+      prop: p.tool,
+      ...(p.hand === undefined ? {} : { side: p.hand }),
+      axis: "tool",
+    },
+  );
   if (!heldAtEntry.success) return heldAtEntry;
   const lead: AutoMovieHumanSide = heldAtEntry.value;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"address" | "ready" | "impact", "relax">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "address", length: ready, fixed: true },
-      { name: "ready", length: swing, fixed: true },
-      { name: "impact", length: recovery, fixed: true },
-    ],
-    names: { end: "relax" },
-  });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"address" | "ready" | "impact", "relax">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "address", length: ready, fixed: true },
+        { name: "ready", length: swing, fixed: true },
+        { name: "impact", length: recovery, fixed: true },
+      ],
+      names: { end: "relax" },
+    },
+  );
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
   let turns: IImplementHitPlan["turns"] = { success: true, value: [] };
   if (p.kind !== "golfPutt") {
-    const finish: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("turn.finishAfter", p.turn.finishAfter, {
-      kind: "range", minimum: 0, maximum: recovery, open: "both", unit: "s",
-    });
+    const finish: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "turn.finishAfter",
+      p.turn.finishAfter,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: recovery,
+        open: "both",
+        unit: "s",
+      },
+    );
     turns = finish.success ? { ...finish, value: [
       {
         phases,

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionFrameTargetPlace } from "@automovie/interface";
 
-import { refuseHumanFramePlaceLeg } from "./refuseHumanFramePlaceLeg";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanFramePlaceLeg } from "./refuseHumanFramePlaceLeg";
 
 /** A sided body place needs a side. Only a hang accepts a leg. */
 export function refuseHumanFrameSide(

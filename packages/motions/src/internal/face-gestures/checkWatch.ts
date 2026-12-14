@@ -40,7 +40,10 @@ export function checkWatch(
         },
       },
     });
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(task, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    task,
+    context,
+  );
   if (placed.value === null) return noHumanMotionValue(placed);
   const motion: typeof placed.value = placed.value;
   return prepareHumanAuthoringResult(context, {

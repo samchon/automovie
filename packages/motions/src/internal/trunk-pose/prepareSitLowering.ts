@@ -116,14 +116,19 @@ export function prepareSitLowering(
       tilt.joints.spine = [spine[0] - moved, spine[1], spine[2]];
       tilt.joints.chest = [chest[0] + moved, chest[1], chest[2]];
     }
-    return lower(props.legs({
-      root,
-      yaw,
-      pitch: tilt.pitch,
-      roll: 0,
-      joints: tilt.joints,
-      limbs: {},
-    }, t));
+    return lower(
+      props.legs(
+        {
+          root,
+          yaw,
+          pitch: tilt.pitch,
+          roll: 0,
+          joints: tilt.joints,
+          limbs: {},
+        },
+        t,
+      ),
+    );
   }
   function deltaTo(goal: IAutoMovieVector3): IAutoMovieVector3 {
     return {

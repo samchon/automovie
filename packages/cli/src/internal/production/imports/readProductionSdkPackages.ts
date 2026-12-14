@@ -8,47 +8,6 @@ import { parseJsonFile } from "../../file/parseJsonFile";
 import { readErrorCode } from "../../file/readErrorCode";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 
-/** A resolved SDK package, its manifest and its entry fingerprints. */
-interface IResolvedSdkPackage {
-  readonly folder: string;
-  readonly signature: InstalledPackage;
-  readonly manifest: string;
-  readonly runtimeEntries: () => string[];
-}
-
-/** An installed package as the digest states it. */
-type InstalledPackage = [
-  name: string,
-  version: string,
-  entries: [file: string, sha256: string | null][],
-];
-
-/** The manifest fields that decide what a package is and where it starts. */
-interface IPackageManifest {
-  name: string;
-  version: string;
-  main?: string;
-  module?: string;
-  types?: string;
-  typings?: string;
-  browser?: string | Record<string, string | false>;
-  exports?: ExportTarget;
-  dependencies?: Record<string, string>;
-  optionalDependencies?: Record<string, string>;
-  peerDependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-}
-
-/** A manifest's `exports`: a path, conditions or subpaths, fallbacks, or null. */
-type ExportTarget =
-  | string
-  | null
-  | ExportTarget[]
-  | { [key: string]: ExportTarget };
-
-/** The package scope the digest covers. */
-const SCOPE: string = "@automovie";
-
 /**
  * Resolve SDK dependencies through Node's lookup folders. Production scope
  * starts with the project's declared SDK dependencies when present. Process
@@ -125,6 +84,47 @@ export async function readProductionSdkPackages(
     .map(([, row]: [string, IResolvedSdkPackage]): IResolvedSdkPackage => row);
 }
 
+/** A resolved SDK package, its manifest and its entry fingerprints. */
+interface IResolvedSdkPackage {
+  readonly folder: string;
+  readonly signature: InstalledPackage;
+  readonly manifest: string;
+  readonly runtimeEntries: () => string[];
+}
+
+/** An installed package as the digest states it. */
+type InstalledPackage = [
+  name: string,
+  version: string,
+  entries: [file: string, sha256: string | null][],
+];
+
+/** The manifest fields that decide what a package is and where it starts. */
+interface IPackageManifest {
+  name: string;
+  version: string;
+  main?: string;
+  module?: string;
+  types?: string;
+  typings?: string;
+  browser?: string | Record<string, string | false>;
+  exports?: ExportTarget;
+  dependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+}
+
+/** A manifest's `exports`: a path, conditions or subpaths, fallbacks, or null. */
+type ExportTarget =
+  | string
+  | null
+  | ExportTarget[]
+  | { [key: string]: ExportTarget };
+
+/** The package scope the digest covers. */
+const SCOPE: string = "@automovie";
+
 /** SDK packages the production directly declares in its own manifest. */
 async function declaredSdkDependencies(root: string): Promise<string[]> {
   const file: string = path.join(root, "package.json");
@@ -160,7 +160,7 @@ function sdkDependencies(
 /** Node lookup folders, optionally restricted to the package's own ancestry. */
 function lookupPaths(from: string, scope: "process" | "production"): string[] {
   const files: string[] =
-    createRequire(path.join(from, "package.json")).resolve.paths(SCOPE) ?? []
+    createRequire(path.join(from, "package.json")).resolve.paths(SCOPE) ?? [];
   return scope === "process" ? files : files.filter(
     (directory: string): boolean =>
       path.basename(directory) === "node_modules" &&

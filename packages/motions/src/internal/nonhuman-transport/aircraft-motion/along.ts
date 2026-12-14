@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionFlight } from "@automovie/engine";
+
 import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
 import { PROPELLER_SPEEDS } from "./PROPELLER_SPEEDS";
 import { bindFlight } from "./bindFlight";

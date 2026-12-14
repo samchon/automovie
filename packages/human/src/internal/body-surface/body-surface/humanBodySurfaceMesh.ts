@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanBodySurface,
   IAutoMovieHumanConstructionPath,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
@@ -26,8 +26,8 @@ import { humanBodySurfacePhasesOwnPhases } from "../body-surface-phases/humanBod
 import { humanBodySurfaceReadChain } from "../body-surface-read/humanBodySurfaceReadChain";
 import { humanBodySurfaceSolidsDraw } from "../body-surface-solids/humanBodySurfaceSolidsDraw";
 import { humanBodySurfaceSolidsNames } from "../body-surface-solids/humanBodySurfaceSolidsNames";
-import type { IHumanBodySurfaceOpeningSpan } from "./IHumanBodySurfaceOpeningSpan";
 import type { IHumanBodySurfaceMesh } from "./IHumanBodySurfaceMesh";
+import type { IHumanBodySurfaceOpeningSpan } from "./IHumanBodySurfaceOpeningSpan";
 
 /**
  * Build the calibrated mesh before evaluating its shading field.
@@ -41,10 +41,12 @@ export function humanBodySurfaceMesh(
   const TOLERANCE: number = 0.5;
   const chains: IAutoMovieHumanSurfaceContext["chains"] = new Map();
   const indices: IAutoMovieHumanSurfaceContext["indices"] = new Map();
-  calibration.chains.forEach((chain: IAutoMovieLoftChain, index: number): void => {
-    chains.set(chain.name, chain);
-    indices.set(chain.name, index);
-  });
+  calibration.chains.forEach(
+    (chain: IAutoMovieLoftChain, index: number): void => {
+      chains.set(chain.name, chain);
+      indices.set(chain.name, index);
+    },
+  );
   const poles: IAutoMovieHumanSurfaceContext["poles"] = new Map();
   for (const pole of calibration.poles) poles.set(pole.chain + ":" + pole.end, pole);
   const context: IAutoMovieHumanSurfaceContext = {
@@ -146,7 +148,10 @@ export function humanBodySurfaceMesh(
   for (const event of calibration.events) parents.add(event.parent);
   for (const name of parents) {
     const chosen: ReturnType<typeof humanBodySurfacePhasesOwnPhases> =
-      humanBodySurfacePhasesOwnPhases(context, humanBodySurfaceReadChain(context, name));
+      humanBodySurfacePhasesOwnPhases(
+        context,
+        humanBodySurfaceReadChain(context, name),
+      );
     if (chosen.warnings !== undefined) warnings.push(...chosen.warnings);
     if (chosen.success) parentPhases.set(name, chosen.value);
     else errors.push(...chosen.errors);
@@ -189,7 +194,10 @@ export function humanBodySurfaceMesh(
 
   // 3a. The solids: every chain a merge names, drawn as trimmed faces and
   // blends with their rails shared.
-  const solid: ReturnType<typeof humanBodySurfaceSolidsDraw> = humanBodySurfaceSolidsDraw(context, calibration);
+  const solid: ReturnType<typeof humanBodySurfaceSolidsDraw> = humanBodySurfaceSolidsDraw(
+    context,
+    calibration,
+  );
   if (solid.warnings !== undefined) warnings.push(...solid.warnings);
   calibration.diagnostics?.push(...solid.value);
   if (!solid.success) errors.push(...solid.errors);
@@ -198,7 +206,10 @@ export function humanBodySurfaceMesh(
   // opening on a base closed from its trim loop.
   for (const appendage of calibration.appendages ?? []) {
     if (missing.has(appendage.base) || missing.has(appendage.chain)) continue;
-    const joined: ReturnType<typeof humanBodySurfaceLoftJoin> = humanBodySurfaceLoftJoin(context, appendage);
+    const joined: ReturnType<typeof humanBodySurfaceLoftJoin> = humanBodySurfaceLoftJoin(
+      context,
+      appendage,
+    );
     if (joined.warnings !== undefined) warnings.push(...joined.warnings);
     if (!joined.success) errors.push(...joined.errors);
   }
@@ -217,7 +228,12 @@ export function humanBodySurfaceMesh(
   }
   construction.push(...contacts.webs);
 
-  const value: IHumanBodySurfaceMesh = { context, contacts, domes, construction };
+  const value: IHumanBodySurfaceMesh = {
+    context,
+    contacts,
+    domes,
+    construction,
+  };
   return errors.length === 0
     ? { success: true, value, warnings }
     : { success: false, value, errors, warnings };

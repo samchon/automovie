@@ -1,10 +1,10 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionParallelAxis,
-  IAutoMovieViewAxis,
-  IAutoMovieViewParallelAxis,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewAxis,
+  IAutoMovieViewParallelAxis,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/surface-frame/engineViewParallelAxis";

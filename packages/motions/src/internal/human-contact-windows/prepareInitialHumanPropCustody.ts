@@ -36,14 +36,20 @@ export function prepareInitialHumanPropCustody(
     if (prop.held === undefined) continue;
     const subject: string = prop.held.subject;
     if (!people.has(subject)) {
-      diagnostics.push(toHumanMotionError({
-        kind: "participant",
-        axis: `props.${prop.subject}.held.subject`,
-        value: subject,
-        feasible: { kind: "alternatives", values: [...people.keys()] },
-        reason: `no performer named ${subject} holds ${prop.subject}`,
-        fix: "name a performer of this performance as the prop's holder",
-      }, 0, prop.frame.position));
+      diagnostics.push(
+        toHumanMotionError(
+          {
+            kind: "participant",
+            axis: `props.${prop.subject}.held.subject`,
+            value: subject,
+            feasible: { kind: "alternatives", values: [...people.keys()] },
+            reason: `no performer named ${subject} holds ${prop.subject}`,
+            fix: "name a performer of this performance as the prop's holder",
+          },
+          0,
+          prop.frame.position,
+        ),
+      );
       continue;
     }
     const own: IAutoMovieMotionHumanProp[] | undefined = byHolder.get(subject);
@@ -78,10 +84,12 @@ export function prepareInitialHumanPropCustody(
     }
   }
   return {
-    props: props.map((prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp => {
-      const { held, ...placed } = prop;
-      return held === undefined || admitted.has(prop.subject) ? prop : placed;
-    }),
+    props: props.map(
+      (prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp => {
+        const { held, ...placed } = prop;
+        return held === undefined || admitted.has(prop.subject) ? prop : placed;
+      },
+    ),
     holds,
     diagnostics,
   };

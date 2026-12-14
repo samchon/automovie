@@ -1,16 +1,16 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanSettle } from "../../posture-settle/IHumanSettle";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import type { IHumanMinimumJerkSplineDerivatives } from "../IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "../humanMinimumJerkSplineDerivatives";
@@ -54,7 +54,9 @@ export function prepareHumanSettle(
   const stops: IStop[] = [{ time: start, at: coordinates(left) }];
   for (const [i, point] of props.via.entries()) {
     const time: number = start + ((i + 1) * (end - start)) / (props.via.length + 1);
-    const reading: ReturnType<typeof frame.at> = prepareHumanFrame(context, point)().at(time);
+    const reading: ReturnType<typeof frame.at> = prepareHumanFrame(context, point)().at(
+      time,
+    );
     if (!reading.success) return withContactWarnings(reading, { warnings });
     warnings.push(...(reading.warnings ?? []));
     stops.push({ time, at: coordinates(reading.value.position) });

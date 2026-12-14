@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanRange } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanRange,
+} from "@automovie/interface";
+
 import { prepareHumanRangeDegrees } from "../../reach-range/prepareHumanRangeDegrees";
 
 function jointGestureDegrees(

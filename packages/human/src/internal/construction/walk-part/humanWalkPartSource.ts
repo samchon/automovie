@@ -4,21 +4,21 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSource,
   IAutoMovieHumanWalkPart,
-  IAutoMovieGeometryError,
-  IAutoMovieViewAxis,
   IAutoMovieResult,
+  IAutoMovieViewAxis,
 } from "@automovie/interface";
 
 import { AutoMovieHumanConstructionView } from "../../../generation/AutoMovieHumanConstructionView";
 import { humanBendArcHalf } from "../../kinematics/bend-arc/humanBendArcHalf";
+import { humanResultContext } from "../../result/humanResultContext";
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 import { humanConstructionViewDirection } from "../construction-view/humanConstructionViewDirection";
 import { humanConstructionViewPoint } from "../construction-view/humanConstructionViewPoint";
-import { humanResultContext } from "../../result/humanResultContext";
-import { humanResultFailure } from "../../result/humanResultFailure";
 
 /** Prepare the production axis and named source once, without a section or loft. */
 export function humanWalkPartSource(

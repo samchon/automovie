@@ -76,7 +76,9 @@ export function prepareSolveHumanLimbChain(
   // An unaccompanied reach changes the body's pose, never the forearm
   // radius, axis samples or side. Bind those with the limb geometry.
   const own: ReturnType<typeof prepareHumanArmOvershoot> | undefined =
-    arm ? prepareHumanArmOvershoot(body, side, [], true, [], readers) : undefined;
+    arm
+      ? prepareHumanArmOvershoot(body, side, [], true, [], readers)
+      : undefined;
   const aloneObstacles = arm ? prepareHumanArmObstacles(body, []) : undefined;
   const besideObstacles = arm
     ? prepareHumanArmObstacles(body, [side === "left" ? "right" : "left"])

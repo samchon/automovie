@@ -16,12 +16,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { FLIGHT_ANGLE } from "./FLIGHT_ANGLE";
 import { FLIGHT_POSITION } from "./FLIGHT_POSITION";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the launch and full world frame required at grip closure. */
 export function prepareHumanInterceptCapture(
@@ -58,9 +58,14 @@ export function prepareHumanInterceptCapture(
   if (read?.success === false) return read;
   const approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined = read?.value;
   const owner: ReturnType<typeof readHumanValidation<IAutoMovieMotionPropLaunch | undefined>> =
-    readHumanValidation(context, (): IAutoMovieMotionPropLaunch | undefined =>
-      reader.flightApproach === undefined ? reader.launchAt?.(time) : approach?.launch,
-    time - context.offset);
+    readHumanValidation(
+      context,
+      (): IAutoMovieMotionPropLaunch | undefined =>
+        reader.flightApproach === undefined
+          ? reader.launchAt?.(time)
+          : approach?.launch,
+      time - context.offset,
+    );
   if (!owner.success) return withContactWarnings(owner, read);
   const launch: IAutoMovieMotionPropLaunch | undefined = owner.value;
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = launch?.sphere;
@@ -81,7 +86,11 @@ export function prepareHumanInterceptCapture(
     }, time, meeting.point), read);
 
   const displayed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
-    readHumanValidation(context, () => reader.frame(time), time - context.offset);
+    readHumanValidation(
+      context,
+      () => reader.frame(time),
+      time - context.offset,
+    );
   if (!displayed.success) return withContactWarnings(displayed, read);
   const gripFrame: IAutoMovieRigidTransform = displayed.value;
   const incoming: IAutoMovieRigidTransform = approach?.frame ?? gripFrame;
@@ -106,5 +115,8 @@ export function prepareHumanInterceptCapture(
       fix: "align the meeting and grip with the same unobstructed flight",
     }, time, meeting.point), read);
 
-  return withContactWarnings({ success: true, value: { launch, handContactStart: start, matches } }, read);
+  return withContactWarnings(
+    { success: true, value: { launch, handContactStart: start, matches } },
+    read,
+  );
 }

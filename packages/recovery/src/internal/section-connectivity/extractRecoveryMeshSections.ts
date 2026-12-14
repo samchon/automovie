@@ -6,10 +6,10 @@ import type {
   IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
   IAutoMovieRecoveryCriticalBracketsPreparation,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryMeshSections,
-  IAutoMovieRecoveryError,
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieResult,
@@ -105,11 +105,13 @@ export function extractRecoveryMeshSections(
     candidates?: readonly number[],
     select?: (triangle: number) => boolean,
   ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(mesh, scalarHeights);
-  const slab: ReturnType<typeof prepareRecoverySlabGraph> = prepareRecoverySlabGraph({
-    triangles: mesh.triangles,
-    canon,
-    heights: scalarHeights,
-  });
+  const slab: ReturnType<typeof prepareRecoverySlabGraph> = prepareRecoverySlabGraph(
+    {
+      triangles: mesh.triangles,
+      canon,
+      heights: scalarHeights,
+    },
+  );
   if (!slab.success) return slab;
   const heights: number[] = [...new Set(scalarHeights)].sort(
     (a: number, b: number): number => a - b,
@@ -181,7 +183,11 @@ export function extractRecoveryMeshSections(
     sectionLimit === undefined
       ? plannedLevels
       : plannedLevels.slice(0, sectionLimit);
-  const start: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.("sections", 0, requestedLevels.length);
+  const start: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
+    "sections",
+    0,
+    requestedLevels.length,
+  );
   if (start?.success === false) return start;
   let stopped: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission> | undefined;
   for (const coordinateMm of requestedLevels) {
@@ -198,16 +204,18 @@ export function extractRecoveryMeshSections(
       coordinateMm,
       scalarIndex.cut(coordinateMm),
     );
-    const observation: ReturnType<typeof observeRecoverySection> = observeRecoverySection({
-      coordinateMm,
-      plane,
-      contours,
-      faceEdges,
-      vertexFaces,
-      orientation,
-      policy: input,
-      onSourceLineage,
-    });
+    const observation: ReturnType<typeof observeRecoverySection> = observeRecoverySection(
+      {
+        coordinateMm,
+        plane,
+        contours,
+        faceEdges,
+        vertexFaces,
+        orientation,
+        policy: input,
+        onSourceLineage,
+      },
+    );
     if (!observation.success) {
       stopped = observation;
       break;
@@ -217,7 +225,11 @@ export function extractRecoveryMeshSections(
     spans += observed.spans;
     cache.set(coordinateMm, observed);
     if (cache.size % 64 === 0 || cache.size === requestedLevels.length) {
-      const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.("sections", cache.size, requestedLevels.length);
+      const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
+        "sections",
+        cache.size,
+        requestedLevels.length,
+      );
       if (polled?.success === false) {
         stopped = polled;
         break;
@@ -225,7 +237,9 @@ export function extractRecoveryMeshSections(
     }
   }
   if (stopped !== undefined && cache.size < 2) return stopped;
-  const retainedLevels: number[] = stopped === undefined ? requestedLevels : [...cache.keys()];
+  const retainedLevels: number[] = stopped === undefined
+    ? requestedLevels
+    : [...cache.keys()];
   const events: IAutoMovieContourLoft64.IEvent[] = bracketed.map(
     (
       { event, before, after }: (typeof bracketed)[number],
@@ -287,7 +301,11 @@ export function extractRecoveryMeshSections(
   const intervals: NonNullable<IAutoMovieContourLoft64["intervals"]>[number][] =
     [];
   if (stopped === undefined) {
-    const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.("slabs", 0, entries.length - 1);
+    const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
+      "slabs",
+      0,
+      entries.length - 1,
+    );
     if (polled?.success === false) stopped = polled;
   }
   for (let i: number = 1; stopped === undefined && i < entries.length; i++) {
@@ -322,7 +340,11 @@ export function extractRecoveryMeshSections(
       groups: observed.value,
     });
     if (i % 64 === 0 || i === entries.length - 1) {
-      const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.("slabs", i, entries.length - 1);
+      const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
+        "slabs",
+        i,
+        entries.length - 1,
+      );
       if (polled?.success === false) stopped = polled;
     }
   }
@@ -389,7 +411,9 @@ export function extractRecoveryMeshSections(
     },
     ...(coverage ? { coverage } : {}),
   };
-  return stopped === undefined ? { success: true, value } : { ...stopped, value };
+  return stopped === undefined
+    ? { success: true, value }
+    : { ...stopped, value };
 }
 
 interface IExtractRecoveryMeshSectionsCacheEntry {

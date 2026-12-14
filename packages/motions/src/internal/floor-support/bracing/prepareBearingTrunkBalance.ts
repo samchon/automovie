@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

@@ -85,10 +85,7 @@ export function prepareBraceBody(scope: IBraceBodyScope): BraceBodyBodyAt {
     s: number = share(t / swing.set),
   ): IAutoMovieMotionHumanPosture {
     const root: IAutoMovieVector3 = rootAt(s);
-    const tilt: ReturnType<typeof incline> = incline(
-      relaxed,
-      inclination * s,
-    );
+    const tilt: ReturnType<typeof incline> = incline(relaxed, inclination * s);
     const leftFoot: IBraceBodyFoot = footAt.left(t);
     const rightFoot: IBraceBodyFoot = footAt.right(t);
     const legs: IAutoMovieMotionHumanPosture["limbs"] = legsAt(root, {

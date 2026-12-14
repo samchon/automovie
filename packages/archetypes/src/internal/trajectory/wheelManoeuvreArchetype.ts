@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { admitSpeedManoeuvre } from "./admitSpeedManoeuvre";
 import { arcManoeuvreArchetype } from "./arcManoeuvreArchetype";
 import { rateManoeuvre } from "./rateManoeuvre";
@@ -30,7 +30,14 @@ export function wheelManoeuvreArchetype(
     radius: wheel.inner,
   });
   if (!rate.success) return rate;
-  const speed = admitSpeedManoeuvre(archetype, "inner", wheel.inner, rate.value, range, width);
+  const speed = admitSpeedManoeuvre(
+    archetype,
+    "inner",
+    wheel.inner,
+    rate.value,
+    range,
+    width,
+  );
   if (!speed.success) return speed;
   const files: AutoMovieArchetypeTrajectory.ISample[][] = [];
   const count: number = Math.floor(wheel.files);

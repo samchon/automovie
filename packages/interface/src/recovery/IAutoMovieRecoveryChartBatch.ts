@@ -2,8 +2,8 @@ import type {
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartSurface,
 } from "..";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 
 /**
  * A selected chart batch shares one boundary-network pass before fitting.

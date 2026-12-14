@@ -19,11 +19,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "../head-placement/HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "../head-placement/IHumanBehindHeadRay";
 import { prepareFingersHumanBehindHead } from "../head-placement/prepareFingersHumanBehindHead";
 import { prepareRayHumanBehindHead } from "../head-placement/prepareRayHumanBehindHead";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { frameHumanSurface } from "./frameHumanSurface";
 import { prepareHumanBoneSurfaceFrame } from "./prepareHumanBoneSurfaceFrame";
 import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
@@ -110,6 +110,9 @@ export function prepareHumanFrameBehindHead(
         fix: "choose a body with a head collider or name a supported site",
       });
     const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
-    return { success: true, value: frameHumanSurface(found.point, y, fingers(head.worldRotation)(y)) };
+    return {
+      success: true,
+      value: frameHumanSurface(found.point, y, fingers(head.worldRotation)(y)),
+    };
   };
 }

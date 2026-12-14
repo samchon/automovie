@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
 import {
   MOTION_KEY_ZERO,
@@ -19,6 +18,7 @@ import {
   toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { admitKernelResult } from "../validation-shared/admitKernelResult";
 import type { ISpan } from "./ISpan";
 import { admitMotionSpeedSpans } from "./admitMotionSpeedSpans";

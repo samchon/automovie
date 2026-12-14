@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../geometry/AutoMovieEngineBernsteinAlgebra64";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { createSupportSectionQuery } from "../support-section/createSupportSectionQuery";
 import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
+import { createSupportSectionQuery } from "../support-section/createSupportSectionQuery";
 import type {
   IAutoMovieSupportLoftCurve64,
   IAutoMovieSupportLoftPlan64,
@@ -75,7 +75,9 @@ export function planSupportLoft64(
     const scale: number = Math.max(...field.offsets.flat().map(Math.abs));
     function section(phase: number): ReturnType<typeof query> {
       const sampled = query(
-        field.offsets.map((q: number[]): number => AutoMovieEngineBernsteinAlgebra64.scalar(q, phase)),
+        field.offsets.map((q: number[]): number =>
+          AutoMovieEngineBernsteinAlgebra64.scalar(q, phase),
+        ),
       );
       if (sampled.success) return sampled;
       return {
@@ -92,10 +94,12 @@ export function planSupportLoft64(
       value: unknown,
       path: string = `$input.loft.spans[${spanIndex}]`,
     ): IAutoMovieResult.IFailure<IAutoMovieSupportLoftPlan64 | null, IAutoMovieGeometryError> {
-      return prefix(refuseGeometry("surface", reason, {
-        path,
-        value,
-      }));
+      return prefix(
+        refuseGeometry("surface", reason, {
+          path,
+          value,
+        }),
+      );
     }
     for (const phase of [0, 1]) {
       const end = section(phase);
@@ -286,9 +290,14 @@ export function planSupportLoft64(
         if (!event.success) {
           return prefix({
             ...event,
-            errors: event.errors.map((finding) => finding.reason.startsWith("unsupported-support-section:")
-              ? { ...finding, reason: `unsupported-support-collapse: event section has no positive area. ${finding.reason}` }
-              : finding),
+            errors: event.errors.map((finding) =>
+              finding.reason.startsWith("unsupported-support-section:")
+                ? {
+                    ...finding,
+                    reason: `unsupported-support-collapse: event section has no positive area. ${finding.reason}`,
+                  }
+                : finding,
+            ),
           });
         }
       }
@@ -322,7 +331,9 @@ export function planSupportLoft64(
       const faces: number[] = [];
       for (const [i, vertex] of polygon.entries()) {
         const next = polygon[(i + 1) % polygon.length]!;
-        const face = vertex.tight.find((p: number): boolean => next.tight.includes(p));
+        const face = vertex.tight.find((p: number): boolean =>
+          next.tight.includes(p),
+        );
         if (face === undefined)
           return fail("unsupported-support-incidence: polygon neighbours have no shared plane", i);
         faces.push(face);

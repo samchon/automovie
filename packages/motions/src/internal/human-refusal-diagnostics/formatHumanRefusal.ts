@@ -1,4 +1,5 @@
 import type { IAutoMovieErrorFeasible } from "@automovie/interface";
+
 import type { IHumanMotionAbortProps } from "./IHumanMotionAbortProps";
 import { describeHumanRefusalFeasible } from "./describeHumanRefusalFeasible";
 

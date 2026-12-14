@@ -54,8 +54,13 @@ export function preparePinchStroke(
   last: IHumanPinchKey,
 ): IAutoMovieResult<readonly [IHumanLimbKey, IHumanLimbKey], IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, `${side}Arm`);
-  const place: ReturnType<typeof prepareHumanColliderPlacement> = prepareHumanColliderPlacement(body);
+  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+    body,
+    `${side}Arm`,
+  );
+  const place: ReturnType<typeof prepareHumanColliderPlacement> = prepareHumanColliderPlacement(
+    body,
+  );
   const count: number = body.tangle.parts.length;
   const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
   const moving: boolean[] = body.tangle.parts.map(
@@ -65,30 +70,65 @@ export function preparePinchStroke(
   function involved(index: number): boolean {
     return moving[Math.floor(index / count)]! || moving[index % count]!;
   }
-  const within: ReturnType<typeof prepareWithin> = prepareWithin(body.tangle, [], involved);
+  const within: ReturnType<typeof prepareWithin> = prepareWithin(
+    body.tangle,
+    [],
+    involved,
+  );
   const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    first.goal.rotation, pinch.contact,
+    first.goal.rotation,
+    pinch.contact,
   );
   const warnings: IAutoMovieMotionError[] = [];
   function stop({ shoulder, ...key }: IHumanPinchKey): (rotation: IAutoMovieQuaternion, shift: IAutoMovieVector3) => IHumanLimbKey | undefined {
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(key.goal.point, offset);
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      key.goal.point,
+      offset,
+    );
     return (rotation: IAutoMovieQuaternion, shift: IAutoMovieVector3): IHumanLimbKey | undefined => {
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(key.goal.point, shift);
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        key.goal.point,
+        shift,
+      );
       if (AutoMovieEngineVector3.distance(shoulder, point) > reach + AutoMovieEngineFilmTolerance.REFINEMENT)
         return undefined;
       const goal: IHumanLimbKey["goal"] = { ...key.goal, point, rotation };
-      context.work?.({ kind: "fit", operation: "fitHumanLimb", command: COMMAND });
-      const result: ReturnType<typeof fit> = fit(key.pose, goal, [], undefined, undefined, context.offset + key.time);
+      context.work?.({
+        kind: "fit",
+        operation: "fitHumanLimb",
+        command: COMMAND,
+      });
+      const result: ReturnType<typeof fit> = fit(
+        key.pose,
+        goal,
+        [],
+        undefined,
+        undefined,
+        context.offset + key.time,
+      );
       if (!result.success || result.value.seed === null) return undefined;
-      const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(result.value.pose);
+      const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+        result.value.pose,
+      );
       const wrist: IAutoMovieResolvedBone = bones[hand]!;
       const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        wrist.worldPosition, AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, pinch.contact),
+        wrist.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          wrist.worldRotation,
+          pinch.contact,
+        ),
       );
-      const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(middle, centre);
-      const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, pinch.axis);
+      const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        middle,
+        centre,
+      );
+      const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        wrist.worldRotation,
+        pinch.axis,
+      );
       const spread: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.scale(direction, width), gap,
+        AutoMovieEngineVector3.scale(direction, width),
+        gap,
       );
       for (const sign of [-0.5, 0.5])
         if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.addScaled(error, spread, sign)) > AutoMovieEngineFilmTolerance.SITE)
@@ -106,7 +146,8 @@ export function preparePinchStroke(
   for (const rotation of rotations()) {
     warnings.length = 0;
     const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      offset, AutoMovieEngineQuaternion.rotateVector(rotation, pinch.contact),
+      offset,
+      AutoMovieEngineQuaternion.rotateVector(rotation, pinch.contact),
     );
     const end: IHumanLimbKey | undefined = release(rotation, shift);
     if (end === undefined) continue;
@@ -124,7 +165,8 @@ export function preparePinchStroke(
     yield first.goal.rotation;
     const closest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineQuaternion.rotateVector(entry.rotation, pinch.axis), axis,
+        AutoMovieEngineQuaternion.rotateVector(entry.rotation, pinch.axis),
+        axis,
       ),
       entry.rotation,
     );

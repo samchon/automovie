@@ -7,8 +7,8 @@ import type {
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createSeat } from "../seat-geometry/createSeat";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
@@ -40,7 +40,9 @@ export function createLivingRoomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
   defaultGap: number,
 ): IAutoMovieEnvironmentItem["use"] {
-  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(params);
+  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(
+    params,
+  );
   const { width, depth } = layout;
   const gap: number = params.tableGap ?? defaultGap;
   return (
@@ -62,19 +64,18 @@ export function createLivingRoomKit(
       }));
     if (layout.refusals.length !== 0)
       return refuseFurnishRoomLayout(context.id, layout.refusals);
-    const sofa: IAutoMovieModel = requireStockArchetype(createSeat({ kind: "sofa" }, draw("sofa")));
-    const coffee: IAutoMovieModel = requireStockArchetype(createTableArchetype(
-      { kind: "coffee" },
-      draw("coffee"),
-    ));
-    const armchair: IAutoMovieModel = requireStockArchetype(createSeat(
-      { kind: "armchair" },
-      draw("armchair"),
-    ));
-    const bookcase: IAutoMovieModel = requireStockArchetype(createBookcaseArchetype(
-      {},
-      draw("bookcase"),
-    ));
+    const sofa: IAutoMovieModel = requireStockArchetype(
+      createSeat({ kind: "sofa" }, draw("sofa")),
+    );
+    const coffee: IAutoMovieModel = requireStockArchetype(
+      createTableArchetype({ kind: "coffee" }, draw("coffee")),
+    );
+    const armchair: IAutoMovieModel = requireStockArchetype(
+      createSeat({ kind: "armchair" }, draw("armchair")),
+    );
+    const bookcase: IAutoMovieModel = requireStockArchetype(
+      createBookcaseArchetype({}, draw("bookcase")),
+    );
     const sofaBox: IAutoMoviePropBox = measureFurnishRoom(sofa);
     const coffeeBox: IAutoMoviePropBox = measureFurnishRoom(coffee);
     const armchairBox: IAutoMoviePropBox = measureFurnishRoom(armchair);

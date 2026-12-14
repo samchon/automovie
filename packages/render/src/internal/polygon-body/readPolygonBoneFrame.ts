@@ -14,6 +14,12 @@ export function readPolygonBoneFrame(
   const { position, rotation } = placement;
   return {
     position: new Vector3(position.x, position.y, position.z),
-    rotation: admitPolygonRotation(rotation.x, rotation.y, rotation.z, rotation.w, placement.bone),
+    rotation: admitPolygonRotation(
+      rotation.x,
+      rotation.y,
+      rotation.z,
+      rotation.w,
+      placement.bone,
+    ),
   };
 }

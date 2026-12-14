@@ -1,4 +1,8 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult, IAutoMovieShotEventContract } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+  IAutoMovieShotEventContract,
+} from "@automovie/interface";
 
 import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 

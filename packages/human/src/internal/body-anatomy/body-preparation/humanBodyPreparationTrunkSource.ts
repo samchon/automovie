@@ -18,7 +18,9 @@ export function humanBodyPreparationTrunkSource(
 ): IAutoMovieResult<IAutoMovieHumanTrunkBuild.IOutput, IAutoMovieGeometryError, null> {
   if (context.trunk !== undefined) return { success: true, value: context.trunk };
   const admitted: ReturnType<typeof humanBodyPreparationBodyInput> =
-    input === undefined ? humanBodyPreparationBodyInput(context) : { success: true, value: input };
+    input === undefined
+      ? humanBodyPreparationBodyInput(context)
+      : { success: true, value: input };
   if (!admitted.success) return admitted;
   const common = context.common();
   if (!common.success) return common;

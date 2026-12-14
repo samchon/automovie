@@ -302,7 +302,10 @@ function prepareFrame(
       Math.max(pace, tracked) -
         probeTravel(placed(add(there, previous)), placedCurrent),
     );
-    const extra: number = probeTravel(placedCurrent, placed(add(current, step)));
+    const extra: number = probeTravel(
+      placedCurrent,
+      placed(add(current, step)),
+    );
     if (extra > room)
       step = step.map((v: number): number => (v * room) / extra);
 

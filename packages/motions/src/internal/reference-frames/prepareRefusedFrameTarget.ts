@@ -5,8 +5,8 @@ import type {
 
 import type { EntityStage } from "./EntityStage";
 import type { IEntityReader } from "./IEntityReader";
-import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import { ORIGIN } from "./ORIGIN";
+import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 
 /** Bind the rejected node's shape so each read can report its film second. */
 export function prepareRefusedFrameTarget(

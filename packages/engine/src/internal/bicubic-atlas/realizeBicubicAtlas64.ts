@@ -20,7 +20,9 @@ export function realizeBicubicAtlas64(
   IAutoMovieGeometryError,
   IAutoMovieRealizeBicubicAtlas64.IResult | null
 > {
-  const admission: ReturnType<typeof admitBicubicAtlas> = admitBicubicAtlas(input);
+  const admission: ReturnType<typeof admitBicubicAtlas> = admitBicubicAtlas(
+    input,
+  );
   if (!admission.success && admission.value === null)
     return { ...admission, value: null };
   const admitted: IAutoMovieAdmitBicubicAtlas.IResult = admission.value!;
@@ -46,7 +48,9 @@ export function realizeBicubicAtlas64(
     unresolvedVertexNormals: 0,
     maxErrorBoundMm: 0,
   };
-  const errors: IAutoMovieGeometryError[] = admission.success ? [] : [...admission.errors];
+  const errors: IAutoMovieGeometryError[] = admission.success
+    ? []
+    : [...admission.errors];
   const warnings: IAutoMovieGeometryError[] = [...(admission.warnings ?? [])];
   function processed(reason: string, severity: IAutoMovieGeometryError["severity"], path: string = "$input.patches"): void {
     diagnostics.push(reason);

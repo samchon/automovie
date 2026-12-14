@@ -19,7 +19,8 @@ export function prepareRecoveryChartLeafBoundary(
 ): IAutoMovieResult<(Readonly<AutoMovieVector3Tuple> | null)[], IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, value,
+      path,
+      value,
       "An outer collar whose coefficient authorities agree at shared edges and corners.",
       reason,
       "Use consistent boundary coefficients and partition knots at their original authorities.",

@@ -1,11 +1,11 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanApertureSeam,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanLoftAperture,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanApertureSpanPhaseOf } from "../aperture-span/humanApertureSpanPhaseOf";
@@ -35,7 +35,11 @@ export function humanApertureSeamDrawn(
   const warnings: IAutoMovieGeometryError[] = [];
   const drawn: IAutoMovieHumanApertureSpan.IPoint[] = [];
   function sample(chain: IAutoMovieLoftChain, s: number, t: number): ReturnType<typeof AutoMovieEngineLoftPoint.point> {
-    const result: ReturnType<typeof AutoMovieEngineLoftPoint.point> = AutoMovieEngineLoftPoint.point(chain, s, t);
+    const result: ReturnType<typeof AutoMovieEngineLoftPoint.point> = AutoMovieEngineLoftPoint.point(
+      chain,
+      s,
+      t,
+    );
     if (result.warnings !== undefined) warnings.push(...result.warnings);
     return result;
   }
@@ -51,7 +55,9 @@ export function humanApertureSeamDrawn(
     for (let k: number = 0; k < STEPS; k++) {
       const y0: number = chain.layers[0]!.y;
       const y1: number = chain.layers[chain.layers.length - 1]!.y;
-      const current: ReturnType<typeof sample> = k === 0 ? initial : sample(chain, s, t);
+      const current: ReturnType<typeof sample> = k === 0
+        ? initial
+        : sample(chain, s, t);
       if (!current.success) return { ...current, warnings };
       const q: typeof current.value = current.value;
       const miss: number = q[1] - (line(q[2]) + side * seam.closed);
@@ -78,7 +84,9 @@ export function humanApertureSeamDrawn(
         s = ring;
         continue;
       }
-      const point: ReturnType<typeof sample> = s === ring ? current : sample(chain, ring, t);
+      const point: ReturnType<typeof sample> = s === ring
+        ? current
+        : sample(chain, ring, t);
       if (!point.success) return { ...point, warnings };
       const phase: ReturnType<typeof humanApertureSpanPhaseOf> =
         humanApertureSpanPhaseOf(beyond, ring, point.value, t);

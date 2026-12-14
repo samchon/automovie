@@ -5,8 +5,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanHeadTreeView } from "./humanHeadTreeView";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanHeadTreeView } from "./humanHeadTreeView";
 
 /**
  * Evaluate an explicit metre declaration for fixed-chart caliper bases and

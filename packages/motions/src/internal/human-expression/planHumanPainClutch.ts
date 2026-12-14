@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
@@ -19,8 +20,6 @@ import type { IPain } from "./pain-clutch/IPain";
 import { LOWER_BACK_TURN } from "./pain-clutch/LOWER_BACK_TURN";
 import { PAIN } from "./pain-clutch/PAIN";
 import type { PainInstant } from "./pain-clutch/PainInstant";
-
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Guard a sore area and clutch it with one free hand.
@@ -53,12 +52,12 @@ export function planHumanPainClutch(
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
     Exclude<PainInstant, "start" | "end">
   >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "prepare", length: CLUTCH_REACH, fixed: true, event: false },
-        { name: "clutch", length: hold, fixed: true, event: false },
-        { name: "unwind", length: CLUTCH_RETURN, fixed: true, event: false },
-      ],
-    });
+    phases: [
+      { name: "prepare", length: CLUTCH_REACH, fixed: true, event: false },
+      { name: "clutch", length: hold, fixed: true, event: false },
+      { name: "unwind", length: CLUTCH_RETURN, fixed: true, event: false },
+    ],
+  });
   if (!timed.success) return withContactWarnings(timed, admitted);
   const phases: IAutoMovieMotionHumanPhases<PainInstant> = timed.value;
   const base: IAutoMovieMotionHumanPreparedPart =
@@ -105,12 +104,16 @@ export function planHumanPainClutch(
           release: "unwind",
           back: "end",
         });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    family: "painClutch",
-    decisive: "grip",
-    interrupts: RELEASE_CUTS,
-    parts: [guard, contact],
-  }), admitted, timed);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      family: "painClutch",
+      decisive: "grip",
+      interrupts: RELEASE_CUTS,
+      parts: [guard, contact],
+    }),
+    admitted,
+    timed,
+  );
 }

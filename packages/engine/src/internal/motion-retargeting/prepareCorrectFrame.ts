@@ -47,7 +47,14 @@ export function prepareCorrectFrame(
     },
   );
   const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
-    preparePoseResolution(skeleton, jointAxes, restFrames, topology, [...requested], true);
+    preparePoseResolution(
+      skeleton,
+      jointAxes,
+      restFrames,
+      topology,
+      [...requested],
+      true,
+    );
   return (moment: ICorrectFrameMoment): ICorrectedFrame => {
     const { keyframe, pins } = moment;
     if (pins.length === 0) return { keyframe, residuals: [] };

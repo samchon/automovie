@@ -42,13 +42,15 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
   const chargeWork: AutoMovieEngineMath.ISimplexCharge<ErrorT>["charge"] | undefined =
     typeof charge === "function"
       ? (amount: number): undefined => {
-        charge(amount);
-        return undefined;
-      }
+          charge(amount);
+          return undefined;
+        }
       : charge?.charge.bind(charge);
   let work: number = 0;
   function spend(amount: number): IAutoMovieResult.IFailure<null, ErrorT> | null {
-    const charged: ReturnType<NonNullable<typeof chargeWork>> = chargeWork?.(amount);
+    const charged: ReturnType<NonNullable<typeof chargeWork>> = chargeWork?.(
+      amount,
+    );
     if (charged?.success === false) return charged;
     work += amount;
     return null;

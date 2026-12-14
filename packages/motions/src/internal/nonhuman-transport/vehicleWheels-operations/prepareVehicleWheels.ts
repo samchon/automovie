@@ -64,8 +64,14 @@ export function prepareVehicleWheels<Link extends string>(
     ? prepareVehicleWheelRoll(grid, (): number => 1)
     : undefined;
   function tracks(centre: IAutoMovieVector3): IPreparedVehicleWheelRolls {
-    const factor: (state: IVehicleRollGridInput) => number = prepareVehicleWheelFactor(rear, centre);
-    return prepareVehicleWheelRoll(grid, sliding?.factor(centre, factor) ?? factor);
+    const factor: (state: IVehicleRollGridInput) => number = prepareVehicleWheelFactor(
+      rear,
+      centre,
+    );
+    return prepareVehicleWheelRoll(
+      grid,
+      sliding?.factor(centre, factor) ?? factor,
+    );
   }
   // Each wheel's joint, its signed roll and the path it covers.
   const rolling: IRolling<Link>[] = wheels.map(

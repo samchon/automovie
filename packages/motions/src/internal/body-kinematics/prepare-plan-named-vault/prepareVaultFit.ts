@@ -20,8 +20,8 @@ import type {
 import type { IHumanBodyFitExterior } from "../../body-fit/exterior/IHumanBodyFitExterior";
 import { prepareHumanBodyFitFit } from "../../body-fit/prepareHumanBodyFitFit";
 import { prepareHumanColliderSegmentMinimum } from "../../collider-placement/bounds/prepareHumanColliderSegmentMinimum";
-import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanHandAlignment } from "../../hand-kinematics/prepareHumanHandAlignment";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
 import { prepareHumanLegGoalAt } from "../../leg-placement/prepareHumanLegGoalAt";
@@ -58,8 +58,13 @@ export function prepareVaultFit(
   palm: IAutoMovieVector3,
   exterior: IHumanBodyFitExterior,
 ): IVaultFit {
-  const display: ReturnType<typeof prepareDisplayHumanPosture> = prepareDisplayHumanPosture(body);
-  const fit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit({ body }, exterior);
+  const display: ReturnType<typeof prepareDisplayHumanPosture> = prepareDisplayHumanPosture(
+    body,
+  );
+  const fit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+    { body },
+    exterior,
+  );
   const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const yaw: number = entry.yaw;
   const local: IAutoMovieRigidTransform = {
@@ -72,25 +77,35 @@ export function prepareVaultFit(
     normal: { x: 0, y: -1, z: 0 },
     forward: frame.direction({ x: 0, y: 0, z: 1 }),
   });
-  const wrist: IAutoMovieMotionHumanHand.IWrist = preparePlaceHumanHandSurface(socket.point)(palm, rotation);
+  const wrist: IAutoMovieMotionHumanHand.IWrist = preparePlaceHumanHandSurface(socket.point)(
+    palm,
+    rotation,
+  );
   // A palm socket may lie inside the collision profile. Keep its horizontal
   // location and place the actual lower surface on the deck.
   let lowest: number | undefined;
   for (const segment of body.colliders.segments)
     if (segment.bone === bone && segment.shapes.length > 0) {
       const bottom: number = prepareHumanColliderSegmentMinimum(segment)({
-        bone, localRotation: rotation, worldRotation: rotation, worldPosition: wrist.point,
+        bone,
+        localRotation: rotation,
+        worldRotation: rotation,
+        worldPosition: wrist.point,
       });
       lowest = lowest === undefined ? bottom : Math.min(lowest, bottom);
     }
   const shift: number = lowest === undefined ? 0 : palm.y - lowest;
   const station: IAutoMovieVector3 = { ...palm, y: palm.y + shift };
   const support: IAutoMovieMotionHumanBodyFitTypes.ITarget = {
-    bone, rotation, goal: { ...wrist.point, y: wrist.point.y + shift },
+    bone,
+    rotation,
+    goal: { ...wrist.point, y: wrist.point.y + shift },
   };
   const sign: number = hand === "left" ? 1 : -1;
   const arm: IAutoMovieHumanLimbGoal = {
-    ...wrist, contact: socket.point, planted: true,
+    ...wrist,
+    contact: socket.point,
+    planted: true,
     bend: frame.point({
       x: frame.local(palm).x + sign * measure.forearm,
       y: deck.height + measure.forearm,
@@ -104,7 +119,8 @@ export function prepareVaultFit(
   const chest: number = body.projection.values("chest", 0, lean - spine, 0).abduction ?? 0;
   const roll: number = lean - spine - chest;
   const origin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    humanPostureHeading({ yaw, pitch: 0, roll }), body.rest[AutoMovieEngineBoneIndex.hips]!,
+    humanPostureHeading({ yaw, pitch: 0, roll }),
+    body.rest[AutoMovieEngineBoneIndex.hips]!,
   );
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...entry.joints,
@@ -125,12 +141,21 @@ export function prepareVaultFit(
 
   function leg(side: AutoMovieHumanSide, standing: IAutoMovieHumanLimbGoal):
     (hips: IAutoMovieVector3, toe: IAutoMovieVector3) => IAutoMovieHumanLimbGoal {
-    const reach: ReturnType<typeof prepareHumanLegGoalAt> = prepareHumanLegGoalAt(body, side);
+    const reach: ReturnType<typeof prepareHumanLegGoalAt> = prepareHumanLegGoalAt(
+      body,
+      side,
+    );
     const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      standing.rotation!, standing.contact!,
+      standing.rotation!,
+      standing.contact!,
     );
     return (hips: IAutoMovieVector3, toe: IAutoMovieVector3): IAutoMovieHumanLimbGoal =>
-      reach({ root: hips, yaw }, AutoMovieEngineVector3.subtract(toe, offset), standing.rotation!, true);
+      reach(
+        { root: hips, yaw },
+        AutoMovieEngineVector3.subtract(toe, offset),
+        standing.rotation!,
+        true,
+      );
   }
 
   function articulate(
@@ -153,19 +178,31 @@ export function prepareVaultFit(
     transferFrom?: IAutoMovieMotionHumanPosture,
   ): IVaultSolution {
     const hips: IAutoMovieVector3 = frame.point({
-      x: (deck.left + deck.right) / 2, y: measure.hipHeight,
+      x: (deck.left + deck.right) / 2,
+      y: measure.hipHeight,
       z: (frame.local(feet.left).z + frame.local(feet.right).z - measure.footLength) / 2,
     });
     const posture: IAutoMovieMotionHumanPosture = articulate({
-      root: AutoMovieEngineVector3.subtract(hips, origin), yaw, pitch: 0, roll, joints,
+      root: AutoMovieEngineVector3.subtract(hips, origin),
+      yaw,
+      pitch: 0,
+      roll,
+      joints,
       limbs: {
         leftLeg: leftLeg(hips, feet.left),
         rightLeg: rightLeg(hips, feet.right),
         [`${hand}Arm`]: arm,
       },
     });
-    const goals: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = targets(feet, phase, moving);
-    const first: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({ posture, targets: goals });
+    const goals: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = targets(
+      feet,
+      phase,
+      moving,
+    );
+    const first: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
+      posture,
+      targets: goals,
+    });
     // The first trust region can end short of the step. Re-centre it on
     // the fitted pose, keeping the same preferred pose and every goal.
     const stance: IAutoMovieMotionHumanBodyFitTypes.IResult = vaultMiss(first) === undefined

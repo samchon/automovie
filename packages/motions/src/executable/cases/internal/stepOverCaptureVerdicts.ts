@@ -17,13 +17,17 @@ export function stepOverCaptureVerdicts(
   subject: string,
   obstacle: IObstacle,
 ): IMotionCaptureCase.IVerdict[] {
-  const segment = performance.segments(subject).find(({ name }) => name === "stepOver")!;
+  const segment = performance.segments(subject).find(
+    ({ name }) => name === "stepOver",
+  )!;
   const lead = AutoMovieMotionHumanDominance.foot(segment.context);
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const displayed = performance.bones(subject);
   const far = obstacle.at.z + obstacle.depth;
   const top = obstacle.at.y + obstacle.height;
-  const readTime = (name: string): number => segment.motion.events.find((event) => event.name === name)!.time;
+  const readTime = (name: string): number => segment.motion.events.find(
+    (event) => event.name === name,
+  )!.time;
   return [
     ...read(lead, readTime("leadToeOff"), readTime("leadContact"), MARGIN),
     ...read(trail, readTime("trailToeOff"), readTime("trailContact"), TRAIL),
@@ -43,7 +47,9 @@ export function stepOverCaptureVerdicts(
     const floor = sockets(displayed(segment.offset + end));
     const lowest = Math.min(...floor.map(({ point }) => point.y));
     const part = `${side}Foot`;
-    const plants = segment.motion.contacts.filter((contact) => contact.part === part && contact.kind === "plant");
+    const plants = segment.motion.contacts.filter(
+      (contact) => contact.part === part && contact.kind === "plant",
+    );
     const tolerance = AutoMovieEngineFilmTolerance.SITE;
     return [
       {

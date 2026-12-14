@@ -1,13 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanHand,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IFreePress } from "./IFreePress";
 import type { IFingerStep } from "./IFingerStep";
+import type { IFreePress } from "./IFreePress";
 
 /**
  * Minimize wrist travel on the layered graph of digit assignments.
@@ -36,7 +36,9 @@ export function fingerSites(
     }
     layers.push(layer);
   }
-  const notices: Pick<ReturnType<typeof fingerSites>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notices: Pick<ReturnType<typeof fingerSites>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (errors.length !== 0) return { success: false, value: null, errors, ...notices };
   let suffix: readonly IFingerStep[] = [];
   for (let i: number = layers.length - 1; i >= 0; --i) {
@@ -59,7 +61,8 @@ export function fingerSites(
     suffix = layer;
   }
   const first: IFingerStep | undefined = suffix.reduce<IFingerStep | undefined>(
-    (best: IFingerStep | undefined, step: IFingerStep): IFingerStep | undefined => best === undefined || step.cost < best.cost ? step : best,
+    (best: IFingerStep | undefined, step: IFingerStep): IFingerStep | undefined =>
+      best === undefined || step.cost < best.cost ? step : best,
     undefined,
   );
   const digits: IAutoMovieMotionHumanHand.DigitSurface[] = [];

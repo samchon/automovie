@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -10,6 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanWeapon } from "../authoring/AutoMovieMotionHumanWeapon";
+import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
 
 /**
  * Fencing with a held blade in the words of any school: a named guard, a cut
@@ -109,7 +109,13 @@ function stage(
   context: IAutoMovieMotionHumanActionContext,
   blade: AutoMovieMotionHumanWeapon.StagedBlade,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const staging: ReturnType<typeof AutoMovieMotionHumanWeapon.stageBlade> = AutoMovieMotionHumanWeapon.stageBlade(context, blade);
+  const staging: ReturnType<typeof AutoMovieMotionHumanWeapon.stageBlade> = AutoMovieMotionHumanWeapon.stageBlade(
+    context,
+    blade,
+  );
   if (!staging.success) return staging;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, staging.value), staging);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, staging.value),
+    staging,
+  );
 }

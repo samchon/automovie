@@ -48,8 +48,9 @@ export namespace AutoMovieEngineMotionSecondary {
   }
 
   /** A secondary chain whose anchor can be unavailable at a computed time. */
-  export interface IObservedProps<Finding extends IAutoMovieError>
-    extends Omit<IAutoMovieSecondaryChain.IProps, "anchor"> {
+  export interface IObservedProps<
+    Finding extends IAutoMovieError,
+  > extends Omit<IAutoMovieSecondaryChain.IProps, "anchor"> {
     observeAnchor: (t: number) => IAutoMovieResult<IAutoMovieTransform, Finding, null>;
   }
 

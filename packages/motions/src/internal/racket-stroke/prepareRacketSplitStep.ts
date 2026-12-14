@@ -32,19 +32,37 @@ export function prepareRacketSplitStep(
       reason: "the split step needs its landing width and the push and reception keys",
       fix: "give the authored split setup for this actor",
     }, context.entry.time);
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const beats: [string, keyof Pick<IAutoMovieMotionHumanRacket.ISplitStep, "dip" | "takeoff" | "flight" | "absorb" | "settle">][] = [
-    ["gather", "dip"], ["dip", "takeoff"], ["takeoff", "flight"],
-    ["touchdown", "absorb"], ["absorbed", "settle"],
+    ["gather", "dip"],
+    ["dip", "takeoff"],
+    ["takeoff", "flight"],
+    ["touchdown", "absorb"],
+    ["absorbed", "settle"],
   ];
   const timing: IAutoMovieMotionHumanPhases.IPhase[] = [];
   for (const [name, key] of beats) {
-    const bound: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(`split.${key}.seconds`, split[key].seconds, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+    const bound: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      `split.${key}.seconds`,
+      split[key].seconds,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!bound.success) return bound;
-    timing.push({ name, length: bound.value, fixed: true, event: name === "takeoff" || name === "touchdown" });
+    timing.push({
+      name,
+      length: bound.value,
+      fixed: true,
+      event: name === "takeoff" || name === "touchdown",
+    });
   }
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, { phases: timing });
@@ -99,8 +117,10 @@ export function prepareRacketSplitStep(
       });
     },
   );
-  return clock.warnings === undefined ? prepared : {
-    ...prepared,
-    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-  };
+  return clock.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

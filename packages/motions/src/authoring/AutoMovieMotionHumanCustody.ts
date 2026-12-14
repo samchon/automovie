@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResult,
   AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionError,
@@ -13,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPutDown,
   IAutoMoviePhysicalShapeSphere,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -22,6 +21,7 @@ import {
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 
 /**
@@ -45,7 +45,9 @@ export function prepareHumanKnitStitch(
       reason: "the working needle cannot trace a stitch relative to itself",
       fix: "name the other hand's needle as the resting frame",
     }, context.offset);
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.KnitInstant>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.KnitInstant>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
       phases: [
         { name: "insert", length: insertSeconds, fixed: true, event: false },
         { name: "inserted", length: wrapSeconds, fixed: true },
@@ -53,29 +55,43 @@ export function prepareHumanKnitStitch(
         { name: "drawn", length: slipSeconds, fixed: true },
         { name: "slipped", length: 0, fixed: true },
       ],
-    });
+    },
+  );
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.KnitInstant> = timing.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
-  const working: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
-    phases,
-    prop: needle,
-    sides: [side],
-    start: "start",
-    end: "end",
-  });
-  const carried: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry>[] = [working];
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
+  const working: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
+    context,
+    {
+      phases,
+      prop: needle,
+      sides: [side],
+      start: "start",
+      end: "end",
+    },
+  );
+  const carried: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry>[] = [
+    working,
+  ];
   if (restingNeedle.type === "held") {
-    const support: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, restingNeedle);
-    carried.push(support.success
-      ? AutoMovieMotionHumanCustody.prepareCarry(context, {
-          phases,
-          prop: restingNeedle.prop,
-          sides: [support.value],
-          start: "start",
-          end: "end",
-        })
-      : support);
+    const support: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(
+      context,
+      restingNeedle,
+    );
+    carried.push(
+      support.success
+        ? AutoMovieMotionHumanCustody.prepareCarry(context, {
+            phases,
+            prop: restingNeedle.prop,
+            sides: [support.value],
+            start: "start",
+            end: "end",
+          })
+        : support,
+    );
   }
   const resting: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> | undefined = carried[1];
   if (!working.success || resting?.success === false)

@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Select a legal authored choice using the occurrence seed. */
 export function chooseHumanVariation(

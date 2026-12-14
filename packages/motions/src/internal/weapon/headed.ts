@@ -1,27 +1,27 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHead,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanWeapon,
-  IAutoMovieVector3,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanWeaponStrikeTracking } from "../reference-frames/prepareHumanWeaponStrikeTracking";
 import { STRAIGHT } from "./STRAIGHT";
 import { landing } from "./landing";
 import { trackingRefusal } from "./trackingRefusal";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A head strike (`AutoMovieMotionHumanWeapon.strike` with a head effector): the

@@ -18,7 +18,7 @@ export function prepareRocked(
     sign *
     angle *
     (t < stops.peak
-      ? rise?.(t) ?? 0
+      ? (rise?.(t) ?? 0)
       : t < stops.fall || fall === undefined
         ? 1
         : 1 - fall(t));

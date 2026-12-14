@@ -7,24 +7,24 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { HUMAN_REACH_PHASE_ALIASES } from "./HUMAN_REACH_PHASE_ALIASES";
 import type { IPhaseTiming } from "./IPhaseTiming";
-import type { IPhaseTimingLayout } from "./IPhaseTimingLayout";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
+import type { IPhaseTimingLayout } from "./IPhaseTimingLayout";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { admitPhaseDuration } from "./admitPhaseDuration";
 import { fixedPhaseLengths } from "./fixedPhaseLengths";
-import { readMotionManner } from "./readMotionManner";
 import { locatePhaseFailure } from "./locatePhaseFailure";
 import { motionMannerTime } from "./motionMannerTime";
 import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
 import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
 import { readHumanReachPhaseInstant } from "./readHumanReachPhaseInstant";
+import { readMotionManner } from "./readMotionManner";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Lays out one reach to a contact and back on one clock: an optional wait,
@@ -57,9 +57,18 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
   context: IAutoMovieMotionHumanActionContext,
   spec: IAutoMovieMotionHumanPhases.ISpec<Alias>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias>, IAutoMovieMotionError, null> {
-  const delay: ReturnType<typeof admitPhaseDuration> = admitPhaseDuration("spec.wait", spec.delay ?? 0);
-  const held: ReturnType<typeof admitPhaseDuration> = admitPhaseDuration("spec.hold", spec.hold ?? 0);
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, spec.manner);
+  const delay: ReturnType<typeof admitPhaseDuration> = admitPhaseDuration(
+    "spec.wait",
+    spec.delay ?? 0,
+  );
+  const held: ReturnType<typeof admitPhaseDuration> = admitPhaseDuration(
+    "spec.hold",
+    spec.hold ?? 0,
+  );
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    spec.manner,
+  );
   const scaled: ReturnType<typeof readScaledPhaseLength> | undefined =
     spec.release === undefined && typeof spec.approach === "object" && spec.approach.type === "scaled"
       ? readScaledPhaseLength(context, "spec.approach", spec.approach)
@@ -149,13 +158,24 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
   );
   if (!aliases.success)
     return locatePhaseFailure(context, withContactWarnings(aliases, delay, held, manner, scaled, timing));
-  return withContactWarnings({
-    success: true,
-    value: readAuthoredHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias>(clock, {
-      placement: { subject: context.subject, offset: context.offset },
-      aliases: [...HUMAN_REACH_PHASE_ALIASES, ...aliases.value],
-      silent: [],
-      uses,
-    }),
-  }, delay, held, manner, scaled, timing, aliases);
+  return withContactWarnings(
+    {
+      success: true,
+      value: readAuthoredHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias>(
+        clock,
+        {
+          placement: { subject: context.subject, offset: context.offset },
+          aliases: [...HUMAN_REACH_PHASE_ALIASES, ...aliases.value],
+          silent: [],
+          uses,
+        },
+      ),
+    },
+    delay,
+    held,
+    manner,
+    scaled,
+    timing,
+    aliases,
+  );
 }

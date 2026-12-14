@@ -1,11 +1,11 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTrunkKnee,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a knee depth's own domain: a knee flexion that is not positive, and

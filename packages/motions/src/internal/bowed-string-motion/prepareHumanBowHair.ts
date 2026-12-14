@@ -4,9 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieErrorRange,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieQuaternion,
   IAutoMovieResult,
@@ -31,25 +31,48 @@ export function prepareHumanBowHair(
   context: IAutoMovieMotionHumanActionContext,
   { bow, string, tilt, sounding, travel, clearance }: AutoMovieMotionHumanInstrumentStroke.IBowHair,
 ): IAutoMovieResult<AutoMovieMotionHumanInstrumentStroke.IBowHairPlan, IAutoMovieMotionError, null> {
-  const checked: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(context, {
-    prop: bow,
-    sites: ["hairFrog", "hairTip"],
-  });
+  const checked: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(
+    context,
+    {
+      prop: bow,
+      sites: ["hairFrog", "hairTip"],
+    },
+  );
   if (!checked.success) {
-    return { ...checked, errors: checked.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => {
-      const path: string = checked.errors.length === 1 ? "bow" : `bow.${error.path}`;
-      return { ...error, axis: path, path, source: error.source ?? error };
-    }) };
+    return {
+      ...checked,
+      errors: checked.errors.map(
+        (error: IAutoMovieMotionError): IAutoMovieMotionError => {
+          const path: string = checked.errors.length === 1
+            ? "bow"
+            : `bow.${error.path}`;
+          return { ...error, axis: path, path, source: error.source ?? error };
+        },
+      ),
+    };
   }
-  const bar: ReturnType<typeof AutoMovieMotionHumanObject.site> = AutoMovieMotionHumanObject.site(context, {
-    prop: string.entity,
-    site: string.site,
-    kinds: ["bar"],
-    axis: "string",
-  });
+  const bar: ReturnType<typeof AutoMovieMotionHumanObject.site> = AutoMovieMotionHumanObject.site(
+    context,
+    {
+      prop: string.entity,
+      site: string.site,
+      kinds: ["bar"],
+      axis: "string",
+    },
+  );
   if (!bar.success) return withContactWarnings(bar, checked);
-  const metres: IAutoMovieErrorRange = { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m" };
-  const length: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("string.length", bar.value.length ?? 0, metres);
+  const metres: IAutoMovieErrorRange = {
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+  };
+  const length: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "string.length",
+    bar.value.length ?? 0,
+    metres,
+  );
   if (!length.success) return withContactWarnings(humanValidationFailure(context, length.errors), checked, bar);
   type Placement = ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>>;
   const frog: Placement = AutoMovieMotionHumanFrame.prepareAt(context, {
@@ -63,15 +86,43 @@ export function prepareHumanBowHair(
       success: false, value: null,
       errors: [...(frog.success ? [] : frog.errors), ...(tip.success ? [] : tip.errors)],
     }, checked, bar, frog, tip);
-  const hair: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("bow.hairLength", AutoMovieEngineVector3.distance(frog.value.position, tip.value.position), metres);
-  const at: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("sounding", sounding, { kind: "range", minimum: -0.5, maximum: 0.5, unit: "" });
-  const shares: IAutoMovieErrorRange = { kind: "range", minimum: 0, maximum: 1, unit: "" };
-  const from: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("travel.from", travel[0], shares);
-  const to: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("travel.to", travel[1], shares);
+  const hair: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "bow.hairLength",
+    AutoMovieEngineVector3.distance(frog.value.position, tip.value.position),
+    metres,
+  );
+  const at: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "sounding",
+    sounding,
+    { kind: "range", minimum: -0.5, maximum: 0.5, unit: "" },
+  );
+  const shares: IAutoMovieErrorRange = {
+    kind: "range",
+    minimum: 0,
+    maximum: 1,
+    unit: "",
+  };
+  const from: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "travel.from",
+    travel[0],
+    shares,
+  );
+  const to: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "travel.to",
+    travel[1],
+    shares,
+  );
   const moved: ReturnType<typeof admitHumanNumericRange> | undefined = from.success && to.success
-    ? admitHumanNumericRange("travel", Math.abs(to.value - from.value), { ...metres, unit: "" })
+    ? admitHumanNumericRange("travel", Math.abs(to.value - from.value), {
+        ...metres,
+        unit: "",
+      })
     : undefined;
-  const raisedBy: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("clearance", clearance, metres);
+  const raisedBy: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "clearance",
+    clearance,
+    metres,
+  );
   if (!hair.success || !at.success || !from.success || !to.success || moved?.success === false || !raisedBy.success)
     return withContactWarnings(humanValidationFailure(context, [
       ...(hair.success ? [] : hair.errors),
@@ -113,19 +164,33 @@ export function prepareHumanBowHair(
         rotation: turn,
       },
     };
-  const raised: Placement = AutoMovieMotionHumanFrame.prepareAt(context, { target: ready })(0);
+  const raised: Placement = AutoMovieMotionHumanFrame.prepareAt(context, { target: ready })(
+    0,
+  );
   if (!raised.success) return withContactWarnings(raised, checked, bar, frog, tip);
-  return withContactWarnings({ ...raised, value: {
-    ready,
-    contact: {
-      type: "offset",
-      of: string,
-      transform: { position: opening, rotation: turn },
+  return withContactWarnings(
+    {
+      ...raised,
+      value: {
+        ready,
+        contact: {
+          type: "offset",
+          of: string,
+          transform: { position: opening, rotation: turn },
+        },
+        approach: AutoMovieEngineVector3.distance(
+          frog.value.position,
+          raised.value.position,
+        ),
+        path: {
+          type: "polyline",
+          points: [opening, finish, AutoMovieEngineVector3.add(finish, lift)],
+        },
+      },
     },
-    approach: AutoMovieEngineVector3.distance(frog.value.position, raised.value.position),
-    path: {
-      type: "polyline",
-      points: [opening, finish, AutoMovieEngineVector3.add(finish, lift)],
-    },
-  } }, checked, bar, frog, tip);
+    checked,
+    bar,
+    frog,
+    tip,
+  );
 }

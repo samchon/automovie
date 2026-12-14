@@ -15,13 +15,13 @@ import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CROUCH_DESCENT } from "./CROUCH_DESCENT";
 import { CROUCH_INCLINE } from "./CROUCH_INCLINE";
 import { CROUCH_KNEE } from "./CROUCH_KNEE";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Crouch or squat in place: the hips sink over the planted feet to the knee
@@ -33,9 +33,16 @@ export function everydayCrouch(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const depth: IAutoMovieMotionHumanCrouch.Depth =
     context.params.depth ?? "partial";
-  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? 1, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    context.params.hold ?? 1,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!hold.success) return hold;
   const down: IAutoMovieMotionHumanPhases.Length = {
     type: "scaled",
@@ -61,7 +68,10 @@ export function everydayCrouch(
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
   const base: ReturnType<typeof AutoMovieMotionHumanBase.stand> =
-    withContactWarnings(AutoMovieMotionHumanBase.stand(context, { phases }), clock);
+    withContactWarnings(
+      AutoMovieMotionHumanBase.stand(context, { phases }),
+      clock,
+    );
   if (!base.success) return base;
   const balance: IAutoMovieMotionHumanBalance = {
     by: "trunk",
@@ -100,15 +110,20 @@ export function everydayCrouch(
   if (!kept.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [crouch, kept] });
   const lowered: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base.value, crouch.value, kept.value]);
-  const palms: ReturnType<typeof AutoMovieMotionHumanBearing.bear<string>>[] = (["left", "right"] as const).map((side: "left" | "right"): ReturnType<typeof AutoMovieMotionHumanBearing.bear<string>> =>
-    AutoMovieMotionHumanBearing.bear(lowered, {
-      phases,
-      effector: { type: "hand", side, surface: "palm" },
-      target: { type: "place", name: "aboveKnee", side },
-      start: "lowest",
-      end: "ascend",
-    }),
+    AutoMovieMotionHumanAuthoring.over(context, [
+      base.value,
+      crouch.value,
+      kept.value,
+    ]);
+  const palms: ReturnType<typeof AutoMovieMotionHumanBearing.bear<string>>[] = (["left", "right"] as const).map(
+    (side: "left" | "right"): ReturnType<typeof AutoMovieMotionHumanBearing.bear<string>> =>
+      AutoMovieMotionHumanBearing.bear(lowered, {
+        phases,
+        effector: { type: "hand", side, surface: "palm" },
+        target: { type: "place", name: "aboveKnee", side },
+        start: "lowest",
+        end: "ascend",
+      }),
   );
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // A crouch stands up at any time, and kneels or handles a low thing

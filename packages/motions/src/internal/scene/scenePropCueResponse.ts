@@ -1,8 +1,8 @@
 import type {
   IAutoMovieComposition,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanScene,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGroup } from "../../authoring/AutoMovieMotionHumanGroup";

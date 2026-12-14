@@ -18,9 +18,9 @@ import { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/Auto
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineChainContinuationObserver } from "../../../motion/AutoMovieEngineChainContinuationObserver";
 import type { AutoMovieEngineMotionKinematics } from "../../../motion/AutoMovieEngineMotionKinematics";
 import { AutoMovieEnginePlantResidualEpsilon } from "../../../motion/AutoMovieEnginePlantResidualEpsilon";
-import type { AutoMovieEngineChainContinuationObserver } from "../../../motion/AutoMovieEngineChainContinuationObserver";
 import { AutoMovieEngineRomTolerance } from "../../../rom/AutoMovieEngineRomTolerance";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../../motion-chain/prepare-chain-fit/IWorkspace";
 import type { IFrames as IPrepareResolvePreparedChainFramesFrames } from "../../motion-chain/prepare-resolve-prepared-chain-frames/IFrames";

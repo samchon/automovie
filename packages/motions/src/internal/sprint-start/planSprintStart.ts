@@ -26,12 +26,15 @@ import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock
 import { prepareHumanFootRelax } from "../foot-support/prepareHumanFootRelax";
 import { prepareHumanFootRelaxLoad } from "../foot-support/prepareHumanFootRelaxLoad";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { readMotionManner } from "../phase-clock/readMotionManner";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
 import type { ISprintStartPlan } from "./ISprintStartPlan";
@@ -42,9 +45,6 @@ import { athleticsClock } from "./athleticsClock";
 import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The sprint start's crouch into the set position and its hold until the gun :
@@ -99,17 +99,35 @@ export function planSprintStart(
 ): IAutoMovieResult<ISprintStartPlan, IAutoMovieMotionError, ISprintStartPlan | null> {
   const p: IAutoMovieMotionHumanAthletics.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", p.hold ?? 1.5, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    p.hold ?? 1.5,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!hold.success) return hold;
   if (p.drive !== undefined) {
-    const drive: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("drive", p.drive, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+    const drive: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "drive",
+      p.drive,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!drive.success) return drive;
   }
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, p.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    p.manner,
+  );
   if (!manner.success) return manner;
   const modifiers: typeof manner.value = manner.value;
   const placed: ReturnType<typeof sprintStartBlocks> | undefined =
@@ -352,41 +370,43 @@ export function planSprintStart(
   // Feet on a placed block bear on that prop, so its frame carries them.
   const footSupport: IAutoMovieMotionHumanContactWindow["support"] =
     p.on === undefined ? { kind: "ground" } : { kind: "prop", subject: p.on };
-  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-    base: humanBaseStill(clock.end, entry, [
-      {
-        part: "leftFoot",
-        kind: "plant",
-        start: clock.time("ready") / clock.end,
-        end: p.drive !== undefined && rear === "left" ? rearOff / end : 1,
-        support: footSupport,
-      },
-      {
-        part: "rightFoot",
-        kind: "plant",
-        start: clock.time("ready") / clock.end,
-        end: p.drive !== undefined && rear === "right" ? rearOff / end : 1,
-        support: footSupport,
-      },
-      {
-        part: "leftHand",
-        kind: "plant",
-        start: clock.time("ready") / clock.end,
-        end: p.drive === undefined ? 1 : release / end,
-        support: { kind: "ground" },
-      },
-      {
-        part: "rightHand",
-        kind: "plant",
-        start: clock.time("ready") / clock.end,
-        end: p.drive === undefined ? 1 : release / end,
-        support: { kind: "ground" },
-      },
-    ]),
-    clock,
-    primitives,
-    contact: "set",
-  });
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base: humanBaseStill(clock.end, entry, [
+        {
+          part: "leftFoot",
+          kind: "plant",
+          start: clock.time("ready") / clock.end,
+          end: p.drive !== undefined && rear === "left" ? rearOff / end : 1,
+          support: footSupport,
+        },
+        {
+          part: "rightFoot",
+          kind: "plant",
+          start: clock.time("ready") / clock.end,
+          end: p.drive !== undefined && rear === "right" ? rearOff / end : 1,
+          support: footSupport,
+        },
+        {
+          part: "leftHand",
+          kind: "plant",
+          start: clock.time("ready") / clock.end,
+          end: p.drive === undefined ? 1 : release / end,
+          support: { kind: "ground" },
+        },
+        {
+          part: "rightHand",
+          kind: "plant",
+          start: clock.time("ready") / clock.end,
+          end: p.drive === undefined ? 1 : release / end,
+          support: { kind: "ground" },
+        },
+      ]),
+      clock,
+      primitives,
+      contact: "set",
+    },
+  );
   const action: typeof composed.value = composed.value;
   if (action === null) return withContactWarnings(noHumanMotionValue(composed), manner, placed, fitted, timing);
   const value: ISprintStartPlan = {
@@ -402,5 +422,11 @@ export function planSprintStart(
     palms: target.palms,
     drives: p.drive !== undefined,
   };
-  return withContactWarnings({ ...composed, value }, manner, placed, fitted, timing);
+  return withContactWarnings(
+    { ...composed, value },
+    manner,
+    placed,
+    fitted,
+    timing,
+  );
 }

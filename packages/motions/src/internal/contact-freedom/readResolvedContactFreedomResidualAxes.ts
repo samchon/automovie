@@ -12,7 +12,9 @@ import { requireResolvedContactFreedom } from "./requireResolvedContactFreedom";
 export function readResolvedContactFreedomResidualAxes(
   freedom?: IAutoMovieMotionContactFreedom,
 ): IAutoMovieResult<readonly IAutoMovieVector3[] | undefined, IAutoMovieMotionError, null> {
-  const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(freedom);
+  const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(
+    freedom,
+  );
   if (!admitted.success) return admitted;
   return { ...admitted, value: humanContactFreedomResidual(freedom) };
 }

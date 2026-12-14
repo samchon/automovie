@@ -2,8 +2,8 @@ import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPreparedContact,
@@ -34,25 +34,40 @@ export function steady<Instant extends string>(
       kind: "affordance", axis: "steady", value: site,
       reason: "the brace needs a prop site", fix: "name the prop holding the brace",
     }, context.offset + at);
-  const bound: ReturnType<typeof fixedFastenProp> = fixedFastenProp(context, subject, "steady", at);
+  const bound: ReturnType<typeof fixedFastenProp> = fixedFastenProp(
+    context,
+    subject,
+    "steady",
+    at,
+  );
   if (!bound.success) return bound;
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const film: number = context.offset + at;
-  const located: ReturnType<typeof prepareHumanFastenGeometryFastenSite> = prepareHumanFastenGeometryFastenSite(reader, site.site, "steady", film);
+  const located: ReturnType<typeof prepareHumanFastenGeometryFastenSite> = prepareHumanFastenGeometryFastenSite(
+    reader,
+    site.site,
+    "steady",
+    film,
+  );
   if (!located.success) return located;
   const affordance: IAutoMovieAffordance = located.value;
   if (affordance.rides !== undefined ||
       ["slider", "hinge", "knob", "wheel", "button", "pedal", "trigger", "crank"].includes(affordance.kind))
     return fastenAffordance("steady", site, "the brace must stay fixed in the prop's frame", "name a stationary brace", film);
-  const placed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(context, () =>
-    AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film))({
-      position: affordance.frame.translation,
-      rotation: affordance.frame.rotation,
-    }), at);
+  const placed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(
+    context,
+    () =>
+      AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film))({
+        position: affordance.frame.translation,
+        rotation: affordance.frame.rotation,
+      }),
+    at,
+  );
   if (!placed.success) return placed;
   const side: AutoMovieHumanSide = props.side === "left" ? "right" : "left";
   const frame: IAutoMovieRigidTransform = placed.value;
-  const fitted: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> = reachable(AutoMovieMotionHumanReach.arm(context, {
+  const fitted: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> = reachable(
+    AutoMovieMotionHumanReach.arm(context, {
       phases: props.phases,
       side,
       start: props.start,
@@ -71,9 +86,17 @@ export function steady<Instant extends string>(
           end: props.holdEnd,
         },
       ],
-    }));
-  const warnings: readonly IAutoMovieMotionError[] = [...(bound.warnings ?? []), ...(located.warnings ?? []), ...(placed.warnings ?? []), ...(fitted.warnings ?? [])];
-  const metadata: Pick<typeof fitted, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    }),
+  );
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(bound.warnings ?? []),
+    ...(located.warnings ?? []),
+    ...(placed.warnings ?? []),
+    ...(fitted.warnings ?? []),
+  ];
+  const metadata: Pick<typeof fitted, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!fitted.success) return { ...fitted, ...metadata };
   const arm: IAutoMovieMotionHumanPreparedPart = fitted.value;
   const contact: IAutoMovieMotionHumanPreparedContact = {
@@ -85,5 +108,9 @@ export function steady<Instant extends string>(
     load: 0,
     support: { kind: "prop", subject, point: site.site },
   };
-  return { ...fitted, value: { ...arm, contacts: [...arm.contacts, contact] }, ...metadata };
+  return {
+    ...fitted,
+    value: { ...arm, contacts: [...arm.contacts, contact] },
+    ...metadata,
+  };
 }

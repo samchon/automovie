@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
+} from "@automovie/engine";
 
 /**
  * Bound the supported body's downward acceleration at phase keys.
@@ -39,7 +42,8 @@ export function prepareLeggedCeiling(
     limits.push(y);
   }
   const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-    knots.length, (i: number): number => knots[i]!,
+    knots.length,
+    (i: number): number => knots[i]!,
   );
   return (t: number): number => {
     const i: number = after(t) - 1;

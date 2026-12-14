@@ -36,7 +36,10 @@ export function admitBicubicAtlas(
   const errors: IAutoMovieGeometryError[] = [];
   const warnings: IAutoMovieGeometryError[] = [];
   function record(severity: IAutoMovieGeometryError["severity"], reason: string, path: string, value: unknown): void {
-    const finding = refuseGeometry("surface", reason, { path, value }).errors[0]!;
+    const finding = refuseGeometry("surface", reason, {
+      path,
+      value,
+    }).errors[0]!;
     diagnostics.push(reason);
     if (severity === "warning") warnings.push({ ...finding, severity });
     else errors.push(finding);
@@ -75,9 +78,11 @@ export function admitBicubicAtlas(
       overflowsMillimetres(point.z)
     ) {
       invalid.add(i);
-      record("error",
+      record(
+        "error",
         `Unrepresentable model-metre coefficient at controls[${i}]`,
-        `$input.controls[${i}]`, point,
+        `$input.controls[${i}]`,
+        point,
       );
     }
   }
@@ -97,7 +102,12 @@ export function admitBicubicAtlas(
           id < 0 || id >= input.controls.length || invalid.has(id),
       )
     ) {
-      record("error", `Omitted structurally invalid patch at patches[${i}]`, `$input.patches[${i}]`, patch);
+      record(
+        "error",
+        `Omitted structurally invalid patch at patches[${i}]`,
+        `$input.patches[${i}]`,
+        patch,
+      );
       continue;
     }
     names.add(patch.id);
@@ -120,9 +130,11 @@ export function admitBicubicAtlas(
           id < 0 || id >= input.controls.length || invalid.has(id),
       )
     ) {
-      record("error",
+      record(
+        "error",
         "Omitted structurally invalid canonical boundary authority",
-        `$input.boundaryAuthorities[${index}]`, authority,
+        `$input.boundaryAuthorities[${index}]`,
+        authority,
       );
       invalidAuthorities.add(authority.id);
       continue;
@@ -148,9 +160,11 @@ export function admitBicubicAtlas(
       binding.end > 1 ||
       binding.start === binding.end
     ) {
-      record("error",
+      record(
+        "error",
         `Omitted incident patch for invalid canonical boundary binding ${key}`,
-        `$input.boundaryBindings[${index}]`, binding,
+        `$input.boundaryBindings[${index}]`,
+        binding,
       );
       if (names.has(binding.patch)) omitted.add(binding.patch);
       continue;

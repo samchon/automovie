@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieViolationKind } from "./AutoMovieViolationKind";
-import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolation";
 import type { IAutoMovieConstraintValidation } from "./IAutoMovieConstraintValidation";
+import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolation";
 
 /** Mutable insertion-ordered finding storage shared by validation predicates. */
 export interface IAutoMovieViolationCollector {

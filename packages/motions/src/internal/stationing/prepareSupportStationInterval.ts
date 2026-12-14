@@ -11,18 +11,19 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResult,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { ISupportInterval } from "../locomotion/ISupportInterval";
-import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
 import type { IPrepareHumanSampledTrajectoryKnot } from "../posture-curves/IPrepareHumanSampledTrajectoryKnot";
+import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
 import { HUMAN_SAMPLED_GAP } from "../posture-curves/sampling/HUMAN_SAMPLED_GAP";
 import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import type { SupportContactPlace } from "../support-contacts/SupportContactPlace";
@@ -34,7 +35,6 @@ import type { ISupportStationSample } from "./ISupportStationSample";
 import { SUPPORT_STATION_STEP } from "./SUPPORT_STATION_STEP";
 import { SUPPORT_STATION_TOLERANCE } from "./SUPPORT_STATION_TOLERANCE";
 import { packSupportStationPose } from "./packSupportStationPose";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Project a stationary support interval onto the points it keeps. Independent
@@ -127,18 +127,23 @@ export function prepareSupportStationInterval(
       ...(grid.length === 0 ? [(a.time + b.time) / 2] : grid),
       b.time,
     ];
-    const observed: ISupportStationSample[] = times.map((time: number): ISupportStationSample => {
-      const posture: IAutoMovieMotionHumanPosture = nominal(time);
-      const pose: IAutoMoviePose = display(posture);
-      return { time, posture, pose, miss: miss(pose).distance };
-    });
+    const observed: ISupportStationSample[] = times.map(
+      (time: number): ISupportStationSample => {
+        const posture: IAutoMovieMotionHumanPosture = nominal(time);
+        const pose: IAutoMoviePose = display(posture);
+        return { time, posture, pose, miss: miss(pose).distance };
+      },
+    );
     if (observed.every(({ miss }: ISupportStationSample): boolean => miss <= SUPPORT_STATION_TOLERANCE))
       return { success: true, value: write };
     const knots: IPrepareHumanSampledTrajectoryKnot[] = [];
     for (const sample of observed) {
       const { time, posture, pose }: ISupportStationSample = sample;
       if (time === a.time || time === b.time || sample.miss <= SUPPORT_STATION_TOLERANCE) {
-        knots.push({ time, position: packSupportStationPose(bones, posture, pose) });
+        knots.push({
+          time,
+          position: packSupportStationPose(bones, posture, pose),
+        });
         continue;
       }
       const preferred: IAutoMovieMotionHumanPosture = { ...posture, limbs: {} };
@@ -149,7 +154,12 @@ export function prepareSupportStationInterval(
             [bone, [flexion ?? 0, abduction ?? 0, twist ?? 0] as const],
         )),
       };
-      const soft: ReturnType<typeof fit> = fit({ posture: preferred, start, targets: holds, bearing });
+      const soft: ReturnType<typeof fit> = fit({
+        posture: preferred,
+        start,
+        targets: holds,
+        bearing,
+      });
       const result: ReturnType<typeof fit> = soft.residuals.every(({ point }: IAutoMovieMotionHumanBodyFitTypes.IResidual, i: number): boolean =>
         !forms[i]!.fixed || point <= 1000 * SUPPORT_STATION_TOLERANCE,
       ) ? soft : fit({ posture: preferred, start: soft.posture, targets: locked, bearing });
@@ -163,9 +173,14 @@ export function prepareSupportStationInterval(
           reason: `the retained material points miss by ${(1000 * error).toFixed(1)} mm at ${time.toFixed(3)} s`,
           fix: "bring the stations closer or change the stances between the holds",
         }, offset + time, point);
-      knots.push({ time, position: packSupportStationPose(bones, result.posture, placed) });
+      knots.push({
+        time,
+        position: packSupportStationPose(bones, result.posture, placed),
+      });
     }
-    const read: ReturnType<typeof joinHumanSampledKnots> = joinHumanSampledKnots(knots);
+    const read: ReturnType<typeof joinHumanSampledKnots> = joinHumanSampledKnots(
+      knots,
+    );
     return { success: true, value: projected };
 
     function projected(_w: number, t: number): IAutoMovieMotionHumanPosture {

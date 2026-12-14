@@ -2,8 +2,8 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -59,7 +59,9 @@ export function motionClockResult(
     sorted.push(owned);
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
-  sorted.sort((a: IAutoMovieMotionClockInstant, b: IAutoMovieMotionClockInstant): number => a.time - b.time);
+  sorted.sort(
+    (a: IAutoMovieMotionClockInstant, b: IAutoMovieMotionClockInstant): number => a.time - b.time,
+  );
   function at(name: string): number {
     const owned: IAutoMovieMotionClockInstant | undefined = named.get(name);
     if (owned?.name === name) return owned.time;
@@ -91,19 +93,22 @@ export function motionClockResult(
     const fallen: (t: number) => number = progress(fall[0], fall[1]);
     return (t: number): number => Math.max(0, risen(t) - fallen(t));
   }
-  return { success: true, value: {
-    end,
-    instants: sorted,
-    time: at,
-    linear,
-    ratio: progress,
-    envelope,
-    events: (): IAutoMovieMotionEvent[] =>
-      sorted.map(
-        (i: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
-          name: i.name,
-          time: i.time,
-        }),
-      ),
-  } };
+  return {
+    success: true,
+    value: {
+      end,
+      instants: sorted,
+      time: at,
+      linear,
+      ratio: progress,
+      envelope,
+      events: (): IAutoMovieMotionEvent[] =>
+        sorted.map(
+          (i: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
+            name: i.name,
+            time: i.time,
+          }),
+        ),
+    },
+  };
 }

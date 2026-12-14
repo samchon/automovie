@@ -19,8 +19,18 @@ export function prepareSequenceEventTimeline(
   if (layout.success)
     return { ...layout, value: sequenceEventTimeline(sequence, shots, layout.value) };
   if (layout.value === null) return { ...layout, value: null };
-  const projected: IAutoMoviePlaybackEvent[] = sequenceEventTimeline(sequence, shots, layout.value);
+  const projected: IAutoMoviePlaybackEvent[] = sequenceEventTimeline(
+    sequence,
+    shots,
+    layout.value,
+  );
   const end: number | null = layout.value.cueEnd;
-  return { ...layout, value: end === null ? projected
-    : projected.filter((event: IAutoMoviePlaybackEvent): boolean => event.globalTime < end) };
+  return {
+    ...layout,
+    value: end === null
+      ? projected
+      : projected.filter(
+          (event: IAutoMoviePlaybackEvent): boolean => event.globalTime < end,
+        ),
+  };
 }

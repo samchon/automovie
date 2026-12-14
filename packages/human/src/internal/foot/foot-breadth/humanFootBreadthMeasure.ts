@@ -8,23 +8,23 @@ import type {
   IAutoMovieConstructionAxis,
   IAutoMovieConstructionKnot,
   IAutoMovieConstructionOutline,
+  IAutoMovieGeometryError,
   IAutoMovieHumanFootBreadth,
   IAutoMovieHumanFootPart,
   IAutoMovieHumanSiteControls,
   IAutoMovieHumanToePart,
   IAutoMovieLoftContract,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewParallelAxis,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanToePartDefine } from "../../digit/toe-part/humanToePartDefine";
+import { humanResultContext } from "../../result/humanResultContext";
 import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanFootPartDefine } from "../foot-part/humanFootPartDefine";
-import { humanResultContext } from "../../result/humanResultContext";
 
 /**
  * Read the host and all toes over the same closed foot-along region.
@@ -310,11 +310,11 @@ function affine(
   }
   return values.some((value: number): boolean => Math.abs(value) === Infinity)
     ? humanResultFailure(
-      "Affine source projections overflow",
-      "$input.origin",
-      values,
-      "representable affine projections",
-    )
+        "Affine source projections overflow",
+        "$input.origin",
+        values,
+        "representable affine projections",
+      )
     : {
         success: true,
         value: {

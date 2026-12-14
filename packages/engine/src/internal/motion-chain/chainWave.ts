@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { prepareAnchoredPeristalticWave } from "../chain-wave/prepareAnchoredPeristalticWave";
 import { preparePeristalticWave } from "../chain-wave/preparePeristalticWave";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IWaveClock } from "./IWaveClock";
 import { prepareRestWave } from "./prepareRestWave";

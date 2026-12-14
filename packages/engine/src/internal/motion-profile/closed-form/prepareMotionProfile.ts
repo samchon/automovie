@@ -1,4 +1,9 @@
-import type { IAutoMovieErrorRange, IAutoMovieMotionProfile, IAutoMovieMotionProfilePendulum, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieErrorRange,
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProfilePendulum,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionProfile } from "../../../motion/AutoMovieEngineMotionProfile";
 import type { IAutoMovieEngineKernelError } from "../../../motion/IAutoMovieEngineKernelError";
@@ -7,8 +12,6 @@ import { prepareDampedMotionProfile } from "./prepareDampedMotionProfile";
 import { prepareMinimumJerkMotionProfile } from "./prepareMinimumJerkMotionProfile";
 import { preparePendulumMotionProfile } from "./preparePendulumMotionProfile";
 import { prepareRestMotionProfile } from "./prepareRestMotionProfile";
-
-type Refusal = AutoMovieEngineMotionProfile.ProfileRefusal;
 
 /** Admit a profile's bounds and capture its parameters before sampling. */
 export function prepareMotionProfile(
@@ -28,7 +31,10 @@ export function prepareMotionProfile(
           kind: "range", minimum: Number.isFinite(start) ? start : null, maximum: null, unit: "s", open: "both",
         }, `a minimum-jerk window ${start} to ${end} s does not end after it starts over a bounded interval`,
         "End the window at a finite second after it starts.");
-      return { success: true, value: prepareMinimumJerkMotionProfile({ ...profile }) };
+      return {
+        success: true,
+        value: prepareMinimumJerkMotionProfile({ ...profile }),
+      };
     }
     case "trapezoid":
     case "jerk-limited": {
@@ -51,33 +57,69 @@ export function prepareMotionProfile(
           kind: "range", minimum: body.rest - 180, maximum: body.rest + 180, unit: "degrees", open: "both",
         }, `a release ${reach} degrees from rest is outside the libration well`,
         "Release the pendulum less than 180 degrees from its rest.");
-      const value: AutoMovieEngineMotionProfile.IPendulumPlan = preparePendulumMotionProfile({
-        ...profile,
-        pendulum: { ...profile.pendulum },
-      });
+      const value: AutoMovieEngineMotionProfile.IPendulumPlan = preparePendulumMotionProfile(
+        {
+          ...profile,
+          pendulum: { ...profile.pendulum },
+        },
+      );
       return Number.isFinite(value.period)
-        ? positive("period", value.period, "s") ?? { success: true, value }
-        : decline("parameter", "period", value.period,
-            { kind: "range", minimum: 0, maximum: null, unit: "s", open: "both" },
+        ? (positive("period", value.period, "s") ?? { success: true, value })
+        : decline(
+            "parameter",
+            "period",
+            value.period,
+            {
+              kind: "range",
+              minimum: 0,
+              maximum: null,
+              unit: "s",
+              open: "both",
+            },
             "the derived pendulum period exceeds the representable range",
-            "Give the pendulum physical parameters with a representable period.");
+            "Give the pendulum physical parameters with a representable period.",
+          );
     }
     case "braked":
       return positive("rate", profile.rate) ?? { success: true, value: prepareBrakedMotionProfile({ ...profile }) };
   }
 }
 
+type Refusal = AutoMovieEngineMotionProfile.ProfileRefusal;
+
 function positive(axis: string, value: number, unit: string = ""): ReturnType<typeof decline> | null {
-  return value > 0 ? null : decline("parameter", axis, value,
-    { kind: "range", minimum: 0, maximum: null, unit, open: "minimum" },
-    `${axis} ${value} must be positive`, `Give ${axis} a positive value.`);
+  return value > 0
+    ? null
+    : decline(
+        "parameter",
+        axis,
+        value,
+        { kind: "range", minimum: 0, maximum: null, unit, open: "minimum" },
+        `${axis} ${value} must be positive`,
+        `Give ${axis} a positive value.`,
+      );
 }
 
 function decline(
   cause: Refusal, axis: string, value: number, feasible: IAutoMovieErrorRange, reason: string, fix: string,
 ): IAutoMovieResult.IFailure<null, IAutoMovieEngineKernelError<Refusal>> {
-  return { success: false, value: null, errors: [{
-    domain: "constraint", kind: "range", severity: "error", cause, axis, path: `$input.${axis}`,
-    value, feasible, expected: fix, reason, fix,
-  }] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      {
+        domain: "constraint",
+        kind: "range",
+        severity: "error",
+        cause,
+        axis,
+        path: `$input.${axis}`,
+        value,
+        feasible,
+        expected: fix,
+        reason,
+        fix,
+      },
+    ],
+  };
 }

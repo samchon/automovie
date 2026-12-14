@@ -9,7 +9,9 @@ import { readQuadrupedTailBars } from "../quadruped-anatomy/readQuadrupedTailBar
  * its caudal bars lying on one line from the dock out, and their radius.
  */
 export function tailEquineBankArchetype(parts: readonly IAutoMovieModelPart[]): AutoMovieArchetypeEquineBank.ITail {
-  const bars: IQuadrupedTailBar[] | undefined = readQuadrupedTailBars(parts)?.(parts);
+  const bars: IQuadrupedTailBar[] | undefined = readQuadrupedTailBars(parts)?.(
+    parts,
+  );
   if (bars === undefined)
     throw new RangeError("A bank slide needs the model's tail bars");
   const dock: IQuadrupedTailBar = bars[0]!;

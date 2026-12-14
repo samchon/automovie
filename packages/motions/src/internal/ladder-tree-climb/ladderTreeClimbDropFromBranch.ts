@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -13,6 +12,7 @@ import type { AutoMovieMotionHumanLadderTreeClimb } from "../../climbing/AutoMov
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Release a branch hang and descend to the floor on a vertical wire route.
@@ -20,7 +20,10 @@ import { humanValidationFailure } from "../human-refusal-diagnostics/humanValida
 export function ladderTreeClimbDropFromBranch(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["hanging"]);
+  const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["hanging"],
+  );
   if (!entry.success) return entry;
   const { holdSeconds, dropSeconds, landingRootHeight }: AutoMovieMotionHumanLadderTreeClimb.IBranchDrop =
     context.params;
@@ -31,10 +34,17 @@ export function ladderTreeClimbDropFromBranch(
     ["dropSeconds", dropSeconds, 0, "s"],
     ["entry.root.y", root.y, landingRootHeight, "m"],
   ] as const) {
-    const result: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum, maximum: null, unit,
-      ...(axis === "holdSeconds" ? {} : { open: "minimum" }),
-    });
+    const result: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum,
+        maximum: null,
+        unit,
+        ...(axis === "holdSeconds" ? {} : { open: "minimum" }),
+      },
+    );
     if (!result.success) return humanValidationFailure(context, result.errors, 0, root);
   }
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"hold" | "drop">> =
@@ -46,16 +56,19 @@ export function ladderTreeClimbDropFromBranch(
     });
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.fly(context, {
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      route: [root, { ...root, y: landingRootHeight }],
-      start: "drop",
-      end: "end",
-      land: true,
+      base: AutoMovieMotionHumanBase.fly(context, {
+        phases,
+        route: [root, { ...root, y: landingRootHeight }],
+        start: "drop",
+        end: "end",
+        land: true,
+      }),
+      parts: [],
+      decisive: "release",
     }),
-    parts: [],
-    decisive: "release",
-  }), clock);
+    clock,
+  );
 }

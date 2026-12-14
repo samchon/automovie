@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedBones, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
+} from "@automovie/interface";
 
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";

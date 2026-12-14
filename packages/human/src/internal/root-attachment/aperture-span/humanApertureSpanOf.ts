@@ -1,11 +1,11 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanBodyApertures,
   IAutoMovieHumanBranchEvent,
   IAutoMovieHumanBranchSplit,
   IAutoMovieLoftChain,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -419,7 +419,10 @@ function footing(
       const station: ReturnType<typeof sample> = sample(s + h, t);
       if (!station.success) return { ...station, warnings };
       const ps: typeof station.value = station.value;
-      const phase: ReturnType<typeof sample> = sample(s, t + HUMAN_APERTURE_SPAN_TURN);
+      const phase: ReturnType<typeof sample> = sample(
+        s,
+        t + HUMAN_APERTURE_SPAN_TURN,
+      );
       if (!phase.success) return { ...phase, warnings };
       const pt: typeof phase.value = phase.value;
       const du: number[] = square([

@@ -7,9 +7,9 @@ import type {
 
 import { AutoMovieEngineSolidVector as Vector } from "../../geometry/AutoMovieEngineSolidVector";
 import { carrySurfaceConstructionSplitEdge } from "../construction-split/carrySurfaceConstructionSplitEdge";
+import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
 import { CARRY_SOLID_BLEND_RAIL_REPAIR_ROWS } from "./CARRY_SOLID_BLEND_RAIL_REPAIR_ROWS";
-import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import type { ISolidBlendCarriedRail } from "./ISolidBlendCarriedRail";
 import { carrySolidBlendRailDirection } from "./carrySolidBlendRailDirection";
 import { carrySolidBlendRailInside } from "./carrySolidBlendRailInside";

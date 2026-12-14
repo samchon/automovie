@@ -45,11 +45,13 @@ export function prepareFoot(
     if (t < interval.start) return interval.standing;
     return interval.swing(interval.ratio(t));
   };
-  return Object.assign(read, { breaks: intervals.flatMap(({ start, end, swing }) => [
-    start,
-    ...swing.breaks.map((share) => start + (end - start) * share),
-    end,
-  ]) });
+  return Object.assign(read, {
+    breaks: intervals.flatMap(({ start, end, swing }) => [
+      start,
+      ...swing.breaks.map((share) => start + (end - start) * share),
+      end,
+    ]),
+  });
 }
 
 /** A sample of one stair foot with its prepared event times. */

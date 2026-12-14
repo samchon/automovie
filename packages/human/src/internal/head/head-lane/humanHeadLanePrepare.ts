@@ -47,11 +47,11 @@ export function humanHeadLanePrepare(
   const places: IAutoMovieHumanHeadComposer.IPlaces = pose.places;
   const tragion: number = places.tragion!;
   const composed = humanHeadComposerPrepare(
-      layout,
-      inputs.head.earPair,
-      neck.bottom[1],
-      places,
-    );
+    layout,
+    inputs.head.earPair,
+    neck.bottom[1],
+    places,
+  );
   if (!composed.success) return composed;
   const source = composed.value;
   const originals: IAutoMovieHumanHeadLane.IPrepared["originals"] =

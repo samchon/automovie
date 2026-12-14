@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import {
   type IHumanClearanceObstacleReader,
 } from "./IHumanClearanceObstacleReader";

@@ -47,6 +47,8 @@ import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoi
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type {
   ISupportTrajectoryStaged,
 } from "../locomotion/ISupportTrajectoryStaged";
@@ -64,8 +66,6 @@ import { planSupport } from "./planSupport";
 import {
   supportContactPlacements,
 } from "./supportContactPlacements";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 
 /**
  * Connect a fixed rung ladder's floor and upper surface in either direction.
@@ -91,7 +91,10 @@ export function planLadderAccess(
   const body: IAutoMovieMotionHumanBody = context.body;
   const frame: IHumanFramePrepared = prepareHumanFrame(ladder.frame);
   const down: boolean = exit.direction === "down";
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, exit.prop);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    exit.prop,
+  );
   if (!bound.success) return bound;
   const landing: IAutoMovieMotionHumanPropReader = bound.value;
   const surface: ILadderAccessSurfaceSurface | undefined = ladderAccessSurface(
@@ -208,7 +211,10 @@ export function planLadderAccess(
       "the performer is outside the standing approach to this route",
     );
 
-  const ladderBinding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, context.params.ladder);
+  const ladderBinding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    context.params.ladder,
+  );
   if (!ladderBinding.success) return ladderBinding;
   const ladderProp: IAutoMovieMotionHumanPropReader = ladderBinding.value;
   if (
@@ -606,11 +612,18 @@ export function planLadderAccess(
       ...(planned.success ? { base: { kind: "standing" } } : {}),
     };
   }
-  return { ...planned, value: {
-    ...prepareAccess(plan),
-    prepare: (): ReturnType<typeof readPreparedHumanPlan> => {
-      const settled: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(plan);
-      return settled.success ? { ...settled, value: prepareAccess(settled.value) } : settled;
+  return {
+    ...planned,
+    value: {
+      ...prepareAccess(plan),
+      prepare: (): ReturnType<typeof readPreparedHumanPlan> => {
+        const settled: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+          plan,
+        );
+        return settled.success
+          ? { ...settled, value: prepareAccess(settled.value) }
+          : settled;
+      },
     },
-  } };
+  };
 }

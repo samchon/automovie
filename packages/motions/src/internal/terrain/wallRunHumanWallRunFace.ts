@@ -5,24 +5,24 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IWallRunHumanWallRunWall as IWall } from "./IWallRunHumanWallRunWall";
 import { wallRunHumanWallRunFlat as flat } from "./wallRunHumanWallRunFlat";
 import { wallRunHumanWallRunUpTo as upTo } from "./wallRunHumanWallRunUpTo";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A wall's named face, read from its frame at the act's start.
@@ -32,7 +32,10 @@ export function wallRunHumanWallRunFace(
   subject: string,
   id: string,
 ): IAutoMovieResult<IWall, IAutoMovieMotionError, null> {
-  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, subject);
+  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    subject,
+  );
   const affordance: IAutoMovieAffordance | undefined =
     reader?.prop.affordances?.find(
       (item: IAutoMovieAffordance): boolean => item.id === id,
@@ -93,5 +96,9 @@ export function wallRunHumanWallRunFace(
       },
     }),
   };
-  return { success: true, value, warnings: [...(world.warnings ?? []), ...(placed.warnings ?? [])] };
+  return {
+    success: true,
+    value,
+    warnings: [...(world.warnings ?? []), ...(placed.warnings ?? [])],
+  };
 }

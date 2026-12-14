@@ -2,8 +2,8 @@ import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -35,14 +35,17 @@ export function prepareAdmitHumanLimbGoal(
       : { success: false, value: null, errors };
 
     function missing(field: string): IAutoMovieMotionError {
-      return toHumanMotionError({
-        kind: "parameter",
-        axis: `${limb}.${field}`,
-        value: undefined,
-        feasible: null,
-        reason: `the ${limb}'s goal has no ${field}`,
-        fix: `give the goal its ${field}, world metres`,
-      }, filmTime);
+      return toHumanMotionError(
+        {
+          kind: "parameter",
+          axis: `${limb}.${field}`,
+          value: undefined,
+          feasible: null,
+          reason: `the ${limb}'s goal has no ${field}`,
+          fix: `give the goal its ${field}, world metres`,
+        },
+        filmTime,
+      );
     }
     function malformed(
       field: string,
@@ -61,11 +64,13 @@ export function prepareAdmitHumanLimbGoal(
     function vector(field: string, v: IAutoMovieVector3): void {
       if (Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z))
         return;
-      errors.push(malformed(
-        field,
-        v,
-        `x ${String(v.x)}, y ${String(v.y)}, z ${String(v.z)}`,
-      ));
+      errors.push(
+        malformed(
+          field,
+          v,
+          `x ${String(v.x)}, y ${String(v.y)}, z ${String(v.z)}`,
+        ),
+      );
     }
     function quaternion(field: string, q: IAutoMovieQuaternion): void {
       if (

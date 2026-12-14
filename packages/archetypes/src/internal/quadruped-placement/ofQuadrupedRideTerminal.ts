@@ -34,9 +34,15 @@ export function ofQuadrupedRideTerminal(
   middle: IAutoMovieAngleRange | undefined,
   archetype: string,
 ): AutoMovieArchetype.IAdmission<QuadrupedRideTerminalBinding> {
-  const limbResult = prepareQuadrupedLimb(chain, limb.endsWith("Fore"), middle, {
-    archetype, path: `$input.animal.limbs.${limb}`,
-  });
+  const limbResult = prepareQuadrupedLimb(
+    chain,
+    limb.endsWith("Fore"),
+    middle,
+    {
+      archetype,
+      path: `$input.animal.limbs.${limb}`,
+    },
+  );
   if (
     terminal?.geometry.type !== "primitive" ||
     (terminal.geometry.shape.type !== "cylinder" &&

@@ -73,12 +73,17 @@ export function measurePhaseLength(
           target: 0,
         });
   if (!timed.success) return timed;
-  return { ...timed, value: { duration: timed.value.duration, uses: timed.value.uses } };
+  return {
+    ...timed,
+    value: { duration: timed.value.duration, uses: timed.value.uses },
+  };
 
   function measured(
     duration: IAutoMovieResult<number, IAutoMovieMotionError, null>,
     uses: readonly IAutoMovieMotionHumanVariation.IUse[] = [],
   ): IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null> {
-    return duration.success ? { ...duration, value: { duration: duration.value, uses } } : duration;
+    return duration.success
+      ? { ...duration, value: { duration: duration.value, uses } }
+      : duration;
   }
 }

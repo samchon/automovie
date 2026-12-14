@@ -1,6 +1,6 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { BOW_KOOI } from "./BOW_KOOI";
 
 /**

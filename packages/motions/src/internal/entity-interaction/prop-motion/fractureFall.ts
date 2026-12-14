@@ -50,7 +50,12 @@ export function fractureFall(
   const { start, end }: typeof scope = scope;
   function held(capture: IFractureCapture): AutoMovieMotionProp.IFractureFallPlan {
     const { instant, frame, shards } = capture;
-    return { instant, end: instant.time, at: (t: number) => t < instant.time ? null : { frame, shards, velocity: ZERO } };
+    return {
+      instant,
+      end: instant.time,
+      at: (t: number) =>
+        t < instant.time ? null : { frame, shards, velocity: ZERO },
+    };
   }
   const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
     prepared.value,
@@ -85,9 +90,22 @@ export function fractureFall(
       return { frame: { position, rotation: rotation! }, shards, velocity: t > stop ? ZERO : velocity };
     },
   };
-  return clear.value === null ? { success: true, value }
-    : refusePropMotion("", "fractureFall", value, "floor", {
-        axis: "floor", value: stop, feasible: null,
-        fix: "Start clear of the floor and end the fall by its first contact.",
-      }, { filmTime: stop, point: { ...clear.value.witness.point, y: props.floor } });
+  return clear.value === null
+    ? { success: true, value }
+    : refusePropMotion(
+        "",
+        "fractureFall",
+        value,
+        "floor",
+        {
+          axis: "floor",
+          value: stop,
+          feasible: null,
+          fix: "Start clear of the floor and end the fall by its first contact.",
+        },
+        {
+          filmTime: stop,
+          point: { ...clear.value.witness.point, y: props.floor },
+        },
+      );
 }

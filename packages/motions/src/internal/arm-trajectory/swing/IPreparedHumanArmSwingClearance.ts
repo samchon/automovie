@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";

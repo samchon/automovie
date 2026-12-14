@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionEvent, IAutoMovieResult } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Reuse a named phase event only when it records this exact transfer. */
 export function transferEvent(

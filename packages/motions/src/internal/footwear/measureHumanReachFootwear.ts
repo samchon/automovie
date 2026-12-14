@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";

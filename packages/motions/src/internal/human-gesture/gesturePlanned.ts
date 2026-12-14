@@ -21,8 +21,8 @@ import type { IMovingArm as IGestureHandsMovingArm } from "../gesture-vocabulary
 import type { IPrior as IGestureHandsPrior } from "../gesture-vocabulary/phrases/gesture-hands/IPrior";
 import { planned as gestureHandsPlanned } from "../gesture-vocabulary/phrases/gesture-hands/planned";
 import { prepareWritten as gestureHandsPrepareWritten } from "../gesture-vocabulary/phrases/gesture-hands/prepareWritten";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanTrunkPoseBow } from "../trunk-pose/humanTrunkPoseBow";
 import type { IGesturePlanningScope } from "./IGesturePlanningScope";
 import type { IPreparedGesturePlan } from "./IPreparedGesturePlan";
@@ -113,7 +113,10 @@ export function gesturePlanned(
     moving.length === 0 ? undefined : scope.aim?.(context.offset + duration);
   if (terminal?.success === false) return withContactWarnings(terminal, bow);
   const finalPoint: IAutoMovieVector3 | undefined = terminal?.value.point;
-  const warnings: IAutoMovieMotionError[] = [...(bow?.warnings ?? []), ...(terminal?.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(bow?.warnings ?? []),
+    ...(terminal?.warnings ?? []),
+  ];
   const errors: IAutoMovieMotionError[] = [];
   const opened: ReturnType<NonNullable<typeof base.observe>> | undefined =
     base.observe?.(0);
@@ -127,7 +130,9 @@ export function gesturePlanned(
     if (scope.aim === undefined || t === 0) return undefined;
     if (t === duration) return finalPoint;
     if (errors.length !== 0) return undefined;
-    const observed: ReturnType<typeof scope.aim> = scope.aim(context.offset + t);
+    const observed: ReturnType<typeof scope.aim> = scope.aim(
+      context.offset + t,
+    );
     warnings.push(...(observed.warnings ?? []));
     if (observed.success) return observed.value.point;
     // Finish the synchronous arm trial at the admitted entry point. None
@@ -160,7 +165,9 @@ export function gesturePlanned(
     if (add !== undefined) add(joints, u, envelope);
 
     const requests: IAutoMovieMotionHumanArmTarget.ISided[] = [];
-    const point: IAutoMovieVector3 | undefined = geometry && moving.length > 0 ? target(t) : undefined;
+    const point: IAutoMovieVector3 | undefined = geometry && moving.length > 0
+      ? target(t)
+      : undefined;
     for (const one of moving) {
       if (!geometry) {
         one.hand.fingers(
@@ -305,5 +312,9 @@ export function gesturePlanned(
     return written === undefined ? posture : written(posture, t);
   }
 
-  return withContactWarnings({ success: true, value: planned }, { warnings }, motion);
+  return withContactWarnings(
+    { success: true, value: planned },
+    { warnings },
+    motion,
+  );
 }

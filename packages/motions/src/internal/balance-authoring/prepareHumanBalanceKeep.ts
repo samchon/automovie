@@ -18,8 +18,8 @@ import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareMixHumanPosture } from "../rider-placement/equestrian/prepareMixHumanPosture";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
-import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
 import { isHumanBalanceKeepBetweenInstants } from "./isHumanBalanceKeepBetweenInstants";
 import { prepareAdmitHumanBalanceKeep } from "./prepareAdmitHumanBalanceKeep";
 
@@ -64,9 +64,12 @@ export function prepareHumanBalanceKeep<Instant extends string>(
   let influence: IAutoMovieMotionInfluence;
   const warnings: IAutoMovieMotionError[] = [];
   if (isHumanBalanceKeepBetweenInstants(props)) {
-    const timed: ReturnType<typeof props.phases.influence> = props.phases.influence({
-      start: props.start, end: props.end,
-    });
+    const timed: ReturnType<typeof props.phases.influence> = props.phases.influence(
+      {
+        start: props.start,
+        end: props.end,
+      },
+    );
     if (!timed.success) return timed;
     warnings.push(...(timed.warnings ?? []));
     influence = timed.value;
@@ -88,13 +91,23 @@ export function prepareHumanBalanceKeep<Instant extends string>(
       peak: 1,
     };
   }
-  const stance: ReturnType<typeof prepareReadHumanStanceObservation> = prepareReadHumanStanceObservation(context);
+  const stance: ReturnType<typeof prepareReadHumanStanceObservation> = prepareReadHumanStanceObservation(
+    context,
+  );
   const admitted: Map<number, IAutoMovieMotionHumanPosture> = new Map();
-  const admitKept: ReturnType<typeof prepareAdmitHumanBalanceKeep> = prepareAdmitHumanBalanceKeep(context, window);
+  const admitKept: ReturnType<typeof prepareAdmitHumanBalanceKeep> = prepareAdmitHumanBalanceKeep(
+    context,
+    window,
+  );
   const checks: ReadonlySet<number> = new Set([
-    window.start, (window.start + window.end) / 2, window.end,
+    window.start,
+    (window.start + window.end) / 2,
+    window.end,
   ]);
-  const times: readonly IInfluenceKeyTime[] = influenceKeyTimes(influence, true);
+  const times: readonly IInfluenceKeyTime[] = influenceKeyTimes(
+    influence,
+    true,
+  );
   const seconds: Set<number> = new Set(checks);
   for (const key of times) seconds.add(key.time);
   for (const t of seconds) {
@@ -113,39 +126,65 @@ export function prepareHumanBalanceKeep<Instant extends string>(
   // correction just before the cut, including a phase ending at that cut.
   const { phase, weight }: IAutoMovieMotionHumanBalanceWindow = window;
   const grounded: ReturnType<typeof prepareGroundedBalance> =
-    prepareGroundedBalance(context.body, window, undefined, (t: number): number => {
-      if (phase === undefined) return weight;
-      return t === window.end
-        ? phase.start < t && t <= phase.end ? weight : 0
-        : phase.start <= t && t < phase.end ? weight : 0;
-    });
+    prepareGroundedBalance(
+      context.body,
+      window,
+      undefined,
+      (t: number): number => {
+        if (phase === undefined) return weight;
+        return t === window.end
+          ? phase.start < t && t <= phase.end
+            ? weight
+            : 0
+          : phase.start <= t && t < phase.end
+            ? weight
+            : 0;
+      },
+    );
   if (!grounded.success) return withContactWarnings(grounded, { warnings });
   warnings.push(...(grounded.warnings ?? []));
   const keys: IHumanChangeKey[] = [];
   for (const key of times) {
     const beneath: IAutoMovieMotionHumanPosture = admitted.get(key.time)!;
     const read: ReturnType<typeof readHumanValidation<IHumanChangeKey>> =
-      readHumanValidation(context, (): IHumanChangeKey => {
-        context.work?.({
-          kind: "solve",
-          operation: "humanBalanceShift",
-          command: "AutoMovieMotionHumanBalance.keep",
-        });
-        const settled: IAutoMovieMotionHumanPosture = grounded.value(
-          beneath,
-          key.time,
-          (): IAutoMovieMotionHumanPosture => beneath,
-        );
-        return {
-          ...key,
-          beneath,
-          changed: prepareMixHumanPosture(beneath, settled)(weigh(key.time)),
-        };
-      }, key.time);
+      readHumanValidation(
+        context,
+        (): IHumanChangeKey => {
+          context.work?.({
+            kind: "solve",
+            operation: "humanBalanceShift",
+            command: "AutoMovieMotionHumanBalance.keep",
+          });
+          const settled: IAutoMovieMotionHumanPosture = grounded.value(
+            beneath,
+            key.time,
+            (): IAutoMovieMotionHumanPosture => beneath,
+          );
+          return {
+            ...key,
+            beneath,
+            changed: prepareMixHumanPosture(beneath, settled)(weigh(key.time)),
+          };
+        },
+        key.time,
+      );
     if (!read.success) return withContactWarnings(read, { warnings });
     keys.push(read.value);
   }
-  return withContactWarnings(readHumanValidation(context, (): IAutoMovieMotionHumanPreparedPart => prepareHumanPart({
-    tracks: prepareHumanChange(context, keys, influence.start, influence.end),
-  }), influence.start), { warnings });
+  return withContactWarnings(
+    readHumanValidation(
+      context,
+      (): IAutoMovieMotionHumanPreparedPart =>
+        prepareHumanPart({
+          tracks: prepareHumanChange(
+            context,
+            keys,
+            influence.start,
+            influence.end,
+          ),
+        }),
+      influence.start,
+    ),
+    { warnings },
+  );
 }

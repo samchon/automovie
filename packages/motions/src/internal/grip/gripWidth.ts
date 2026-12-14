@@ -1,7 +1,7 @@
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { WIDTHS } from "./WIDTHS";
 import { defaulted } from "./defaulted";
 import { readProp } from "./readProp";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The width across a grasp, metres: what an aimed approach to the grasp must
@@ -57,7 +57,11 @@ export function gripWidth(
       fix: "name an affordance the prop declares",
     }]);
   if ((reader.prop.shapes ?? []).length !== 0) {
-    const grip: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(reader.prop, declared, context.offset);
+    const grip: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
+      reader.prop,
+      declared,
+      context.offset,
+    );
     return grip.success ? { ...grip, value: grip.value.width } : grip;
   }
   const mechanism: IAutoMovieMotionHumanDefault.Key | undefined =

@@ -30,7 +30,10 @@ export function baseRide(
   if (!plan.success)
     return { ...plan, value: plan.value === null ? null : prepareHumanPlan(plan.value) };
   if (props.posture !== "seat") return { ...plan, value: prepareHumanPlan(plan.value) };
-  const seated: ReturnType<typeof prepareBaseSeatRide> = prepareBaseSeatRide(context, plan.value);
+  const seated: ReturnType<typeof prepareBaseSeatRide> = prepareBaseSeatRide(
+    context,
+    plan.value,
+  );
   return plan.warnings === undefined
     ? seated
     : { ...seated, warnings: [...plan.warnings, ...(seated.warnings ?? [])] };

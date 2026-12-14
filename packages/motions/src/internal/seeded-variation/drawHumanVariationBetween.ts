@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Draw a bounded quantity evenly between its bounds, once per instance and
@@ -32,5 +32,8 @@ export function drawHumanVariationBetween(
     props.minimum +
     (props.maximum - props.minimum) *
       context.random(`variation/${props.key}/between`).float(0);
-  return { success: true, value: { value, use: { key: props.key, value, source: props.source } } };
+  return {
+    success: true,
+    value: { value, use: { key: props.key, value, source: props.source } },
+  };
 }

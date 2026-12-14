@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { half as humanCrowdHalf } from "../gait-admission/human-crowd/half";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_QUEUE_LINE_TOLERANCE as LINE_TOLERANCE } from "./HUMAN_QUEUE_LINE_TOLERANCE";
 import type { IMember as IHumanQueueMarksMember } from "./human-queue-marks/IMember";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Admit a single-file service queue's release (`humanQueueAdvance`): the queue
@@ -73,10 +73,10 @@ export function humanQueueMarks(
   const z: number = dz / distance;
   const marks: number[] = [];
   for (const member of members) {
-      const at: IAutoMovieVector3 = member.place.at;
-      const offsetX: number = at.x - origin.x;
-      const offsetZ: number = at.z - origin.z;
-      if (
+    const at: IAutoMovieVector3 = member.place.at;
+    const offsetX: number = at.x - origin.x;
+    const offsetZ: number = at.z - origin.z;
+    if (
         member.detail !== "full" ||
         Math.abs(at.y - origin.y) > LINE_TOLERANCE ||
         Math.abs(offsetX * z - offsetZ * x) > LINE_TOLERANCE
@@ -90,7 +90,7 @@ export function humanQueueMarks(
             "every rank needs a full performer standing on the same level queue line",
           fix: "place this performer on the queue line and set its detail to full",
         });
-      marks.push(offsetX * x + offsetZ * z);
+    marks.push(offsetX * x + offsetZ * z);
   }
 
   // Check both layouts, because a different pair occupies each gap after release.

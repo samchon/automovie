@@ -7,20 +7,20 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanFrame,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { translatedGrip } from "./translatedGrip";
 
@@ -39,14 +39,19 @@ export function custodyWristRelease(
     landmark,
   );
   const posture: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> | undefined =
-    time === undefined ? undefined : prepareHumanBeneathObservation(context)(time);
+    time === undefined
+      ? undefined
+      : prepareHumanBeneathObservation(context)(time);
   if (posture?.success === false) return posture;
   const held: ReturnType<IHumanFrameReader["at"]> = prepareHumanFrame(context, {
     type: "held",
     prop,
   })(posture === undefined ? undefined : (): typeof posture.value => posture.value).at(time ?? 0);
   if (!held.success) return withContactWarnings(held, posture);
-  const warnings: IAutoMovieMotionError[] = [...(posture?.warnings ?? []), ...(held.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(posture?.warnings ?? []),
+    ...(held.warnings ?? []),
+  ];
   let release: IAutoMovieRigidTransform;
   let forward: IAutoMovieVector3;
   if (time === undefined) {
@@ -80,7 +85,10 @@ export function custodyWristRelease(
       link: hand,
     })((): typeof shown => shown).at(time);
     if (!handFrame.success) return withContactWarnings(handFrame, posture, held, shoulderFrame);
-    warnings.push(...(shoulderFrame.warnings ?? []), ...(handFrame.warnings ?? []));
+    warnings.push(
+      ...(shoulderFrame.warnings ?? []),
+      ...(handFrame.warnings ?? []),
+    );
     const floor: IAutoMovieMotionHumanFrame.IFloor = AutoMovieMotionHumanFrame.floor(
       shoulderFrame.value.position,
       context.entry.posture.yaw,
@@ -92,9 +100,9 @@ export function custodyWristRelease(
     success: true,
     ...(warnings.length === 0 ? {} : { warnings }),
     value: {
-    release,
-    centre: AutoMovieEngineRigidTransform.preparePoint(release)(point),
-    forward,
+      release,
+      centre: AutoMovieEngineRigidTransform.preparePoint(release)(point),
+      forward,
     },
   };
 }

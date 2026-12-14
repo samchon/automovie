@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
-  IAutoMovieSolidJoin,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidJoin,
 } from "@automovie/interface";
 
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";

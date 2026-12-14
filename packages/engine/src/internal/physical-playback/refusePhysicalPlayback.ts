@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalPlaybackError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalPlaybackError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Report a physical archive failure before publishing its value. */
 export function refusePhysicalPlayback(
@@ -12,15 +15,17 @@ export function refusePhysicalPlayback(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "physical-playback",
-      kind,
-      severity: "error",
-      path,
-      value,
-      expected,
-      reason,
-      fix,
-    }],
+    errors: [
+      {
+        domain: "physical-playback",
+        kind,
+        severity: "error",
+        path,
+        value,
+        expected,
+        reason,
+        fix,
+      },
+    ],
   };
 }

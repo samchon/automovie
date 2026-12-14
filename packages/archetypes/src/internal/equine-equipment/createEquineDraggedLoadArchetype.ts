@@ -18,12 +18,12 @@ import type { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/AutoMovi
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
 import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
 import { EQUINE_DRAGGED_LOAD_HALF } from "./EQUINE_DRAGGED_LOAD_HALF";
@@ -124,7 +124,11 @@ export function createEquineDraggedLoadArchetype(
   const right: IAutoMovieVector3 | undefined = horse.parts[draftAt.right]?.transform?.translation;
   if (left === undefined || right === undefined)
     errors.push(refuse("tack", horse.name, "the horse wears no breast collar"));
-  const terrain = prepareQuadrupedFootingArchetype(load.archetype, params.footing, false);
+  const terrain = prepareQuadrupedFootingArchetype(
+    load.archetype,
+    params.footing,
+    false,
+  );
   if (!terrain.success)
     return { ...terrain, errors: [...refusedArchetypeConstruction(errors).errors, ...terrain.errors] };
   if (errors.length !== 0) return refusedArchetypeConstruction(errors);
@@ -192,7 +196,10 @@ export function createEquineDraggedLoadArchetype(
     const h: IAutoMovieVector3 = pull(ridden);
     const yaw: number = Math.atan2(h.x - x[0]!, h.z - x[1]!);
     const point: IAutoMovieVector3 = { x: x[0]!, y: 0, z: x[1]! };
-    const landing = footing?.landing(point, AutoMovieEngineQuaternion.identity());
+    const landing = footing?.landing(
+      point,
+      AutoMovieEngineQuaternion.identity(),
+    );
     if (landing?.success === false)
       return {
         ...landing,
@@ -250,11 +257,21 @@ export function createEquineDraggedLoadArchetype(
           ],
         }),
       );
-    const value: AutoMovieArchetypeEquineDraggedLoad.ISample = { archetype: load, placement, traces, depth: sink };
+    const value: AutoMovieArchetypeEquineDraggedLoad.ISample = {
+      archetype: load,
+      placement,
+      traces,
+      depth: sink,
+    };
     const posed = horseSample.articulation;
     if (posed?.success === false) return { ...posed, value: null };
-    const warnings: readonly IAutoMovieArchetypeError[] = [...(landing?.warnings ?? []), ...(posed?.warnings ?? [])];
-    return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+    const warnings: readonly IAutoMovieArchetypeError[] = [
+      ...(landing?.warnings ?? []),
+      ...(posed?.warnings ?? []),
+    ];
+    return warnings.length === 0
+      ? { success: true, value }
+      : { success: true, value, warnings };
   }
 
   /**
@@ -276,18 +293,26 @@ export function createEquineDraggedLoadArchetype(
     for (const [side] of EQUINE_HARNESS_SIDES) {
       const bit: IAutoMovieTransform | null | undefined = sample.archetype.parts[bitAt[side]]?.transform;
       if (bit === null || bit === undefined) {
-        findings.push(createArchetypeError({
-          kind: "affordance", archetype: horse.archetype, axis: `lines.${side}`,
-          value: side, feasible: null,
-          reason: `the horse has no ${side} bit ring`,
-          fix: "Fit a bridle with the requested driving line.",
-        }));
+        findings.push(
+          createArchetypeError({
+            kind: "affordance",
+            archetype: horse.archetype,
+            axis: `lines.${side}`,
+            value: side,
+            feasible: null,
+            reason: `the horse has no ${side} bit ring`,
+            fix: "Fit a bridle with the requested driving line.",
+          }),
+        );
         continue;
       }
       value.push({
         id: `line-${side}`,
         radius: EQUINE_HARNESS_ESTIMATES.strap,
-        points: [AutoMovieArchetypeFrame.point(sample.placement, bit.translation), { ...held }],
+        points: [
+          AutoMovieArchetypeFrame.point(sample.placement, bit.translation),
+          { ...held },
+        ],
       });
     }
     return findings.length !== 0

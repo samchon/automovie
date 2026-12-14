@@ -1,10 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSecondary,
   IAutoMovieMotionInfluence,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -13,11 +13,11 @@ import {
 } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanFollow } from "../action-preparation/prepareHumanFollow";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
-import { requireHumanSecondaryChain } from "./requireHumanSecondaryChain";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { requireHumanSecondaryChain } from "./requireHumanSecondaryChain";
 
 /** Admit the swinging chain and prepare its driven joint tracks. */
 export function prepareHumanSecondaryFollow<Instant extends string>(
@@ -77,23 +77,30 @@ export function prepareHumanSecondaryFollow<Instant extends string>(
         ...(influence.success ? [] : influence.errors),
       ],
     }, chain, influence);
-  const tracks: ReturnType<typeof prepareHumanFollow> = prepareHumanFollow(context, {
-    driver: props.driver,
-    chain: props.chain,
-    frequency: hertz,
-    damping: ratio,
-    window: humanInfluenceKeys(influence.value),
-  });
+  const tracks: ReturnType<typeof prepareHumanFollow> = prepareHumanFollow(
+    context,
+    {
+      driver: props.driver,
+      chain: props.chain,
+      frequency: hertz,
+      damping: ratio,
+      window: humanInfluenceKeys(influence.value),
+    },
+  );
   if (!tracks.success && tracks.value === null)
     return withContactWarnings({ ...tracks, value: null }, chain, influence);
-  return withContactWarnings({
-    ...tracks,
-    value: prepareHumanPart({
-      tracks: tracks.value!,
-      defaults: [
-        ...(frequency === undefined ? [] : [frequency.use]),
-        ...(damping === undefined ? [] : [damping.use]),
-      ],
-    }),
-  }, chain, influence);
+  return withContactWarnings(
+    {
+      ...tracks,
+      value: prepareHumanPart({
+        tracks: tracks.value!,
+        defaults: [
+          ...(frequency === undefined ? [] : [frequency.use]),
+          ...(damping === undefined ? [] : [damping.use]),
+        ],
+      }),
+    },
+    chain,
+    influence,
+  );
 }

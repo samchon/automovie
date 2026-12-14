@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { applauseDraw } from "./applauseDraw";
 import { clapTimes } from "./clapTimes";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Time every member's claps, alone or falling into step.
@@ -22,12 +22,19 @@ export function groupApplause(
 > {
   const { ensemble, start, end }: IAutoMovieMotionHumanGroup.IApplause = props;
   const admittedSync = admitHumanNumericRange("sync", props.sync ?? 0, {
-    kind: "range", minimum: 0, maximum: 1, unit: "",
+    kind: "range",
+    minimum: 0,
+    maximum: 1,
+    unit: "",
   });
   if (!admittedSync.success) return admittedSync;
   const sync: number = admittedSync.value;
   const admittedEnd = admitHumanNumericRange("end", end, {
-    kind: "range", minimum: start, maximum: null, open: "minimum", unit: "s",
+    kind: "range",
+    minimum: start,
+    maximum: null,
+    open: "minimum",
+    unit: "s",
   });
   if (!admittedEnd.success) return admittedEnd;
   const locked: boolean[] = ensemble.members.map(
@@ -35,10 +42,10 @@ export function groupApplause(
       sync === 1 ||
       (sync > 0 && applauseDraw(ensemble, member, "join").float(0) < sync),
   );
-  const beat = locked.includes(true)
-    ? clapTimes(start, end, 2)
-    : undefined;
-  const errors: IAutoMovieMotionError[] = beat?.success === false ? [...beat.errors] : [];
+  const beat = locked.includes(true) ? clapTimes(start, end, 2) : undefined;
+  const errors: IAutoMovieMotionError[] = beat?.success === false
+    ? [...beat.errors]
+    : [];
   const warnings: IAutoMovieMotionError[] = [...(beat?.warnings ?? [])];
   const claps: IAutoMovieMotionHumanGroup.IClaps[] = [];
   for (const [index, member] of ensemble.members.entries()) {
@@ -59,5 +66,10 @@ export function groupApplause(
   const notes = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0
     ? { success: true, value: claps, ...notes }
-    : { success: false, value: claps.length === 0 ? null : claps, errors, ...notes };
+    : {
+        success: false,
+        value: claps.length === 0 ? null : claps,
+        errors,
+        ...notes,
+      };
 }

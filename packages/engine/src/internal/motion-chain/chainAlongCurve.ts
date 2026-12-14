@@ -1,9 +1,9 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { IAutoMovieEngineMotionChainAlong } from "../../motion/IAutoMovieEngineMotionChainAlong";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IChainLinkOffsets as IPrepareChainAlongChainLinkOffsets } from "../chain-wave/prepare-chain-along/IChainLinkOffsets";
 import { prepareChainAlong } from "../chain-wave/prepareChainAlong";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**

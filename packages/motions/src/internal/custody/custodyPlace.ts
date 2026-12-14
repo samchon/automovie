@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -20,14 +19,15 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { admitCustodyRest } from "../prop-custody/admitCustodyRest";
 import { custodySiteExtent } from "../prop-custody/custodySiteExtent";
 import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
 import { defaulted } from "./defaulted";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Set a held prop at a rest, wear or mount destination and release it.
@@ -70,7 +70,10 @@ export function custodyPlace<Instant extends string>(
     : 0;
   const setback: number = props.setback ?? Math.max(read!.value, clearance);
   const bearing: ReturnType<ReturnType<typeof readHumanHeldPoint>> | undefined = laid && props.freedom === undefined && props.via !== undefined
-    ? readHumanHeldPoint(held)(props.via, context.offset + props.phases.time(props.time))
+    ? readHumanHeldPoint(held)(
+        props.via,
+        context.offset + props.phases.time(props.time),
+      )
     : undefined;
   if (bearing !== undefined && !bearing.success) return bearing;
   const goal: IAutoMovieMotionHumanEffectorGoal = {
@@ -157,12 +160,12 @@ export function custodyPlace<Instant extends string>(
   ]);
   const seated: ReturnType<typeof admitCustodyRest> | undefined = rest
     ? admitCustodyRest(
-      AutoMovieMotionHumanAuthoring.over(context, [reach]),
-      props,
-      goal.target,
-      props.phases.time(props.time),
-      end,
-    )
+        AutoMovieMotionHumanAuthoring.over(context, [reach]),
+        props,
+        goal.target,
+        props.phases.time(props.time),
+        end,
+      )
     : undefined;
   const reachedWarnings: readonly IAutoMovieMotionError[] = [
     ...(reached.warnings ?? []),
@@ -172,31 +175,41 @@ export function custodyPlace<Instant extends string>(
     ? seated
     : { ...seated, warnings: reachedWarnings };
   const placed: ReturnType<typeof prepareHumanCustodyPlaced> = prepareHumanCustodyPlaced(
-    context, props.prop, props.target, props.bond, end / motionEnd, context.offset + end,
+    context,
+    props.prop,
+    props.target,
+    props.bond,
+    end / motionEnd,
+    context.offset + end,
   );
-  const placedWarnings: readonly IAutoMovieMotionError[] = [...reachedWarnings, ...(placed.warnings ?? [])];
+  const placedWarnings: readonly IAutoMovieMotionError[] = [
+    ...reachedWarnings,
+    ...(placed.warnings ?? []),
+  ];
   if (!placed.success) return reachedWarnings.length === 0
     ? placed
     : { ...placed, warnings: placedWarnings };
   const supporting: ReturnType<typeof AutoMovieMotionHumanGrip.on> | undefined = support === undefined
     ? undefined
     : AutoMovieMotionHumanGrip.on(
-          AutoMovieMotionHumanAuthoring.over(context, [reach]),
-          {
-            phases: props.phases,
-            side: support.side,
-            target: { type: "site", entity: props.prop, site: support.site },
-            freedom: support.freedom,
-            time: support.start ?? props.time,
-            release: supportRelease,
-            back: props.end,
-          },
-    );
+        AutoMovieMotionHumanAuthoring.over(context, [reach]),
+        {
+          phases: props.phases,
+          side: support.side,
+          target: { type: "site", entity: props.prop, site: support.site },
+          freedom: support.freedom,
+          time: support.start ?? props.time,
+          release: supportRelease,
+          back: props.end,
+        },
+      );
   const warnings: readonly IAutoMovieMotionError[] = [
     ...placedWarnings,
     ...(supporting?.warnings ?? []),
   ];
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0
+    ? {}
+    : { warnings };
   if (supporting?.success === false) return { ...supporting, ...findings };
   const shaped: ReturnType<typeof AutoMovieMotionHumanHand.shape> =
     AutoMovieMotionHumanHand.shape(context, {

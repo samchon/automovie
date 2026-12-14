@@ -31,7 +31,10 @@ export function createGymKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IGymKitParams,
 ): IAutoMovieEnvironmentItem["use"] {
   const stations: number = params.stations;
-  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(params, { count: stations, capacity: "stations" });
+  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(
+    params,
+    { count: stations, capacity: "stations" },
+  );
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
@@ -46,7 +49,10 @@ export function createGymKit(
       {},
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "dumbbell"),
     );
-    const warnings = [...(benchResult.warnings ?? []), ...(dumbbellResult.warnings ?? [])];
+    const warnings = [
+      ...(benchResult.warnings ?? []),
+      ...(dumbbellResult.warnings ?? []),
+    ];
     if (!benchResult.success || !dumbbellResult.success)
       return {
         success: false,
@@ -88,6 +94,9 @@ export function createGymKit(
         ],
       },
     });
-    return { ...furnished, warnings: [...warnings, ...(furnished.warnings ?? [])] };
+    return {
+      ...furnished,
+      warnings: [...warnings, ...(furnished.warnings ?? [])],
+    };
   };
 }

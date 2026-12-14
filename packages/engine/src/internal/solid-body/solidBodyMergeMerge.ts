@@ -1,17 +1,17 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
   IAutoMovieSolidJoin,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
 import { raiseSolidBlendGuide } from "../solid-blending/raiseSolidBlendGuide";
@@ -25,9 +25,9 @@ import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
 import { solidClipRail } from "../solid-rail/solidClipRail";
 import { solidClipTrim } from "../solid-rail/solidClipTrim";
+import type { IPreparedSolidBodyBand } from "./IPreparedSolidBodyBand";
 import { solidBodyMergeAtlas } from "./solidBodyMergeAtlas";
 import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
-import type { IPreparedSolidBodyBand } from "./IPreparedSolidBodyBand";
 
 export function solidBodyMergeMerge(
   body: IAutoMovieSolidBody.IBody,
@@ -124,10 +124,7 @@ export function solidBodyMergeMerge(
   const {
     atlas: host,
     index,
-  }: IAutoMovieSolidBody.IAtlasResult = solidBodyMergeAtlas(
-    body,
-    known,
-  );
+  }: IAutoMovieSolidBody.IAtlasResult = solidBodyMergeAtlas(body, known);
 
   /*
    * Existing merge/diff result before a new body face is appended.
@@ -142,9 +139,14 @@ export function solidBodyMergeMerge(
   )(joinInput);
   diagnostics.push(...created.diagnostics);
   if (created.join === null) {
-    const finding = refuseGeometry("construction", "The part and host have no admitted join.", {
-      path: `body.${body.name}.${input.name}.join`, value: created.diagnostics,
-    });
+    const finding = refuseGeometry(
+      "construction",
+      "The part and host have no admitted join.",
+      {
+        path: `body.${body.name}.${input.name}.join`,
+        value: created.diagnostics,
+      },
+    );
     return { ...finding, value: { blend: null, join: null, diagnostics } };
   }
 
@@ -197,18 +199,28 @@ export function solidBodyMergeMerge(
     joinInput.parameter.lean === true &&
     band.carried?.minimumRows !== undefined
   ) {
-    const reversed = solidBodyMergeReverses(band.guidedSurface, band.blend.length, band.rows, input.count);
+    const reversed = solidBodyMergeReverses(
+      band.guidedSurface,
+      band.blend.length,
+      band.rows,
+      input.count,
+    );
     if (!reversed.success) return fail("blend surface", readGeometryFailureReason(reversed), reversed);
     if (reversed.value) {
       const projected: IAutoMovieSolidJoin.IResult = solidJoinCreate(
-        { ...joinInput, curve: join.curve }, "outside", true,
+        { ...joinInput, curve: join.curve },
+        "outside",
+        true,
       );
       if (projected.join !== null) {
         const next = prepareBand(projected.join);
         if (next.success) {
           const alternative = next.value;
           const folded = solidBodyMergeReverses(
-            alternative.guidedSurface, alternative.blend.length, alternative.rows, input.count,
+            alternative.guidedSurface,
+            alternative.blend.length,
+            alternative.rows,
+            input.count,
           );
           if (folded.success && !folded.value) {
             join = projected.join;
@@ -278,13 +290,9 @@ export function solidBodyMergeMerge(
   for (const c of blend.part.chart) {
     const jet = partSurface.jet(c[0], c[1]);
     if (!jet.success) return fail("part rail", readGeometryFailureReason(jet), jet);
-    partVertices.push(solidMeshWriteVertex(
-        body.mesh,
-        jet.value.p,
-        partOwner,
-        c[0],
-        c[1],
-    ));
+    partVertices.push(
+      solidMeshWriteVertex(body.mesh, jet.value.p, partOwner, c[0], c[1]),
+    );
   }
 
   /*

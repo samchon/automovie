@@ -11,11 +11,11 @@ import type {
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 
 /**
  * Place the virtual root using the uniform-acceleration stages in AutoMovie
@@ -40,11 +40,17 @@ export function prepareHumanFlightArrest<Instant extends string>(
   const stopMaximum: number = entry.root.y - drop;
   const room: number = stopMaximum - stop;
   for (const [axis, value, unit, open] of [
-    ["drop", drop, "m", "minimum"], ["deceleration", bound, "m/s²", "minimum"],
-    ["hold", hold, "s", undefined], ["stop", stop, "m", undefined],
+    ["drop", drop, "m", "minimum"],
+    ["deceleration", bound, "m/s²", "minimum"],
+    ["hold", hold, "s", undefined],
+    ["stop", stop, "m", undefined],
   ] as const) {
     const admitted = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum: 0, maximum: null, unit, ...(open === undefined ? {} : { open }),
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit,
+      ...(open === undefined ? {} : { open }),
     });
     if (!admitted.success) return withContactWarnings(admitted, entered);
   }
@@ -55,27 +61,44 @@ export function prepareHumanFlightArrest<Instant extends string>(
   const speed: number = Math.sqrt(2 * g * drop);
   const caught: number = start + speed / g;
   if (room <= 0) {
-    const finding = refuseHumanMotion({
-      kind: "parameter",
-      axis: "stop",
-      value: stop,
-      feasible: stopMaximum <= 0
-        ? null
-        : { kind: "range", minimum: 0, maximum: stopMaximum, open: "maximum", unit: "m" },
-      reason: "the virtual root has no braking interval left after the drop",
-      fix: "set a lower stop or a shorter drop in the animation",
-    }, context.offset + caught, { x, y: stopMaximum, z });
+    const finding = refuseHumanMotion(
+      {
+        kind: "parameter",
+        axis: "stop",
+        value: stop,
+        feasible: stopMaximum <= 0
+          ? null
+          : {
+              kind: "range",
+              minimum: 0,
+              maximum: stopMaximum,
+              open: "maximum",
+              unit: "m",
+            },
+        reason: "the virtual root has no braking interval left after the drop",
+        fix: "set a lower stop or a shorter drop in the animation",
+      },
+      context.offset + caught,
+      { x, y: stopMaximum, z },
+    );
     return withContactWarnings({ ...finding, value: prefixFall() }, entered);
   }
   const braking: number = (g * drop) / room;
   const admitted = admitHumanNumericRange("deceleration", braking, {
-    kind: "range", minimum: 0, maximum: bound, unit: "m/s²",
+    kind: "range",
+    minimum: 0,
+    maximum: bound,
+    unit: "m/s²",
   });
   if (!admitted.success) return withContactWarnings({ ...admitted, value: prefixFall() }, entered);
   const stopped: number = caught + speed / braking;
   const lowering: number = stopped + hold;
   const finishes = admitHumanNumericRange("end", end, {
-    kind: "range", minimum: lowering, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: lowering,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!finishes.success && end <= caught) return withContactWarnings({ ...finishes, value: prefixFall() }, entered);
   times.push(caught, Math.min(stopped, end));
@@ -105,7 +128,11 @@ export function prepareHumanFlightArrest<Instant extends string>(
   return withContactWarnings({ success: true, value: place(true) }, entered);
 
   function prefixFall(): IAutoMovieMotionHumanPreparedPart | null {
-    const until = Math.min(end, caught, start + Math.sqrt(2 * Math.max(0, y) / g));
+    const until = Math.min(
+      end,
+      caught,
+      start + Math.sqrt(2 * Math.max(0, y) / g),
+    );
     if (!(until > start)) return null;
     times.push(until);
     segment(y, 0, -g / 2);
@@ -115,30 +142,32 @@ export function prepareHumanFlightArrest<Instant extends string>(
   function place(landed: boolean): IAutoMovieMotionHumanPreparedPart {
     const land: number = end / phases.end;
     return prepareHumanPart({
-    tracks: [
-      {
-        type: "root",
-        start,
-        end: times.at(-1)!,
-        position: { times, width: 3, degree: 5, coefficients },
-        rotation: prepareHumanCurve({
-          type: "rotation",
-          keys: [
-            { time: start, type: "stop", value: humanPostureHeading(entry) },
-          ],
-        }),
-      },
-    ],
-    events,
-    contacts: landed ? (["leftFoot", "rightFoot"] as const).map((part) => ({
-      part,
-      kind: "plant",
-      start: land,
-      end: land,
-      support: { kind: "ground" },
-    })) : [],
-    ...(landed ? { ends: { kind: "standing" as const } } : {}),
-    flights: 1,
+      tracks: [
+        {
+          type: "root",
+          start,
+          end: times.at(-1)!,
+          position: { times, width: 3, degree: 5, coefficients },
+          rotation: prepareHumanCurve({
+            type: "rotation",
+            keys: [
+              { time: start, type: "stop", value: humanPostureHeading(entry) },
+            ],
+          }),
+        },
+      ],
+      events,
+      contacts: landed
+        ? (["leftFoot", "rightFoot"] as const).map((part) => ({
+            part,
+            kind: "plant",
+            start: land,
+            end: land,
+            support: { kind: "ground" },
+          }))
+        : [],
+      ...(landed ? { ends: { kind: "standing" as const } } : {}),
+      flights: 1,
     });
   }
 

@@ -5,9 +5,9 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 
 /**
  * Lower from standing to hands and knees on level ground.

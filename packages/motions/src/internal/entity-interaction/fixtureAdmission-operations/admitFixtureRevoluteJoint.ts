@@ -1,6 +1,6 @@
-import type { IFixtureFinding } from "./IFixtureFinding";
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
 
+import type { IFixtureFinding } from "./IFixtureFinding";
 import { admitFixtureJoint } from "./admitFixtureJoint";
 
 export function admitFixtureRevoluteJoint<Link extends string>(

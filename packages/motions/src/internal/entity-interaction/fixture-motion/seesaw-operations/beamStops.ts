@@ -1,9 +1,9 @@
-import type { IFixtureFinding } from "../../fixtureAdmission-operations/IFixtureFinding";
 import type {
   IAutoMovieJoint,
   IAutoMovieMotionFixture,
 } from "@automovie/interface";
 
+import type { IFixtureFinding } from "../../fixtureAdmission-operations/IFixtureFinding";
 import { admitFixtureRange } from "../../fixtureAdmission-operations/admitFixtureRange";
 import { admitFixtureRevoluteJoint } from "../../fixtureAdmission-operations/admitFixtureRevoluteJoint";
 

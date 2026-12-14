@@ -1,9 +1,9 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieViewAxis,
   IAutoMovieGeometryError,
+  IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
+  IAutoMovieViewAxis,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/surface-frame/engineViewAxis";

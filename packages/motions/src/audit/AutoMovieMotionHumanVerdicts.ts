@@ -12,9 +12,9 @@ import type {
 
 import { preparePose as prepareTanglePose } from "../internal/collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
 import { measureHumanAuditPartnerContact } from "../internal/collider-audit/measureHumanAuditPartnerContact";
-import { readHumanActingRhythm } from "../internal/human-motion-verdict/readHumanActingRhythm";
 import { HUMAN_VERDICT_AIRBORNE } from "../internal/human-motion-verdict/HUMAN_VERDICT_AIRBORNE";
 import { describeHumanMotionVerdict } from "../internal/human-motion-verdict/describeHumanMotionVerdict";
+import { readHumanActingRhythm } from "../internal/human-motion-verdict/readHumanActingRhythm";
 import { readHumanMotionVerdicts } from "../internal/human-motion-verdict/readHumanMotionVerdicts";
 import { verdictsAirborne } from "../internal/verdicts/verdictsAirborne";
 

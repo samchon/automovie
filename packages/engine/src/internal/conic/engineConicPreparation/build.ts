@@ -1,12 +1,12 @@
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
-  IAutoMovieViewConic,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieViewConic,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { curvature } from "../engineConicArcField/curvature";
 import type { Own } from "./Own";
 import { end } from "./end";

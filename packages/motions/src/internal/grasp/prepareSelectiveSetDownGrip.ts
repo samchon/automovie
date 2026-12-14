@@ -14,10 +14,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieGeometryError,
-  IAutoMovieMotionError,
   IAutoMovieHumanDigitGoal,
   IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMoviePhysicalShapeBox,
@@ -142,11 +142,18 @@ export function prepareSelectiveSetDownGrip(
     ...neutral,
     joints: joints(HumanHandShape(side, "flat")),
   };
-  const opposed: ReturnType<typeof opposedPads> = opposedPads(body, side, selected, flat);
+  const opposed: ReturnType<typeof opposedPads> = opposedPads(
+    body,
+    side,
+    selected,
+    flat,
+  );
   if (!opposed.success || opposed.value === undefined)
     return opposed.success ? { ...opposed, value: undefined } : opposed;
   const pinch: IPinch = opposed.value;
-  const warnings: (IAutoMovieGeometryError | IAutoMovieMotionError)[] = [...(opposed.warnings ?? [])];
+  const warnings: (IAutoMovieGeometryError | IAutoMovieMotionError)[] = [
+    ...(opposed.warnings ?? []),
+  ];
   const pinchedPose: IAutoMoviePose = pinch.pose;
   // While the pinch works alone, the fingers that do not pinch tuck out of its
   // way into the fist, as a tip pinch keeps them: only the thumb and the index
@@ -362,11 +369,17 @@ export function prepareSelectiveSetDownGrip(
     const measure: ISelectiveSetDownGripMeasure = measureOf(
       placeBones(closed.pose),
     );
-    const pinching: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = measure.selected(selected, pinch.frame);
+    const pinching: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = measure.selected(
+      selected,
+      pinch.frame,
+    );
     if (!pinching.success) return pinching;
     warnings.push(...(pinching.warnings ?? []));
     if (!pinching.value) return { success: true, value: undefined };
-    const holding: ReturnType<ISelectiveSetDownGripMeasure["retained"]> = measure.retained(retained, withPalm);
+    const holding: ReturnType<ISelectiveSetDownGripMeasure["retained"]> = measure.retained(
+      retained,
+      withPalm,
+    );
     if (!holding.success) return holding;
     warnings.push(...(holding.warnings ?? []));
     if (
@@ -397,7 +410,10 @@ export function prepareSelectiveSetDownGrip(
     // Prefer the centre line, then move across the palm up to the box's
       // width. A candidate must still touch the palm and the ring pad.
     for (const share of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) {
-      const candidate: ReturnType<typeof storedAt> = storedAt(depth, share * retained.halfExtents.y);
+      const candidate: ReturnType<typeof storedAt> = storedAt(
+        depth,
+        share * retained.halfExtents.y,
+      );
       if (!candidate.success || candidate.value !== undefined) return candidate;
     }
     return undefined;

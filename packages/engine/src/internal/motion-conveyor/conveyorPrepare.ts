@@ -42,8 +42,7 @@ export function conveyorPrepare(
     });
     length = end;
   }
-  if (length <= 0)
-    return refuse(path.length, "the closed path has no length");
+  if (length <= 0) return refuse(path.length, "the closed path has no length");
   return {
     success: true,
     value: {

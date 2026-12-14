@@ -10,8 +10,9 @@ import { cutHolds } from "../human-contact-windows/human-performance-contacts/cu
 import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
 import { seat as humanPerformanceHoldSeat } from "../human-contact-windows/human-performance-hold/seat";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
-import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { settleHumanSegments } from "../limb-swivel/settleHumanSegments";
 import { prepareHumanPropFrame } from "../object-grips/prepareHumanPropFrame";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -27,7 +28,6 @@ import { placeGripArrivals } from "./prepare-human-performance/placeGripArrivals
 import { prepareFlightGripSeats } from "./prepare-human-performance/prepareFlightGripSeats";
 import { prepareHands } from "./prepare-human-performance/prepareHands";
 import { verify } from "./prepare-human-performance/verify";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare a resolved performance, each stage once: each prop's articulation
@@ -137,7 +137,13 @@ export function prepareHumanPerformance(
     for (const [index, state] of self.props.entries()) {
       if (changed !== undefined && !changed.has(state.prop.subject)) continue;
       const prepared: ReturnType<typeof prepareHumanPropFrame> =
-        prepareHumanPropFrame(self, state, held[index]!, flown[index]!, state.custody);
+        prepareHumanPropFrame(
+          self,
+          state,
+          held[index]!,
+          flown[index]!,
+          state.custody,
+        );
       frames[index] = prepared;
       state.frame = prepared.frame;
     }
@@ -148,7 +154,12 @@ export function prepareHumanPerformance(
   for (const { rebind } of seats) for (const bind of rebind) bind();
   const attempts: ReturnType<typeof verify> = verify(self);
   if (attempts.size !== 0 && gripSources !== undefined) {
-    const changed: ReadonlySet<string> = retractRefusedCustody(self, attempts, gripSources, flown);
+    const changed: ReadonlySet<string> = retractRefusedCustody(
+      self,
+      attempts,
+      gripSources,
+      flown,
+    );
     if (changed.size !== 0) {
       seats = seats.filter(({ index }) => !changed.has(self.props[index]!.prop.subject));
       prepareProps(indexHumanGripSources(self.people, changed), changed);
@@ -223,8 +234,7 @@ function discardUnseated(
   grips: IAutoMovieMotionHumanPerformanceState.IGrip[],
 ): void {
   let kept: number = 0;
-  for (const grip of grips)
-    if (grip.offset !== undefined) grips[kept++] = grip;
+  for (const grip of grips) if (grip.offset !== undefined) grips[kept++] = grip;
   if (kept === grips.length) return;
   grips.length = kept;
   if (state.prop.motion === undefined) state.custody = prepareSelectFixedHumanCustody(grips);

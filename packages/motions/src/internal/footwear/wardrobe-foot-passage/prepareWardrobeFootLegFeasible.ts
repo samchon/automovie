@@ -18,7 +18,10 @@ export function prepareWardrobeFootLegFeasible(
   body: IAutoMovieMotionHumanBody,
   material: ReturnType<typeof wardrobeFootMaterial>,
 ): (posture: IAutoMovieMotionHumanPosture) => boolean {
-  const sides = ["left", "right"] as const satisfies readonly AutoMovieHumanSide[];
+  const sides = [
+    "left",
+    "right",
+  ] as const satisfies readonly AutoMovieHumanSide[];
   const bones: readonly AutoMovieHumanoidBone[] = sides.flatMap((side) =>
     [`${side}UpperLeg`, `${side}LowerLeg`, `${side}Foot`, `${side}Toes`] as const,
   );

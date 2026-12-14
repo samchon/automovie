@@ -10,9 +10,23 @@ export function joinHumanParts(
   const joined: {
     [Key in keyof Rows]-?: NonNullable<Rows[Key]>[number][];
   } = {
-    tracks: [], inputs: [], events: [], contacts: [], claims: [], defaults: [],
-    variations: [], holds: [], wears: [], mounts: [], drives: [], launches: [],
-    cues: [], weapons: [], modifiers: [], limits: [], forces: [],
+    tracks: [],
+    inputs: [],
+    events: [],
+    contacts: [],
+    claims: [],
+    defaults: [],
+    variations: [],
+    holds: [],
+    wears: [],
+    mounts: [],
+    drives: [],
+    launches: [],
+    cues: [],
+    weapons: [],
+    modifiers: [],
+    limits: [],
+    forces: [],
   };
   let names: Set<string> | undefined;
   let flights: number = 0;

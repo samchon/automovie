@@ -1,6 +1,11 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { Endpoint } from "./Endpoint";
 import type { IRectangle } from "./IRectangle";
 import type { ITouchdown } from "./ITouchdown";
@@ -9,7 +14,6 @@ import { prepareCarried } from "./prepareCarried";
 import { prepareCheckLevel } from "./prepareCheckLevel";
 import { prepareNear } from "./prepareNear";
 import { rectangle } from "./rectangle";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Check dock alignment at the transfer's keys: its entry and its trailing
@@ -50,7 +54,12 @@ export function checkSupportTransferDock(
     [from, levelFrom],
     [to, levelTo],
   ] as const) {
-    const prop: ReturnType<typeof checkFrame> = checkFrame(admission, endpoint, endpoint.propFrame, start);
+    const prop: ReturnType<typeof checkFrame> = checkFrame(
+      admission,
+      endpoint,
+      endpoint.propFrame,
+      start,
+    );
     if (!prop.success) return prop;
     const site: ReturnType<typeof checkFrame> = checkFrame(
       admission,
@@ -59,7 +68,10 @@ export function checkSupportTransferDock(
       start,
     );
     if (!site.success) return site;
-    const level: ReturnType<typeof checkLevel> = checkLevel(endpoint.rotation, start);
+    const level: ReturnType<typeof checkLevel> = checkLevel(
+      endpoint.rotation,
+      start,
+    );
     if (!level.success) return level;
   }
 
@@ -72,9 +84,19 @@ export function checkSupportTransferDock(
   const deck: IAutoMovieRigidTransform = to.rests
     ? to.propFrame
     : to.frame(time);
-  const platformFrame: ReturnType<typeof checkFrame> = checkFrame(admission, from, platform, time);
+  const platformFrame: ReturnType<typeof checkFrame> = checkFrame(
+    admission,
+    from,
+    platform,
+    time,
+  );
   if (!platformFrame.success) return platformFrame;
-  const deckFrame: ReturnType<typeof checkFrame> = checkFrame(admission, to, deck, time);
+  const deckFrame: ReturnType<typeof checkFrame> = checkFrame(
+    admission,
+    to,
+    deck,
+    time,
+  );
   if (!deckFrame.success) return deckFrame;
   const carriedFrom: ReturnType<typeof prepareCarried> = prepareCarried(
     from,
@@ -108,7 +130,10 @@ export function checkSupportTransferDock(
   // where the deck's own motion has it.
   const expected: IRectangle = prepareCarried(to, from)(platform);
   const actual: IRectangle = carriedTo(deck);
-  const platformLevel: ReturnType<typeof levelFrom> = levelFrom(carriedFrom(platform).rotation, time);
+  const platformLevel: ReturnType<typeof levelFrom> = levelFrom(
+    carriedFrom(platform).rotation,
+    time,
+  );
   if (!platformLevel.success) return platformLevel;
   const deckLevel: ReturnType<typeof levelTo> = levelTo(actual.rotation, time);
   if (!deckLevel.success) return deckLevel;

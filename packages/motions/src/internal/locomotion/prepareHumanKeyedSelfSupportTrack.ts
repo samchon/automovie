@@ -83,5 +83,7 @@ export function prepareHumanKeyedSelfSupportTrack(
         };
       }),
   });
-  return track.success ? { ...track, value: { ...track.value, on, pivot } } : track;
+  return track.success
+    ? { ...track, value: { ...track.value, on, pivot } }
+    : track;
 }

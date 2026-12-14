@@ -23,7 +23,11 @@ export function createFieldGoalArchetype(
       Object.fromEntries(FIELD_GOAL_KINDS.map((name) => [name, true])),
     );
 
-  const admitted = drawGoalBuild<AutoMovieArchetypeFieldGoal.Affordance>(kind, params, seed);
+  const admitted = drawGoalBuild<AutoMovieArchetypeFieldGoal.Affordance>(
+    kind,
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   buildRectangularGoal(

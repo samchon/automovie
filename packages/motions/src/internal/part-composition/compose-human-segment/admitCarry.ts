@@ -5,17 +5,17 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionError,
-  IAutoMovieResult,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HAND } from "./HAND";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { HAND } from "./HAND";
 
 /**
  * Refuse a carried arm whose hand the fit leaves past the goal tolerance from

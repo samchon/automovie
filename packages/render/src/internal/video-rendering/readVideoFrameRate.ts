@@ -16,8 +16,11 @@ export function readVideoFrameRate(
 ): IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieVideoEncodingError, null> {
   function unavailable(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieVideoEncodingError> {
     return refuseVideoEncoding(
-      "frame-rate", path, fps,
-      "A positive rational rate supported by FFmpeg.", reason,
+      "frame-rate",
+      path,
+      fps,
+      "A positive rational rate supported by FFmpeg.",
+      reason,
       "Choose a positive frame rate that FFmpeg can represent.",
     );
   }

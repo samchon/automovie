@@ -8,6 +8,7 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewParallelAxis,
 } from "@automovie/interface";
+
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**

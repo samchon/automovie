@@ -1,10 +1,10 @@
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { CAT_BODY_REFERENCE } from "../quadruped-anatomy/CAT_BODY_REFERENCE";
 import { CAT_WALK_FORE_LAG } from "./CAT_WALK_FORE_LAG";
 import { CAT_WALK_STRIDE } from "./CAT_WALK_STRIDE";
+import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 
 /*
  * The representative overground level walk of an adult domestic cat.

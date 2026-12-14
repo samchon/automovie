@@ -46,22 +46,30 @@ export function prepareHumanPolygonPresentation(
   for (const [index, cue] of presentation.cues.entries()) {
     if (cue.subject !== subject) continue;
     if (!bones.has(cue.bone)) {
-      errors.push(polygonCueFinding(cue, index, {
-        kind: "participant", axis: "bone", value: cue.bone,
-        expected: "A bone in the actor's polygon skeleton.",
-        reason: `Unsupported polygon cue target: ${cue.bone}`,
-        fix: "Name a bone that belongs to this polygon actor.",
-      }));
+      errors.push(
+        polygonCueFinding(cue, index, {
+          kind: "participant",
+          axis: "bone",
+          value: cue.bone,
+          expected: "A bone in the actor's polygon skeleton.",
+          reason: `Unsupported polygon cue target: ${cue.bone}`,
+          fix: "Name a bone that belongs to this polygon actor.",
+        }),
+      );
       continue;
     }
     if (cue.at < 0 || cue.duration < 0) {
       const axis: "at" | "duration" = cue.at < 0 ? "at" : "duration";
-      errors.push(polygonCueFinding(cue, index, {
-        kind: "parameter", axis, value: cue[axis],
-        expected: "A nonnegative time in shot-local seconds.",
-        reason: `Invalid polygon cue timing: ${cue.bone}`,
-        fix: "Use a nonnegative second or duration.",
-      }));
+      errors.push(
+        polygonCueFinding(cue, index, {
+          kind: "parameter",
+          axis,
+          value: cue[axis],
+          expected: "A nonnegative time in shot-local seconds.",
+          reason: `Invalid polygon cue timing: ${cue.bone}`,
+          fix: "Use a nonnegative second or duration.",
+        }),
+      );
       continue;
     }
 
@@ -76,7 +84,9 @@ export function prepareHumanPolygonPresentation(
         subtree.push(child);
       }
     }
-    const overlap: string | undefined = subtree.find((bone: string): boolean => cuesByBone.has(bone));
+    const overlap: string | undefined = subtree.find((bone: string): boolean =>
+      cuesByBone.has(bone),
+    );
     if (overlap !== undefined) {
       errors.push(polygonCueFinding(cue, index, {
         kind: "channel", axis: "bone", value: overlap,
@@ -87,12 +97,16 @@ export function prepareHumanPolygonPresentation(
       continue;
     }
     if (!hasEmittedPart) {
-      errors.push(polygonCueFinding(cue, index, {
-        kind: "participant", axis: "bone", value: cue.bone,
-        expected: "A subtree containing a visible polygon part.",
-        reason: `Unsupported polygon cue target: ${cue.bone}`,
-        fix: "Target a branch with an emitted polygon part.",
-      }));
+      errors.push(
+        polygonCueFinding(cue, index, {
+          kind: "participant",
+          axis: "bone",
+          value: cue.bone,
+          expected: "A subtree containing a visible polygon part.",
+          reason: `Unsupported polygon cue target: ${cue.bone}`,
+          fix: "Target a branch with an emitted polygon part.",
+        }),
+      );
       continue;
     }
 

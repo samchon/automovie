@@ -7,14 +7,14 @@ import type {
 
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../ensemble/HUMAN_ATTRIBUTE_EFFECTS";
 import { prepareEffect as humanAttributePrepareEffect } from "../ensemble/human-attribute/prepareEffect";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IWalkDrill } from "../locomotion/IWalkDrill";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
 import type { IWalkCadenceContext } from "./IWalkCadenceContext";
 import { walkCadenceBeats } from "./walkCadenceBeats";
 import { walkCadencePeriod } from "./walkCadencePeriod";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import type { IWalkDrill } from "../locomotion/IWalkDrill";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * The film seconds a walker's heel strikes land at, entrained to a beat

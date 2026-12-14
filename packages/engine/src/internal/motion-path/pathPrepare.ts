@@ -84,13 +84,13 @@ export function pathPrepare(
 
   const segment = (i: number): ICatmullRomSegmentPathCubic =>
     props.join === "straight"
-        ? straightSegment(points[i]!, points[(i + 1) % points.length]!)
-        : catmullRomSegment(
-            neighbour(points, closed, i - 1),
-            points[i]!,
-            points[(i + 1) % points.length]!,
-            neighbour(points, closed, i + 2),
-          );
+      ? straightSegment(points[i]!, points[(i + 1) % points.length]!)
+      : catmullRomSegment(
+          neighbour(points, closed, i - 1),
+          points[i]!,
+          points[(i + 1) % points.length]!,
+          neighbour(points, closed, i + 2),
+        );
   const first: ICatmullRomSegmentPathCubic = segment(0);
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     props.up ?? { x: 0, y: 1, z: 0 },

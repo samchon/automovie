@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
@@ -11,11 +11,11 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { QuadrupedAnimal } from "../quadruped-placement/QuadrupedAnimal";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { admitQuadrupedLeadDimensions } from "../quadruped-placement/admitQuadrupedLeadDimensions";
 import { emitQuadrupedLeadPlan } from "../quadruped-placement/emitQuadrupedLeadPlan";
 import { prepareQuadrupedLeadPlan } from "../quadruped-placement/prepareQuadrupedLeadPlan";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
 import { DOG_RECIPE_NECK_LENGTHS } from "./DOG_RECIPE_NECK_LENGTHS";
 import { DOG_RECIPE_TEMPO } from "./DOG_RECIPE_TEMPO";
@@ -40,14 +40,21 @@ export function createDogArchetype(
     positiveDogRecipe("mass", params.mass, "kg");
   if (mass !== undefined) errors.push(mass);
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
-    new AutoMovieArchetypeDrawSession("dog", DOG_RECIPE_UNITS, seed, params, errors);
+    new AutoMovieArchetypeDrawSession(
+      "dog",
+      DOG_RECIPE_UNITS,
+      seed,
+      params,
+      errors,
+    );
   const model: AutoMovieArchetypeDrawSession.IModel<
     DogCohort,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > = draw.model("cohort", params.cohort, DOG_RECIPE_MODELS);
 
   const neck: number | undefined =
-    params.collar === undefined ? undefined
+    params.collar === undefined
+      ? undefined
       : params.cohort === undefined
         ? Math.min(...Object.values(DOG_RECIPE_NECK_LENGTHS))
         : model.name === undefined
@@ -60,7 +67,10 @@ export function createDogArchetype(
     const dimensions: ReturnType<typeof admitQuadrupedLeadDimensions> =
       admitQuadrupedLeadDimensions(params.collar, "dog", neck);
     if (!dimensions.success) errors.push(...dimensions.errors);
-    return { ...refusedArchetypeConstruction(errors), warnings: dimensions.warnings };
+    return {
+      ...refusedArchetypeConstruction(errors),
+      warnings: dimensions.warnings,
+    };
   }
   const cohort: DogCohort | undefined = model.name;
   if (cohort === undefined) throw new Error("The dog recipe has no admitted cohort");
@@ -70,7 +80,9 @@ export function createDogArchetype(
   const rig: AutoMovieArchetypeQuadrupedBody.IRig =
     rigQuadrupedBodyArchetype(body, draw.values);
   const collar: ReturnType<typeof prepareQuadrupedLeadPlan> | undefined =
-    params.collar === undefined ? undefined : prepareQuadrupedLeadPlan(rig, params.collar, "dog", neck);
+    params.collar === undefined
+      ? undefined
+      : prepareQuadrupedLeadPlan(rig, params.collar, "dog", neck);
   if (collar?.success === false)
     return { ...refusedArchetypeConstruction(collar.errors), warnings: collar.warnings };
   const data: AutoMovieArchetype<

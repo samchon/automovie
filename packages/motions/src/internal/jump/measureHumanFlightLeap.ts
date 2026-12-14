@@ -11,5 +11,7 @@ export function measureHumanFlightLeap(
   props: IAutoMovieMotionHumanFlight.IMeasureLeap,
 ): IAutoMovieMotionHumanFlight.ILeapMeasure {
   const measured = prepareSeatedLeap(context, props);
-  return measured.success ? { ...measured, value: measured.value.measure } : measured;
+  return measured.success
+    ? { ...measured, value: measured.value.measure }
+    : measured;
 }

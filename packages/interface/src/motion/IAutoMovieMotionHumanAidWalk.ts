@@ -43,7 +43,10 @@ export namespace IAutoMovieMotionHumanAidWalk {
   export type Track = (filmSecond: number) => IAutoMovieRigidTransform;
 
   /** The aided-walk law and the prop track that moves its aid on the same clock. */
-  export interface ILaw extends Omit<IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanAidWalk>, "plan"> {
+  export interface ILaw extends Omit<
+    IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanAidWalk>,
+    "plan"
+  > {
     /** Prepare the body over the stations that were admitted. */
     plan(
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,

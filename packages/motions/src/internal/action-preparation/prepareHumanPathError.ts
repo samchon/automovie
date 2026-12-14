@@ -16,7 +16,9 @@ export function prepareHumanPathError(
   const key: (times: readonly number[]) => IHumanPathKey[] =
     prepareKeyHumanPath(path, stops);
   return (times: readonly number[]): ((t: number) => number) => {
-    const deviation: ReturnType<typeof prepareHumanPathDeviation> = prepareHumanPathDeviation(key(times));
+    const deviation: ReturnType<typeof prepareHumanPathDeviation> = prepareHumanPathDeviation(
+      key(times),
+    );
     return (t: number): number => deviation(t, path(t));
   };
 }

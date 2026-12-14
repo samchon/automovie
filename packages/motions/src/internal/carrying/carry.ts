@@ -2,9 +2,8 @@ import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannelClaim,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
@@ -15,7 +14,9 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -25,6 +26,8 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { CARRY_INTERRUPTS } from "./carry/CARRY_INTERRUPTS";
 import type { CarryInstant } from "./carry/CarryInstant";
@@ -33,8 +36,6 @@ import type { ICarryPlaces } from "./carry/ICarryPlaces";
 import { carryBetween } from "./carry/carryBetween";
 import { carryPlaces } from "./carry/carryPlaces";
 import { loadedWalkPace } from "./loadedWalkPace";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Walking to a floor point while carrying a load or pushing a wheeled one: a
@@ -114,7 +115,10 @@ export function carry(
     ...(p.pace === undefined ? {} : { pace: p.pace }),
     manner,
   };
-  const measured: ReturnType<typeof AutoMovieMotionHumanBase.route> = AutoMovieMotionHumanBase.route(context, route);
+  const measured: ReturnType<typeof AutoMovieMotionHumanBase.route> = AutoMovieMotionHumanBase.route(
+    context,
+    route,
+  );
   if (measured.value === null) return noHumanMotionValue(measured);
   const routed: IAutoMovieMotionHumanBase.IRouted = measured.value;
   // The hold grows in over the ramp, never past half the walk's steps.
@@ -131,15 +135,30 @@ export function carry(
   if (!clock.success) return { ...clock, errors: [...(measured.success ? [] : measured.errors), ...clock.errors], warnings: [...(measured.warnings ?? []), ...(clock.warnings ?? [])] };
   const phases: IAutoMovieMotionHumanPhases<CarryInstant> = clock.value;
 
-  const travelled: ReturnType<typeof AutoMovieMotionHumanBase.travel> = AutoMovieMotionHumanBase.travel(context, {
-    ...route, phases, start: "start", end: "end",
-  });
-  const warnings: readonly IAutoMovieMotionError[] = [...(measured.warnings ?? []), ...(clock.warnings ?? []), ...(travelled.warnings ?? [])];
+  const travelled: ReturnType<typeof AutoMovieMotionHumanBase.travel> = AutoMovieMotionHumanBase.travel(
+    context,
+    {
+      ...route,
+      phases,
+      start: "start",
+      end: "end",
+    },
+  );
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(measured.warnings ?? []),
+    ...(clock.warnings ?? []),
+    ...(travelled.warnings ?? []),
+  ];
   const metadata = warnings.length === 0 ? {} : { warnings };
   const support = measured.success
     ? { ...travelled, ...metadata }
-    : { ...measured, value: travelled.value,
-        errors: [...measured.errors, ...(travelled.success ? [] : travelled.errors)],
+    : {
+        ...measured,
+        value: travelled.value,
+        errors: [
+          ...measured.errors,
+          ...(travelled.success ? [] : travelled.errors),
+        ],
         ...metadata,
       };
   return prepareHumanSupportedAction(context, phases, support, (base) => {

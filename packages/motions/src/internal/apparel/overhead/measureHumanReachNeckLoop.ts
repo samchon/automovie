@@ -7,10 +7,10 @@ import type {
 
 import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
-import type { IHumanOverHeadMeasure } from "./IHumanOverHeadMeasure";
 import type { IHumanNeckLoopCourse } from "./IHumanNeckLoopCourse";
-import { prepareNeckLoopBearing } from "./prepareNeckLoopBearing";
+import type { IHumanOverHeadMeasure } from "./IHumanOverHeadMeasure";
 import { prepareHumanNeckLoopCourse as course } from "./prepareHumanNeckLoopCourse";
+import { prepareNeckLoopBearing } from "./prepareNeckLoopBearing";
 
 /** Measure the prepared passage on the same displayed entry and recipient. */
 export function measureHumanReachNeckLoop(

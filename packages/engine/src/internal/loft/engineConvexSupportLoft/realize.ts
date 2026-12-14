@@ -99,7 +99,11 @@ export function realize(
     input.maxCells,
   );
   if (!plan.success && plan.value === null) return { ...plan, value: null };
-  const emitted: ReturnType<typeof emitSupportLoft64> = emitSupportLoft64(plan.value!, input.topologyDomain, input.maxVertices);
+  const emitted: ReturnType<typeof emitSupportLoft64> = emitSupportLoft64(
+    plan.value!,
+    input.topologyDomain,
+    input.maxVertices,
+  );
   if (plan.success) return emitted;
   return {
     success: false,

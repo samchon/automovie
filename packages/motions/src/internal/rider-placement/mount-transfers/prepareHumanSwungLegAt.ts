@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 import { HUMAN_MOUNT_PUSH_DORSAL } from "./HUMAN_MOUNT_PUSH_DORSAL";
 import { HUMAN_SWUNG_LEG_LEGS } from "./HUMAN_SWUNG_LEG_LEGS";
@@ -40,7 +43,9 @@ export function prepareHumanSwungLegAt(
     if (first === undefined || last === undefined || peak === undefined)
       continue;
     const travel: IHumanSwungLegBoneKeys["travel"] = [
-      last[0] - first[0], last[1] - first[1], last[2] - first[2],
+      last[0] - first[0],
+      last[1] - first[1],
+      last[2] - first[2],
     ];
     const offset: IHumanSwungLegBoneKeys["offset"] = [
       peak[0] - (first[0] + last[0]) / 2,
@@ -53,7 +58,9 @@ export function prepareHumanSwungLegAt(
       travel,
       offset,
       limits: humanSwungLegBounds(body, bone),
-      dorsal: foot ? Math.max(HUMAN_MOUNT_PUSH_DORSAL, first[0], last[0]) : Infinity,
+      dorsal: foot
+        ? Math.max(HUMAN_MOUNT_PUSH_DORSAL, first[0], last[0])
+        : Infinity,
     });
   }
   return (ratio: number): IHumanSwungLegJoints => {

@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionAxis,
   IAutoMovieConstructionParameter,
   IAutoMovieConstructionSource,
   IAutoMovieConstructionView,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieVector3,
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { CONSTRUCTION_VIEWS_SCALE } from "../internal/solid-construction/CONSTRUCTION_VIEWS_SCALE";

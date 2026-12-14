@@ -17,21 +17,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
 import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
 import { prepareStand } from "../../locomotion/prepareStand";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   composeMotionHumanAction,
 } from "../../phase-clock/composeMotionHumanAction";
+import { locatePhaseFailure } from "../../phase-clock/locatePhaseFailure";
 import { motionClock } from "../../phase-clock/motionClock";
 import { motionClockSequence } from "../../phase-clock/motionClockSequence";
-import { readMotionManner } from "../../phase-clock/readMotionManner";
-import { locatePhaseFailure } from "../../phase-clock/locatePhaseFailure";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
+import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { EASE } from "./EASE";
 import type { IKneelHands } from "./IKneelHands";
 import type { IKneelKey } from "./IKneelKey";
@@ -46,18 +49,15 @@ import type { KneelFootTrajectory } from "./KneelFootTrajectory";
 import type { KneelWriter } from "./KneelWriter";
 import { kneelContacts } from "./kneelContacts";
 import { kneelHands } from "./kneelHands";
-import { kneelThighHands } from "./kneelThighHands";
 import { kneelPhaseSequence } from "./kneelPhaseSequence";
+import { kneelThighHands } from "./kneelThighHands";
 import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareKneelBalance } from "./prepareKneelBalance";
 import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
 import { prepareKneelSwingArm } from "./prepareKneelSwingArm";
 import { prepareKneelWrite } from "./prepareKneelWrite";
 import { solveKneelKeys } from "./solveKneelKeys";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a kneel.
@@ -81,7 +81,9 @@ export function planKneel(
   const hold: number = context.params.hold ?? 1.5;
   const rise: boolean = context.params.rise ?? true;
   const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "hold", hold, { kind: "range", minimum: 0, maximum: null, unit: "s" },
+    "hold",
+    hold,
+    { kind: "range", minimum: 0, maximum: null, unit: "s" },
   );
   if (!admitted.success) return admitted;
   const manner: ReturnType<typeof readMotionManner> = readMotionManner(
@@ -100,7 +102,9 @@ export function planKneel(
     opened.value.posture(0);
   const yaw: number = standing.yaw;
   const target: ReturnType<ReturnType<typeof context.prepareAim>> | undefined =
-    context.params.at === undefined ? undefined : context.prepareAim(context.params.at)(0);
+    context.params.at === undefined
+      ? undefined
+      : context.prepareAim(context.params.at)(0);
   if (target?.success === false) return withContactWarnings(target, manner, opened);
   const placed: ReturnType<typeof solveKneelKeys> = solveKneelKeys(
     body,
@@ -402,15 +406,20 @@ export function planKneel(
   // A kneel that rises leaves the body standing; one that stays down
   // leaves it kneeling (a base transition declares the base it
   // ends in).
-  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-    base: { ...base, contacts },
-    clock,
-    contact: marks[0]!,
-    primitives: [kneelBody, ...handParts],
-  });
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base: { ...base, contacts },
+      clock,
+      contact: marks[0]!,
+      primitives: [kneelBody, ...handParts],
+    },
+  );
   if (!composed.success) return withContactWarnings(composed, manner, opened, target, placed, sequence, rested);
   const trajectory: IAutoMovieMotionHumanActionPlan = composed.value;
-  const physics: ReturnType<typeof humanPhysicsDeclared> = humanPhysicsDeclared(context.params, window);
+  const physics: ReturnType<typeof humanPhysicsDeclared> = humanPhysicsDeclared(
+    context.params,
+    window,
+  );
   const events: ReturnType<typeof display.events> = display.events();
   function withHold(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
     const { prepare, preparePosture, ...plan }: IAutoMovieMotionHumanActionPlan = source;
@@ -436,13 +445,26 @@ export function planKneel(
     };
   }
   function prepareHold(source: IAutoMovieMotionHumanActionPlan): ReturnType<typeof readPreparedHumanPlan> {
-    const resolved: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(source);
-    return resolved.success ? { ...resolved, value: withHold(resolved.value) } : resolved;
+    const resolved: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+      source,
+    );
+    return resolved.success
+      ? { ...resolved, value: withHold(resolved.value) }
+      : resolved;
   }
   const held: ReturnType<typeof readPreparedHumanPlan> = context.settled === true
     ? prepareHold(trajectory)
     : { success: true, value: withHold(trajectory) };
   if (!held.success) return withContactWarnings(held, manner, opened, target, placed, sequence, rested, composed);
-  return withContactWarnings(prepareDryKneeSupport(context, held.value),
-    manner, opened, target, placed, sequence, rested, composed, held);
+  return withContactWarnings(
+    prepareDryKneeSupport(context, held.value),
+    manner,
+    opened,
+    target,
+    placed,
+    sequence,
+    rested,
+    composed,
+    held,
+  );
 }

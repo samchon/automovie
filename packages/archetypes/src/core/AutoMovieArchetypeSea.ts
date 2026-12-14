@@ -8,8 +8,8 @@ import { floatedSeaArchetype } from "../internal/trajectory/floatedSeaArchetype"
 import { motionSeaArchetype } from "../internal/trajectory/motionSeaArchetype";
 import { ofSeaArchetype } from "../internal/trajectory/ofSeaArchetype";
 import { surfaceSeaArchetype } from "../internal/trajectory/surfaceSeaArchetype";
-import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
 
 /**
  * A seeded swell: the sea surface as a sum of sinusoids drawn from a measured

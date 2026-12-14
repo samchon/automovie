@@ -9,8 +9,8 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
 } from "../../authoring";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Stage the kneeling performer's palms on the supplied contact frames, the
@@ -24,61 +24,70 @@ export function prepareHumanCprReach(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { leftPalm, rightPalm, reachSeconds, holdSeconds }: AutoMovieMotionHumanTasks.ICprReach =
     context.params;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "handsPlaced", never>> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "approach", length: reachSeconds, fixed: true, event: false },
-      { name: "handsPlaced", length: holdSeconds, fixed: true },
-    ],
-  });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "handsPlaced", never>> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "approach", length: reachSeconds, fixed: true, event: false },
+        { name: "handsPlaced", length: holdSeconds, fixed: true },
+      ],
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "handsPlaced" | "end"> = clock.value;
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.kneel> = AutoMovieMotionHumanBase.kneel(context, { phases });
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.kneel> = AutoMovieMotionHumanBase.kneel(
+    context,
+    { phases },
+  );
   if (!base.success) return withContactWarnings(base, clock);
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      AutoMovieMotionHumanReach.both(context, {
-        left: {
-          phases,
-          side: "left",
-          recourse: ["lean"],
-          stages: [
-            {
-              type: "goal",
-              start: "handsPlaced",
-              end: "end",
-              touch: true,
-              goal: {
-                effector: { type: "hand", side: "left", surface: "palm" },
-                target: leftPalm,
-                align: "contact",
-                track: "frozen",
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [
+        AutoMovieMotionHumanReach.both(context, {
+          left: {
+            phases,
+            side: "left",
+            recourse: ["lean"],
+            stages: [
+              {
+                type: "goal",
+                start: "handsPlaced",
+                end: "end",
+                touch: true,
+                goal: {
+                  effector: { type: "hand", side: "left", surface: "palm" },
+                  target: leftPalm,
+                  align: "contact",
+                  track: "frozen",
+                },
               },
-            },
-          ],
-        },
-        right: {
-          phases,
-          side: "right",
-          recourse: ["lean"],
-          stages: [
-            {
-              type: "goal",
-              start: "handsPlaced",
-              end: "end",
-              touch: true,
-              goal: {
-                effector: { type: "hand", side: "right", surface: "palm" },
-                target: rightPalm,
-                align: "contact",
-                track: "frozen",
+            ],
+          },
+          right: {
+            phases,
+            side: "right",
+            recourse: ["lean"],
+            stages: [
+              {
+                type: "goal",
+                start: "handsPlaced",
+                end: "end",
+                touch: true,
+                goal: {
+                  effector: { type: "hand", side: "right", surface: "palm" },
+                  target: rightPalm,
+                  align: "contact",
+                  track: "frozen",
+                },
               },
-            },
-          ],
-        },
-      }),
-    ],
-    decisive: "handsPlaced",
-  }), clock);
+            ],
+          },
+        }),
+      ],
+      decisive: "handsPlaced",
+    }),
+    clock,
+  );
 }

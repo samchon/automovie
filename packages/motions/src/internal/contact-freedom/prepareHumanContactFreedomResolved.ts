@@ -5,8 +5,8 @@ import {
 import type {
   IAutoMovieMotionContactFreedomCylinder,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -67,6 +67,14 @@ export function prepareHumanContactFreedomResolved(
     const placed: ReturnType<typeof run> = run(t);
     if (!placed.success) return placed;
     const frame: IAutoMovieRigidTransform = placed.value;
-    return { ...placed, value: resolve(frame.position, runDirection(frame.rotation), contact, hand) };
+    return {
+      ...placed,
+      value: resolve(
+        frame.position,
+        runDirection(frame.rotation),
+        contact,
+        hand,
+      ),
+    };
   };
 }

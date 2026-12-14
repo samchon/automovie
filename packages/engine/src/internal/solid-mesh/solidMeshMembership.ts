@@ -54,8 +54,14 @@ export function solidMeshMembership(
     query: { u, v },
     source: source(u, v),
     residual: false,
-    stationDomain: { start: input.stations[0]!, end: input.stations[input.stations.length - 1]! },
-    phaseDomain: { start: input.phases[0]!, end: input.phases[input.phases.length - 1]! },
+    stationDomain: {
+      start: input.stations[0]!,
+      end: input.stations[input.stations.length - 1]!,
+    },
+    phaseDomain: {
+      start: input.phases[0]!,
+      end: input.phases[input.phases.length - 1]!,
+    },
     period: input.surface.period,
     loops,
   };

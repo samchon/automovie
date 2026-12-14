@@ -6,8 +6,8 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import { length as sectionLength } from "../engineViewSectionConic/length";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { length as sectionLength } from "../engineViewSectionConic/length";
 
 /**
  * Measure two target refinements of the same mapped source.

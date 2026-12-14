@@ -4,9 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanHand,
@@ -15,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -140,7 +140,10 @@ export function operateHand(
   ): IOperateHandFrame {
     const now: ReturnType<ReturnType<typeof operateStatePrepare>> = contact === undefined
       ? rigid!(ratio)
-      : { ...contact, roll: rolls && mechanism.kind === "knob" ? mechanism.turn * ratio : 0 };
+      : {
+          ...contact,
+          roll: rolls && mechanism.kind === "knob" ? mechanism.turn * ratio : 0,
+        };
     const ahead: IAutoMovieVector3 = prepareHumanFramePoint({
       origin: { x: 0, y: 0, z: 0 },
       yaw: posture.yaw,

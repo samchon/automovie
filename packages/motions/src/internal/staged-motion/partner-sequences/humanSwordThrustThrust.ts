@@ -8,21 +8,19 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
-
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareTurnedHandFrame } from "../../rider-placement/riding/prepareTurnedHandFrame";
 import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
 import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
@@ -31,6 +29,7 @@ import { prepareStrikingHeldPoint } from "../../striking-held/prepareStrikingHel
 import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
 import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
+import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
 import { HUMAN_SWORD_CONE } from "./HUMAN_SWORD_CONE";
 import { HUMAN_SWORD_FIX } from "./HUMAN_SWORD_FIX";
 import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
@@ -49,7 +48,6 @@ import { humanSwordTimingTimed } from "./humanSwordTimingTimed";
 import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
 import { humanSwordWeak } from "./humanSwordWeak";
 import { isTakenSwordAttack } from "./isTakenSwordAttack";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Thrust: the point driven straight onto the target at the decisive instant

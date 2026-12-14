@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { readHumanNumericDefault as defaulted } from "../reach-placement/readHumanNumericDefault";
 import { ZERO } from "../reference-frames/ZERO";
@@ -25,7 +26,6 @@ import type { IHeld } from "./IHeld";
 import { SETTLED } from "./SETTLED";
 import { prepareGiven } from "./prepareGiven";
 import { prepareHeldAt } from "./prepareHeldAt";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The hands carried along the incoming velocity after the contact and back,
@@ -123,7 +123,9 @@ export function interceptGive<Instant extends string>(
   const held: IHeld[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   for (const [index, side] of props.sides.entries()) {
-    const found: ReturnType<ReturnType<typeof prepareHeldAt>> = prepareHeldAt(context, side, index)(start);
+    const found: ReturnType<ReturnType<typeof prepareHeldAt>> = prepareHeldAt(context, side, index)(
+      start,
+    );
     warnings.push(...(found.warnings ?? []));
     if (!found.success)
       return { ...found, ...(warnings.length === 0 ? {} : { warnings }) };
@@ -133,11 +135,22 @@ export function interceptGive<Instant extends string>(
   const inputs: IAutoMovieMotionHumanPreparedInput[] = [];
   // The meeting's own reads travel with the give that follows it.
   const reads: Pick<IAutoMovieMotionHumanPreparedPart, "defaults" | "variations"> = {
-    defaults: [...props.intercept.defaults, frequency.use, damping.use, depth.use],
+    defaults: [
+      ...props.intercept.defaults,
+      frequency.use,
+      damping.use,
+      depth.use,
+    ],
     variations: props.intercept.variations,
   };
   for (const hand of held) {
-    const measured: ReturnType<typeof prepareGiven> = prepareGiven(context, hand, shiftAt, times, end);
+    const measured: ReturnType<typeof prepareGiven> = prepareGiven(
+      context,
+      hand,
+      shiftAt,
+      times,
+      end,
+    );
     warnings.push(...(measured.warnings ?? []));
     if (!measured.success) return {
       ...measured,
@@ -145,18 +158,20 @@ export function interceptGive<Instant extends string>(
       ...(warnings.length === 0 ? {} : { warnings }),
     };
     const given: IGiven = measured.value;
-    const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-      start,
-      end,
-      weight,
-      body: context.body,
-      limb: hand.beneath.limb,
-      ...(hand.beneath.input === undefined ? {} : { input: hand.beneath.input.name }),
-      keys: given.keys,
-      positionResult: given.position,
-      command: "AutoMovieMotionHumanIntercept.give",
-      ...(context.work === undefined ? {} : { work: context.work }),
-    });
+    const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+      {
+        start,
+        end,
+        weight,
+        body: context.body,
+        limb: hand.beneath.limb,
+        ...(hand.beneath.input === undefined ? {} : { input: hand.beneath.input.name }),
+        keys: given.keys,
+        positionResult: given.position,
+        command: "AutoMovieMotionHumanIntercept.give",
+        ...(context.work === undefined ? {} : { work: context.work }),
+      },
+    );
     warnings.push(...(fitted.warnings ?? []));
     if (!fitted.success) return {
       ...fitted,
@@ -170,7 +185,13 @@ export function interceptGive<Instant extends string>(
     ...reads,
     tracks,
     inputs,
-    events: [{ name: "secured", time: Math.min(props.phases.end, start + turn.time) }],
+    events: [
+      { name: "secured", time: Math.min(props.phases.end, start + turn.time) },
+    ],
   });
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

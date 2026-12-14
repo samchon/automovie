@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPosture, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** The authored capture second and its supporting posture reader. */
 export interface IStagedCatchTime {

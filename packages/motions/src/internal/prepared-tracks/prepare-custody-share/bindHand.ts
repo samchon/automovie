@@ -18,6 +18,7 @@ import type {
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanGripOnAt } from "../../grasp/prepareHumanGripOnAt";
 import { prepareGripAt } from "../../grip/gripPrepareAt";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
 import { ORIGIN as IDENTITY } from "../../reference-frames/ORIGIN";
@@ -25,7 +26,6 @@ import { ZERO } from "../../reference-frames/ZERO";
 import type { IShareBinding } from "./IShareBinding";
 import type { IShareHands } from "./IShareHands";
 import type { IShareHolder } from "./IShareHolder";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Fix the hand's prop-local offset once, as the rigid Child Of transform.
@@ -71,10 +71,15 @@ export function bindHand(
       { side, target: { type: "site", entity: prop, site: site.id } },
     );
     if (!grip.success) return grip;
-    const closed: ReturnType<NonNullable<typeof grip.value>> = grip.value(holder.start);
+    const closed: ReturnType<NonNullable<typeof grip.value>> = grip.value(
+      holder.start,
+    );
     if (!closed.success) return closed;
     const value: IShareBinding = {
-      wrist: { position: closed.value.goal.point, rotation: closed.value.goal.rotation! },
+      wrist: {
+        position: closed.value.goal.point,
+        rotation: closed.value.goal.rotation!,
+      },
       contact: closed.value.goal.contact!,
       fingers: closed.value.closure.joints,
     };

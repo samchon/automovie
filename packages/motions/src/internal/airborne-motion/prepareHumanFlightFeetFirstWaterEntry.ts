@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -18,6 +17,8 @@ import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadin
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { FEET_FIRST_WATER_BODY } from "./FEET_FIRST_WATER_BODY";
 import { FEET_FIRST_WATER_FEET } from "./FEET_FIRST_WATER_FEET";
 import { FEET_FIRST_WATER_PLANTS } from "./FEET_FIRST_WATER_PLANTS";
@@ -30,7 +31,6 @@ import type { PrepareFeetFirstWaterPath } from "./PrepareFeetFirstWaterPath";
 import { feetFirstWaterRefusal } from "./feetFirstWaterRefusal";
 import { prepareFeetFirstWaterMarkers } from "./prepareFeetFirstWaterMarkers";
 import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Measure the first foot marker of a held direct shape on a bounded water patch. */
 export function prepareHumanFlightFeetFirstWaterEntry(
@@ -43,12 +43,23 @@ export function prepareHumanFlightFeetFirstWaterEntry(
   const { release, support, water }: IFeetFirstWaterEntry = props;
   const { height, x, z }: IFeetFirstWaterPatch = water;
   const released = admitHumanNumericRange("release", release, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
   });
   if (!released.success) return released;
-  const acceleration = admitHumanNumericRange("gravity", props.gravity ?? AutoMovieEngineGravity.STANDARD, {
-    kind: "range", minimum: 0, maximum: null, unit: "m/s²", open: "minimum",
-  });
+  const acceleration = admitHumanNumericRange(
+    "gravity",
+    props.gravity ?? AutoMovieEngineGravity.STANDARD,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m/s²",
+      open: "minimum",
+    },
+  );
   if (!acceleration.success) return acceleration;
   const width: number = x[1] - x[0];
   const depth: number = z[1] - z[0];
@@ -182,7 +193,19 @@ export function prepareHumanFlightFeetFirstWaterEntry(
       },
     ],
   };
-  return withContactWarnings({ ...solved, value: { entry: measurement, takeoff, highestGap, admitPatch, certifyLineup } }, releasePose);
+  return withContactWarnings(
+    {
+      ...solved,
+      value: {
+        entry: measurement,
+        takeoff,
+        highestGap,
+        admitPatch,
+        certifyLineup,
+      },
+    },
+    releasePose,
+  );
 
   function releaseVelocity(): IAutoMovieVector3 {
     if (props.velocity !== undefined) return props.velocity;

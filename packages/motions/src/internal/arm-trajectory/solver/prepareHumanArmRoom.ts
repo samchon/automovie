@@ -212,8 +212,7 @@ export function prepareHumanArmRoom(
         lower: lowerAngles,
         hand: handAngles,
       };
-      if (compareBase === true && matched(snapshot))
-        return measureBase();
+      if (compareBase === true && matched(snapshot)) return measureBase();
       const tuples: readonly (readonly [number, number, number])[] = [
         upperAngles,
         lowerAngles,

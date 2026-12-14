@@ -12,12 +12,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
-import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
-import { readHumanHeldPoint } from "./prepareHumanHeldPoint";
-import { locateHeldPropRefusal } from "./locateHeldPropRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
+import { locateHeldPropRefusal } from "./locateHeldPropRefusal";
+import { readHumanHeldPoint } from "./prepareHumanHeldPoint";
 
 /**
  * Prepare the effector of a held prop's point: the point
@@ -59,7 +59,10 @@ export function prepareHeldPropEffector(
       fix: "name one of the prop's contacts as `point`, or perform the act without a prop",
     }]);
 
-  const pointResult: ReturnType<ReturnType<typeof readHumanHeldPoint>> = readHumanHeldPoint(held)(name, context.entry.time);
+  const pointResult: ReturnType<ReturnType<typeof readHumanHeldPoint>> = readHumanHeldPoint(held)(
+    name,
+    context.entry.time,
+  );
   if (!pointResult.success) return pointResult;
   const named: IAutoMovieMotionHumanHeld.IPointResult = pointResult.value;
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(
@@ -76,16 +79,16 @@ export function prepareHeldPropEffector(
     input: IAutoMovieMotionHumanTouchEffector.Direction,
   ): ReturnType<typeof directionOf> {
     const result: ReturnType<typeof directionOf> = directionOf(input);
-    return result.success ? result : locateHeldPropRefusal(result, context.entry.time);
+    return result.success
+      ? result
+      : locateHeldPropRefusal(result, context.entry.time);
   }
-  const heading: ReturnType<typeof direction> = direction(row.effector.along ?? "fingers");
+  const heading: ReturnType<typeof direction> = direction(
+    row.effector.along ?? "fingers",
+  );
   if (!heading.success) return withContactWarnings(heading, pointResult);
   const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(socket, named.point);
-  const along: IAutoMovieVector3 = across(
-    axisOf,
-    normal,
-    heading.value,
-  );
+  const along: IAutoMovieVector3 = across(axisOf, normal, heading.value);
   let ring: IGeometry["ring"];
   if (row.upright === true) {
     const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -111,7 +114,9 @@ export function prepareHeldPropEffector(
     if (namedRim && radius > 0)
       toward = AutoMovieEngineVector3.scale(radial, 1 / radius);
     else {
-      const facing: ReturnType<typeof direction> = direction(row.effector.facing ?? "palm");
+      const facing: ReturnType<typeof direction> = direction(
+        row.effector.facing ?? "palm",
+      );
       if (!facing.success) return withContactWarnings(facing, pointResult, heading);
       toward = across(axisOf, normal, facing.value);
     }

@@ -1,20 +1,19 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../internal/action-channels/HUMAN_CHANNEL_ORDER";
 import { placeHumanActionResult } from "../internal/action-preparation/placeHumanActionResult";
-import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { prepareHumanReachThread } from "../internal/action-preparation/prepareHumanReachThread";
 import type { HumanOverHeadInput } from "../internal/apparel/overhead/HumanOverHeadInput";
@@ -27,11 +26,13 @@ import {
   prepareHumanArmAnglesAngles,
 } from "../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanOpenPalmReturn } from "../internal/arm-targeting/prepareHumanOpenPalmReturn";
-import { prepareHumanReachFace } from "../internal/held-prop/prepareHumanReachFace";
 import { handToFace } from "../internal/held-prop/handToFace";
+import { prepareHumanReachFace } from "../internal/held-prop/prepareHumanReachFace";
+import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 import type {
   IHumanReachMeasuring as IMeasuring,
 } from "../internal/reach-placement/IHumanReachMeasuring";
+import { prepareHumanReachAnkleCross } from "../internal/reach-placement/prepareHumanReachAnkleCross";
 import {
   prepareHumanReachMeasurement,
 } from "../internal/reach-placement/prepareHumanReachMeasurement";
@@ -47,7 +48,6 @@ import {
 import { reachArm } from "../internal/reach/reachArm";
 import { reachBoth } from "../internal/reach/reachBoth";
 import { reachLeg } from "../internal/reach/reachLeg";
-import { prepareHumanReachAnkleCross } from "../internal/reach-placement/prepareHumanReachAnkleCross";
 import { reachMeet } from "../internal/reach/reachMeet";
 import { reachPoint } from "../internal/reach/reachPoint";
 import { reachPrepareArm } from "../internal/reach/reachPrepareArm";
@@ -262,20 +262,33 @@ export namespace AutoMovieMotionHumanReach {
     const result: ReturnType<typeof handToFace.plan> = handToFace.plan(context);
     const action: typeof result.value = result.value;
     if (action === null) return noHumanMotionValue(result);
-    const prepared: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(result, context);
+    const prepared: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+      result,
+      context,
+    );
     const motion: typeof prepared.value = prepared.value;
     if (motion === null) return noHumanMotionValue(prepared);
     const value: Omit<IPreparedFaceTask, "decisive"> = {
       end: motion.end,
-      part: prepareHumanPlan(motion, context.carrier === undefined ? undefined : {
-        name: "faceTask",
-        start: 0,
-        end: motion.end,
-        channels: HUMAN_CHANNEL_ORDER.filter((channel) => action.channels?.includes(channel)),
-      }),
+      part: prepareHumanPlan(
+        motion,
+        context.carrier === undefined
+          ? undefined
+          : {
+              name: "faceTask",
+              start: 0,
+              end: motion.end,
+              channels: HUMAN_CHANNEL_ORDER.filter((channel) =>
+                action.channels?.includes(channel),
+              ),
+            },
+      ),
     };
     return prepared.success
-      ? { ...prepared, value: { ...value, decisive: motion.decisive ?? "ready" } }
+      ? {
+          ...prepared,
+          value: { ...value, decisive: motion.decisive ?? "ready" },
+        }
       : { ...prepared, value };
   }
 
@@ -740,7 +753,9 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ILeg<Instant> | IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
   ): ReturnType<typeof reachLeg<Instant>> {
-    return "type" in props ? prepareHumanReachAnkleCross(context, props) : reachLeg(context, props);
+    return "type" in props
+      ? prepareHumanReachAnkleCross(context, props)
+      : reachLeg(context, props);
   }
 
   /**
@@ -912,7 +927,6 @@ export namespace AutoMovieMotionHumanReach {
   ): (point: IAutoMovieVector3) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
     return prepareHumanReachPointMeasurement(context, props);
   }
-
 
   /** A prepared face task and its action clock. */
   interface IPreparedFaceTask {

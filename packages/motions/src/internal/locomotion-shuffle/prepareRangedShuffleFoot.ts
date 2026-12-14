@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedRoot,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { prepareSwingAnkle } from "../action-preparation/prepareSwingAnkle";

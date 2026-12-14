@@ -1,10 +1,10 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftCapRead,
   IAutoMovieLoftCapSource,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewRead,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -54,14 +54,17 @@ export function jet(
     );
   const local: ReturnType<typeof nativeJet> = nativeJet(inputs.value);
   if (!local.success) return local;
-  return { ...local, value: {
-    native: local.value,
-    f: [frame.value, frame.first, frame.second].map(
-      (value: IAutoMovieLoftSectionFrame): number[] => [
-        ...value.origin,
-        ...value.u,
-        ...value.v,
-      ],
-    ),
-  } };
+  return {
+    ...local,
+    value: {
+      native: local.value,
+      f: [frame.value, frame.first, frame.second].map(
+        (value: IAutoMovieLoftSectionFrame): number[] => [
+          ...value.origin,
+          ...value.u,
+          ...value.v,
+        ],
+      ),
+    },
+  };
 }

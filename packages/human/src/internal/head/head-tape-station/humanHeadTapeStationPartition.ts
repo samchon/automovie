@@ -1,4 +1,3 @@
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import {
   AutoMovieEngineLoftSectionNative,
   AutoMovieEngineLoftViewRead,
@@ -12,8 +11,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanHeadTapeStationVector } from "./humanHeadTapeStationVector";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanHeadTapeStationVector } from "./humanHeadTapeStationVector";
 
 /**
  * Keep quadrature inside each original scalar span instead of integrating

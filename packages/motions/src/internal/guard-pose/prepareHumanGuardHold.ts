@@ -1,16 +1,15 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
@@ -18,6 +17,9 @@ import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareHumanGuard } from "../body-kinematics/prepareHumanGuard";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 import {
   prepareHumanStopScalarCurve,
@@ -26,8 +28,6 @@ import { prepareHumanBeneathObservation } from "../reference-frames/prepareHuman
 import type { IHumanGuardKey } from "./IHumanGuardKey";
 import { readHumanGuardFitTimes } from "./readHumanGuardFitTimes";
 import { readHumanGuardStance } from "./readHumanGuardStance";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Keep the hands at their authored guard targets through the window. */
 export function prepareHumanGuardHold<Instant extends string>(
@@ -53,9 +53,16 @@ export function prepareHumanGuardHold<Instant extends string>(
       reason: `the guard ends at ${end} s, not after it starts at ${start} s`,
       fix: "end the guard at an instant after the one it starts at",
     }], start);
-  const instant: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("ready", ready, {
-    kind: "range", minimum: start, maximum: end, unit: "s",
-  });
+  const instant: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "ready",
+    ready,
+    {
+      kind: "range",
+      minimum: start,
+      maximum: end,
+      unit: "s",
+    },
+  );
   if (!instant.success) return humanValidationFailure(context, instant.errors, start);
   const sides: readonly AutoMovieHumanSide[] = props.sides ?? ["left", "right"];
   if (sides.length === 0)
@@ -70,7 +77,10 @@ export function prepareHumanGuardHold<Instant extends string>(
     context.beneath ?? [];
   const read: ReturnType<typeof prepareHumanBeneathObservation> =
     beneath.length === 0
-      ? (): ReturnType<typeof read> => ({ success: true, value: context.entry.posture })
+      ? (): ReturnType<typeof read> => ({
+          success: true,
+          value: context.entry.posture,
+        })
       : prepareHumanBeneathObservation(context, props.phases.end);
   const guard: ReturnType<typeof prepareHumanGuard> = prepareHumanGuard(
     context.body,
@@ -89,10 +99,16 @@ export function prepareHumanGuardHold<Instant extends string>(
       errors.push(...sample.errors);
       continue;
     }
-    const posture: IAutoMovieMotionHumanPosture = { ...sample.value, limbs: {} };
+    const posture: IAutoMovieMotionHumanPosture = {
+      ...sample.value,
+      limbs: {},
+    };
     keys.push({
       type: time === start || time === end ? "stop" : "pass",
-      time, posture, pose: resolve(posture), goals: guard(posture),
+      time,
+      posture,
+      pose: resolve(posture),
+      goals: guard(posture),
     });
   }
   if (errors.length !== 0) return { success: false, value: null, errors, warnings };
@@ -104,13 +120,27 @@ export function prepareHumanGuardHold<Instant extends string>(
       );
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
   for (const side of sides) {
-    const limb: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
-    const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(context.body, limb);
+    const limb: "leftArm" | "rightArm" = side === "left"
+      ? "leftArm"
+      : "rightArm";
+    const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+      context.body,
+      limb,
+    );
     const shown: IHumanShownGoalKey[] = [];
     for (const [index, key] of keys.entries()) {
-      context.work?.({ kind: "fit", operation: "fitHumanLimb", command: "AutoMovieMotionHumanGuard.hold" });
+      context.work?.({
+        kind: "fit",
+        operation: "fitHumanLimb",
+        command: "AutoMovieMotionHumanGuard.hold",
+      });
       const fitted: ReturnType<typeof fit> = fit(
-        key.pose, key.goals[limb], [], undefined, undefined, context.offset + key.time,
+        key.pose,
+        key.goals[limb],
+        [],
+        undefined,
+        undefined,
+        context.offset + key.time,
       );
       function locate(error: IAutoMovieMotionError): IAutoMovieMotionError {
         const axis: string = `keys[${index}].${error.axis}`;
@@ -134,13 +164,25 @@ export function prepareHumanGuardHold<Instant extends string>(
           reason: `the ${limb} took no swivel at its guard key`,
           fix: "move the goal within the limb's reach, off its root",
         }], key.time, key.goals[limb].point), { warnings });
-      shown.push({ type: key.type, time: key.time, posture: key.posture, pose: fitted.value.pose });
+      shown.push({
+        type: key.type,
+        time: key.time,
+        posture: key.posture,
+        pose: fitted.value.pose,
+      });
     }
     const track: IAutoMovieMotionHumanPreparedLimb = prepareHumanGoalLimb(
-      context, limb, beneath.length === 0 ? undefined : context.body.surfaces.regions.face.bone,
-      shown, start, end,
+      context,
+      limb,
+      beneath.length === 0 ? undefined : context.body.surfaces.regions.face.bone,
+      shown,
+      start,
+      end,
     );
     tracks.push(weight === undefined ? track : { ...track, weight });
   }
-  return withContactWarnings({ success: true, value: prepareHumanPart({ tracks }) }, { warnings });
+  return withContactWarnings(
+    { success: true, value: prepareHumanPart({ tracks }) },
+    { warnings },
+  );
 }

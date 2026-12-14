@@ -4,16 +4,16 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionContactFreedomSlab,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanSlipRing,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /**
  * The hole's axis in the hand's frame, for the placement owner to free its
@@ -32,7 +32,10 @@ export function ringRoll(
   if (!custody.success) return custody;
   const held: IAutoMovieMotionHumanCustody.ICustody | null = custody.value;
   if (held?.side !== side) return { ...custody, value: undefined };
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, context.params.prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    context.params.prop,
+  );
   if (!binding.success) return withContactWarnings(binding, custody);
   const wear: IAutoMovieAffordance | undefined = binding.value.prop
     .affordances?.find((site: IAutoMovieAffordance): boolean => site.id === "wear" && site.kind === "socket");
@@ -44,14 +47,17 @@ export function ringRoll(
       reason: "the wearable does not declare a compatible contact",
       fix: "use a staged ring with a wear socket",
     }, context.offset), custody);
-  return { ...custody, value: {
-    type: "slab",
-    normal: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
-        held.offset.rotation,
-        wear.frame.rotation,
+  return {
+    ...custody,
+    value: {
+      type: "slab",
+      normal: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(
+          held.offset.rotation,
+          wear.frame.rotation,
+        ),
+        { x: 0, y: 1, z: 0 },
       ),
-      { x: 0, y: 1, z: 0 },
-    ),
-  } };
+    },
+  };
 }

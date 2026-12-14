@@ -17,8 +17,11 @@ export function flightPrepareDive(
   props: IAutoMovieMotionHumanFlight.IDive,
 ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IPreparedDive, IAutoMovieMotionError, null> {
   const prepared: ReturnType<typeof prepareHumanFlightDiveLineupPrepare> =
-    prepareHumanFlightDiveLineupPrepare(context, props, (entry: IAutoMovieMotionHumanFlight.IWaterEntry): ReturnType<typeof flightPrepareWaterEntry> =>
-      flightPrepareWaterEntry(context, entry),
+    prepareHumanFlightDiveLineupPrepare(
+      context,
+      props,
+      (entry: IAutoMovieMotionHumanFlight.IWaterEntry): ReturnType<typeof flightPrepareWaterEntry> =>
+        flightPrepareWaterEntry(context, entry),
     );
   if (!prepared.success) return prepared;
   const { entry, prepareLineup }: typeof prepared.value = prepared.value;

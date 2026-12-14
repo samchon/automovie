@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { solidMeshIncidenceWalks } from "../internal/solid-mesh/solidMeshIncidenceWalks";

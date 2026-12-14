@@ -108,10 +108,13 @@ export async function encodePhysicalPlayback(
     held,
   };
   let overflow: string | undefined;
-  const serialized: string = JSON.stringify(header, (key: string, value: unknown): unknown => {
-    if (typeof value === "number" && Math.abs(value) === Infinity) overflow ??= key;
-    return value;
-  });
+  const serialized: string = JSON.stringify(
+    header,
+    (key: string, value: unknown): unknown => {
+      if (typeof value === "number" && Math.abs(value) === Infinity) overflow ??= key;
+      return value;
+    },
+  );
   if (overflow !== undefined)
     return refusePhysicalPlayback(
       "metadata", "metadata", overflow, "Measures representable in the archive header",

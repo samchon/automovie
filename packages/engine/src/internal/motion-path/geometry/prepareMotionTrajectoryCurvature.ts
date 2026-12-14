@@ -1,6 +1,6 @@
+import { smoothstep } from "../../keyframes/envelopes/smoothstep";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
-import { smoothstep } from "../../keyframes/envelopes/smoothstep";
 
 /**
  * A reader of a clothoid or Bloss row's curvature at a ground distance into

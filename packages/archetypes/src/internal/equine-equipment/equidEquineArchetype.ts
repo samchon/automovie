@@ -1,9 +1,9 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { EquineHeaded } from "../equine-body-placement/EquineHeaded";
 import { EquineNodding } from "../equine-body-placement/EquineNodding";
@@ -13,6 +13,7 @@ import { EQUINE_BREATHING_NOSTRILS } from "../quadruped-anatomy/EQUINE_BREATHING
 import { EQUINE_BREATHING_RIBCAGE } from "../quadruped-anatomy/EQUINE_BREATHING_RIBCAGE";
 import { layQuadrupedBodyArchetype } from "../quadruped-anatomy/layQuadrupedBodyArchetype";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { EQUINE_PACK_BANDS } from "./EQUINE_PACK_BANDS";
 import type { EquineTackDimensions } from "./EquineTackDimensions";
@@ -45,16 +46,20 @@ export function equidEquineArchetype(
     trick: {},
   } satisfies Readonly<Record<AutoMovieArchetypeEquine.Tack, object>>);
   const seatSize: number | undefined = draw.model<AutoMovieArchetypeEquine.Seat>(
-    "seat", params.seat, AutoMovieArchetypeEquine.SEATS,
+    "seat",
+    params.seat,
+    AutoMovieArchetypeEquine.SEATS,
   ).figures.seatSize;
   const reinWidth: number | undefined = draw.model<AutoMovieArchetypeEquine.Rein>(
-    "rein", params.rein, AutoMovieArchetypeEquine.REINS,
+    "rein",
+    params.rein,
+    AutoMovieArchetypeEquine.REINS,
   ).figures.reinWidth;
   // A pack saddle draws its own dimension beside the equid's.
   const bands: Readonly<Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>> =
     tack === "pack"
       ? { ...profile?.bands, ...EQUINE_PACK_BANDS }
-      : profile?.bands ?? {};
+      : (profile?.bands ?? {});
   const drawn: Partial<Record<AutoMovieArchetypeEquine.Free, number>> = {
     ...draw.dimensions(bands),
     ...profile?.figures,
@@ -130,8 +135,7 @@ export function equidEquineArchetype(
       }),
     };
   } catch (error) {
-    if (isArchetypeError(error))
-      return refusedArchetypeConstruction([error]);
+    if (isArchetypeError(error)) return refusedArchetypeConstruction([error]);
     throw error;
   }
 }

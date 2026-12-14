@@ -16,7 +16,10 @@ export function admitConstruction(
     reason: string,
     value: unknown = root.name,
   ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
-    return refuseGeometry("construction", reason, { path: "$input.root", value });
+    return refuseGeometry("construction", reason, {
+      path: "$input.root",
+      value,
+    });
   }
   const seen: Set<string> = new Set();
   /** Check a node, then return the names produced below it. */
@@ -46,7 +49,10 @@ export function admitConstruction(
     switch (node.type) {
       case "view":
       case "source":
-        return { success: true, value: { views: new Set([name]), faces: new Set([name]) } };
+        return {
+          success: true,
+          value: { views: new Set([name]), faces: new Set([name]) },
+        };
       case "profile": {
         const faces: Set<string> = new Set();
         for (const loop of node.loops)
@@ -71,9 +77,17 @@ export function admitConstruction(
         const checkedPart = check(node.part);
         if (!checkedPart.success) return checkedPart;
         const part = checkedPart.value;
-        const missingPartFace = need(part.views, node.seed.partFace, "part face");
+        const missingPartFace = need(
+          part.views,
+          node.seed.partFace,
+          "part face",
+        );
         if (missingPartFace !== null) return missingPartFace;
-        const missingHostFace = need(host.faces, node.seed.hostFace, "host face");
+        const missingHostFace = need(
+          host.faces,
+          node.seed.hostFace,
+          "host face",
+        );
         if (missingHostFace !== null) return missingHostFace;
         if (node.fair !== undefined && node.fair <= 0)
           return invalid(
@@ -175,7 +189,10 @@ export function admitConstruction(
       case "split": {
         /** Refuse a split field outside its declared range, naming it. */
         function refuse(what: string): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
-          return invalid(`realizeAutoMovieConstruction: ${name}'s ${what}`, name);
+          return invalid(
+            `realizeAutoMovieConstruction: ${name}'s ${what}`,
+            name,
+          );
         }
         const checkedHost = check(node.host);
         if (!checkedHost.success) return checkedHost;
@@ -202,7 +219,9 @@ export function admitConstruction(
           const invalidPlane = flat(hostCut.plane, "host cut");
           if (invalidPlane !== null) return invalidPlane;
         } else if (hostCut !== undefined && hostCut.riseMetres <= 0) {
-          return refuse(`host arch rise ${hostCut.riseMetres} m is not positive`);
+          return refuse(
+            `host arch rise ${hostCut.riseMetres} m is not positive`,
+          );
         }
         if (node.compose !== undefined) {
           const invalidPlane = flat(node.compose.plane, "compose");

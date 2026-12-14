@@ -1,7 +1,4 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstruction,
   IAutoMovieConstructionChartPoint,
@@ -15,8 +12,10 @@ import type {
   IAutoMovieConstructionTrim,
   IAutoMovieConstructionView,
   IAutoMovieConstructionWidths,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidIntersection,
@@ -26,13 +25,11 @@ import type {
   IAutoMovieSolidTrim,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftStations } from "../../geometry/AutoMovieEngineLoftStations";
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidBodyMerge } from "../../geometry/AutoMovieEngineSolidBodyMerge";
-import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { AutoMovieEngineSolidIntersection } from "../../geometry/AutoMovieEngineSolidIntersection";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidTrim } from "../../geometry/AutoMovieEngineSolidTrim";
@@ -43,7 +40,10 @@ import { constructionProfileSkin } from "../construction-profile/constructionPro
 import { closeConstructionSkin } from "../construction-skin/closeConstructionSkin";
 import { meshConstructionSkin } from "../construction-skin/meshConstructionSkin";
 import { constructionSplitRealize } from "../construction-split/constructionSplitRealize";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
+import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { IRealizeConstructionRegion } from "./IRealizeConstructionRegion";
 import { admitConstruction } from "./admitConstruction";
@@ -157,7 +157,9 @@ export function realizeConstruction(
     findings?: IAutoMovieConstructionState.IState["diagnostics"][number]["findings"],
   ): void {
     state.diagnostics.push({
-      node, contract, detail,
+      node,
+      contract,
+      detail,
       ...(findings === undefined ? {} : { findings }),
     });
   }
@@ -177,7 +179,10 @@ export function realizeConstruction(
         i === 0 && findings !== undefined
           ? own === undefined
             ? findings
-            : [...own, ...findings.filter((item: IAutoMovieGeometryError): boolean => !own.includes(item))]
+            : [
+                ...own,
+                ...findings.filter((item: IAutoMovieGeometryError): boolean => !own.includes(item)),
+              ]
           : own;
       report(node, d.contract, d.detail, original);
     }
@@ -222,8 +227,7 @@ export function realizeConstruction(
         if (!replaced.success) {
           override.error = readGeometryFailureReason(replaced);
           override.findings = replaced.errors;
-        }
-        else {
+        } else {
           chain = replaced.value;
           override.applied = true;
         }
@@ -251,7 +255,12 @@ export function realizeConstruction(
         (pole: IAutoMovieLoftChain["pole"]): number[] =>
           pole?.source === undefined ? [] : [pole.source.station],
       );
-      const stations: ReturnType<typeof AutoMovieEngineLoftStations.bisect> = AutoMovieEngineLoftStations.bisect(chain, first, last, chord);
+      const stations: ReturnType<typeof AutoMovieEngineLoftStations.bisect> = AutoMovieEngineLoftStations.bisect(
+        chain,
+        first,
+        last,
+        chord,
+      );
       if (stations.warnings !== undefined)
         for (const warning of stations.warnings)
           report(node.name, "surface", warning.reason, [warning]);
@@ -278,11 +287,17 @@ export function realizeConstruction(
       state.chainSurfaces.push(surface);
     } catch (error: unknown) {
       if (node.type !== "source") throw error;
-      const reason: string = error instanceof Error ? error.message : String(error);
-      const failure: ReturnType<typeof refuseGeometry> = refuseGeometry("surface", reason, {
-        path: "$input.root",
-        value: node.name,
-      });
+      const reason: string = error instanceof Error
+        ? error.message
+        : String(error);
+      const failure: ReturnType<typeof refuseGeometry> = refuseGeometry(
+        "surface",
+        reason,
+        {
+          path: "$input.root",
+          value: node.name,
+        },
+      );
       return report(
         node.name,
         "source",
@@ -456,13 +471,24 @@ export function realizeConstruction(
           for (const error of port.errors)
             report(node.name, "contact port", error.reason, [error]);
         if (port?.success && port.value !== null) {
-          constructionPortRealize(port.value, body, state, walk, report, snapshot);
+          constructionPortRealize(
+            port.value,
+            body,
+            state,
+            walk,
+            report,
+            snapshot,
+          );
           if (!state.faces.has(node.name))
             absorb(node.name, merged.diagnostics, attempted.success ? undefined : attempted.errors);
           return;
         }
       }
-      absorb(node.name, merged.diagnostics, attempted.success ? undefined : attempted.errors);
+      absorb(
+        node.name,
+        merged.diagnostics,
+        attempted.success ? undefined : attempted.errors,
+      );
       return restoreConstructionState(body, state, snapshot);
     }
     absorb(node.name, merged.diagnostics);
@@ -540,7 +566,10 @@ export function realizeConstruction(
     );
     const points: AutoMovieVector3Tuple[] = [];
     for (const [u, v] of chart) {
-      const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(u, v);
+      const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
+        u,
+        v,
+      );
       if (sampled.warnings !== undefined)
         for (const warning of sampled.warnings)
           report(node.name, "trim", warning.reason, [warning]);
@@ -548,15 +577,19 @@ export function realizeConstruction(
         return report(node.name, "trim", readGeometryFailureReason(sampled), sampled.errors);
       points.push(sampled.value.p);
     }
-    const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, surface);
-    const vertices: number[] = points.map((point: AutoMovieVector3Tuple, m: number): number =>
-      AutoMovieEngineSolidMeshWrite.vertex(
-        body.mesh,
-        point,
-        owner,
-        chart[m]![0],
-        chart[m]![1],
-      ),
+    const owner: number = AutoMovieEngineSolidMeshWrite.owner(
+      body.mesh,
+      surface,
+    );
+    const vertices: number[] = points.map(
+      (point: AutoMovieVector3Tuple, m: number): number =>
+        AutoMovieEngineSolidMeshWrite.vertex(
+          body.mesh,
+          point,
+          owner,
+          chart[m]![0],
+          chart[m]![1],
+        ),
     );
     body.faces[index]!.cycles.push({
       kind: "hole",
@@ -604,7 +637,9 @@ export function realizeConstruction(
 
   walk(construction.root);
   if (withSkin) {
-    const drawn: ReturnType<typeof AutoMovieEngineSolidBody.draw> = AutoMovieEngineSolidBody.draw(body);
+    const drawn: ReturnType<typeof AutoMovieEngineSolidBody.draw> = AutoMovieEngineSolidBody.draw(
+      body,
+    );
     if (drawn.warnings !== undefined)
       for (const warning of drawn.warnings)
         report(warning.face, "face triangulation", warning.reason, [warning]);
@@ -690,17 +725,30 @@ export function realizeConstruction(
             for (const warning of sampled.warnings)
               report(construction.name, "fill", warning.reason, [warning]);
           if (!sampled.success) {
-            report(construction.name, "fill", readGeometryFailureReason(sampled), sampled.errors);
+            report(
+              construction.name,
+              "fill",
+              readGeometryFailureReason(sampled),
+              sampled.errors,
+            );
             continue;
           }
           point = sampled.value;
         } else {
-          const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(station, phase);
+          const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
+            station,
+            phase,
+          );
           if (sampled.warnings !== undefined)
             for (const warning of sampled.warnings)
               report(construction.name, "fill", warning.reason, [warning]);
           if (!sampled.success) {
-            report(construction.name, "fill", readGeometryFailureReason(sampled), sampled.errors);
+            report(
+              construction.name,
+              "fill",
+              readGeometryFailureReason(sampled),
+              sampled.errors,
+            );
             continue;
           }
           point = sampled.value.p;
@@ -727,7 +775,10 @@ export function realizeConstruction(
       }
       regions.push({ vertices: [nearest], radius });
     }
-    const faired: ReturnType<typeof fairSolidMesh> = fairSolidMesh(body.mesh, regions);
+    const faired: ReturnType<typeof fairSolidMesh> = fairSolidMesh(
+      body.mesh,
+      regions,
+    );
     if (faired.warnings !== undefined)
       for (const warning of faired.warnings)
         report(construction.name, "fill", warning.reason, [warning]);

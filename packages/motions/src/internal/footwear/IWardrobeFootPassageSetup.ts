@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IWardrobeFootPassage } from "./IWardrobeFootPassage";
 import type { IWardrobeFootPresentation } from "./IWardrobeFootPresentation";

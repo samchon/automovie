@@ -20,11 +20,11 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { measure } from "../gesture-vocabulary/phrases/measure-human-hand-voice/measure";
-import { prepareHumanHandVoice } from "../prepared-tracks/prepareHumanHandVoice";
-import { prepareSupportedInstrument } from "./prepareSupportedInstrument";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanHandVoice } from "../prepared-tracks/prepareHumanHandVoice";
+import { prepareSupportedInstrument } from "./prepareSupportedInstrument";
 
 /** Voice the notes and reserve the performing hands and optional pedal across the passage. */
 export function prepareInstrumentPlayAction(
@@ -97,19 +97,31 @@ export function prepareInstrumentPlayAction(
   const recovery: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "duration",
     phases.end,
-    { kind: "range", minimum: phases.time("recover"), maximum: null, unit: "s", open: "minimum" },
+    {
+      kind: "range",
+      minimum: phases.time("recover"),
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
   );
   if (!recovery.success) return withContactWarnings(
     humanValidationFailure(context, recovery.errors, phases.time("recover")), supported, hand, site, clock,
   );
-  const voice: ReturnType<typeof prepareHumanHandVoice> = prepareHumanHandVoice(context, {
-    phases,
-    instrument,
-    notes,
-    ...(strums === undefined ? {} : { strums }),
-    start: "start",
-    time: "play",
-  }, score, supported?.value.mounting, true);
+  const voice: ReturnType<typeof prepareHumanHandVoice> = prepareHumanHandVoice(
+    context,
+    {
+      phases,
+      instrument,
+      notes,
+      ...(strums === undefined ? {} : { strums }),
+      start: "start",
+      time: "play",
+    },
+    score,
+    supported?.value.mounting,
+    true,
+  );
   const foot: ReturnType<typeof AutoMovieMotionHumanFoot.pedal> | undefined = pedal === undefined
     ? undefined
     : AutoMovieMotionHumanFoot.pedal(context, { ...pedal, phases });
@@ -120,10 +132,16 @@ export function prepareInstrumentPlayAction(
     ...(voice.success ? [] : [voice]),
     ...(foot?.success === false ? [foot] : []),
   ];
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts,
-    decisive: "note1",
-  }), supported, hand, site, clock);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts,
+      decisive: "note1",
+    }),
+    supported,
+    hand,
+    site,
+    clock,
+  );
 }

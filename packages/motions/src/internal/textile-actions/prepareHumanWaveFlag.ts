@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -16,13 +15,17 @@ import type { AutoMovieMotionHumanTextile } from "../../everyday/AutoMovieMotion
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Wave a rigid staff and let the cloth solver follow the sewn hoist. */
 export function prepareHumanWaveFlag(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTextile.IWave>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { flag, staff, side, frame, outward, inward, settle } = context.params;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, flag);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    flag,
+  );
   if (!binding.success) return binding;
   const domain: typeof binding.value.prop.soft = binding.value.prop.soft;
   if (domain === undefined || !("lattice" in domain) || domain.lattice.columns < 2 ||
@@ -36,42 +39,65 @@ export function prepareHumanWaveFlag(
       fix: "place a soft flag with its complete hoist bound to this staff",
     }, context.offset);
   const out = admitHumanNumericRange("outward", outward.seconds, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!out.success) return out;
   const back = admitHumanNumericRange("inward", inward.seconds, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!back.success) return back;
   const settled = admitHumanNumericRange("settle", settle.seconds, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!settled.success) return settled;
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing" | "extended" | "reversed", "settled">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "swing", length: out.value, fixed: true, event: false },
-      { name: "extended", length: back.value, fixed: true },
-      { name: "reversed", length: settled.value, fixed: true },
-    ],
-    names: { end: "settled" },
-  });
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing" | "extended" | "reversed", "settled">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "swing", length: out.value, fixed: true, event: false },
+        { name: "extended", length: back.value, fixed: true },
+        { name: "reversed", length: settled.value, fixed: true },
+      ],
+      names: { end: "settled" },
+    },
+  );
   if (!timing.success) return withContactWarnings(timing, out, back, settled);
   const phases: typeof timing.value = timing.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [AutoMovieMotionHumanCustody.move(context, {
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      lead: side,
-      prop: staff,
-      frame,
-      path: [
-        { time: "extended", pose: outward.pose },
-        { time: "reversed", pose: inward.pose },
-        { time: "settled", pose: settle.pose },
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanCustody.move(context, {
+          phases,
+          lead: side,
+          prop: staff,
+          frame,
+          path: [
+            { time: "extended", pose: outward.pose },
+            { time: "reversed", pose: inward.pose },
+            { time: "settled", pose: settle.pose },
+          ],
+          recourse: [],
+        }),
       ],
-      recourse: [],
-    })],
-    decisive: "reversed",
-  }), out, back, settled, timing);
+      decisive: "reversed",
+    }),
+    out,
+    back,
+    settled,
+    timing,
+  );
 }

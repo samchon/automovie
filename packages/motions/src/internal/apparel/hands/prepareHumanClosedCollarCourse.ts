@@ -19,18 +19,18 @@ import type {
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { HumanThreadInput } from "../overhead/HumanThreadInput";
 import type { IHumanClosedCollarCourse as ICollarCourse } from "../overhead/IHumanClosedCollarCourse";
 import { CLOSED_COLLAR_HEAD as HEAD } from "./CLOSED_COLLAR_HEAD";
 import { CLOSED_COLLAR_UPPER as UPPER } from "./CLOSED_COLLAR_UPPER";
-import { wardrobeFinding } from "./wardrobeFinding";
 import type { IHeadFootprint } from "./prepare-human-closed-collar-course/IHeadFootprint";
 import { certifyCourse } from "./prepare-human-closed-collar-course/certifyCourse";
 import { readHead } from "./prepare-human-closed-collar-course/readHead";
 import { readWardrobeAffordance } from "./readWardrobeAffordance";
+import { wardrobeFinding } from "./wardrobeFinding";
 import { wardrobeOpeningMidpoint } from "./wardrobeOpeningMidpoint";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Clegg et al.'s alignment and traversal split, specialized to rigid axial
@@ -98,7 +98,11 @@ function course(
     prepareHumanCollidersPlaced(context.body, requested)(bones);
   // The aperture constrains its plane. The material sweep checks clearance
   // as the rim reaches the neck plane, which can lie above part of the chin.
-  const footprint: ReturnType<typeof readHead> = readHead(colliders, seated, context.entry.time);
+  const footprint: ReturnType<typeof readHead> = readHead(
+    colliders,
+    seated,
+    context.entry.time,
+  );
   if (!footprint.success) return footprint;
   const head: IHeadFootprint = footprint.value;
   const tolerance: number = AutoMovieEngineFilmTolerance.RIGID;
@@ -127,7 +131,12 @@ function course(
   });
   const clear: IAutoMovieRigidTransform = place(seated);
   if (stage === "prepare") {
-    const obstruction = certifyCourse(shapes, colliders, [start, opening, clear], garment);
+    const obstruction = certifyCourse(
+      shapes,
+      colliders,
+      [start, opening, clear],
+      garment,
+    );
     if (obstruction !== undefined) return obstruction;
   }
   return { ...footprint, value: { entry: start, opening, clear } };

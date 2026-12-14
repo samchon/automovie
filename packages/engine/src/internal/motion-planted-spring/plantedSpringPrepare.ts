@@ -83,7 +83,12 @@ export function plantedSpringPrepare(props: AutoMovieEngineMotionPlantedSpring.I
     now = next;
   }
   samples.push(now);
-  return failure("recoil", now, "the strut has not recoiled after three seconds", "Adjust the supported load, stiffness or entry velocity to produce a complete recoil.");
+  return failure(
+    "recoil",
+    now,
+    "the strut has not recoiled after three seconds",
+    "Adjust the supported load, stiffness or entry velocity to produce a complete recoil.",
+  );
 
   function failure(
     cause: AutoMovieEngineMotionPlantedSpring.ICompressionError["cause"],

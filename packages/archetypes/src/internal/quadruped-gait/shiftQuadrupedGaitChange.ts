@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { QUADRUPED_LEADED_GAITS } from "./QUADRUPED_LEADED_GAITS";
 import type { IQuadrupedStridePlanStride } from "./IQuadrupedStridePlanStride";
+import { QUADRUPED_LEADED_GAITS } from "./QUADRUPED_LEADED_GAITS";
 import { QUADRUPED_STRIDE_PLAN_LIMBS } from "./QUADRUPED_STRIDE_PLAN_LIMBS";
 import { phaseQuadrupedGaitArchetype } from "./phaseQuadrupedGaitArchetype";
 

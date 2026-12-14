@@ -1,7 +1,10 @@
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
@@ -11,8 +14,6 @@ import { SCENIC_CONTAINER_CONSTRUCTION_NAMES } from "./SCENIC_CONTAINER_CONSTRUC
 import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
 import type { ScenicContainerConstructionBuilder } from "./ScenicContainerConstructionBuilder";
 import type { ScenicContainerConstructionDrawContact } from "./ScenicContainerConstructionDrawContact";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Draw the four dimensions for the selected shape before building its solids.

@@ -14,10 +14,10 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTOR
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
 import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
-import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
-import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
+import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
+import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
 import type { IPrepareSupportLiftTrajectoryTrajectory } from "../locomotion/IPrepareSupportLiftTrajectoryTrajectory";
 import type { ISupportInterval } from "../locomotion/ISupportInterval";
 import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "../locomotion/PREPARE_SUPPORT_HELD_FRAMES_LIMBS";
@@ -75,7 +75,9 @@ export function prepareSupportInterval(
     const sets: Set<number> = new Set<number>();
     for (let i: number = 0; i < Math.max(1, keys.length - 1); ++i) {
       const next: ReturnType<typeof supportContactsByIdentity> =
-        supportContactsByIdentity(keys[Math.min(i + 1, keys.length - 1)]!.contacts);
+        supportContactsByIdentity(
+          keys[Math.min(i + 1, keys.length - 1)]!.contacts,
+        );
       let mask: number = 0;
       for (const { part, identity, limb } of keys[i]!.contacts)
         if (next[identity] !== undefined && (part.endsWith("Foot") || part.endsWith("Hand"))) {
@@ -95,14 +97,20 @@ export function prepareSupportInterval(
       );
   }
   const framesOf: ReturnType<typeof prepareCachedHeldFrames> =
-    prepareCachedHeldFrames(body, socket, keys === undefined ? undefined : demand);
+    prepareCachedHeldFrames(
+      body,
+      socket,
+      keys === undefined ? undefined : demand,
+    );
   function legsOf(frames: readonly IPrepareSupportHeldFramesHeldFrames[]): IPrepareSupportHeldLegsReader | null {
     let mask: number = 0;
     for (const { limb } of frames)
       if (limb.limb === "leftLeg") mask |= 1;
       else if (limb.limb === "rightLeg") mask |= 2;
     if (mask === 0) return null;
-    return keys === undefined ? prepareSupportHeldLegs(body, frames) : readers[mask]!;
+    return keys === undefined
+      ? prepareSupportHeldLegs(body, frames)
+      : readers[mask]!;
   }
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
@@ -114,13 +122,19 @@ export function prepareSupportInterval(
   const perBoneMinima: (bones: IAutoMovieResolvedBones) => number[] =
     prepareHumanColliderMinima(
       body,
-      allColliderBones.map((bone: AutoMovieHumanoidBone): readonly AutoMovieHumanoidBone[] => [bone]),
+      allColliderBones.map(
+        (bone: AutoMovieHumanoidBone): readonly AutoMovieHumanoidBone[] => [
+          bone,
+        ],
+      ),
     );
   const allBonesReader = prepareStrikingTrunkBones(body, allColliderBones);
   const lowBonesByPosture: Map<IAutoMovieMotionHumanPosture, readonly AutoMovieHumanoidBone[]> = new Map();
   const subsetMinimaCache: Map<string, (bones: IAutoMovieResolvedBones) => number[]> = new Map();
   function lowBonesOf(posture: IAutoMovieMotionHumanPosture): readonly AutoMovieHumanoidBone[] {
-    let cached: readonly AutoMovieHumanoidBone[] | undefined = lowBonesByPosture.get(posture);
+    let cached: readonly AutoMovieHumanoidBone[] | undefined = lowBonesByPosture.get(
+      posture,
+    );
     if (cached !== undefined) return cached;
     const bones: IAutoMovieResolvedBones = allBonesReader(posture, project);
     const lows: number[] = perBoneMinima(bones);
@@ -159,7 +173,10 @@ export function prepareSupportInterval(
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ) => IAutoMovieResolvedBones
   > = new Map();
-  const hipBones = prepareStrikingTrunkBones(body, ["leftUpperLeg", "rightUpperLeg"]);
+  const hipBones = prepareStrikingTrunkBones(body, [
+    "leftUpperLeg",
+    "rightUpperLeg",
+  ]);
   const pinFloorCache: Map<string, Map<IAutoMovieMotionHumanPosture, ISupportPinFloor>> = new Map();
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const legLowest: WeakMap<
@@ -293,7 +310,10 @@ export function prepareSupportInterval(
         low > a.posture.root.y
           ? { ...a.posture, root: { ...a.posture.root, y: low } }
           : a.posture;
-      return { success: true, value: { write: (): IAutoMovieMotionHumanPosture => held } };
+      return {
+        success: true,
+        value: { write: (): IAutoMovieMotionHumanPosture => held },
+      };
     }
 
     if (pin === undefined) {
@@ -309,10 +329,7 @@ export function prepareSupportInterval(
           ...shaped,
           root: {
             ...shaped.root,
-            y: Math.max(
-              shaped.root.y,
-              floor(shaped, projection ?? project),
-            ),
+            y: Math.max(shaped.root.y, floor(shaped, projection ?? project)),
           },
         };
       };
@@ -321,8 +338,13 @@ export function prepareSupportInterval(
       const rootY: (w: number) => number[] = prepareHumanSampledTrajectory({
         start: 0,
         end: 1,
-        sample: (w: number): readonly number[] => [exact(w, a.time + w * span, project).root.y],
-        tolerance: { kind: "absolute", absolute: AutoMovieEngineFilmTolerance.REFINEMENT / 2 },
+        sample: (w: number): readonly number[] => [
+          exact(w, a.time + w * span, project).root.y,
+        ],
+        tolerance: {
+          kind: "absolute",
+          absolute: AutoMovieEngineFilmTolerance.REFINEMENT / 2,
+        },
         step,
       });
       const write = (
@@ -441,7 +463,11 @@ export function prepareSupportInterval(
           const rise: number = liftCurve === undefined ? 0 : liftCurve(w)[0]!;
           return sampleAt(w, { x: root[0]!, y: root[1]! + rise, z: root[2]! });
         }
-        const bounded: IAutoMovieMotionHumanPosture = pinned.placed(w, t, projection!);
+        const bounded: IAutoMovieMotionHumanPosture = pinned.placed(
+          w,
+          t,
+          projection!,
+        );
         if (pinned.lift === undefined) return bounded;
         fallbackLifts ??= prepareSupportLiftTrajectory(step, pinned.lift);
         return {
@@ -495,7 +521,9 @@ export function prepareSupportInterval(
     if (!observed.success) return observed;
     return {
       ...observed,
-      value: pinned.material ? { write: observed.value } : resting(a, b, observed.value),
+      value: pinned.material
+        ? { write: observed.value }
+        : resting(a, b, observed.value),
     };
   };
 }

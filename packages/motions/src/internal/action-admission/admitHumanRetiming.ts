@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanRetiming } from "./IHumanRetiming";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanRetiming } from "./IHumanRetiming";
 
 /**
  * Refuse to retime data that reads time itself: a launched or caught prop under

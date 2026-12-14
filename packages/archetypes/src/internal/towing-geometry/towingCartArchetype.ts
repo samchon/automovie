@@ -25,7 +25,10 @@ export function towingCartArchetype(
       ? { success: false, value: null, errors, warnings }
       : { success: true, value: { kind: "singleAxle", axle }, warnings };
   }
-  const front: IAutoMovieVector3 | null = pair("frontLeftSpin", "frontRightSpin");
+  const front: IAutoMovieVector3 | null = pair(
+    "frontLeftSpin",
+    "frontRightSpin",
+  );
   const pivot: IAutoMovieVector3 = steering.frame.translation;
   if (front !== null && (front.x !== pivot.x || front.y !== pivot.y || front.z !== pivot.z))
     report(steering, "The actual front steering pivot must lie on the declared wheel axle",
@@ -45,19 +48,23 @@ export function towingCartArchetype(
   };
 
   function report(contact: IAutoMovieAffordance, reason: string, fix: string): void {
-    errors.push(createArchetypeError({
-      kind: "affordance",
-      archetype: cart.archetype,
-      axis: "affordance",
-      path: contact.id,
-      value: contact.frame,
-      reason,
-      fix,
-    }));
+    errors.push(
+      createArchetypeError({
+        kind: "affordance",
+        archetype: cart.archetype,
+        axis: "affordance",
+        path: contact.id,
+        value: contact.frame,
+        reason,
+        fix,
+      }),
+    );
   }
 
   function wheel(id: AutoMovieArchetypeCart.Affordance): IAutoMovieAffordance | null {
-    const read: ReturnType<typeof cart.affordanceResult> = cart.affordanceResult(id);
+    const read: ReturnType<typeof cart.affordanceResult> = cart.affordanceResult(
+      id,
+    );
     warnings.push(...(read.warnings ?? []));
     if (!read.success) {
       errors.push(...read.errors);

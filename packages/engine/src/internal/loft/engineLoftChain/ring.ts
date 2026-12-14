@@ -1,4 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { sampler } from "../engineLoftPoint/sampler";
 
@@ -20,9 +25,13 @@ export function ring(
     }
     if (!sampled.success) {
       if (warnings !== undefined) return { ...sampled, warnings };
-      return point.warnings === undefined ? sampled : { ...sampled, warnings: point.warnings };
+      return point.warnings === undefined
+        ? sampled
+        : { ...sampled, warnings: point.warnings };
     }
     points.push(sampled.value);
   }
-  return warnings === undefined ? { ...point, value: points } : { success: true, value: points, warnings };
+  return warnings === undefined
+    ? { ...point, value: points }
+    : { success: true, value: points, warnings };
 }

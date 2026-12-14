@@ -1,13 +1,13 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Require an ordered chain of children attached to the driving bone. */
 export function requireHumanSecondaryChain(

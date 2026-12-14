@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBase,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -16,12 +16,18 @@ export function measureBaseKneel(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IMeasureKneel,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IKneelMeasure, IAutoMovieMotionError, null> {
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, props.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    props.manner,
+  );
   if (!manner.success) return manner;
   const first: number = KNEEL_PHASE_SECONDS.step + KNEEL_PHASE_SECONDS.lower;
   const duration: number = first + (props.knees === "both" ? KNEEL_PHASE_SECONDS.second : 0);
   const scale: number =
     Math.sqrt(context.body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP) *
     manner.value.tempo;
-  return { ...manner, value: { descent: duration * scale, contact: first / duration, second: 1 } };
+  return {
+    ...manner,
+    value: { descent: duration * scale, contact: first / duration, second: 1 },
+  };
 }

@@ -1,31 +1,21 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanMeeting } from "../../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-
-type ContactInstant = "firstReach" | "contact" | "contactRelease";
-
-interface IStageGrappleContact {
-  phases: readonly IAutoMovieMotionHumanPhases.IPhase<ContactInstant>[];
-  prepare(
-    phases: IAutoMovieMotionHumanPhases<ContactInstant | "prepare">,
-    base: IAutoMovieMotionHumanPreparedPart,
-  ): ReturnType<typeof AutoMovieMotionHumanReach.arm<ContactInstant | "prepare">>;
-}
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Lay the two flat palms on the shared picture mark and return them to rest. */
 export function prepareStageGrappleContact(
@@ -51,9 +41,17 @@ export function prepareStageGrappleContact(
   ];
   for (const [axis, seconds] of bounds) {
     if (seconds === undefined) continue;
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, seconds, {
-      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-    });
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      seconds,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+        open: "minimum",
+      },
+    );
     if (!admitted.success) return humanValidationFailure(context, admitted.errors);
   }
   const met: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
@@ -80,10 +78,16 @@ export function prepareStageGrappleContact(
     });
   if (!met.success) return met;
   const shared: IAutoMovieMotionHumanMeeting.IShared = met.value;
-  const placed: IAutoMovieRigidTransform = shared.frames[leads ? "initiator" : "responder"]!;
+  const placed: IAutoMovieRigidTransform = shared.frames[leads
+    ? "initiator"
+    : "responder"]!;
   const frame: IAutoMovieRigidTransform =
     contact.at === undefined ? placed : { ...placed, position: contact.at };
-  const clearance: number = AutoMovieMotionHumanFrame.distance(context, "hand", 0.5);
+  const clearance: number = AutoMovieMotionHumanFrame.distance(
+    context,
+    "hand",
+    0.5,
+  );
   return { ...met, value: {
     phases: [
       { name: "firstReach", length: shared.time, fixed: true, event: false },
@@ -121,4 +125,14 @@ export function prepareStageGrappleContact(
         shape: "flat",
       }),
   } };
+}
+
+type ContactInstant = "firstReach" | "contact" | "contactRelease";
+
+interface IStageGrappleContact {
+  phases: readonly IAutoMovieMotionHumanPhases.IPhase<ContactInstant>[];
+  prepare(
+    phases: IAutoMovieMotionHumanPhases<ContactInstant | "prepare">,
+    base: IAutoMovieMotionHumanPreparedPart,
+  ): ReturnType<typeof AutoMovieMotionHumanReach.arm<ContactInstant | "prepare">>;
 }

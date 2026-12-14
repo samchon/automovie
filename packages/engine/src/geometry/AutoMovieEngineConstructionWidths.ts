@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
-  IAutoMovieSolidJoin,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidJoin,
 } from "@automovie/interface";
 
 import { createConstructionWidths } from "../internal/solid-construction/createConstructionWidths";

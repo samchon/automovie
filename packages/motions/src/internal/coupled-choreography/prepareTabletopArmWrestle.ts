@@ -7,43 +7,45 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmWrestle,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
-  IAutoMovieRigidTransform,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareReach } from "../hand-placement/human-hand/prepareReach";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { TABLETOP_COSINE } from "../material-contact/geometry/TABLETOP_COSINE";
 import { prepareHumanMaterialContactBody } from "../material-contact/geometry/prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactPoint } from "../material-contact/geometry/prepareHumanMaterialContactPoint";
 import { prepareHumanMaterialContactWorld } from "../material-contact/geometry/prepareHumanMaterialContactWorld";
 import type { IHumanMaterialContactSnapshot } from "../material-contact/site/IHumanMaterialContactSnapshot";
-import { readHumanMaterialContactSnapshot } from "../material-contact/site/readHumanMaterialContactSnapshot";
-import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
 import type { IHumanPreparedMaterialContactSite } from "../material-contact/site/IHumanPreparedMaterialContactSite";
+import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
+import { readHumanMaterialContactSnapshot } from "../material-contact/site/readHumanMaterialContactSnapshot";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
-import type { IArmWrestleElbowPlacement, IArmWrestleElbowTrial } from "./IArmWrestleElbowPlacement";
+import type {
+  IArmWrestleElbowPlacement,
+  IArmWrestleElbowTrial,
+} from "./IArmWrestleElbowPlacement";
 import type { IArmWrestleSurface } from "./IArmWrestleSurface";
 import type { IArmWrestleTabletop } from "./IArmWrestleTabletop";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Fit a joined palm frame and two seated elbow bearings on their finite faces.
@@ -67,8 +69,12 @@ export function prepareTabletopArmWrestle(
     roles: readonly IAutoMovieMotionMeetingRole[],
     instants: IAutoMovieMotionMeetingTiming,
   ): IAutoMovieResult<IArmWrestleTabletop, IAutoMovieMotionError, null> => {
-    const loser: IAutoMovieMotionMeetingRole | undefined = roles.find(({ name }: IAutoMovieMotionMeetingRole): boolean => name === "loser");
-    const winner: IAutoMovieMotionMeetingRole | undefined = roles.find(({ name }: IAutoMovieMotionMeetingRole): boolean => name === "winner");
+    const loser: IAutoMovieMotionMeetingRole | undefined = roles.find(
+      ({ name }: IAutoMovieMotionMeetingRole): boolean => name === "loser",
+    );
+    const winner: IAutoMovieMotionMeetingRole | undefined = roles.find(
+      ({ name }: IAutoMovieMotionMeetingRole): boolean => name === "winner",
+    );
     if (loser === undefined || winner === undefined ||
         loser.seated !== true || winner.seated !== true ||
         loser.entry === undefined || winner.entry === undefined)
@@ -80,18 +86,33 @@ export function prepareTabletopArmWrestle(
       }, instants.stroke)] };
     // Roles can name the same prop and even the same face. Read each prop
     // at the shared stroke and report each refused face only once.
-    const deck: ReturnType<typeof opening> = opening(props.surface, instants, context.subject);
+    const deck: ReturnType<typeof opening> = opening(
+      props.surface,
+      instants,
+      context.subject,
+    );
     const loserPad: ReturnType<typeof opening> = pads.loser.prop === props.surface.prop
-      ? deck : opening(pads.loser, instants, loser.subject);
+      ? deck
+      : opening(pads.loser, instants, loser.subject);
     const winnerPad: ReturnType<typeof opening> = pads.winner.prop === props.surface.prop
-      ? deck : pads.winner.prop === pads.loser.prop
-        ? loserPad : opening(pads.winner, instants, winner.subject);
-    const table: ReturnType<typeof surface> = surface(deck, props.surface, instants, context.subject);
+      ? deck
+      : pads.winner.prop === pads.loser.prop
+        ? loserPad
+        : opening(pads.winner, instants, winner.subject);
+    const table: ReturnType<typeof surface> = surface(
+      deck,
+      props.surface,
+      instants,
+      context.subject,
+    );
     const a: ReturnType<typeof surface> = loserPad === deck && pads.loser.point === props.surface.point
-      ? table : surface(loserPad, pads.loser, instants, loser.subject);
+      ? table
+      : surface(loserPad, pads.loser, instants, loser.subject);
     const b: ReturnType<typeof surface> = winnerPad === deck && pads.winner.point === props.surface.point
-      ? table : winnerPad === loserPad && pads.winner.point === pads.loser.point
-        ? a : surface(winnerPad, pads.winner, instants, winner.subject);
+      ? table
+      : winnerPad === loserPad && pads.winner.point === pads.loser.point
+        ? a
+        : surface(winnerPad, pads.winner, instants, winner.subject);
     const openings: ReturnType<typeof surface>[] = [...new Set([table, a, b])];
     if (!table.success || !a.success || !b.success)
       return withContactWarnings({
@@ -100,7 +121,10 @@ export function prepareTabletopArmWrestle(
         errors: openings.flatMap((outcome: ReturnType<typeof surface>): IAutoMovieMotionError[] =>
           outcome.success ? [] : [...outcome.errors]),
       }, ...openings);
-    const centre: IAutoMovieVector3 = { ...props.table, y: table.value.face.frame.position.y };
+    const centre: IAutoMovieVector3 = {
+      ...props.table,
+      y: table.value.face.frame.position.y,
+    };
     if (prepareHumanMaterialContactPoint(table.value.face)(centre) === undefined)
       return withContactWarnings(refuse("table", props.table, "the clasp centre projects outside the table face", instants.stroke), ...openings);
 
@@ -120,7 +144,9 @@ export function prepareTabletopArmWrestle(
       outward: IAutoMovieVector3,
     ): IAutoMovieMotionHumanHand.IWrist {
       return prepareReach(role.body, "right", "palm", "flat")({
-        point: centre, normal: outward, forward: UP,
+        point: centre,
+        normal: outward,
+        forward: UP,
       });
     }
     const left: IAutoMovieMotionHumanHand.IWrist = anchor(loser, normal);
@@ -131,10 +157,30 @@ export function prepareTabletopArmWrestle(
       b.value.face.frame.position.y + winner.body.measure.forearmRadius +
         winner.body.measure.forearm * rise - right.point.y,
     );
-    const position: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(centre, UP, lift);
+    const position: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      centre,
+      UP,
+      lift,
+    );
     const frames = { loser: palm(normal), winner: palm(reverse) };
-    const first: ReturnType<typeof fit> = fit(loser, a.value, position, normal, instants.stroke, left, lift);
-    const second: ReturnType<typeof fit> = fit(winner, b.value, position, reverse, instants.stroke, right, lift);
+    const first: ReturnType<typeof fit> = fit(
+      loser,
+      a.value,
+      position,
+      normal,
+      instants.stroke,
+      left,
+      lift,
+    );
+    const second: ReturnType<typeof fit> = fit(
+      winner,
+      b.value,
+      position,
+      reverse,
+      instants.stroke,
+      right,
+      lift,
+    );
     if (!first.success || !second.success)
       return withContactWarnings({
         success: false,
@@ -157,7 +203,9 @@ export function prepareTabletopArmWrestle(
       return {
         position,
         rotation: AutoMovieEngineMath.quaternionFromBasis(
-          AutoMovieEngineVector3.cross(outward, UP), outward, UP,
+          AutoMovieEngineVector3.cross(outward, UP),
+          outward,
+          UP,
         ),
       };
     }
@@ -176,9 +224,13 @@ export function prepareTabletopArmWrestle(
       return refuse("surface", pad, "the contest needs a stationary finite receiving face", instants.stroke, performer);
     const sample: IHumanMaterialContactSnapshot | undefined =
       reader.snapshot === undefined && reader.prepareSite !== undefined
-        ? undefined : readHumanMaterialContactSnapshot(reader, instants.stroke);
-    return { ...bound, value: (point: string): IHumanPreparedMaterialContactSite | undefined =>
-      prepareHumanMaterialContact(reader, point)(instants.stroke, sample) };
+        ? undefined
+        : readHumanMaterialContactSnapshot(reader, instants.stroke);
+    return {
+      ...bound,
+      value: (point: string): IHumanPreparedMaterialContactSite | undefined =>
+        prepareHumanMaterialContact(reader, point)(instants.stroke, sample),
+    };
   }
 
   function surface(
@@ -188,13 +240,18 @@ export function prepareTabletopArmWrestle(
     performer: string,
   ): IAutoMovieResult<IArmWrestleSurface, IAutoMovieMotionError, null> {
     if (!openedProp.success) return openedProp;
-    const site: IHumanPreparedMaterialContactSite | undefined = openedProp.value(pad.point);
+    const site: IHumanPreparedMaterialContactSite | undefined = openedProp.value(
+      pad.point,
+    );
     if (site === undefined)
       return refuse("surface", pad, "the contest needs a stationary finite receiving face", instants.stroke, performer);
     const opened: ReturnType<typeof site.opening> = site.opening();
     if (!opened.success) return { ...opened, value: null };
     const face: IHumanMaterialContactFace = opened.value;
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, UP);
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      face.frame.rotation,
+      UP,
+    );
     if (AutoMovieEngineVector3.dot(up, UP) < TABLETOP_COSINE)
       return withContactWarnings(refuse("surface", pad, "the receiving face does not point up", instants.stroke, performer), opened);
     return { ...opened, value: { site, face } };
@@ -212,10 +269,13 @@ export function prepareTabletopArmWrestle(
     const { body } = role;
     const entry = role.entry!;
     const wrist: IAutoMovieMotionHumanHand.IWrist = {
-      ...anchor, point: AutoMovieEngineVector3.addScaled(anchor.point, UP, lift),
+      ...anchor,
+      point: AutoMovieEngineVector3.addScaled(anchor.point, UP, lift),
     };
     const shoulder = role.bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-    const inPlane = AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.subtract(shoulder, wrist.point));
+    const inPlane = AutoMovieEngineVector3.horizontal(
+      AutoMovieEngineVector3.subtract(shoulder, wrist.point),
+    );
     // Spread the elbow outside the wrist-to-shoulder line as far as
     // the inward palm axis lies inside it. Reflection in that line keeps
     // the elbow on the forearm circle and frees the wrist to turn.
@@ -225,7 +285,9 @@ export function prepareTabletopArmWrestle(
         ? AutoMovieEngineVector3.normalize(inPlane)
         : inward;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      normal, radial, 2 * AutoMovieEngineVector3.dot(inward, radial),
+      normal,
+      radial,
+      2 * AutoMovieEngineVector3.dot(inward, radial),
     );
     const lean = prepareHumanTrunkPosePivot(body);
     const shoulderAt = preparePoseBones(body, ["rightUpperArm"]);
@@ -236,7 +298,11 @@ export function prepareTabletopArmWrestle(
     const read = preparePoseBones(body, ["rightLowerArm", "rightHand"]);
     const readPalm = prepareFrame(body, "right", "palm", "flat");
     const material: ReturnType<typeof prepareHumanMaterialContactBody> =
-      prepareHumanMaterialContactBody(body, ["rightLowerArm"], site.prepareContact());
+      prepareHumanMaterialContactBody(
+        body,
+        ["rightLowerArm"],
+        site.prepareContact(),
+      );
     if (!material.success) return material;
     const contact: typeof material.value = material.value;
     const initialY: number = face.frame.position.y + body.measure.forearmRadius;
@@ -246,20 +312,33 @@ export function prepareTabletopArmWrestle(
     // vertical correction where a fleshy elbow bears on the receiving face.
     const settled: ReturnType<typeof place> =
       Math.abs(initial.value.bearing.clearance) <= AutoMovieEngineFilmTolerance.REFINEMENT
-        ? initial : place(initialY - initial.value.bearing.clearance);
+        ? initial
+        : place(initialY - initial.value.bearing.clearance);
     if (!settled.success) return withContactWarnings(settled, material, initial);
     if (settled.value.bearing.clearance > AutoMovieEngineFilmTolerance.SITE ||
         settled.value.bearing.clearance < -AutoMovieEngineFilmTolerance.RIGID)
       return withContactWarnings(refuse("clasp", role.subject, "the planted elbow is outside the material contact tolerance", time, role.subject), material, initial, settled === initial ? undefined : settled);
-    return withContactWarnings({
-      success: true,
-      value: {
-        pose: settled.value.pose,
-        support: { ...face.frame, position: world(settled.value.bearing.point) },
-        pitch: settled.value.pitch,
-        bearing: { support: site.support, material: settled.value.bearing, read: measure },
+    return withContactWarnings(
+      {
+        success: true,
+        value: {
+          pose: settled.value.pose,
+          support: {
+            ...face.frame,
+            position: world(settled.value.bearing.point),
+          },
+          pitch: settled.value.pitch,
+          bearing: {
+            support: site.support,
+            material: settled.value.bearing,
+            read: measure,
+          },
+        },
       },
-    }, material, initial, settled === initial ? undefined : settled);
+      material,
+      initial,
+      settled === initial ? undefined : settled,
+    );
 
     function measure(bones: IAutoMovieResolvedBones): ReturnType<typeof contact> {
       return contact(bones, face.frame);
@@ -268,12 +347,20 @@ export function prepareTabletopArmWrestle(
     function place(elbowY: number): IAutoMovieResult<IArmWrestleElbowTrial, IAutoMovieMotionError, null> {
       const sq = body.measure.forearm ** 2 - (wrist.point.y - elbowY) ** 2;
       if (sq < 0) return refuse("clasp", role.subject, "the clasp is above the braced forearm's reach", time, role.subject);
-      const elbow = AutoMovieEngineVector3.addScaled({ ...wrist.point, y: elbowY }, toward, Math.sqrt(sq));
+      const elbow = AutoMovieEngineVector3.addScaled(
+        { ...wrist.point, y: elbowY },
+        toward,
+        Math.sqrt(sq),
+      );
       if (onFace(elbow) === undefined)
         return refuse("surface", role.subject, "the shoulder-side elbow point falls outside its receiving face", time, role.subject);
       const towardTable = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(elbow, shoulder), normal) >= 0;
-      const reach: ReturnType<typeof AutoMovieEngineMath.bracketedMinimum> = AutoMovieEngineMath.bracketedMinimum(miss,
-        towardTable ? 0 : -90, towardTable ? 90 : 0, AutoMovieEngineRomTolerance);
+      const reach: ReturnType<typeof AutoMovieEngineMath.bracketedMinimum> = AutoMovieEngineMath.bracketedMinimum(
+        miss,
+        towardTable ? 0 : -90,
+        towardTable ? 90 : 0,
+        AutoMovieEngineRomTolerance,
+      );
       if (reach.value > AutoMovieEngineFilmTolerance.SITE)
         return refuse(
           "clasp", role.subject,
@@ -285,7 +372,12 @@ export function prepareTabletopArmWrestle(
         ...set,
         limbs: {
           ...set.limbs,
-          rightArm: { point: wrist.point, rotation: wrist.rotation, bend: elbow, elbow: "placed" },
+          rightArm: {
+            point: wrist.point,
+            rotation: wrist.rotation,
+            bend: elbow,
+            elbow: "placed",
+          },
         },
       }).pose;
       const bones = read(pose);
@@ -306,8 +398,12 @@ export function prepareTabletopArmWrestle(
         return lean(entered, { pitch, roll: 0 });
       }
       function miss(pitch: number): number {
-        const at = shoulderAt(resolve(leaning(pitch)).pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-        return Math.abs(AutoMovieEngineVector3.distance(at, elbow) - body.measure.upperArm);
+        const at = shoulderAt(
+          resolve(leaning(pitch)).pose,
+        )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+        return Math.abs(
+          AutoMovieEngineVector3.distance(at, elbow) - body.measure.upperArm,
+        );
       }
     }
   }

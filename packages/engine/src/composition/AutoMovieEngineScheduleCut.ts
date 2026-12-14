@@ -198,7 +198,13 @@ export namespace ScheduleCutPreparation {
             );
           const ratio: IAutoMovieResult<number | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> = walk.read(
             "until",
-            () => untilLaw.call(walk.laws, intent, { start, duration: timing.duration }, context),
+            () =>
+              untilLaw.call(
+                walk.laws,
+                intent,
+                { start, duration: timing.duration },
+                context,
+              ),
           );
           if (!ratio.success) return ratio;
           if (ratio.value !== undefined)

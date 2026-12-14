@@ -9,5 +9,14 @@ export function readStrideError(
   reason: string,
   fix: string,
 ): IAutoMovieConstraintError {
-  return { domain: "constraint", kind, severity: "error", path: `$input.${path}`, value, expected, reason, fix };
+  return {
+    domain: "constraint",
+    kind,
+    severity: "error",
+    path: `$input.${path}`,
+    value,
+    expected,
+    reason,
+    fix,
+  };
 }

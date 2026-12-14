@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A hinged leaf's line: the vertical through the point the mechanism names (a
@@ -25,8 +25,12 @@ export function hinge(
 ): IAutoMovieResult<IAutoMovieMotionHumanOperateDrive.IHinge, IAutoMovieMotionError, null> {
   const target: IAutoMovieMotionHumanOperateDrive.IHingeMechanism["hinge"] = mechanism.hinge;
   if (target !== undefined) {
-    const aimed: ReturnType<ReturnType<typeof context.prepareAim>> = context.prepareAim(target)(context.offset);
-    return aimed.success ? { ...aimed, value: { point: aimed.value.point } } : aimed;
+    const aimed: ReturnType<ReturnType<typeof context.prepareAim>> = context.prepareAim(target)(
+      context.offset,
+    );
+    return aimed.success
+      ? { ...aimed, value: { point: aimed.value.point } }
+      : aimed;
   }
   if (part?.line !== undefined) return { success: true, value: part.line };
   return refuseHumanMotion({

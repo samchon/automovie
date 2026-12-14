@@ -28,7 +28,11 @@ export function humanBodyStripStation(
 ): IAutoMovieResult<IAutoMovieHumanBodyStrip.IAcross, IAutoMovieGeometryError, null> {
   const warnings: IAutoMovieGeometryError[] = [];
   if (AutoMovieEngineLoftJet.carries(chain)) {
-    const j: ReturnType<typeof AutoMovieEngineLoftJet.at> = AutoMovieEngineLoftJet.at(chain, end, u);
+    const j: ReturnType<typeof AutoMovieEngineLoftJet.at> = AutoMovieEngineLoftJet.at(
+      chain,
+      end,
+      u,
+    );
     if (j.warnings !== undefined) warnings.push(...j.warnings);
     if (!j.success) return { ...j, warnings };
     return {

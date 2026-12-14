@@ -25,6 +25,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
 import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
 import { wardrobeFinding } from "../hands/wardrobeFinding";
@@ -43,7 +44,6 @@ import { target } from "./prepare-human-neck-loop-course/target";
 import { wrist } from "./prepare-human-neck-loop-course/wrist";
 import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
 import { prepareOverheadPath } from "./prepareOverheadPath";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Reuse the crown, neck and nape course and both grip witnesses from the
@@ -83,7 +83,9 @@ function course<T>(
     readWardrobeAffordance(reader.prop, "opening", "aperture");
   if (!admitted.success) return admitted;
   const opening: IAutoMovieAffordance = admitted.value;
-  const midpoint: ReturnType<typeof wardrobeOpeningMidpoint> = wardrobeOpeningMidpoint(opening);
+  const midpoint: ReturnType<typeof wardrobeOpeningMidpoint> = wardrobeOpeningMidpoint(
+    opening,
+  );
   if (!midpoint.success) return midpoint;
   const centre: IAutoMovieVector3 = midpoint.value.position;
   const worn: ReturnType<typeof readWardrobeAffordance> =
@@ -128,23 +130,33 @@ function course<T>(
   const brace: IAutoMovieAffordance = leftKept ? right : left;
   const entry: IAutoMovieRigidTransform = reader.frame(context.entry.time);
   const bothHeld: boolean = otherHeld === props.prop;
-  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> = AutoMovieEngineRigidTransform.prepareRelative(entry);
+  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> = AutoMovieEngineRigidTransform.prepareRelative(
+    entry,
+  );
   const carried: ReturnType<typeof wrist> = wrist(context, side);
   if (!carried.success) return { ...carried, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? [])] };
   const carrying: IAutoMovieRigidTransform = relative(carried.value);
   const assisted: ReturnType<typeof AutoMovieMotionHumanGrip.prepareAt> | undefined = bothHeld
     ? undefined
-    : AutoMovieMotionHumanGrip.prepareAt({
-        ...context,
-        prop: (): IAutoMovieMotionHumanPropReader => ({ prop: reader.prop, frame: () => IDENTITY }),
-      }, {
-        side: other,
-        target: { type: "site", entity: props.prop, site: brace.id },
-      });
+    : AutoMovieMotionHumanGrip.prepareAt(
+        {
+          ...context,
+          prop: (): IAutoMovieMotionHumanPropReader => ({
+            prop: reader.prop,
+            frame: () => IDENTITY,
+          }),
+        },
+        {
+          side: other,
+          target: { type: "site", entity: props.prop, site: brace.id },
+        },
+      );
   if (assisted?.success === false) return { ...assisted, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? []), ...(assisted.warnings ?? [])] };
   const sampled: IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null> | undefined =
     assisted === undefined ? undefined : assisted.value(0);
-  const bracing: ReturnType<typeof wrist> | undefined = bothHeld ? wrist(context, other) : undefined;
+  const bracing: ReturnType<typeof wrist> | undefined = bothHeld
+    ? wrist(context, other)
+    : undefined;
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(retained.warnings ?? []),
     ...(carried.warnings ?? []),
@@ -194,32 +206,50 @@ function course<T>(
   };
   const admit: AdmitOverheadSpan = (phase, from, to, onRefusal): boolean => {
     function clears(surface: string, sweep: IOverheadSweep, minimum: number): boolean {
-      return clearsOverheadOriginSpan(from, to, sweep, minimum,
-        (ratio: number, gap: number): void => onRefusal?.(surface, ratio, gap, minimum));
+      return clearsOverheadOriginSpan(
+        from,
+        to,
+        sweep,
+        minimum,
+        (ratio: number, gap: number): void =>
+          onRefusal?.(surface, ratio, gap, minimum),
+      );
     }
     return clears("wearer's body against the loop and carrying hands", phases[phase], AutoMovieEngineFilmTolerance.SELF) &&
       clears("dresser's body against the loop", actor, -AutoMovieEngineFilmTolerance.RIGID);
   };
-  const placement: ReturnType<typeof prepareOverheadPath> = prepareOverheadPath({
-    wear, front, centre, halfBreadth: inner, body: partner.body, bones, clearance,
-  });
+  const placement: ReturnType<typeof prepareOverheadPath> = prepareOverheadPath(
+    {
+      wear,
+      front,
+      centre,
+      halfBreadth: inner,
+      body: partner.body,
+      bones,
+      clearance,
+    },
+  );
   if (!placement.success) return { ...placement, warnings: [...warnings, ...(placement.warnings ?? [])] };
   const stopped: IAutoMovieResult<T, IAutoMovieMotionError, null> =
-    placement.value.stops(entry, handGap, admit, (path: IOverheadStops) => fit({
-      path,
-      lowering: path.lengths.slice(1).reduce(
-        (sum: number, distance: number): number => sum + distance,
-        0,
-      ),
-      side,
-      other,
-      hold,
-      brace,
-      bothHeld,
-      seat: partner.body.surfaces.regions.sternum.bone,
-    }));
+    placement.value.stops(entry, handGap, admit, (path: IOverheadStops) =>
+      fit({
+        path,
+        lowering: path.lengths.slice(1).reduce(
+          (sum: number, distance: number): number => sum + distance,
+          0,
+        ),
+        side,
+        other,
+        hold,
+        brace,
+        bothHeld,
+        seat: partner.body.surfaces.regions.sternum.bone,
+      }),
+    );
   const findings: readonly IAutoMovieMotionError[] = [
-    ...warnings, ...(placement.warnings ?? []), ...(stopped.warnings ?? []),
+    ...warnings,
+    ...(placement.warnings ?? []),
+    ...(stopped.warnings ?? []),
   ];
   return findings.length === 0 ? stopped : { ...stopped, warnings: findings };
 }

@@ -4,9 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieResolvedBones,
@@ -19,11 +19,11 @@ import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { UP } from "../reference-frames/UP";
 import type { IHangRubbing } from "./IHangRubbing";
 import { hangFrictionBone } from "./hangFrictionBone";
 import { hangHoldPart } from "./hangHoldPart";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * A hang plan checked against its holds' friction cones: every window of a
@@ -64,10 +64,20 @@ export function frictionalHang(
       ),
   );
   function place(warnings: readonly IAutoMovieMotionError[]): ReturnType<typeof frictionalHang> {
-    const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(plan, context);
-    const all: readonly IAutoMovieMotionError[] = [...warnings, ...(placed.warnings ?? [])];
-    const findings: Pick<typeof placed, "warnings"> = all.length === 0 ? {} : { warnings: all };
-    return placed.success ? { ...placed, ...findings } : { ...placed, ...findings, value: null };
+    const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+      plan,
+      context,
+    );
+    const all: readonly IAutoMovieMotionError[] = [
+      ...warnings,
+      ...(placed.warnings ?? []),
+    ];
+    const findings: Pick<typeof placed, "warnings"> = all.length === 0
+      ? {}
+      : { warnings: all };
+    return placed.success
+      ? { ...placed, ...findings }
+      : { ...placed, ...findings, value: null };
   }
   if (rubbing.length === 0) return place([]);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =

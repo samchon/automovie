@@ -75,7 +75,10 @@ export function prepareFastSupportMerit(
     let minLow: number = Infinity;
     for (let s: number = 0; s < seedEvaluation.r.lows.length; ++s)
       if (seedEvaluation.r.lows[s]! < minLow) minLow = seedEvaluation.r.lows[s]!;
-    const threshold: number = Math.max(0.25, (Number.isFinite(minLow) ? minLow : 0) + 0.3);
+    const threshold: number = Math.max(
+      0.25,
+      (Number.isFinite(minLow) ? minLow : 0) + 0.3,
+    );
     for (let s: number = 0; s < seedEvaluation.r.lows.length; ++s)
       if (seedEvaluation.r.lows[s]! <= threshold)
         activeBones.add(seedEvaluation.r.owners[s]!);
@@ -233,7 +236,10 @@ export function prepareFastSupportMerit(
           let box: IOfBox;
           if (candidates !== undefined) {
             box = bounds(centre, rotation, undefined);
-            const supports: readonly ICandidate[] = candidates(centre, rotation);
+            const supports: readonly ICandidate[] = candidates(
+              centre,
+              rotation,
+            );
             for (let c: number = 0; c < supports.length; ++c) {
               const cand: ICandidate = supports[c]!;
               heights.push(cand.point.y - cand.lift);
@@ -261,7 +267,9 @@ export function prepareFastSupportMerit(
       hullOf = undefined;
     }
     const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(readCount);
-    const turns: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(readCount);
+    const turns: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(
+      readCount,
+    );
     for (let i: number = 0; i < readCount; ++i) {
       const target: ITarget = readTargets[i]!;
       const at: IAutoMovieResolvedBone = bones[target.bone]!;
@@ -270,7 +278,11 @@ export function prepareFastSupportMerit(
         points[i] = at.worldPosition;
       } else {
         const out: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-        AutoMovieEngineQuaternion.rotateVectorInto(at.worldRotation, target.point, out);
+        AutoMovieEngineQuaternion.rotateVectorInto(
+          at.worldRotation,
+          target.point,
+          out,
+        );
         out.x += at.worldPosition.x;
         out.y += at.worldPosition.y;
         out.z += at.worldPosition.z;

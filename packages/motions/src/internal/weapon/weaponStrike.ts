@@ -8,9 +8,9 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -23,8 +23,8 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionWeaponContact,
-  IAutoMovieVector3,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -32,6 +32,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
@@ -50,7 +51,6 @@ import { headed } from "./headed";
 import { landing } from "./landing";
 import { trackingRefusal } from "./trackingRefusal";
 import { weaponOffer } from "./weaponOffer";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A strike: the limb's effector driven onto the target at speed and back,
@@ -351,14 +351,14 @@ export function weaponStrike<Instant extends string>(
   // authored instant. An aim inside that limit stays where it is.
   let short: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   if (pulled) {
-        const scattered: IAutoMovieMotionFrameTarget = {
-          type: "offset",
-          of: target,
-          transform: { position: place, rotation: IDENTITY },
-        };
-        const posture: IAutoMovieMotionHumanPosture =
+    const scattered: IAutoMovieMotionFrameTarget = {
+      type: "offset",
+      of: target,
+      transform: { position: place, rotation: IDENTITY },
+    };
+    const posture: IAutoMovieMotionHumanPosture =
           prepareHumanBeneath(context)(time);
-        const approach: ReturnType<typeof prepareHumanReachTrajectoryLeg> = (
+    const approach: ReturnType<typeof prepareHumanReachTrajectoryLeg> = (
           leg ? prepareHumanReachTrajectoryLeg : prepareHumanReachTrajectoryArmResult
         )(context, {
           side,
@@ -370,20 +370,20 @@ export function weaponStrike<Instant extends string>(
           uses: [],
           variations: [],
         });
-        warnings.push(...(approach.warnings ?? []));
-        if (!approach.success) return { ...approach, ...notices() };
-        const end: IAutoMovieVector3 = approach.value(posture, time).point;
-        const checked: IAutoMovieMotionHumanReach.ICheck = prepareCheckHumanReach(
+    warnings.push(...(approach.warnings ?? []));
+    if (!approach.success) return { ...approach, ...notices() };
+    const end: IAutoMovieVector3 = approach.value(posture, time).point;
+    const checked: IAutoMovieMotionHumanReach.ICheck = prepareCheckHumanReach(
           context.body,
           limb,
         )(posture, end);
-        const frame: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> = prepareHumanFrame(
+    const frame: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> = prepareHumanFrame(
           context,
           scattered,
         )().at(time);
-        warnings.push(...(frame.warnings ?? []));
-        if (!frame.success) return { ...frame, ...notices() };
-        short = AutoMovieEngineQuaternion.rotateVector(
+    warnings.push(...(frame.warnings ?? []));
+    if (!frame.success) return { ...frame, ...notices() };
+    short = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(frame.value.rotation),
           AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.normalize(
@@ -434,12 +434,15 @@ export function weaponStrike<Instant extends string>(
         });
     warnings.push(...(reached.warnings ?? []));
     if (!reached.success) return { ...reached, ...notices() };
-    const offer: ReturnType<typeof weaponOffer<Instant>> = weaponOffer(context, {
-      phases: props.phases,
-      weapon: { type: "limb", limb },
-      start: props.start,
-      end: props.time,
-    });
+    const offer: ReturnType<typeof weaponOffer<Instant>> = weaponOffer(
+      context,
+      {
+        phases: props.phases,
+        weapon: { type: "limb", limb },
+        start: props.start,
+        end: props.time,
+      },
+    );
     warnings.push(...(offer.warnings ?? []));
     if (!offer.success) return { ...offer, ...notices() };
     const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
@@ -503,15 +506,22 @@ export function weaponStrike<Instant extends string>(
   // performance commits reaches this act as `context.stops`; an extension
   // meets one only where a body stands in its line.
   const targetAt: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(time);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
+      time,
+    );
   warnings.push(...(targetAt.warnings ?? []));
   if (!targetAt.success) return { ...targetAt, ...notices() };
   const aimFrame: typeof targetAt.value = tracking?.target.transform ?? targetAt.value;
-  const aimedPoint: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(aimFrame)(aimed.transform.position);
+  const aimedPoint: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(aimFrame)(
+    aimed.transform.position,
+  );
   const planned: IAutoMovieVector3 = tracking === undefined
     ? aimedPoint
     : AutoMovieEngineVector3.add(aimedPoint, tracking.displacement());
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(planned, targetAt.value.position);
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    planned,
+    targetAt.value.position,
+  );
   function record(): IAutoMovieMotionHumanStrikingRecord.IRecord {
     return {
       limb: ENDS[limb],
@@ -543,7 +553,11 @@ export function weaponStrike<Instant extends string>(
           weapon.id === stop.weapon,
       ),
   )?.time;
-  return { ...delivered, value: joinHumanParts([shown, own, offered]), ...notices() };
+  return {
+    ...delivered,
+    value: joinHumanParts([shown, own, offered]),
+    ...notices(),
+  };
 
   function notices(): Pick<ReturnType<typeof weaponStrike<Instant>>, "warnings"> {
     return warnings.length === 0 ? {} : { warnings };

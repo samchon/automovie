@@ -80,16 +80,18 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       function finish(result: Outcome): IPreparePaceHumanMotionPaced<Outcome> {
         for (const finding of notices ?? [])
           if (finding.severity === "warning") paced.notice?.(finding);
-        return { context: paced, motion: result, results: preparePaceHumanMotionResults(handover) };
+        return {
+          context: paced,
+          motion: result,
+          results: preparePaceHumanMotionResults(handover),
+        };
       }
       if (motion.success || motion.errors.length !== 1) return finish(motion);
       const error: IAutoMovieMotionError = motion.errors[0]!;
       const read: ISpan | undefined = span(error);
       const factor: number = read === undefined ? 1 : read.needs / read.had;
       const source: IRefusedGroup | undefined =
-        refused !== undefined && refused.error === error
-          ? refused
-          : undefined;
+        refused !== undefined && refused.error === error ? refused : undefined;
       if (read === undefined || factor <= 1 || source?.stretches === false)
         return finish(motion);
       const group: ISource["group"] = source?.group ?? read.group;

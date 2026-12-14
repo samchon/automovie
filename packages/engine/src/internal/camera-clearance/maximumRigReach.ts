@@ -25,8 +25,12 @@ export function maximumRigReach(
   const errors: IAutoMovieConstraintError[] = [];
   function overflow(path: string, bone: string, reach: number): void {
     errors.push({
-      domain: "constraint", kind: "range", severity: "error",
-      path, value: { bone, reach }, expected: "A representable root-to-bone chain length in metres",
+      domain: "constraint",
+      kind: "range",
+      severity: "error",
+      path,
+      value: { bone, reach },
+      expected: "A representable root-to-bone chain length in metres",
       reason: `camera clearance rig "${skeletonId}" chain to bone "${bone}" overflows`,
       fix: "Reduce the accumulated distance along this rig chain.",
     });
@@ -40,10 +44,16 @@ export function maximumRigReach(
       bone.rest.translation.y,
       bone.rest.translation.z,
     );
-    const parent: number | null = bone.parent === null ? 0 : resolve(bone.parent);
+    const parent: number | null = bone.parent === null
+      ? 0
+      : resolve(bone.parent);
     let reach: number | null = parent === null ? null : step + parent;
     if (overflowsBinary64(step) || (reach !== null && overflowsBinary64(reach))) {
-      overflow(`$input.skeleton.bones[${skeleton!.bones.indexOf(bone)}].rest.translation`, name, reach ?? step);
+      overflow(
+        `$input.skeleton.bones[${skeleton!.bones.indexOf(bone)}].rest.translation`,
+        name,
+        reach ?? step,
+      );
       reach = null;
     }
     reaches.set(name, reach);
@@ -73,12 +83,16 @@ export function maximumRigReach(
             helper.rest.translation.z,
           );
           const parent: number | null = resolve(helper.parent);
-          const helperReach: number | null = parent === null ? null : step + parent;
+          const helperReach: number | null = parent === null
+            ? null
+            : step + parent;
           if (overflowsBinary64(step) || (helperReach !== null && overflowsBinary64(helperReach)))
             overflow(`$input.parts[${partIndex}].geometry.mesh.skin.rollHelpers[${skin.rollHelpers!.indexOf(helper)}].rest.translation`, joint, helperReach ?? step);
           else if (helperReach !== null) reach = Math.max(reach, helperReach);
         } else {
-          const jointReach: number | null = resolve(joint as AutoMovieHumanoidBone);
+          const jointReach: number | null = resolve(
+            joint as AutoMovieHumanoidBone,
+          );
           if (jointReach !== null) reach = Math.max(reach, jointReach);
         }
       }

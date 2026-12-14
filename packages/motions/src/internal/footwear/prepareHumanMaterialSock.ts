@@ -10,7 +10,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
@@ -18,12 +17,16 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanReach,
   IAutoMoviePropBox,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { preparePlacePreparedBones } from "../prepared-track-sampling/preparePlacePreparedBones";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { frameHumanSurface } from "../reference-frames/frameHumanSurface";
@@ -40,9 +43,6 @@ import { refuse } from "./prepare-human-material-sock/refuse";
 import { slotOf } from "./prepare-human-material-sock/slotOf";
 import { slotsOf } from "./prepare-human-material-sock/slotsOf";
 import { verifyPassage } from "./prepare-human-material-sock/verifyPassage";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Fit a seated foot along the sole entrance of a separately held cloth sock.
@@ -73,7 +73,10 @@ export function prepareHumanMaterialSock<Instant extends string>(
   if (offset < 0 || offset + end > material.end)
     return refuse("times", offset + end, "the sock insertion must fit inside the prepared film span");
 
-  const garment: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.garment);
+  const garment: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.garment,
+  );
   if (!garment.success) return garment;
   const domain: IAutoMovieMotionHumanProp.ISoftDomain | undefined = garment.value.prop.soft;
   if (domain === undefined || "lattice" in domain || domain.rims?.[props.opening] === undefined)
@@ -89,7 +92,10 @@ export function prepareHumanMaterialSock<Instant extends string>(
       collider.kind === "body-capsule" && collider.actor === context.subject))
     return refuse("opening", props.opening, "solve the sock independently of the wearer");
   const cuff =
-    readSoftClothCuff(AutoMovieEngineSoftBody.measureDomainPieces(domain), marker);
+    readSoftClothCuff(
+      AutoMovieEngineSoftBody.measureDomainPieces(domain),
+      marker,
+    );
   if (cuff === undefined) return refuse("opening", marker, "the sock needs one connected chamber with the cuff as its sole opening");
   const samples: ISockSample[] = prepareSamples(
     domain,
@@ -195,59 +201,78 @@ export function prepareHumanMaterialSock<Instant extends string>(
   });
   for (const [cue, time, depth] of [["ready", ready, rear], ["opening", opening, 0], ["clear", clear, inside]] as const)
     targets.push({ cue, time, point: vector.subtract(vector.addScaled(measured.centre, axis, depth), toeOffset) });
-  const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-      body, limb, start: 0, end, command: "AutoMovieMotionHumanReach.thread",
+  const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
+      body,
+      limb,
+      start: 0,
+      end,
+      command: "AutoMovieMotionHumanReach.thread",
       ...(context.work === undefined ? {} : { work: context.work }),
       keys: targets.map(({ time, point }) => ({
         type: time === opening ? "pass" : "stop",
-        time, pose: entry.pose,
+        time,
+        pose: entry.pose,
         goal: { point, rotation, bend, contact: toe, reach: "exact" },
         retainFittedWrist: true,
       })),
-    });
+    },
+  );
   if (!fitted.success) {
     return {
       ...fitted,
-      errors: fitted.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => {
-        if (error.kind !== "reach") return error;
-        const key: string | undefined = /^keys\[(\d+)\]/u.exec(error.axis)?.[1];
-        const target: ISockTarget | undefined = key === undefined ? undefined : targets[Number(key)];
-        if (target === undefined) return error;
-        const filmTime: number = offset + target.time;
-        return {
-          ...error,
-          value: target.point,
-          reason: `${error.reason} at the sock ${target.cue} cue (film second ${filmTime})`,
-          location: { ...error.location, filmTime, point: target.point },
-        };
-      }),
+      errors: fitted.errors.map(
+        (error: IAutoMovieMotionError): IAutoMovieMotionError => {
+          if (error.kind !== "reach") return error;
+          const key: string | undefined = /^keys\[(\d+)\]/u.exec(error.axis)?.[1];
+          const target: ISockTarget | undefined = key === undefined
+            ? undefined
+            : targets[Number(key)];
+          if (target === undefined) return error;
+          const filmTime: number = offset + target.time;
+          return {
+            ...error,
+            value: target.point,
+            reason: `${error.reason} at the sock ${target.cue} cue (film second ${filmTime})`,
+            location: { ...error.location, filmTime, point: target.point },
+          };
+        },
+      ),
     };
   }
   const track: IAutoMovieMotionHumanPreparedLimb = fitted.value;
-  const blocked: ReturnType<typeof verifyPassage> = verifyPassage(context, track, probes, samples, cuff, domain.indices, {
-    ready,
-    opening,
-    clear,
-    approach,
-    first,
-    last,
-    sight: (posture: IAutoMovieMotionHumanPosture): ISockSight => {
-      const frames: IAutoMovieRigidTransform[] = place(posture);
-      return {
-        front: project(
-          AutoMovieEngineRigidTransform.preparePoint(frames[toeSlot]!)(
-            toeSite.point,
+  const blocked: ReturnType<typeof verifyPassage> = verifyPassage(
+    context,
+    track,
+    probes,
+    samples,
+    cuff,
+    domain.indices,
+    {
+      ready,
+      opening,
+      clear,
+      approach,
+      first,
+      last,
+      sight: (posture: IAutoMovieMotionHumanPosture): ISockSight => {
+        const frames: IAutoMovieRigidTransform[] = place(posture);
+        return {
+          front: project(
+            AutoMovieEngineRigidTransform.preparePoint(frames[toeSlot]!)(
+              toeSite.point,
+            ),
           ),
-        ),
-        back: project(
-          AutoMovieEngineRigidTransform.preparePoint(frames[heelSlot]!)(
-            heelSite.point,
+          back: project(
+            AutoMovieEngineRigidTransform.preparePoint(frames[heelSlot]!)(
+              heelSite.point,
+            ),
           ),
-        ),
-        solids: placeSolids(relative, frames, probes, legSlots),
-      };
+          solids: placeSolids(relative, frames, probes, legSlots),
+        };
+      },
     },
-  });
+  );
   if (blocked !== undefined) return withContactWarnings(blocked, fitted);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [track],

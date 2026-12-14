@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -18,11 +21,11 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -77,14 +80,20 @@ export function prepareCourtDribble(
       fix: "dribble standing or over a walk or run on the ground",
     }, context.entry.time);
   if (context.carrier === undefined) {
-    const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+    const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+      context,
+      ["standing"],
+    );
     if (!standing.success) return standing;
   }
-  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
-    prop: params.ball,
-    side: AutoMovieMotionHumanDominance.hand(context, params.hand),
-    axis: "ball",
-  });
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    {
+      prop: params.ball,
+      side: AutoMovieMotionHumanDominance.hand(context, params.hand),
+      axis: "ball",
+    },
+  );
   if (!held.success) return held;
   const hand: AutoMovieHumanSide = held.value;
   const holding: readonly AutoMovieHumanSide[] = AutoMovieMotionHumanEntry.holding(
@@ -110,9 +119,17 @@ export function prepareCourtDribble(
     ["contact", contact, period, "both", "s"],
     ["stroke", stroke, null, undefined, "m"],
   ] as const) {
-    const range: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum: 0, maximum, ...(open === undefined ? {} : { open }), unit,
-    });
+    const range: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum,
+        ...(open === undefined ? {} : { open }),
+        unit,
+      },
+    );
     if (!range.success) return range;
   }
   const bounce: number = period - contact;
@@ -125,7 +142,10 @@ export function prepareCourtDribble(
 
   // The hand gathers the ball to the palm's place over one bounce's time,
   // then pushes, lets go, and takes each rebound back as the next push.
-  const pushes: readonly number[] = Array.from({ length: count }, (_, i) => i + 1);
+  const pushes: readonly number[] = Array.from(
+    { length: count },
+    (_, i) => i + 1,
+  );
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
@@ -154,12 +174,16 @@ export function prepareCourtDribble(
     align: "frame",
     track: "live",
   });
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, {
-    phases,
-  });
-  const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [
-    base,
-  ]);
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    {
+      phases,
+    },
+  );
+  const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+    context,
+    [base],
+  );
   const plannedArm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(under, {
     phases,
     side: hand,
@@ -174,22 +198,31 @@ export function prepareCourtDribble(
     recourse: [],
   });
   const admittedArm: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> = plannedArm.success
-    ? { ...plannedArm, value: joinHumanParts([...plannedArm.value.base, plannedArm.value.part]) }
+    ? {
+        ...plannedArm,
+        value: joinHumanParts([...plannedArm.value.base, plannedArm.value.part]),
+      }
     : plannedArm;
   let arm: IAutoMovieMotionHumanAuthoring.IPartOutcome = admittedArm;
   const launches: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
   if (admittedArm.success) {
     const value: IAutoMovieMotionHumanPreparedPart = admittedArm.value;
-    const acted: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(under, [value]);
+    const acted: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+      under,
+      [value],
+    );
     for (const i of pushes) {
-      const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> = AutoMovieMotionHumanCustody.prepareLaunch(acted, {
-        phases,
-        prop: params.ball,
-        sides: [hand],
-        ...(i === 1 ? {} : { start: `push${i}` }),
-        time: `release${i}`,
-        aim: { type: "rebound", time: i === count ? "held" : `push${i + 1}` },
-      });
+      const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> = AutoMovieMotionHumanCustody.prepareLaunch(
+        acted,
+        {
+          phases,
+          prop: params.ball,
+          sides: [hand],
+          ...(i === 1 ? {} : { start: `push${i}` }),
+          time: `release${i}`,
+          aim: { type: "rebound", time: i === count ? "held" : `push${i + 1}` },
+        },
+      );
       launches.push(launch);
       if (!launch.success) {
         // The aggregate drops the requested clock on failure. Keep the cues
@@ -205,17 +238,22 @@ export function prepareCourtDribble(
       }
     }
   }
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [arm, ...launches],
-    decisive: "release1",
-    family: "dribble",
-    interrupts: DRIBBLE_INTERRUPTS,
-    ...(context.carrier === undefined ? {} : { overlay: true }),
-  });
-  return clock.warnings === undefined ? prepared : {
-    ...prepared,
-    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-  };
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base,
+      parts: [arm, ...launches],
+      decisive: "release1",
+      family: "dribble",
+      interrupts: DRIBBLE_INTERRUPTS,
+      ...(context.carrier === undefined ? {} : { overlay: true }),
+    },
+  );
+  return clock.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

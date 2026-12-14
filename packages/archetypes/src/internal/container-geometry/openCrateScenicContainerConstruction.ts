@@ -11,7 +11,11 @@ export function openCrateScenicContainerConstruction(
   params: Omit<ICreateScenicContainerParams, "kind">,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<"inside", CreateScenicContainerDimension> {
-  const admitted = drawScenicContainerConstruction<"inside">("moldedCrate", params, seed);
+  const admitted = drawScenicContainerConstruction<"inside">(
+    "moldedCrate",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, dimensions } = admitted.value;
   const {

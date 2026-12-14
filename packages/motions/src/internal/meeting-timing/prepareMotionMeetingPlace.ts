@@ -2,14 +2,14 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResult,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionMeeting,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /*
  * The meeting of an action two or more performers do together: one frame with
@@ -61,7 +61,10 @@ export function prepareMotionMeetingPlace(
       origin: { x: 0, y: 0, z: 0 },
       yaw: meeting.frame.yaw,
     })(surface);
-    return { success: true, value: (): IAutoMovieMotionHumanTarget.IPlace => ({ point, solid, normal }) };
+    return {
+      success: true,
+      value: (): IAutoMovieMotionHumanTarget.IPlace => ({ point, solid, normal }),
+    };
   }
   return { success: true, value: facing };
 

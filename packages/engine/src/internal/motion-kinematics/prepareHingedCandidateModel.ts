@@ -1,9 +1,9 @@
 import type {
   IAutoMovieFitChainToTargetProps,
-  IAutoMoviePrepareChainRigConstants,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieJointRotationFrame,
+  IAutoMoviePrepareChainRigConstants,
   IAutoMovieRestFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,13 +21,12 @@ import { prepareDistalEndSwivelMiss } from "../joint-rom/prepareDistalEndSwivelM
 import { prepareHingedSwivelFeasible } from "../joint-rom/prepareHingedSwivelFeasible";
 import { prepareImmobileAxisSwivels } from "../joint-rom/prepareImmobileAxisSwivels";
 import { prepareReadsSwingTwistFrame } from "../joint-rom/prepareReadsSwingTwistFrame";
+import type { IHingedCandidateModel } from "./IHingedCandidateModel";
 import type { IHingedEnd } from "./IHingedEnd";
+import type { IHingedRotationModel } from "./IHingedRotationModel";
 import { INSIDE_SWIVEL } from "./INSIDE_SWIVEL";
 import { prepareHingedEnd } from "./prepareHingedEnd";
-
-import type { IHingedCandidateModel } from "./IHingedCandidateModel";
 import { prepareHingedRotationModel } from "./prepareHingedRotationModel";
-import type { IHingedRotationModel } from "./IHingedRotationModel";
 
 /**
  * Prepare the joint charts once per immutable chain, before placing its root.
@@ -63,9 +62,7 @@ export function prepareHingedCandidateModel(
           AutoMovieEngineSwingTwistRange.of(source.chain.upper));
   const end: IHingedEnd = prepareHingedEnd(source, rig);
 
-  const length: number = AutoMovieEngineVector3.length(
-    prepared.effectorOffset,
-  );
+  const length: number = AutoMovieEngineVector3.length(prepared.effectorOffset);
   const along: IAutoMovieVector3 | null =
     length > 1e-12
       ? AutoMovieEngineVector3.scale(prepared.effectorOffset, 1 / length)
@@ -77,10 +74,7 @@ export function prepareHingedCandidateModel(
           basis: end.basis,
           frame: end.frame,
           constraint: end.constraint,
-          axis: AutoMovieEngineQuaternion.rotateVector(
-            end.restInverse,
-            along,
-          ),
+          axis: AutoMovieEngineQuaternion.rotateVector(end.restInverse, along),
         };
   const distalAlongTwist: boolean =
     along !== null &&
@@ -104,7 +98,10 @@ export function prepareHingedCandidateModel(
       rig.upperRange ?? AutoMovieEngineSwingTwistRange.of(source.chain.upper),
   };
   const rotation: IHingedRotationModel = prepareHingedRotationModel(
-    source, prepared, lowerBasis, rig,
+    source,
+    prepared,
+    lowerBasis,
+    rig,
   );
   return {
     rotation, lowerBasis, lowerFrame, distal, end, along, forward, distalAlongTwist,

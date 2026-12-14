@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /** Native source seconds and a placement that builds the translated part. */

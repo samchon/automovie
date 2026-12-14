@@ -7,8 +7,8 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionClip } from "../../../motion/AutoMovieEngineMotionClip";
-import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequence";
+import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import type { ITransformKeys } from "./ITransformKeys";
 import { appendEntityFrame } from "./appendEntityFrame";
 import { ascending } from "./ascending";

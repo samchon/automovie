@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSnake";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IChainJoint } from "../chain-body/IChainJoint";
 import { addChainHinges } from "../chain-body/addChainHinges";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SNAKE_BANDS } from "./SNAKE_BANDS";
 import { SNAKE_SEGMENTS } from "./SNAKE_SEGMENTS";
 import { SNAKE_UNITS } from "./SNAKE_UNITS";
@@ -80,7 +80,10 @@ export function createSnake(
     });
   }
   addChainHinges(builder, chain, BEND);
-  return { success: true, value: builder.build(draw.derive("mass", volume * TISSUE_DENSITY)) };
+  return {
+    success: true,
+    value: builder.build(draw.derive("mass", volume * TISSUE_DENSITY)),
+  };
 }
 
 /**

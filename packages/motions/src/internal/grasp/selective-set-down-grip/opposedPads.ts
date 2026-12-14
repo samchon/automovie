@@ -92,7 +92,10 @@ export function opposedPads(
     flat,
     seed,
   );
-  const warnings: (IAutoMovieGeometryError | IAutoMovieMotionError)[] = [...(admitted.warnings ?? []), ...(first.warnings ?? [])];
+  const warnings: (IAutoMovieGeometryError | IAutoMovieMotionError)[] = [
+    ...(admitted.warnings ?? []),
+    ...(first.warnings ?? []),
+  ];
   if (!first.success || first.value !== undefined) return { ...first, warnings };
 
   // A tightly folded index can occlude the faces its distal pad reaches.
@@ -122,7 +125,11 @@ export function opposedPads(
     if (!fit.success || fit.value !== undefined)
       return warnings.length === 0 ? fit : { ...fit, warnings };
   }
-  return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: undefined,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 
   function samples(bone: AutoMovieHumanoidBone): number[] {
     const joint = body.skeleton.bones.find((record) => record.bone === bone);
@@ -183,7 +190,10 @@ function prepareKit(
     indexBones,
     pinchBones: [...gripBones("Thumb"), ...indexBones],
     pads,
-    measured: prepareMeasured(side, { shape: selected, segments: body.colliders.segments }),
+    measured: prepareMeasured(side, {
+      shape: selected,
+      segments: body.colliders.segments,
+    }),
     placeTips: preparePoseBones(body, [`${side}Hand`, ...pads]),
     placeBones: preparePoseBones(body),
     placement: prepareHumanColliderPlacement(body),
@@ -490,9 +500,15 @@ function fitOpposed(
   const slide: number = Math.max(cleared, supported);
   if (slide > cleared && touching(slide)) return { success: true, value: undefined };
   const frame: IAutoMovieRigidTransform = placed(slide);
-  const contact: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = measure.selected(selected, frame);
+  const contact: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = measure.selected(
+    selected,
+    frame,
+  );
   return contact.success
-    ? { ...contact, value: contact.value ? { pose: pinched.pose, frame } : undefined }
+    ? {
+        ...contact,
+        value: contact.value ? { pose: pinched.pose, frame } : undefined,
+      }
     : contact;
 }
 

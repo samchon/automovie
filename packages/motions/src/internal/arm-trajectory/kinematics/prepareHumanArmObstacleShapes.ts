@@ -8,9 +8,6 @@ import type {
 import { readHumanArmObstacleBones } from "../../arm-clearance/obstacles/readHumanArmObstacleBones";
 import { prepareHumanShapeFraming } from "../../pose-clearance/prepareHumanShapeFraming";
 
-/** A collider's immutable geometry, independent of the bone that poses it. */
-type Shape = IAutoMovieMotionHumanColliders.IPlaced["shapes"][number];
-
 /** Bind the trunk and potential opposite arm once per solve reader. */
 export function prepareHumanArmObstacleShapes(
   body: IAutoMovieMotionHumanBody,
@@ -39,3 +36,6 @@ export function prepareObstacleShape(
     distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
   };
 }
+
+/** A collider's immutable geometry, independent of the bone that poses it. */
+type Shape = IAutoMovieMotionHumanColliders.IPlaced["shapes"][number];

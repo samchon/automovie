@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanSeatDeclaredSupport } from "./prepare-human-object-seat/IHumanSeatDeclaredSupport";
 import { prepareHumanSeatDeclaredSupport } from "./prepare-human-object-seat/prepareHumanSeatDeclaredSupport";
 import { readHumanObjectSeatTilt } from "./prepare-human-object-seat/readHumanObjectSeatTilt";
 import { prepareHumanObjectFrame } from "./prepareHumanObjectFrame";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Prepare the seat's world frame and its declared foot and hand supports. */
 export function prepareHumanObjectSeat(

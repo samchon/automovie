@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieArchetypeError } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 /** The rest, posed, and optionally articulated reads of a named prop affordance. */
 export interface IHumanObjectAffordanceReader {

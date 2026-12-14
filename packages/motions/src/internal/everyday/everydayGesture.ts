@@ -24,10 +24,11 @@ export function everydayGesture(
       AutoMovieMotionHumanGesture.prepareStroke(context, context.params);
     if (!prepared.success) return prepared;
     const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = prepared.value;
-    const bound: ReturnType<typeof stroke.bind> = stroke.bind(
-      stroke.phases,
-    );
-    const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(bound.warnings ?? [])];
+    const bound: ReturnType<typeof stroke.bind> = stroke.bind(stroke.phases);
+    const warnings: IAutoMovieMotionError[] = [
+      ...(prepared.warnings ?? []),
+      ...(bound.warnings ?? []),
+    ];
     if (!bound.success) return warnings.length === 0 ? bound : { ...bound, warnings };
     const motion: IAutoMovieMotionHumanGesture.IBoundStroke = bound.value;
     const value: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {

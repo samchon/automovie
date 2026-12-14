@@ -1,5 +1,5 @@
-import type { IBuildingPreparedLevel } from "./IBuildingPreparedLevel";
 import type { IBuildingPlansStair } from "./IBuildingPlansStair";
+import type { IBuildingPreparedLevel } from "./IBuildingPreparedLevel";
 
 /** The `kind: "plan"` variant of `IPlan`. */
 export interface IBuildingPlansPlanShape {

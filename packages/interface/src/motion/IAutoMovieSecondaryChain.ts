@@ -1,8 +1,8 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieSecondaryChainCapsule } from "./IAutoMovieSecondaryChainCapsule";
 import type { IAutoMovieSecondaryChainPlane } from "./IAutoMovieSecondaryChainPlane";
 import type { IAutoMovieSecondaryChainSphere } from "./IAutoMovieSecondaryChainSphere";

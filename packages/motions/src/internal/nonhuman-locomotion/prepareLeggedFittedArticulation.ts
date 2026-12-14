@@ -150,11 +150,15 @@ export function prepareLeggedFittedArticulation(
     value: admitted,
     errors: placed.errors.map((error): IAutoMovieMotionError => {
       if (error.axis !== "to" || typeof error.value !== "number") return error;
-      const measured: IAutoMovieMotionError | undefined = misses.get(error.value);
-      return measured === undefined ? error : {
-        ...measured,
-        reason: `${measured.reason} ${error.reason}`,
-      };
+      const measured: IAutoMovieMotionError | undefined = misses.get(
+        error.value,
+      );
+      return measured === undefined
+        ? error
+        : {
+            ...measured,
+            reason: `${measured.reason} ${error.reason}`,
+          };
     }),
   };
 }
@@ -185,11 +189,22 @@ function finding(
     axis,
     path: `$input.${axis}`,
     value,
-    feasible: maximum === null ? null : { kind: "range", minimum: 0, maximum, unit },
-    expected: maximum === null ? "a fitted sole frame" : `at most ${maximum} ${unit}`,
+    feasible: maximum === null
+      ? null
+      : { kind: "range", minimum: 0, maximum, unit },
+    expected: maximum === null
+      ? "a fitted sole frame"
+      : `at most ${maximum} ${unit}`,
     reason,
     fix: "Give a reachable foot path and compatible joint limits.",
-    location: { filmTime: time, ...(frame === undefined ? {} : { point: frame.position }) },
+    location: {
+      filmTime: time,
+      ...(frame === undefined ? {} : { point: frame.position }),
+    },
   };
-  return toHumanMotionError({ ...source, kind: "reach", source }, time, frame?.position);
+  return toHumanMotionError(
+    { ...source, kind: "reach", source },
+    time,
+    frame?.position,
+  );
 }

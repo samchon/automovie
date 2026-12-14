@@ -1,4 +1,3 @@
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -8,14 +7,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Lowers the performer onto a chair, bench or stool and holds the seat.
@@ -23,7 +23,10 @@ import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionVa
 export function seatedTransitionsSit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const admitted: ReturnType<typeof AutoMovieMotionHumanBase.prepareSeating> = AutoMovieMotionHumanBase.prepareSeating(context, context.params);
+  const admitted: ReturnType<typeof AutoMovieMotionHumanBase.prepareSeating> = AutoMovieMotionHumanBase.prepareSeating(
+    context,
+    context.params,
+  );
   if (admitted.value === null) return noHumanMotionValue(admitted);
   const seating: NonNullable<typeof admitted.value> = admitted.value;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"sit" | "start" | "end">, IAutoMovieMotionError, null> =

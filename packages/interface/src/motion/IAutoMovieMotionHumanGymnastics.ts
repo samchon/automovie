@@ -134,7 +134,10 @@ export namespace IAutoMovieMotionHumanGymnastics {
   }
 
   /** A controlled draw followed by measured swings on the entered bar. */
-  export interface IBarSwing extends Pick<IAutoMovieMotionHumanBase.IMeasureSwing, "holds"> {
+  export interface IBarSwing extends Pick<
+    IAutoMovieMotionHumanBase.IMeasureSwing,
+    "holds"
+  > {
     /**
      * Degrees from hanging to a turning point, strictly between 0 and 180.
      *

@@ -10,5 +10,7 @@ export function unresolved(
   window: IAutoMovieMotionInterval,
   reason: IAutoMovieResolveContactEvents.IContinuousIssue["reason"],
 ): Result {
-  return unresolvedContinuousContact([{ pair: 0, window: { ...window }, reason }]);
+  return unresolvedContinuousContact([
+    { pair: 0, window: { ...window }, reason },
+  ]);
 }

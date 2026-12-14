@@ -71,14 +71,17 @@ export function prepareHumanPropReferenceReader(
       return (film: number): ReturnType<CheckedSite> =>
         raw !== undefined
           ? { success: true, value: raw(film) }
-          : refuseHumanMotion({
-              performer: context.subject,
-              kind: "affordance",
-              axis: "target.site",
-              value: site,
-              reason: entity + " has no site " + site,
-              fix: "name a declared point or affordance on the prop",
-            }, film);
+          : refuseHumanMotion(
+              {
+                performer: context.subject,
+                kind: "affordance",
+                axis: "target.site",
+                value: site,
+                reason: entity + " has no site " + site,
+                fix: "name a declared point or affordance on the prop",
+              },
+              film,
+            );
     },
     root: (t: number): IAutoMovieRigidTransform => prop.frame(t),
     link: (link: string): never => {

@@ -22,9 +22,9 @@ import type { IQuadrupedWorldPosePrepared } from "../quadruped-placement/IQuadru
 import { QuadrupedWorldPose } from "../quadruped-placement/QuadrupedWorldPose";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
+import type { IQuadrupedTailFollow } from "./IQuadrupedTailFollow";
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { QUADRUPED_TAIL_DAMPING } from "./QUADRUPED_TAIL_DAMPING";
-import type { IQuadrupedTailFollow } from "./IQuadrupedTailFollow";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 
 /**
@@ -130,7 +130,10 @@ export function followQuadrupedTail<Id extends string, D extends string>(
     t: number,
     anchor: IAutoMovieTransform,
   ): AutoMovieArchetype<Id, D> {
-    const segments: IAutoMovieSecondaryChain.ISegment[] = chain.sample(t, anchor).segments;
+    const segments: IAutoMovieSecondaryChain.ISegment[] = chain.sample(
+      t,
+      anchor,
+    ).segments;
     const current: IQuadrupedWorldPosePose = pose.read(model, at);
     const local: (IAutoMovieQuaternion | undefined)[] = [...current.local];
     // The unswung world rotation of the bar each caudal bar hangs from, and that bar's swing.

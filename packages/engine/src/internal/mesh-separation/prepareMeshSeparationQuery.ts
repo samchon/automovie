@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieMeshSeparationQuery, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieMeshSeparationQuery,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { triangleIndicesFailure } from "../mesh-topology/triangleIndicesFailure";

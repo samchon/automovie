@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanSkeleton, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSkeleton,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";

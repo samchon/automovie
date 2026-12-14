@@ -559,7 +559,11 @@ function scoreDirection(
       )
     ) {
       const recovered: IAutoMovieVector3 =
-        AutoMovieEngineQuaternion.rotateVector(fromRot, { x: px, y: py, z: pz });
+        AutoMovieEngineQuaternion.rotateVector(fromRot, {
+          x: px,
+          y: py,
+          z: pz,
+        });
       wrx = recovered.x;
       wry = recovered.y;
       wrz = recovered.z;

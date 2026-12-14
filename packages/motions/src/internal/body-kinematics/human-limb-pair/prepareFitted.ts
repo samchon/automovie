@@ -2,9 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieSwivelNear,
 } from "@automovie/interface";
 
@@ -71,7 +71,13 @@ export function prepareFitted(
     > = {},
     assess?: HumanLimbPairAssessment,
   ): IAutoMovieResult<IHumanLimbPairFitted, IAutoMovieMotionError, null> => {
-    const direct: ReturnType<typeof solved> = solved(pose, goals, near, assess !== undefined, false);
+    const direct: ReturnType<typeof solved> = solved(
+      pose,
+      goals,
+      near,
+      assess !== undefined,
+      false,
+    );
     if (!direct.success) return direct;
     const own: ISolved = direct.value;
     if (own.coupled === false) {
@@ -110,17 +116,30 @@ export function prepareFitted(
     const result: ReturnType<typeof coupled.finish> = coupled.finish(assess);
     if (!result.success) return withContactWarnings({ ...result, errors: result.errors.map(reflect) }, direct, image);
     const out: IHumanLimbPairFitted = result.value;
-    return withContactWarnings({ ...result, value: {
-      pose: humanArmMirrorMirrored({ pose: out.pose, others: [] }).pose,
-      seeds: { left: out.seeds.right, right: out.seeds.left },
-      values: { left: out.values.right, right: out.values.left },
-    } }, direct, image);
+    return withContactWarnings(
+      {
+        ...result,
+        value: {
+          pose: humanArmMirrorMirrored({ pose: out.pose, others: [] }).pose,
+          seeds: { left: out.seeds.right, right: out.seeds.left },
+          values: { left: out.values.right, right: out.values.left },
+        },
+      },
+      direct,
+      image,
+    );
   };
 
   function reflect(error: IAutoMovieMotionError): IAutoMovieMotionError {
     if (error.kind !== "reach" || error.axis !== "rotation" ||
         (error.value !== "leftArm" && error.value !== "rightArm")) return error;
-    const limb: "leftArm" | "rightArm" = error.value === "leftArm" ? "rightArm" : "leftArm";
-    return { ...error, value: limb, reason: error.reason.replace(error.value, limb) };
+    const limb: "leftArm" | "rightArm" = error.value === "leftArm"
+      ? "rightArm"
+      : "leftArm";
+    return {
+      ...error,
+      value: limb,
+      reason: error.reason.replace(error.value, limb),
+    };
   }
 }

@@ -30,11 +30,17 @@ export function stretchSelfContactVerdicts(
   to: number,
 ): IAutoMovieResult<IMotionCaptureCase.IVerdict[], IAutoMovieMotionError, null> {
   const place = (frame: IAutoMovieHumanoidSurfaces.IFrame) => {
-    const resolve = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(frame);
-    return (bones: IAutoMovieResolvedBones) => resolve(bones[AutoMovieEngineBoneIndex[frame.bone]]!);
+    const resolve = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      frame,
+    );
+    return (bones: IAutoMovieResolvedBones) => resolve(
+      bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+    );
   };
   const samples: number = Math.ceil((to - from) * 48);
-  const times: number[] = Array.from({ length: samples + 1 }, (_, i) => Math.min(to, from + i / 48));
+  const times: number[] = Array.from({ length: samples + 1 }, (_, i) =>
+    Math.min(to, from + i / 48),
+  );
   const displayed = performance.frame({
     people: [{ subject: "a", bones: "all" }],
     instants: times,
@@ -46,10 +52,13 @@ export function stretchSelfContactVerdicts(
   const leftPalm = place(regions.palmLeft);
   const rightPalm = place(regions.palmRight);
   const sternum = place(regions.sternum);
-  const shank: AutoMovieHumanoidBone = kind === "tree" ? "leftLowerLeg" : "rightLowerLeg";
+  const shank: AutoMovieHumanoidBone = kind === "tree"
+    ? "leftLowerLeg"
+    : "rightLowerLeg";
   const colliders = prepareHumanColliderPlacementPlace(
     body.colliders.segments.filter(({ bone }) => bone === shank),
-    ({ shapes }) => shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance),
+    ({ shapes }) =>
+      shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance),
   );
   let separation: number = 0;
   let ankleDistance: number = 0;
@@ -75,8 +84,14 @@ export function stretchSelfContactVerdicts(
     if (kind === "quadriceps") {
       const knee: IAutoMovieVector3 = position("rightLowerLeg");
       const ankle: IAutoMovieVector3 = position("rightFoot");
-      const thigh: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(position("rightUpperLeg"), knee);
-      const shank: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, knee);
+      const thigh: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        position("rightUpperLeg"),
+        knee,
+      );
+      const shank: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        ankle,
+        knee,
+      );
       ankleDistance = Math.max(ankleDistance, AutoMovieEngineVector3.distance(contact.point, ankle));
       reach = Math.min(reach, 180 - AutoMovieEngineVector3.angleBetween(thigh, shank) * 180 / Math.PI);
       continue;
@@ -101,16 +116,33 @@ export function stretchSelfContactVerdicts(
     everydayVerdicts.within("hand at distal shank", ankleDistance, body.measure.shankRadius + site, "mm"),
     { name: "raised knee bends at least 130 degrees", passed: reach >= 130, detail: `${reach.toFixed(1)} degrees (minimum 130)` },
   ] };
-  return { ...displayed, value: [
-    everydayVerdicts.within("lifted sole against the medial calf", separation, site, "mm"),
-    everydayVerdicts.within("sole faces into the calf", angle, AutoMovieEngineFilmTolerance.SITE_ATTITUDE, "deg"),
-    everydayVerdicts.within("palms together", palms, site, "mm"),
-    minimum("joined palms in front of the sternum", reach),
-    minimum("raised knee opens to its side", outward),
-  ] };
+  return {
+    ...displayed,
+    value: [
+      everydayVerdicts.within(
+        "lifted sole against the medial calf",
+        separation,
+        site,
+        "mm",
+      ),
+      everydayVerdicts.within(
+        "sole faces into the calf",
+        angle,
+        AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+        "deg",
+      ),
+      everydayVerdicts.within("palms together", palms, site, "mm"),
+      minimum("joined palms in front of the sternum", reach),
+      minimum("raised knee opens to its side", outward),
+    ],
+  };
 }
 
 /** A signed world distance proves the part lies on the named side. */
 function minimum(name: string, value: number): IMotionCaptureCase.IVerdict {
-  return { name, passed: value > 0, detail: `${(value * 1000).toFixed(1)} mm (strictly above zero)` };
+  return {
+    name,
+    passed: value > 0,
+    detail: `${(value * 1000).toFixed(1)} mm (strictly above zero)`,
+  };
 }

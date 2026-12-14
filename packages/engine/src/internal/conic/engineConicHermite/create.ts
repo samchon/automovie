@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConicHermite,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";

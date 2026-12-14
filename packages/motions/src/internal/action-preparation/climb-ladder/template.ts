@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClimbLadder,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -11,14 +11,14 @@ import { AutoMovieMotionHumanHand } from "../../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { HumanLadder } from "../../climbing/HumanLadder";
 import { prepareLadderCourse } from "../../climbing/prepareLadderCourse";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { planLadderAccess } from "../../support-contacts/planLadderAccess";
 import { placeHumanActionResult } from "../placeHumanActionResult";
 import { prepareHumanPart } from "../prepareHumanPart";
 import { prepareHumanPlan } from "../prepareHumanPlan";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 
 /*
  * Climbing a vertical fixed ladder from the floor before it in the four-beat
@@ -62,35 +62,53 @@ export function template(
   const requested: number = context.params.rungs ?? 3;
   const count: number = Math.round(requested);
   if (!(count >= 1)) {
-    const checked: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("rungs", requested, {
-      kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
-    });
+    const checked: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "rungs",
+      requested,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        unit: "",
+        whole: true,
+      },
+    );
     if (!checked.success) return humanValidationFailure(context, checked.errors);
   }
-  const read: ReturnType<typeof HumanLadder> = HumanLadder(context, context.params.ladder);
+  const read: ReturnType<typeof HumanLadder> = HumanLadder(
+    context,
+    context.params.ladder,
+  );
   if (!read.success) return read;
   const ladder: typeof read.value = read.value;
   if (context.params.landing !== undefined) {
     const landing: IAutoMovieMotionHumanClimbLadder.ILanding = context.params.landing;
     const access: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-      planLadderAccess(context, ladder, landing), context,
+      planLadderAccess(context, ladder, landing),
+      context,
     );
     const action: typeof access.value = access.value;
     if (action === null) return noHumanMotionValue(access);
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"climb">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "climb", length: action.end, fixed: true, event: false },
-      ],
-    });
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"climb">> = AutoMovieMotionHumanPhases.sequenceResult(
+      context,
+      {
+        phases: [
+          { name: "climb", length: action.end, fixed: true, event: false },
+        ],
+      },
+    );
     if (!clock.success) return withContactWarnings(access.success ? clock : { ...clock, errors: [...access.errors, ...clock.errors] }, access);
-    return withContactWarnings(withLadder(
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: { ...clock.value, events: (): [] => [] },
-        base: { ...access, value: prepareHumanPlan(action) },
-        parts: [],
-        family: "climbLadder",
-      }),
-    ), clock);
+    return withContactWarnings(
+      withLadder(
+        AutoMovieMotionHumanAuthoring.prepareResult(context, {
+          phases: { ...clock.value, events: (): [] => [] },
+          base: { ...access, value: prepareHumanPlan(action) },
+          parts: [],
+          family: "climbLadder",
+        }),
+      ),
+      clock,
+    );
   }
   const measured: ReturnType<typeof prepareLadderCourse> = prepareLadderCourse(
     context,
@@ -136,6 +154,8 @@ export function template(
     prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>,
   ): IAutoMovieResult<IAutoMovieMotionHumanClimbLadder.IPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanClimbLadder.IPrepared | null> {
     const action: typeof prepared.value = prepared.value;
-    return action === null ? noHumanMotionValue(prepared) : { ...prepared, value: { ...action, ladder } };
+    return action === null
+      ? noHumanMotionValue(prepared)
+      : { ...prepared, value: { ...action, ladder } };
   }
 }

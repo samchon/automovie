@@ -18,6 +18,11 @@ export function baseLieDown<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ILieDown<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const planned: ReturnType<typeof motionHumanLieDown<Instant>> = motionHumanLieDown(context, props);
-  return planned.success ? { ...planned, value: prepareHumanPlan(planned.value) } : planned;
+  const planned: ReturnType<typeof motionHumanLieDown<Instant>> = motionHumanLieDown(
+    context,
+    props,
+  );
+  return planned.success
+    ? { ...planned, value: prepareHumanPlan(planned.value) }
+    : planned;
 }

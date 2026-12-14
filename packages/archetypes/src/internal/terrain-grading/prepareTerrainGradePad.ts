@@ -5,8 +5,8 @@ import {
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
-  IAutoMovieResult,
   IAutoMoviePlanarPoint,
+  IAutoMovieResult,
   IAutoMovieTerrainRecipe,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -35,9 +35,13 @@ export function prepareTerrainGradePad(
 ): IAutoMovieResult<ITerrainGradePad, IAutoMovieError, null> {
   const id: string = `${context.id}/${family}/${name}`;
   type IAnchor = ReturnType<typeof context.anchor>;
-  const placed: IAnchor | undefined = pad.at === undefined ? undefined : context.anchor(pad.at);
+  const placed: IAnchor | undefined = pad.at === undefined
+    ? undefined
+    : context.anchor(pad.at);
   const reference: IAnchor | undefined = typeof pad.height === "object" && pad.height.anchor !== undefined
-    ? (pad.height.anchor === pad.at ? placed : context.anchor(pad.height.anchor))
+    ? pad.height.anchor === pad.at
+      ? placed
+      : context.anchor(pad.height.anchor)
     : undefined;
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
@@ -124,5 +128,9 @@ export function prepareTerrainGradePad(
         reason: `Terrain grade "${id}" requires a height and positive shoulder.`, fix: "Choose a positive shoulder width.",
       })],
     };
-  return { success: true, value: { id, outline, height, shoulder, cut: pad.cut ?? false }, warnings };
+  return {
+    success: true,
+    value: { id, outline, height, shoulder, cut: pad.cut ?? false },
+    warnings,
+  };
 }

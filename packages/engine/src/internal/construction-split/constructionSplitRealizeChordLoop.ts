@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieConstructionSplitSeam,
   IAutoMovieConstructionBandEdge,
+  IAutoMovieConstructionSplitSeam,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -10,18 +10,6 @@ import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidV
 import type { IRoundSplitBandFork } from "../solid-construction/IRoundSplitBandFork";
 import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
-
-/*
- * The loop of a band of a split in two as one curve of its clock, by the law
- * its columns are placed with (`AutoMovieEngineConstructionSplitBand.create`): over
- * the first half turn the host's arc at a phase linear in the clock, over the
- * second the seam at an arclength share linear in the clock from the arc's end
- * back to its start.
- */
-interface IChordLoop {
-  at: IAutoMovieConstructionBandEdge.Loop;
-  forks: readonly IRoundSplitBandFork[];
-}
 
 export function constructionSplitRealizeChordLoop(
   host: IAutoMovieSolidSurface,
@@ -46,11 +34,14 @@ export function constructionSplitRealizeChordLoop(
     if (x === 1) return last;
     if (x < 1)
       return constructionSplitRealizeOnRing(host, station, alpha + (beta - alpha) * x, hostRate);
-    return { success: true, value: constructionSplitRealizeOnSeam(
-      curve,
-      reversed ? 2 - x : x - 1,
-      seamRate,
-    ) };
+    return {
+      success: true,
+      value: constructionSplitRealizeOnSeam(
+        curve,
+        reversed ? 2 - x : x - 1,
+        seamRate,
+      ),
+    };
   };
   const forks: readonly IRoundSplitBandFork[] = [
     {
@@ -67,4 +58,16 @@ export function constructionSplitRealizeChordLoop(
     },
   ];
   return { success: true, value: { at, forks } };
+}
+
+/*
+ * The loop of a band of a split in two as one curve of its clock, by the law
+ * its columns are placed with (`AutoMovieEngineConstructionSplitBand.create`): over
+ * the first half turn the host's arc at a phase linear in the clock, over the
+ * second the seam at an arclength share linear in the clock from the arc's end
+ * back to its start.
+ */
+interface IChordLoop {
+  at: IAutoMovieConstructionBandEdge.Loop;
+  forks: readonly IRoundSplitBandFork[];
 }

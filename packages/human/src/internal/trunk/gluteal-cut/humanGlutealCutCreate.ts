@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieHumanGlutealCut,
   IAutoMovieGeometryError,
-  IAutoMovieViewPart,
+  IAutoMovieHumanGlutealCut,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanGlutealCutRecords } from "./humanGlutealCutRecords";
@@ -20,11 +20,7 @@ export function humanGlutealCutCreate(
     IAutoMovieHumanGlutealCut.IPoint[],
     IAutoMovieGeometryError,
     null
-  > = humanGlutealCutRecords(
-    part,
-    y,
-    count,
-  );
+  > = humanGlutealCutRecords(part, y, count);
   if (!cut.success) return cut;
   return {
     success: true,

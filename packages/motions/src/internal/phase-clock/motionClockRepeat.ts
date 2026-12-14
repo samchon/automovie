@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionClockPhase, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import type {
+  IAutoMovieMotionClockPhase,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Phases laid end to end a number of times, for a movement that repeats (a
@@ -15,9 +19,17 @@ export function motionClockRepeat(
   span: readonly IAutoMovieMotionClockPhase[],
   count: number,
 ): IAutoMovieResult<IAutoMovieMotionClockPhase[], IAutoMovieMotionError, null> {
-  const repeated: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
-    kind: "range", unit: "", minimum: 1, maximum: null, whole: true,
-  });
+  const repeated: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "count",
+    count,
+    {
+      kind: "range",
+      unit: "",
+      minimum: 1,
+      maximum: null,
+      whole: true,
+    },
+  );
   if (!repeated.success) return repeated;
   const value: IAutoMovieMotionClockPhase[] = Array.from(
     { length: count },

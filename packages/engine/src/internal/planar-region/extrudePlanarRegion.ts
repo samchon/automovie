@@ -15,7 +15,14 @@ export function extrudePlanarRegion(
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
   const failure = planarExtrusionDepthFailure(input.depth);
   if (failure !== null) return failure;
-  const triangulated = triangulateRegion(input.outer, input.holes ?? [], "polygon");
+  const triangulated = triangulateRegion(
+    input.outer,
+    input.holes ?? [],
+    "polygon",
+  );
   if (!triangulated.success) return triangulated;
-  return { success: true, value: emitPlanarRegionPrism(triangulated.value, input.depth) };
+  return {
+    success: true,
+    value: emitPlanarRegionPrism(triangulated.value, input.depth),
+  };
 }

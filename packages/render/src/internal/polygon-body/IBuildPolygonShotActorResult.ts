@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieProductionRenderLayer, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieProductionRenderLayer,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 

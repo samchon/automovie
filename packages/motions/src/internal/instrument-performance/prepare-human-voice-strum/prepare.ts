@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanVoiceStrum } from "./IHumanVoiceStrum";
 import type { IVoiceClock } from "./IVoiceClock";
@@ -14,7 +19,9 @@ export function prepare<Instant extends string>(
   if (strums === undefined || strums.length === 0) return { success: true, value: undefined };
   if (instrument.type !== "fretted" || instrument.sound !== "strum")
     return badStrum("strums", strums.length, "an authored strum requires a fretted instrument set to strum", context, clock.origin);
-  const beats: ReadonlySet<number> = new Set(notes.map(({ time }): number => time));
+  const beats: ReadonlySet<number> = new Set(
+    notes.map(({ time }): number => time),
+  );
   const windows: Map<number, IHumanVoiceStrum> = new Map();
   for (const [index, strum] of strums.entries()) {
     const beat: number = clock.origin + strum.time;

@@ -1,9 +1,7 @@
-import type { IHumanArmPlanConstants } from "./IHumanArmPlanConstants";
-import type { IHumanArmPreparationAbort } from "./IHumanArmPreparationAbort";
 import type {
-  IAutoMovieMotionError,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTrajectory,
@@ -21,7 +19,6 @@ import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/h
 import {
   prepareHumanArmTrajectoryContext,
 } from "../arm-trajectory/prepareHumanArmTrajectoryContext";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IAdmittedHumanArmTrajectory } from "../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import { prepareHumanArmTrajectoryTrajectory } from "../arm-trajectory/solver/prepareHumanArmTrajectoryTrajectory";
 import type {
@@ -32,22 +29,25 @@ import {
 } from "../arm-trajectory/timing/prepareHumanArmTrajectoryTiming";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
+import type { IHumanArmPlanConstants } from "./IHumanArmPlanConstants";
 import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
 import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
+import type { IHumanArmPreparationAbort } from "./IHumanArmPreparationAbort";
 import { humanArmPlannedChoicePreferred } from "./humanArmPlannedChoicePreferred";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
-import { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
 import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
 
 /**
  * Arms solved as one trajectory problem over their span
@@ -138,7 +138,9 @@ export function humanArmPlannedPlanned(
   }, prepared);
   // A stationary prefix can carry several different goals. The opening
   // fit can be shared only with the corresponding goal of this trial.
-  const ready: IAutoMoviePose | undefined = share ? written.at(span.ready).pose : undefined;
+  const ready: IAutoMoviePose | undefined = share
+    ? written.at(span.ready).pose
+    : undefined;
   // The readings and the problem at a choice of the goals' families'
   // values, the law's own goals where none is given.
   function readAt(choice?: readonly (readonly number[])[]): IChosen {
@@ -196,14 +198,25 @@ export function humanArmPlannedPlanned(
   const trajectoryContext: ReturnType<typeof prepareHumanArmTrajectoryContext> =
     prepareHumanArmTrajectoryContext(
       body,
-      carries.map(({ side }: IAutoMovieMotionHumanArmPlanned.IPlanned): AutoMovieHumanSide =>
-        still === true || carries[0]!.side === "right" ? side : side === "left" ? "right" : "left",
+      carries.map(
+        ({ side }: IAutoMovieMotionHumanArmPlanned.IPlanned): AutoMovieHumanSide =>
+          still === true || carries[0]!.side === "right"
+            ? side
+            : side === "left"
+              ? "right"
+              : "left",
       ),
     );
-  const checkedFits: readonly Fit[] = still === true ? [] : projects.map(
-    (project: Project, index: number): Fit =>
-      prepareFitHumanLimb(body, carries[index]!.side === "left" ? "leftArm" : "rightArm", "ordinary", project),
-  );
+  const checkedFits: readonly Fit[] = still === true
+    ? []
+    : projects.map((project: Project, index: number): Fit =>
+        prepareFitHumanLimb(
+          body,
+          carries[index]!.side === "left" ? "leftArm" : "rightArm",
+          "ordinary",
+          project,
+        ),
+      );
   function lay(
     chosen: IChosen,
   ): ReturnType<typeof prepareHumanArmTrajectoryTrajectory> {
@@ -400,7 +413,12 @@ export function humanArmPlannedPlanned(
       ) {
         // A refused attempt leaves the record of the refusing group as it
         // was: the plan's refusal is the final solve's.
-        const attempt: Result = solve(preferred.chosen, preferred.laid, undefined, true);
+        const attempt: Result = solve(
+          preferred.chosen,
+          preferred.laid,
+          undefined,
+          true,
+        );
         if (attempt.success) return withContactWarnings(attempt, { warnings });
         if (attempt.warnings !== undefined) warnings.push(...attempt.warnings);
       }

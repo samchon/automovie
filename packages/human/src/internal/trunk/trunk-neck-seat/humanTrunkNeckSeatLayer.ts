@@ -6,9 +6,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /**

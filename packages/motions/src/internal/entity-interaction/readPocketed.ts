@@ -58,7 +58,12 @@ export function readPocketed(
       errors.push(...sphere.errors);
       continue;
     }
-    pending.push({ id: ball.id, axis, centre: ball.profile.segments[0]!.centerOfMass, radius: sphere.value });
+    pending.push({
+      id: ball.id,
+      axis,
+      centre: ball.profile.segments[0]!.centerOfMass,
+      radius: sphere.value,
+    });
   }
   const value: IAutoMovieMotionHumanPrecisionDeck.IPocketed[] = [];
   let measured: boolean = false;
@@ -71,22 +76,24 @@ export function readPocketed(
       const { id }: IRolling = rolling;
       const root: IAutoMovieRigidTransform | undefined = frame.bodies[id]?.root;
       if (root === undefined) {
-        errors.push(toHumanMotionError({
-          kind: "participant",
-          axis: rolling.axis,
-          value: id,
-          reason: `Ball ${id} is not in the deck cache`,
-          fix: "Bake the ball with the deck or select a baked ball.",
-        }, result.release + t));
+        errors.push(
+          toHumanMotionError(
+            {
+              kind: "participant",
+              axis: rolling.axis,
+              value: id,
+              reason: `Ball ${id} is not in the deck cache`,
+              fix: "Bake the ball with the deck or select a baked ball.",
+            },
+            result.release + t,
+          ),
+        );
         continue;
       }
       measured = true;
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         root.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          root.rotation,
-          rolling.centre,
-        ),
+        AutoMovieEngineQuaternion.rotateVector(root.rotation, rolling.centre),
       );
       if (centre.y >= bed - rolling.radius) {
         left.push(rolling);

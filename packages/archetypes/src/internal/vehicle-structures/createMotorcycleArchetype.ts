@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,6 +9,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IMotorcycleModel } from "./IMotorcycleModel";
 import { MOTORCYCLE_BANDS } from "./MOTORCYCLE_BANDS";
 import { MOTORCYCLE_FORK } from "./MOTORCYCLE_FORK";
@@ -16,8 +18,6 @@ import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
 import { MOTORCYCLE_PEG } from "./MOTORCYCLE_PEG";
 import { MOTORCYCLE_SEAT } from "./MOTORCYCLE_SEAT";
 import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A motorcycle or a step-through scooter.
@@ -282,5 +282,8 @@ export function createMotorcycleArchetype(
         depth: 0.03,
       });
     }
-  return { success: true, value: builder.build(d.mass, { rests: "rubber", ground: "asphalt" }) };
+  return {
+    success: true,
+    value: builder.build(d.mass, { rests: "rubber", ground: "asphalt" }),
+  };
 }

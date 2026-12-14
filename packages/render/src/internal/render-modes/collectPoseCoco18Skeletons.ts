@@ -102,8 +102,7 @@ export function collectPoseCoco18Skeletons(scene: THREE.Scene): IPoseFigure[] {
             bone.name as AutoMovieHumanoidBone,
             new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld),
           );
-          if (placement === undefined || bone.name === "head")
-            placement = bone;
+          if (placement === undefined || bone.name === "head") placement = bone;
         }
       if (placement !== undefined)
         collected.push({

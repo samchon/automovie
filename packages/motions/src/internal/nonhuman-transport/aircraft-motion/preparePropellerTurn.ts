@@ -3,10 +3,10 @@ import {
   type AutoMovieEngineMotionFlight,
 } from "@automovie/engine";
 
-import { climbPower } from "./climbPower";
-import { legPower } from "./legPower";
 import { PROPELLER_SPEEDS } from "./PROPELLER_SPEEDS";
 import { THROTTLE_SECONDS } from "./THROTTLE_SECONDS";
+import { climbPower } from "./climbPower";
+import { legPower } from "./legPower";
 
 /**
  * Prepare the degrees a propeller has turned at each film second of a flight.

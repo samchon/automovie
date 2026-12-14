@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHoldHandles,
   IAutoMovieMotionHumanPrepared,
@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { carrierPush } from "../internal/carrier/carrierPush";
+import { HumanHoldHandles } from "../internal/assisted-transitions/HumanHoldHandles";
 import { carrierApproachCart } from "../internal/carrier/carrierApproachCart";
+import { carrierPush } from "../internal/carrier/carrierPush";
 import { carrierPushCart } from "../internal/carrier/carrierPushCart";
 import { carrierSupportTransfer } from "../internal/carrier/carrierSupportTransfer";
-import { HumanHoldHandles } from "../internal/assisted-transitions/HumanHoldHandles";
 
 /** Actions for a performer working with or crossing between carriers. */
 export namespace AutoMovieMotionHumanCarrier {
@@ -152,7 +152,6 @@ export namespace AutoMovieMotionHumanCarrier {
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     return carrierPush(context);
   }
-
 
   /** The optional floor destination of a cart push. */
   interface IPushCartDestination {

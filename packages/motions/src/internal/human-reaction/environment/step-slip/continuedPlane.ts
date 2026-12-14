@@ -5,8 +5,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -34,9 +34,13 @@ export function continuedPlane(
     return clockRefusal("the sliding actions must meet at the preceding action's end with a pose-rate window on each side", duration, entry.time, requested.position);
 
   const left: IAutoMovieMotionHumanEntryState.ISupport | undefined =
-    entry.supports.find(({ part }: IAutoMovieMotionHumanEntryState.ISupport): boolean => part === "leftFoot");
+    entry.supports.find(
+      ({ part }: IAutoMovieMotionHumanEntryState.ISupport): boolean => part === "leftFoot",
+    );
   const right: IAutoMovieMotionHumanEntryState.ISupport | undefined =
-    entry.supports.find(({ part }: IAutoMovieMotionHumanEntryState.ISupport): boolean => part === "rightFoot");
+    entry.supports.find(
+      ({ part }: IAutoMovieMotionHumanEntryState.ISupport): boolean => part === "rightFoot",
+    );
   if (entry.supports.length !== 2 || left?.kind !== "bear" || right?.kind !== "bear" ||
     left.support.kind !== "ground" || right.support.kind !== "ground" ||
     left.support.frame === undefined || right.support.frame === undefined)

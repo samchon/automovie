@@ -13,7 +13,11 @@ export function vaseVesselConstruction(
   params: Omit<AutoMovieArchetypeVessel.IParams, "kind">,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<VesselConstructionVaseContact, AutoMovieArchetypeVessel.Dimension> {
-  const admitted = drawVesselConstruction<VesselConstructionVaseContact>("vase", params, seed);
+  const admitted = drawVesselConstruction<VesselConstructionVaseContact>(
+    "vase",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   builder.affordance({

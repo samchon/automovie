@@ -1,8 +1,8 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import { createArchetypeError } from "./createArchetypeError";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
+import { createArchetypeError } from "./createArchetypeError";
 import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
 import { reportArchetypeDrawError } from "./reportArchetypeDrawError";
 
@@ -46,7 +46,9 @@ export function drawArchetypeDimensions<Dimension extends string, Drawn extends 
       );
     // The catalogue already checked and reported any conflicting fixed
     // value. A band for another variant has no authority over this figure.
-    const fixed: number | undefined = Object.hasOwn(state.figures, name) ? undefined : state.fixed[name];
+    const fixed: number | undefined = Object.hasOwn(state.figures, name)
+      ? undefined
+      : state.fixed[name];
     if (fixed !== undefined) {
       if (!Number.isFinite(fixed) || fixed < band.minimum || fixed > band.maximum) {
         reportArchetypeDrawError(

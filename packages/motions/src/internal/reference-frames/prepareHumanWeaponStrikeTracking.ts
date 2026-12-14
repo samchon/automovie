@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -12,11 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SHORTEST as STRIKING_AIM_SHORTEST } from "../striking-target/striking-aim/SHORTEST";
 import { STEP as STRIKING_AIM_STEP } from "../striking-target/striking-aim/STEP";
 import { observations } from "../striking-target/striking-aim/observations";
 import { predict } from "../striking-target/striking-aim/predict";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { track as strikingAimTrack } from "../striking-target/striking-aim/track";
 import type { IHumanTrackedStrike } from "./IHumanTrackedStrike";
 import { ZERO } from "./ZERO";
@@ -36,8 +39,12 @@ export function prepareHumanWeaponStrikeTracking(
     prepareHumanFrame(context, target)();
   const launch: ReturnType<typeof frame.at> = frame.at(start);
   if (!launch.success) return launch;
-  const position: IAutoMovieVector3 = AutoMovieEngineVector3.copy(launch.value.position);
-  const rotation: typeof launch.value.rotation = AutoMovieEngineQuaternion.copy(launch.value.rotation);
+  const position: IAutoMovieVector3 = AutoMovieEngineVector3.copy(
+    launch.value.position,
+  );
+  const rotation: typeof launch.value.rotation = AutoMovieEngineQuaternion.copy(
+    launch.value.rotation,
+  );
   const priorTime: number = start - STRIKING_AIM_STEP;
   const prior: ReturnType<typeof frame.at> = frame.at(priorTime);
   if (!prior.success) return withContactWarnings(prior, launch);
@@ -69,7 +76,10 @@ export function prepareHumanWeaponStrikeTracking(
     [priorTime, AutoMovieEngineVector3.copy(prior.value.position)],
     [start, position],
   ]);
-  const warnings: IAutoMovieMotionError[] = [...(launch.warnings ?? []), ...(prior.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(launch.warnings ?? []),
+    ...(prior.warnings ?? []),
+  ];
   for (let index: number = 1; index < times.length; ++index) {
     const at: number = times[index]!;
     const sample: ReturnType<typeof frame.at> = frame.at(at);
@@ -78,7 +88,10 @@ export function prepareHumanWeaponStrikeTracking(
     points.set(at, AutoMovieEngineVector3.copy(sample.value.position));
   }
   const tracker: IAutoMovieMotionHumanStrikingAim.ITracker = strikingAimTrack(
-    (t: number): IAutoMovieVector3 => points.get(t)!, timing, ZERO, times,
+    (t: number): IAutoMovieVector3 => points.get(t)!,
+    timing,
+    ZERO,
+    times,
   );
   return { success: true, ...(warnings.length === 0 ? {} : { warnings }), value: {
     target: {

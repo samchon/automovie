@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageSling } from "../../props/AutoMovieArchetypeStageSling";
 import { slingThrowers } from "../handheld-accessories/slingThrowers";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 /** Inert sling prop with its original display pouch and hand contacts. */

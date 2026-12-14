@@ -28,7 +28,11 @@ export function prepareCustodyCarry<Instant extends string>(
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   for (const side of props.sides) {
-    const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, props.prop);
+    const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
+      context,
+      side,
+      props.prop,
+    );
     warnings.push(...(held.warnings ?? []));
     if (held.success) helds.push(held.value);
     else errors.push(...held.errors);

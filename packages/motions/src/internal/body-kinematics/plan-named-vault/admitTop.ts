@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { refusal as crossingSurfaceRefusal } from "../../terrain/crossing-surface/refusal";
 import type { ITop as IPlanNamedVaultTop } from "./ITop";
 

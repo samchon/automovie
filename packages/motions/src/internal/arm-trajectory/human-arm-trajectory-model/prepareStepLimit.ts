@@ -22,6 +22,10 @@ export function prepareStepLimit(
     const pace: number = speed((start + end) / 2);
     const duration: number = end - start;
     const distance: number = pace * duration;
-    return { duration, distance, limit: 1000 * distance - HUMAN_ARM_TRAJECTORY_TOLERANCE };
+    return {
+      duration,
+      distance,
+      limit: 1000 * distance - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+    };
   };
 }

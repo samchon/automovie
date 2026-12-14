@@ -29,10 +29,10 @@ export function humanSkeletonLawDefine(
   inputs: IAutoMovieHumanSkeletonLaw.IInputs,
 ): IAutoMovieResult<IAutoMovieHumanSkeletonLaw.IOutput, IAutoMovieGeometryError, null> {
   const body = humanSkeletonLawBody(root, {
-      ...inputs,
-      neckBase: inputs.head.skeleton.neckBase,
-      neckRadius: inputs.head.skeleton.neckRadius,
-    });
+    ...inputs,
+    neckBase: inputs.head.skeleton.neckBase,
+    neckRadius: inputs.head.skeleton.neckRadius,
+  });
   if (!body.success) return body;
   return {
     success: true,

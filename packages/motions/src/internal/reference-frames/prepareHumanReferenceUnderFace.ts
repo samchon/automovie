@@ -1,19 +1,19 @@
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
-import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { HUMAN_UNDER_FACES } from "./HUMAN_UNDER_FACES";
+import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import { prepareHumanPerformerReferenceReader } from "./prepareHumanPerformerReferenceReader";

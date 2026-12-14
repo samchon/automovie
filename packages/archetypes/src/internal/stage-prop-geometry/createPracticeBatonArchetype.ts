@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
 import { contactsClubBuild } from "./contactsClubBuild";
 import { drawClubBuild } from "./drawClubBuild";
-import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 
 /** An inert straight practice baton for film staging. */
 export function createPracticeBatonArchetype(
@@ -33,6 +33,14 @@ export function createPracticeBatonArchetype(
     AutoMovieEngineVector3.create(0, length, 0),
     { color: "#2c2f33" },
   );
-  contactsClubBuild(builder.affordance.bind(builder), length, thick, thick, 0.08, 0.12, "power");
+  contactsClubBuild(
+    builder.affordance.bind(builder),
+    length,
+    thick,
+    thick,
+    0.08,
+    0.12,
+    "power",
+  );
   return { success: true, value: builder.build(d.mass!) };
 }

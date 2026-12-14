@@ -12,6 +12,7 @@ import type {
 
 import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { UP } from "../reference-frames/UP";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
@@ -23,7 +24,6 @@ import { prepareArmGoal } from "./prepare-human-reach-trajectory-arm/prepareArmG
 import { prepareHint } from "./prepare-human-reach-trajectory-arm/prepareHint";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * The trajectory of a limb's goal stages, the solver behind
@@ -82,11 +82,15 @@ export function prepareHumanReachTrajectoryArmResult(
       ...rest.point,
     });
     const read: HumanReachTrajectoryRead = prepareArmGoal(
-      context, props, frame, offset,
-      (at: IAutoMovieRigidTransform): IAutoMovieQuaternion => align({
-        normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
-        forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
-      }),
+      context,
+      props,
+      frame,
+      offset,
+      (at: IAutoMovieRigidTransform): IAutoMovieQuaternion =>
+        align({
+          normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+          forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
+        }),
     );
     return { success: true, value: read };
   }
@@ -138,7 +142,11 @@ export function prepareHumanReachTrajectoryArmResult(
               );
       },
     );
-    return { success: true, value: read, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value: read,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
   if (effector.type === "elbow" || effector.type === "forearm") {
     const folded: ReturnType<typeof prepareFoldHumanReach> = prepareFoldHumanReach(

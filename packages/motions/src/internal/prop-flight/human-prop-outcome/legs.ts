@@ -3,8 +3,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPropOutcome,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanPropOutcome,
   IAutoMovieProjectile,
   IAutoMovieProjectileContinue,
   IAutoMovieProjectileState,
@@ -13,13 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IResult as IHumanPropSweepResult } from "../../human-performance-reading/human-prop-sweep/IResult";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { CONTACT_SECOND as HUMAN_PROP_OUTCOME_CONTACT_SECOND } from "./CONTACT_SECOND";
 import type { ILegsProps } from "./ILegsProps";
 import { UNIFORM as HUMAN_PROP_OUTCOME_UNIFORM } from "./UNIFORM";
 import { prepareDecide as humanPropOutcomePrepareDecide } from "./prepareDecide";
 import { radius as humanPropOutcomeRadius } from "./radius";
 import { shift as humanPropOutcomeShift } from "./shift";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * How a prop's flight goes on after a contact, from its model body's flight
@@ -79,10 +79,18 @@ export function legs(
     return props.launchTime === undefined ? undefined : props.launchTime + time;
   }
   function complete(): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPropOutcome.ILeg[], IAutoMovieMotionError> {
-    return { success: true, value: out, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value: out,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
   function decline(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPropOutcome.ILeg[], IAutoMovieMotionError> {
-    return { ...failure, value: out, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      ...failure,
+      value: out,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
   if (props.horizon < 0)
     return decline(refuseHumanMotion({
@@ -198,7 +206,10 @@ export function legs(
         });
         return complete();
       }
-      const material: ReturnType<typeof decide> = decide(met.struck, filmSecond(end));
+      const material: ReturnType<typeof decide> = decide(
+        met.struck,
+        filmSecond(end),
+      );
       warnings.push(...(material.warnings ?? []));
       out.push({
         start: next.start,
@@ -300,7 +311,10 @@ export function legs(
       out.push(leg);
       return complete();
     }
-    const material: ReturnType<typeof decide> = decide(met.struck, filmSecond(end));
+    const material: ReturnType<typeof decide> = decide(
+      met.struck,
+      filmSecond(end),
+    );
     warnings.push(...(material.warnings ?? []));
     out.push({
       ...leg,

@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /**
  * Identify the first unavailable input at a geometric operation's boundary.
@@ -20,20 +23,24 @@ export function humanResultFailure<Reason extends string>(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "geometry",
-      kind,
-      severity: "error",
-      path,
-      value,
-      expected,
-      reason,
-      fix: `Check ${path} and supply ${expected}.`,
-    }],
+    errors: [
+      {
+        domain: "geometry",
+        kind,
+        severity: "error",
+        path,
+        value,
+        expected,
+        reason,
+        fix: `Check ${path} and supply ${expected}.`,
+      },
+    ],
   };
 }
 
 /** A geometry finding with its originating reason preserved. */
-interface IHumanGeometryFailure<Reason extends string> extends IAutoMovieGeometryError {
+interface IHumanGeometryFailure<
+  Reason extends string,
+> extends IAutoMovieGeometryError {
   readonly reason: Reason;
 }

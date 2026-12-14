@@ -1,15 +1,15 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieFamily,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftSectionSource,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { read } from "../engineLoftSectionBoundary/read";
 import { endpoint as readEndpoint } from "../engineLoftSectionSource/endpoint";
 import { validate } from "../engineLoftSectionSource/validate";
@@ -27,7 +27,10 @@ export function capture(
   station: number,
   sign: 1 | -1 = 1,
 ): IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> {
-  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, station);
+  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
+    chain,
+    station,
+  );
   if (!admitted.success)
     return {
       ...admitted,
@@ -103,6 +106,9 @@ export function capture(
       ...(warnings === undefined ? {} : { warnings }),
     };
   } catch (error: unknown) {
-    return refuseGeometry("surface", `Boundary of ${chain.name} at ${station} mm: ${error instanceof Error ? error.message : String(error)}`);
+    return refuseGeometry(
+      "surface",
+      `Boundary of ${chain.name} at ${station} mm: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }

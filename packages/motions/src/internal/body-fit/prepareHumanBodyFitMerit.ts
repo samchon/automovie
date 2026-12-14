@@ -11,11 +11,11 @@ import { prepareHumanFloorReading } from "../body-kinematics/prepareHumanFloorRe
 import { prepareHumanFitTargetsMisses } from "../fit-targets/prepareHumanFitTargetsMisses";
 import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
-import type { HumanFloorBearing } from "./HumanFloorBearing";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
+import type { HumanFloorBearing } from "./HumanFloorBearing";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
@@ -71,7 +71,9 @@ export function prepareHumanBodyFitMerit(
     props.balance?.type === "parts" ? props.balance.parts : [];
   const named: readonly number[] = bearing.flatMap(
     (part: HumanFloorBearing, k: number): number[] =>
-      part instanceof RegExp && parts.some((p: RegExp): boolean => p.source === part.source) ? [k] : [],
+      part instanceof RegExp && parts.some((p: RegExp): boolean => p.source === part.source)
+        ? [k]
+        : [],
   );
   const write: (x: Float64Array) => IAutoMovieMotionHumanPosture =
     prepareHumanFitVariablesWritten(variables, posture);

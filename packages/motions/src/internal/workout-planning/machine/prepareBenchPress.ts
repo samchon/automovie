@@ -7,59 +7,86 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
-import { admitHumanEntryFreeHand } from "../../action-entry/requireHumanEntryFreeHand";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 import { MAT_POSES } from "../../exercise-floor/MAT_POSES";
-import { SIDES } from "../../reference-frames/SIDES";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { LEFT } from "../../reference-frames/LEFT";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
+import { SIDES } from "../../reference-frames/SIDES";
 import { UP } from "../../reference-frames/UP";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
-import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 
 /** Place the actual bar on the two-hand path while the back bears on the bench. */
 export function prepareBenchPress(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IBenchPress>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!standing.success) return standing;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const { count, on, prop, lead, supportGrip, frame, chest, lockout, enter, lower, hold, press } = context.params;
-  const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
-    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
-  });
+  const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "count",
+    count,
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: Number.MAX_SAFE_INTEGER,
+      whole: true,
+      unit: "",
+    },
+  );
   if (!repetitions.success) return repetitions;
   for (const [name, seconds] of Object.entries({ enter, lower, hold, press })) {
-    const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(name, seconds, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+    const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      name,
+      seconds,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!duration.success) return duration;
   }
-  const reps: number[] = Array.from({ length: repetitions.value }, (_: unknown, index: number): number => index + 1);
+  const reps: number[] = Array.from(
+    { length: repetitions.value },
+    (_: unknown, index: number): number => index + 1,
+  );
   const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
-  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side: other, axis: "supportGrip" });
+  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side: other, axis: "supportGrip" },
+  );
   if (!free.success) return free;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
     phases: [
@@ -74,7 +101,11 @@ export function prepareBenchPress(
   });
   if (!clock.success) return withContactWarnings(clock, free);
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const lying: IAutoMovieMotionHumanExerciseKey.IKey = { ...MAT_POSES.hook, yaw: 0, lift: 0 };
+  const lying: IAutoMovieMotionHumanExerciseKey.IKey = {
+    ...MAT_POSES.hook,
+    yaw: 0,
+    lift: 0,
+  };
   const target: IAutoMovieMotionHumanBase.ISupportContact<string> = {
     effector: { type: "back" },
     target: { type: "site", entity: on.subject, site: on.point ?? "surface" },

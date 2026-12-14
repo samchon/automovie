@@ -5,21 +5,21 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanObjectOver,
   IAutoMoviePlanarPoint,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Measure a point above the authored supporting face and its outline. */
 export function readHumanObjectOverSurface(
@@ -35,7 +35,11 @@ export function readHumanObjectOverSurface(
     })(props.time);
   } catch (error: unknown) {
     if (!isHumanMissing(error, "prop", props.prop)) throw error;
-    return { success: false, value: null, errors: [toHumanMotionError({ ...error, axis: "prop" }, time)] };
+    return {
+      success: false,
+      value: null,
+      errors: [toHumanMotionError({ ...error, axis: "prop" }, time)],
+    };
   }
   if (!fixed.success) return fixed;
   const face: IAutoMovieMotionHumanFrame.IFace | null = fixed.value;
@@ -53,7 +57,9 @@ export function readHumanObjectOverSurface(
   if (invalid !== null)
     return surfaceFailure(invalid, "give the surface a simple outline with nonzero area", face.frame.position);
   const target: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(props.time);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
+      props.time,
+    );
   if (!target.success) return withContactWarnings(target, fixed);
   const point: IAutoMovieVector3 = target.value.position;
   const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
@@ -84,11 +90,27 @@ export function readHumanObjectOverSurface(
       reason: `the point lies ${edge} m outside the outline of "${props.prop}"'s ${props.site}`,
       fix: "move the point onto the surface, or read another surface",
     }, time, point), fixed, target);
-  return withContactWarnings({ success: true, value: { height: local.y, inside: edge } }, fixed, target);
+  return withContactWarnings(
+    { success: true, value: { height: local.y, inside: edge } },
+    fixed,
+    target,
+  );
 
   function surfaceFailure(reason: string, fix: string, point?: IAutoMovieVector3): IAutoMovieResult<never, IAutoMovieMotionError, null> {
-    return withContactWarnings(refuseHumanMotion({
-      performer: context.subject, kind: "affordance", axis: "site", value: props.site, reason, fix,
-    }, time, point), fixed);
+    return withContactWarnings(
+      refuseHumanMotion(
+        {
+          performer: context.subject,
+          kind: "affordance",
+          axis: "site",
+          value: props.site,
+          reason,
+          fix,
+        },
+        time,
+        point,
+      ),
+      fixed,
+    );
   }
 }

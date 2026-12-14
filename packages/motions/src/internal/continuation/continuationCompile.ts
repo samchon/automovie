@@ -78,7 +78,11 @@ export function continuationCompile(
       Math.max(end, entry.end),
     0,
   );
-  const fallback: IAutoMovieMotionHumanContinuation.IFallback = { source, branch: null, branchStart };
+  const fallback: IAutoMovieMotionHumanContinuation.IFallback = {
+    source,
+    branch: null,
+    branchStart,
+  };
   if (sourceTime >= branchStart || branchStart >= source.end)
     return failure(refuse("sourceTime", { sourceTime, branchStart, end: source.end },
       "the replacement must start after the saved second and before the original take ends",
@@ -171,7 +175,11 @@ export function continuationCompile(
   )
     return failure(refuse("suffix.interactions", suffix, "the replacement changed the retained interaction record",
       "preserve the original retained interactions and their seconds", branchStart), fallback, warnings);
-  return { success: true, value: { source, branch, branchStart }, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: { source, branch, branchStart },
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }
 
 function failure(
@@ -179,5 +187,10 @@ function failure(
   value: IAutoMovieMotionHumanContinuation.IFallback | null = null,
   warnings: readonly IAutoMovieMotionError[] = [],
 ): IAutoMovieMotionHumanContinuation.Outcome {
-  return { success: false, value, errors: [error], ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: false,
+    value,
+    errors: [error],
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

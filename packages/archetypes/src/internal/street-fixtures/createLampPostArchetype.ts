@@ -2,7 +2,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
 import { shaftStreetFixtureDraw } from "./shaftStreetFixtureDraw";
 

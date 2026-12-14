@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -9,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -31,7 +31,10 @@ export function baseRequireStationarySeatAndFeet(
     if (support?.kind === "prop") {
       let fixed: boolean | undefined = stationary.get(support.subject);
       if (fixed === undefined) {
-        const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, support.subject);
+        const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+          context,
+          support.subject,
+        );
         if (!bound.success) return bound;
         const reader: IAutoMovieMotionHumanPropReader = bound.value;
         fixed = reader.restsThrough?.(end) ?? false;

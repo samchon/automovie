@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import type { IHumanReachSample } from "../IHumanReachSample";
-import { prepareHumanReachPole } from "../prepareHumanReachPole";
 import type { IHumanReachTrajectoryGoal } from "../IHumanReachTrajectoryGoal";
+import { prepareHumanReachPole } from "../prepareHumanReachPole";
 
 /**
  * The elbow's hint at a second: the named preset's place, the pole's origin,

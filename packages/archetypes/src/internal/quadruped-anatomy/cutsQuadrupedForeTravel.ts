@@ -30,7 +30,9 @@ export function cutsQuadrupedForeTravel(
         (distance * distance + (a.radius - b.radius) * (a.radius + b.radius)) /
         (2 * distance);
       const centre: number = a.z + along * (dz / distance);
-      const half: number = Math.sqrt(Math.max(0, (a.radius - along) * (a.radius + along)));
+      const half: number = Math.sqrt(
+        Math.max(0, (a.radius - along) * (a.radius + along)),
+      );
       const delta: number = half * (dy / distance);
       cuts.push(centre - delta, centre + delta);
     }

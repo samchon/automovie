@@ -1,16 +1,16 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionState,
-  IAutoMovieLoftChain,
-  IAutoMovieSolidBody,
   IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+  IAutoMovieSolidBody,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { applyConstructionContinuation } from "./applyConstructionContinuation";
 import { constructionBridgeRealize } from "./constructionBridgeRealize";
 import { createConstructionRing } from "./createConstructionRing";

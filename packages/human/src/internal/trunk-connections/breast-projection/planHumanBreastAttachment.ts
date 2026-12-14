@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-import type { IHumanBreastAttachmentInput } from "./IHumanBreastAttachmentInput";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import type { IHumanBreastAttachmentInput } from "./IHumanBreastAttachmentInput";
 import type { IHumanBreastProjectionParams } from "./IHumanBreastProjectionParams";
 import { buildHumanBreastProjectionNet } from "./buildHumanBreastProjectionNet";
 import { buildHumanBreastProjectionWindow } from "./buildHumanBreastProjectionWindow";
@@ -55,7 +55,10 @@ export function planHumanBreastAttachment(
     "margin" | "netStationMm" | "netPhaseRad" | "attachment"
   >,
 ): IAutoMovieResult<IAutoMovieHumanBreastConnection.IAttachmentPlan, IAutoMovieGeometryError> {
-  const empty: IAutoMovieHumanBreastConnection.IAttachmentPlan = { advance: 0, wall: [] };
+  const empty: IAutoMovieHumanBreastConnection.IAttachmentPlan = {
+    advance: 0,
+    wall: [],
+  };
   if (params.attachment.sharedMarginGrowth < 0)
     return {
       ...humanResultFailure(

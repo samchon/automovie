@@ -4,7 +4,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLadle } from "../../props/AutoMovieArchetypeLadle";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-
 import { handleHandToolDraw } from "./handleHandToolDraw";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
 

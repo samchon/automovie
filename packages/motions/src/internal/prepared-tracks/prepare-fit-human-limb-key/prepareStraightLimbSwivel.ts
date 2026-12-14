@@ -28,10 +28,11 @@ export function prepareStraightLimbSwivel(
   goal: IAutoMovieHumanLimbGoal,
 ) => ((swivel: number) => IAutoMovieSwivelNear | undefined) | undefined {
   const chain: IAutoMoviePlantChain = body.chains[limb]!.chain;
-  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    body,
-    [chain.upper, chain.lower, chain.effector],
-  );
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    chain.upper,
+    chain.lower,
+    chain.effector,
+  ]);
   return (fit, goal) => {
     const seed: IAutoMovieSeededChainFit["seed"] = fit.seed;
     if (seed === null || goal.contact !== undefined || (fit.value?.overshoot ?? 0) > 0)
@@ -40,8 +41,14 @@ export function prepareStraightLimbSwivel(
     const root: IAutoMovieResolvedBone = placed[AutoMovieEngineBoneIndex[chain.upper]]!;
     const mid: IAutoMovieResolvedBone = placed[AutoMovieEngineBoneIndex[chain.lower]]!;
     const end: IAutoMovieResolvedBone = placed[AutoMovieEngineBoneIndex[chain.effector]]!;
-    const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(mid.worldPosition, root.worldPosition);
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(end.worldPosition, root.worldPosition);
+    const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      mid.worldPosition,
+      root.worldPosition,
+    );
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      end.worldPosition,
+      root.worldPosition,
+    );
     const length: number = AutoMovieEngineVector3.length(axis);
     // The elbow or knee's circle has film-unresolvable radius at extension.
     // Require forward alignment so a folded chain still owns its fitted pole.
@@ -71,7 +78,12 @@ export function prepareStraightLimbSwivel(
         swivel = Math.min(to, Math.max(from, swivel));
       return Math.abs(swivel - seed.swivel) <= AutoMovieEngineRomTolerance
         ? undefined
-        : { ...seed, swivel, prescribed: true, tolerance: AutoMovieEngineRomTolerance };
+        : {
+            ...seed,
+            swivel,
+            prescribed: true,
+            tolerance: AutoMovieEngineRomTolerance,
+          };
     };
   };
 }

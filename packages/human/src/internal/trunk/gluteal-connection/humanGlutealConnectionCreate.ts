@@ -1,9 +1,9 @@
 import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanGlutealConnection,
   IAutoMovieHumanGlutealParent,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -64,7 +64,12 @@ export function humanGlutealConnectionCreate(
   const section: ReturnType<typeof AutoMovieEngineLoftSectionNative.phase> =
     AutoMovieEngineLoftSectionNative.phase({
       extents,
-      shoulders: [input.shoulder, input.shoulder, input.shoulder, input.shoulder],
+      shoulders: [
+        input.shoulder,
+        input.shoulder,
+        input.shoulder,
+        input.shoulder,
+      ],
     });
   if (!section.success) return section;
   const read: typeof section.value = section.value;
@@ -99,7 +104,9 @@ export function humanGlutealConnectionCreate(
     let upperAt: RootLimit | null = null;
     for (let i: number = 0; i < count; i++) {
       const phase: number = (2 * Math.PI * i) / count;
-      const contactResult: IAutoMovieResult<FootprintContact, IAutoMovieGeometryError, null> = chordAt(phase);
+      const contactResult: IAutoMovieResult<FootprintContact, IAutoMovieGeometryError, null> = chordAt(
+        phase,
+      );
       if (!contactResult.success) return contactResult;
       const contact: FootprintContact = contactResult.value;
       if (contact.chord.back.x > lower)

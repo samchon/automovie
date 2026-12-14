@@ -10,7 +10,10 @@ import { admitProductionFrameRate } from "./admitProductionFrameRate";
 export function canonicalProductionFrameRate(
   input: number | IAutoMovieProductionFrameRate,
 ): IAutoMovieProductionFrameRate {
-  const checked: ReturnType<typeof admitProductionFrameRate> = admitProductionFrameRate(input, "$input");
+  const checked: ReturnType<typeof admitProductionFrameRate> = admitProductionFrameRate(
+    input,
+    "$input",
+  );
   if (checked.success) return checked.value;
   throw new Error(checked.errors[0]!.reason);
 }

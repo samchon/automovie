@@ -1,8 +1,8 @@
 import type {
+  IAutoMovieCaptureClockError,
   IAutoMovieCaptureObservationError,
   IAutoMovieCaptureRecord,
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieCaptureClockError,
   IAutoMovieInspectionPick,
   IAutoMovieResult,
   IAutoMovieRetainedWorldRootComparison,

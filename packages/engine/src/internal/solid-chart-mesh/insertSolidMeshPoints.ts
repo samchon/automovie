@@ -1,14 +1,14 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { insertSolidMeshPointsAdmitted } from "./insertSolidMeshPointsAdmitted";
 import { insertSolidMeshPointsCavity } from "./insertSolidMeshPointsCavity";
@@ -74,17 +74,20 @@ export function insertSolidMeshPoints(
      */
     function refuse(failure: string | IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
       const describe = (detail: string): string => insertSolidMeshPointsDescribe(
-          detail,
-          vertices,
-          result,
-          hits,
-          id,
-          point,
-          period,
-          indexed,
-        );
+        detail,
+        vertices,
+        result,
+        hits,
+        id,
+        point,
+        period,
+        indexed,
+      );
       return typeof failure === "string"
-        ? refuseGeometry("mesh", describe(failure), { path: "$input.vertices", value: id })
+        ? refuseGeometry("mesh", describe(failure), {
+            path: "$input.vertices",
+            value: id,
+          })
         : mapGeometryFailureReason(failure, describe);
     }
     if (!located.success) return refuse(located);

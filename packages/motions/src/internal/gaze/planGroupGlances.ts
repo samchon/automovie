@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanConversation,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanConversation,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -54,9 +54,15 @@ export function planGroupGlances(
       refuseHumanMotion({ ...finding, performer: subject }));
   const partners: Map<IAutoMovieMotionHumanConversation.ITurn, string> = new Map();
   for (const turn of turns) {
-    const speaker: ReturnType<typeof admit> = admit("turns.speaker", turn.speaker);
+    const speaker: ReturnType<typeof admit> = admit(
+      "turns.speaker",
+      turn.speaker,
+    );
     if (speaker !== null) return speaker;
-    const addressee: ReturnType<typeof admit> = admit("turns.addressee", turn.addressee);
+    const addressee: ReturnType<typeof admit> = admit(
+      "turns.addressee",
+      turn.addressee,
+    );
     if (addressee !== null) return addressee;
     if (turn.speaker === turn.addressee)
       return refuseHumanMotion({

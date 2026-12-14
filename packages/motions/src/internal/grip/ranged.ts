@@ -1,7 +1,11 @@
-import type { IAutoMovieAffordance, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IDriven } from "./IDriven";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IDriven } from "./IDriven";
 
 /**
  * Refuses a move that takes an articulation past its declared range: from minus

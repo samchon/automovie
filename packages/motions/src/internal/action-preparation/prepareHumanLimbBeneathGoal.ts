@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -6,11 +9,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
-import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
 /**
  * The goal a part beneath holds a limb at: a limb track's curves read at the
@@ -26,7 +29,9 @@ export function prepareHumanLimbBeneathGoal(
   if (track === undefined) {
     const effector: AutoMovieHumanoidBone =
       context.body.chains[beneath.limb]!.chain.effector;
-    const observe: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(context);
+    const observe: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+      context,
+    );
     const frame: ReturnType<typeof prepareDirectPostureBones> =
       prepareDirectPostureBones(context.body, [effector]);
     const index: number = AutoMovieEngineBoneIndex[effector];
@@ -35,20 +40,23 @@ export function prepareHumanLimbBeneathGoal(
       if (!observed.success) return observed;
       const end: IAutoMovieRigidTransform =
         AutoMovieEngineRigidTransform.bone(frame(observed.value)[index]!);
-      return { ...observed, value: {
-        point: end.position,
-        rotation: end.rotation,
-        world: end.position,
-      } };
+      return {
+        ...observed,
+        value: {
+          point: end.position,
+          rotation: end.rotation,
+          world: end.position,
+        },
+      };
     };
   }
   const read: (t: number) => IAutoMovieRigidTransform =
     prepareReadPreparedLimbFrame(track);
   if (beneath.input === undefined)
     return (t: number): Goal => {
-      const { position: point, rotation }: IAutoMovieRigidTransform = read(t);
-      return { success: true, value: { point, rotation, world: point } };
-    };
+    const { position: point, rotation }: IAutoMovieRigidTransform = read(t);
+    return { success: true, value: { point, rotation, world: point } };
+  };
   const at: ReturnType<ReturnType<typeof prepareHumanFrame>>["at"] = prepareHumanFrame(
     context,
     beneath.input.target,
@@ -59,11 +67,14 @@ export function prepareHumanLimbBeneathGoal(
     const observed: ReturnType<typeof at> = at(t - delay);
     if (!observed.success) return observed;
     const frame: IAutoMovieRigidTransform = observed.value;
-    return { ...observed, value: {
-      point,
-      rotation,
-      frame,
-      world: AutoMovieEngineRigidTransform.preparePoint(frame)(point),
-    } };
+    return {
+      ...observed,
+      value: {
+        point,
+        rotation,
+        frame,
+        world: AutoMovieEngineRigidTransform.preparePoint(frame)(point),
+      },
+    };
   };
 }

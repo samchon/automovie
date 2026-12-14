@@ -1,7 +1,7 @@
 import type { AutoMovieEngineMotionFlight } from "@automovie/engine";
 
-import { climbPower } from "./climbPower";
 import { PROPELLER_SPEEDS } from "./PROPELLER_SPEEDS";
+import { climbPower } from "./climbPower";
 
 /**
  * The engine speed a flight leg sets.

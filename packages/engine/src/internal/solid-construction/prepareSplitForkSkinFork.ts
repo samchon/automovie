@@ -101,7 +101,10 @@ export function prepareSplitForkSkinFork(
       const projected = project(base, remain);
       if (!projected.success) return projected;
       const q = projected.value;
-      const value: PrepareSplitForkSkinPair = [q[0], V.dot(normal, V.sub(advance(q), remain))];
+      const value: PrepareSplitForkSkinPair = [
+        q[0],
+        V.dot(normal, V.sub(advance(q), remain)),
+      ];
       return { ...projected, value };
     }
     const along = second(target.uu, U, U);
@@ -113,17 +116,20 @@ export function prepareSplitForkSkinFork(
     const [suu, duu] = along.value;
     const [suv, duv] = mixed.value;
     const [svv, dvv] = around.value;
-    return { success: true, value: {
-      station: [s, U[0], C[0], suu, suv, svv],
-      distance: [
-        V.dot(normal, V.sub(base.p, target.p)),
-        V.dot(normal, V.sub(advance(U), target.u)),
-        V.dot(normal, V.sub(advance(C), target.v)),
-        duu,
-        duv,
-        dvv,
-      ],
-    } };
+    return {
+      success: true,
+      value: {
+        station: [s, U[0], C[0], suu, suv, svv],
+        distance: [
+          V.dot(normal, V.sub(base.p, target.p)),
+          V.dot(normal, V.sub(advance(U), target.u)),
+          V.dot(normal, V.sub(advance(C), target.v)),
+          duu,
+          duv,
+          dvv,
+        ],
+      },
+    };
   }
 
   function project(base: PrepareSplitForkSkinJet, value: PrepareSplitForkSkinVec): IAutoMovieResult<PrepareSplitForkSkinPair, IAutoMovieGeometryError, null> {
@@ -159,7 +165,14 @@ export function prepareSplitForkSkinFork(
       const error: number = q[0] - s;
       if (Math.abs(error) <= 1e-9 && q[2] !== 0) {
         const first: number = h[2] / q[2];
-        return { ...evaluated, value: { value: h[0], first, second: (h[5] - first * q[5]) / (q[2] * q[2]) } };
+        return {
+          ...evaluated,
+          value: {
+            value: h[0],
+            first,
+            second: (h[5] - first * q[5]) / (q[2] * q[2]),
+          },
+        };
       }
       if (inward * error > 0) lo = t;
       else hi = t;
@@ -171,5 +184,8 @@ export function prepareSplitForkSkinFork(
     );
   }
 
-  return { success: true, value: { origin: root.p, normal, plane, read, seamDistance } };
+  return {
+    success: true,
+    value: { origin: root.p, normal, plane, read, seamDistance },
+  };
 }

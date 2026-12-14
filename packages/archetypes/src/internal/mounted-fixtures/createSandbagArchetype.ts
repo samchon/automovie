@@ -3,7 +3,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import { beginObstacleDraw } from "./beginObstacleDraw";
 import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
 
@@ -15,7 +14,14 @@ export function createSandbagArchetype(
   AutoMovieArchetypeSandbag.Affordance,
   AutoMovieArchetypeSandbag.Dimension
 > {
-  const admitted = beginObstacleDraw<AutoMovieArchetypeSandbag.Affordance>("sandbag", "sandbag", "composite", params, seed, "soft");
+  const admitted = beginObstacleDraw<AutoMovieArchetypeSandbag.Affordance>(
+    "sandbag",
+    "sandbag",
+    "composite",
+    params,
+    seed,
+    "soft",
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   const length: number = d.length!;

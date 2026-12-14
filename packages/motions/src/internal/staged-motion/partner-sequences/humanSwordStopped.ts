@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /**
  * The share of its path an attack runs: all of it, a feint's shown share, or,
  * parried, as far as the parry meets it: a parry closes its line with the

@@ -88,7 +88,10 @@ export function constructionPortRadialRange(
         false,
       );
       step = "amplitude division";
-      return { success: true, value: AutoMovieEngineMath.adjacentFloat64(inner / amplitude, false) };
+      return {
+        success: true,
+        value: AutoMovieEngineMath.adjacentFloat64(inner / amplitude, false),
+      };
     } catch (error: unknown) {
       return refuseGeometry(
         "construction",
@@ -103,21 +106,9 @@ export function constructionPortRadialRange(
     }
   }
 
-  const stationBound = bound(
-    y0,
-    a,
-    Math.cos(clock),
-    station,
-    "station",
-  );
+  const stationBound = bound(y0, a, Math.cos(clock), station, "station");
   if (!stationBound.success) return stationBound;
-  const phaseBound = bound(
-    p0,
-    b,
-    loop.sense * Math.sin(clock),
-    phase,
-    "phase",
-  );
+  const phaseBound = bound(p0, b, loop.sense * Math.sin(clock), phase, "phase");
   if (!phaseBound.success) return phaseBound;
   const stationLimit = stationBound.value;
   const phaseLimit = phaseBound.value;

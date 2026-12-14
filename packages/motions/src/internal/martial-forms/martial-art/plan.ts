@@ -26,6 +26,10 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJEC
 import { oppositeHumanSide } from "../../body-kinematics/oppositeHumanSide";
 import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
 import { humanFootPitch } from "../../foot-support/humanFootPitch";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { placeHumanLeg } from "../../limb-chain-placement/placeHumanLeg";
 import { prepareHumanLegArc } from "../../limb-chain-placement/prepareHumanLegArc";
 import { prepareRangeSteppingFoot } from "../../locomotion/prepareRangeSteppingFoot";
@@ -33,8 +37,8 @@ import { prepareRangeSteppingFootPitch } from "../../locomotion/prepareRangeStep
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { motionClock } from "../../phase-clock/motionClock";
-import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
+import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { prepareLiveHumanLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
 import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
@@ -50,10 +54,6 @@ import { MartialArtStancePhrase } from "../MartialArtStancePhrase";
 import { prepareMartialArtShoulderFrame } from "../prepareMartialArtShoulderFrame";
 import { readMartialArtQuantity } from "../readMartialArtQuantity";
 import { TAI_CHI_READY_REACH } from "./TAI_CHI_READY_REACH";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /**
  * Plan a martial-art form's support and trunk, and the places its arms reach
@@ -93,7 +93,10 @@ export function plan(
       unit: "s",
     });
   if (!duration.success) return humanValidationFailure(context, duration.errors);
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, p.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    p.manner,
+  );
   if (!manner.success) return humanValidationFailure(context, manner.errors);
   if (
     p.kind === "karateStanceTransfer" ||
@@ -157,14 +160,20 @@ export function plan(
   const step: number = p.kind === "taiChiPush" ? draw("taiChiStep") : 0.6;
   const middle: number =
     p.kind === "chokuZuki" ? count * 2 * punch + punch : hold;
-  const phrase: ReturnType<typeof motionClockPhrase> = motionClockPhrase({
+  const phrase: ReturnType<typeof motionClockPhrase> = motionClockPhrase(
+    {
       prepare: step,
       attack: p.kind === "taiChiPush" ? push : middle,
       follow: p.kind === "taiChiPush" ? push : 0,
       retract: step,
-    }, context.offset);
+    },
+    context.offset,
+  );
   if (!phrase.success) return phrase;
-  const clock: IAutoMovieMotionClock = motionMannerTime(phrase.value, modifiers);
+  const clock: IAutoMovieMotionClock = motionMannerTime(
+    phrase.value,
+    modifiers,
+  );
   const into: (t: number) => number = clock.envelope(
     ["start", "ready"],
     ["relax", "end"],
@@ -421,11 +430,14 @@ export function plan(
     );
   }
   const composition: ReturnType<typeof composeMotionHumanAction> =
-    withContactWarnings(composeMotionHumanAction({
-      base: humanBaseStill(clock.end, entry, contacts),
-      clock,
-      primitives,
-    }), phrase);
+    withContactWarnings(
+      composeMotionHumanAction({
+        base: humanBaseStill(clock.end, entry, contacts),
+        clock,
+        primitives,
+      }),
+      phrase,
+    );
   if (!composition.success)
     return {
       ...composition,
@@ -524,7 +536,10 @@ export function plan(
         transform: handEffectorFrame(
           aim,
           AutoMovieEngineVector3.scale(up, -1),
-          AutoMovieEngineVector3.subtract(aim, frame.point({ x: 0, y: 0, z: 0 })),
+          AutoMovieEngineVector3.subtract(
+            aim,
+            frame.point({ x: 0, y: 0, z: 0 }),
+          ),
         ),
         extended: true,
       };
@@ -533,7 +548,9 @@ export function plan(
       const punches: number[] = [];
       for (let i: number = side === "right" ? 0 : 1; i < count; i += 2)
         punches.push(i);
-      const opening: number = punches.length === 0 ? 2 * count + 1 : 2 * punches[0]!;
+      const opening: number = punches.length === 0
+        ? 2 * count + 1
+        : 2 * punches[0]!;
       const out: IMartialArtArmKey[] = [
         chambered(side, at(0), opening === 0 ? undefined : at(opening)),
       ];
@@ -586,7 +603,9 @@ export function plan(
         ...(end === undefined ? {} : { end }),
         transform: handEffectorFrame(
           frame.point(
-            pushed ? { x: lateral, y: below, z: far } : { x: 0, y: below, z: near },
+            pushed
+              ? { x: lateral, y: below, z: far }
+              : { x: 0, y: below, z: near },
           ),
           frame.direction(ahead),
           up,

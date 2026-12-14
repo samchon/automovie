@@ -18,5 +18,7 @@ export function prepareHumanBeneath(
   end: number = Infinity,
   channels?: readonly AutoMovieMotionHumanChannel[],
 ): (t: number) => IAutoMovieMotionHumanPosture {
-  return readAdmittedHumanPosture(prepareHumanBeneathObservation(context, end, channels));
+  return readAdmittedHumanPosture(
+    prepareHumanBeneathObservation(context, end, channels),
+  );
 }

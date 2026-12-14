@@ -7,10 +7,10 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
-import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
 import type { ISolidTraceSolveSolveOnBudget } from "./ISolidTraceSolveSolveOnBudget";
 import { SOLID_TRACE_SOLVE_STEPS } from "./SOLID_TRACE_SOLVE_STEPS";
 import { holdSolidTraceMeeting } from "./holdSolidTraceMeeting";
@@ -48,11 +48,7 @@ export function solidTraceSolveSolveOn(
     observation.failure = null;
   }
   let x: AutoMovieSolidChartVector4 = [guess[0], guess[1], guess[2], guess[3]];
-  const partStart = solidDomainJet(
-    part,
-    x[0],
-    x[1],
-  );
+  const partStart = solidDomainJet(part, x[0], x[1]);
   if (!partStart.success || partStart.value === null)
     return recordSolidTraceFailure(observation, "part-jet-unavailable", x, face, {
       budget: budget.left,
@@ -120,11 +116,7 @@ export function solidTraceSolveSolveOn(
         x[2] + k * dx[2]!,
         x[3] + k * dx[3]!,
       ];
-      const partTrial = solidDomainJet(
-        part,
-        y[0],
-        y[1],
-      );
+      const partTrial = solidDomainJet(part, y[0], y[1]);
       if (!partTrial.success || partTrial.value === null) {
         rejectSolidTraceTrial(
           observation,

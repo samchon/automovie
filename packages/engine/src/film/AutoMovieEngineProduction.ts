@@ -180,14 +180,13 @@ export namespace AutoMovieEngineProduction {
       storySeconds: AutoMovieEngineStory.autoMovieStoryTime(pin, props.seconds),
     });
     const inherited: Map<string, IAutoMovieLight> = new Map(
-      resolved.value.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
-        light.id,
-        light,
-      ]),
+      resolved.value.map(
+        (light: IAutoMovieLight): [string, IAutoMovieLight] => [light.id, light],
+      ),
     );
-    const staged: Set<string> = new Set(props.lights.map(
-      (light: IAutoMovieLight): string => light.id,
-    ));
+    const staged: Set<string> = new Set(
+      props.lights.map((light: IAutoMovieLight): string => light.id),
+    );
     const value: IAutoMovieLight[] = [
       ...props.lights.map(
         (light: IAutoMovieLight): IAutoMovieLight =>

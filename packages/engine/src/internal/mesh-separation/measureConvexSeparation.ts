@@ -67,7 +67,9 @@ export function measureConvexSeparation(
               fix: "Use a smaller coordinate scale for the separation query.",
             });
           if (scale > 0) {
-            const offered = offer(cross(divideVector(u, scale), divideVector(v, scale)));
+            const offered = offer(
+              cross(divideVector(u, scale), divideVector(v, scale)),
+            );
             if (offered === null) return null;
             if (offered) return best;
           }

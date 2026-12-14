@@ -64,16 +64,16 @@ export function resolveSupport(
     ...result,
     value: {
       face: {
-      polygon: {
-        outer: AutoMovieEngineSpace.footprintRing([
-          { x: min.x, y: max.y, z: min.z },
-          { x: max.x, y: max.y, z: min.z },
-          { x: max.x, y: max.y, z: max.z },
-          { x: min.x, y: max.y, z: max.z },
-        ]),
-        holes: [],
-      },
-      height: { height: { kind: "constant", value: max.y } },
+        polygon: {
+          outer: AutoMovieEngineSpace.footprintRing([
+            { x: min.x, y: max.y, z: min.z },
+            { x: max.x, y: max.y, z: min.z },
+            { x: max.x, y: max.y, z: max.z },
+            { x: min.x, y: max.y, z: max.z },
+          ]),
+          holes: [],
+        },
+        height: { height: { kind: "constant", value: max.y } },
       },
       basis: body.bounds.basis,
     },

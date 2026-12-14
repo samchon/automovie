@@ -4,9 +4,9 @@ import type { IAutoMovieLoftSectionFrame } from "../construction/IAutoMovieLoftS
 import type { IAutoMovieSolidSurface } from "../construction/IAutoMovieSolidSurface";
 import type { IAutoMovieViewAxis } from "../construction/IAutoMovieViewAxis";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
-import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type {
   IAutoMovieHumanF1NativeRootProjectedResidual,
 } from "./IAutoMovieHumanF1NativeRootProjectedResidual";

@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
-
 import type { IVehicleRole } from "./IVehicleRole";
 
 /*
@@ -19,7 +18,9 @@ export function admitVehicleLinks<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   roles: readonly IVehicleRole<Link>[],
 ): VehicleDriveRefusal | null {
-  const joints = new Map(entity.rig.bones.map(({ bone, joint }) => [bone, joint.type]));
+  const joints = new Map(
+    entity.rig.bones.map(({ bone, joint }) => [bone, joint.type]),
+  );
   const errors: IAutoMovieMotionVehicleDrive.IError[] = [];
   for (const role of roles) {
     const type: string | undefined = joints.get(role.link);

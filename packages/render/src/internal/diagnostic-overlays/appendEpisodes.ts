@@ -46,9 +46,11 @@ export function appendEpisodes(
       : undefined;
     if (previous !== undefined) {
       const worst: IAutoMovieInspectionDiagnostics.IObservation = previous.worst;
-      const comparison: number = compareInspectionFindings(finding, worst.finding);
-      if (comparison > 0)
-        previous.worst = observation;
+      const comparison: number = compareInspectionFindings(
+        finding,
+        worst.finding,
+      );
+      if (comparison > 0) previous.worst = observation;
       else if (
         comparison === 0 &&
         worst.finding.witness.point === undefined &&

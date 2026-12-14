@@ -1,18 +1,18 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentModule,
   IAutoMovieHeightRule,
   IAutoMoviePlanarPoint,
+  IAutoMovieResult,
   IAutoMovieTerrainRecipe,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
+import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
 import type { ITerrainVegetation } from "./ITerrainVegetation";
 
 /**
@@ -74,10 +74,12 @@ export function terrainTrees(
     );
     const modelId: string = `${id}/prototype`;
     const prototype: Extract<ReturnType<typeof createTreeArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] =
-      requireStockArchetype(createTreeArchetype(
-        { id: modelId, kind: "whiteOak" },
-        deriveArchetypeSeed(context.seed ?? 0, "trees", name),
-      ));
+      requireStockArchetype(
+        createTreeArchetype(
+          { id: modelId, kind: "whiteOak" },
+          deriveArchetypeSeed(context.seed ?? 0, "trees", name),
+        ),
+      );
     const radius: number =
       trees.radius + (prototype.dimensions.dbh! * scale) / 2;
     if (
@@ -86,7 +88,10 @@ export function terrainTrees(
       x + radius > recipe.size.width ||
       z + radius > recipe.size.depth
     ) {
-      reject(name, "center", trees.center,
+      reject(
+        name,
+        "center",
+        trees.center,
         `Terrain trees "${id}" and their trunk clearance must fit inside the parcel.`,
         "Move the disk inward or reduce its radius.",
       );
@@ -95,7 +100,10 @@ export function terrainTrees(
     const center: IAutoMoviePlanarPoint = { x: origin.x + x, y: origin.z + z };
     const exclusion: string | null = protectedArea(center, radius);
     if (exclusion !== null) {
-      reject(name, "center", trees.center,
+      reject(
+        name,
+        "center",
+        trees.center,
         `Terrain trees "${id}" can reach protected feature "${exclusion}".`,
         "Move the disk or reduce its radius so it clears the protected feature.",
       );
@@ -119,11 +127,22 @@ export function terrainTrees(
   }
   return errors.length === 0
     ? { success: true, value: output }
-    : { success: false, value: output.instanceSets.length === 0 ? null : output, errors };
+    : {
+        success: false,
+        value: output.instanceSets.length === 0 ? null : output,
+        errors,
+      };
 
   function reject(name: string, field: string, value: unknown, reason: string, fix: string): void {
-    errors.push(createArchetypeError({
-      kind: "parameter", archetype: context.id, axis: `trees.${name}.${field}`, value, reason, fix,
-    }));
+    errors.push(
+      createArchetypeError({
+        kind: "parameter",
+        archetype: context.id,
+        axis: `trees.${name}.${field}`,
+        value,
+        reason,
+        fix,
+      }),
+    );
   }
 }

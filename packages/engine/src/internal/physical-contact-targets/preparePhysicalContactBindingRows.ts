@@ -16,8 +16,8 @@ import { preparePhysicalGeometryProjection } from "../physical-geometry/prepareP
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
 import { preparePhysicalShapeSurfaceAnchor } from "../physical-shape-reads/preparePhysicalShapeSurfaceAnchor";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
-import { inverse, rotateVector } from "../rotation/quaternion";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
+import { inverse, rotateVector } from "../rotation/quaternion";
 import { add, scale, subtract } from "../vectors/vector3";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
 import { shapePhysicalContactBindingRows } from "./shapePhysicalContactBindingRows";
@@ -170,17 +170,11 @@ export function preparePhysicalContactBindingRows(
       const target: IAutoMovieRigidTransform = receiver.read(poses);
       const endpoint: IAutoMovieVector3 = subtract(
         endpointOf(target),
-        scale(
-          rotateVector(target.rotation, normal),
-          binding.compression,
-        ),
+        scale(rotateVector(target.rotation, normal), binding.compression),
       );
       const goal: IAutoMovieVector3 = add(
         start,
-        scale(
-          subtract(endpoint, start),
-          binding.weight,
-        ),
+        scale(subtract(endpoint, start), binding.weight),
       );
       const difference: IAutoMovieVector3 = subtract(
         project(sourcePose.read(poses), goal),

@@ -11,7 +11,11 @@ export function bunkBedConstruction(
   params: Omit<AutoMovieArchetypeBed.IParams, "kind">,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<BedConstructionBunkContact, AutoMovieArchetypeBed.Dimension> {
-  const admitted = drawBedConstruction<BedConstructionBunkContact>("bunk", params, seed);
+  const admitted = drawBedConstruction<BedConstructionBunkContact>(
+    "bunk",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   bunkCareBedConstruction(builder, d);

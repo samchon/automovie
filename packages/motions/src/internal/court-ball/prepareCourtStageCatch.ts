@@ -15,10 +15,10 @@ import {
 import type {
   AutoMovieMotionHumanCourt,
 } from "../../sport/AutoMovieMotionHumanCourt";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CATCH_ACCEPTS } from "./prepare-court-stage-catch/CATCH_ACCEPTS";
 import { CATCH_INTERRUPTS } from "./prepare-court-stage-catch/CATCH_INTERRUPTS";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import {
   PAIRED_CATCH_INTERRUPTS,
 } from "./prepare-court-stage-catch/PAIRED_CATCH_INTERRUPTS";
@@ -40,7 +40,11 @@ export function prepareCourtStageCatch(
   const { phases, base }: typeof received.value = received.value;
   const part: IAutoMovieMotionHumanAuthoring.IPartOutcome = received.success
     ? received.value.part
-    : { success: false, value: "part" in received.value ? received.value.part : null, errors: received.errors };
+    : {
+        success: false,
+        value: "part" in received.value ? received.value.part : null,
+        errors: received.errors,
+      };
   const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,

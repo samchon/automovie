@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
-import { WEARABLE_PRODUCERS } from "./WEARABLE_PRODUCERS";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { WEARABLE_PRODUCERS } from "./WEARABLE_PRODUCERS";
 
 /** Build the named wearable selected by a saved recipe. */
 export function createWearableArchetype(

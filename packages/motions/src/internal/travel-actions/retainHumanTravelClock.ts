@@ -6,9 +6,6 @@ import type {
 
 import type { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 
-type Travel = ReturnType<typeof AutoMovieMotionHumanBase.travel>;
-type TimedPart = IAutoMovieMotionHumanPreparedPart & Pick<IAutoMovieMotionHumanPrepared, "end">;
-
 /**
  * A travel part's contacts refer to the authored phases. When a whole action
  * keeps only that part, express the same contact seconds on its shorter clock.
@@ -33,3 +30,6 @@ export function retainHumanTravelClock(travel: Travel, duration: number): Travel
   };
   return { ...travel, value };
 }
+type Travel = ReturnType<typeof AutoMovieMotionHumanBase.travel>;
+
+type TimedPart = IAutoMovieMotionHumanPreparedPart & Pick<IAutoMovieMotionHumanPrepared, "end">;

@@ -1,20 +1,20 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieAffordance,
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanContactWindowSocketSelection,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { contactWindowSocket } from "../../law/contactWindowSocket";
 import type { IHumanMountOffSupportsContactFoot } from "./IHumanMountOffSupportsContactFoot";

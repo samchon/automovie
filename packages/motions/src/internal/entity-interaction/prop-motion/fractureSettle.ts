@@ -44,15 +44,25 @@ export function fractureSettle(
       instant,
       end: start,
       contacts: [],
-      at: (t: number) => t < start ? null : shards.map((shard) => ({ shard, frame, velocity: ZERO })),
+      at: (t: number) =>
+        t < start
+          ? null
+          : shards.map((shard) => ({ shard, frame, velocity: ZERO })),
     };
     return flight.success
       ? { success: true, value }
       : {
           success: false,
           value,
-          errors: flight.errors.map((error) => describePropMotionFinding("", "fractureSettle", error.cause,
-            error, { filmTime: start, point: frame.position })),
+          errors: flight.errors.map((error) =>
+            describePropMotionFinding(
+              "",
+              "fractureSettle",
+              error.cause,
+              error,
+              { filmTime: start, point: frame.position },
+            ),
+          ),
         };
   }
   const leg: AutoMovieEngineMotionBallistic.IFlightLeg = flight.value;
@@ -94,7 +104,10 @@ export function fractureSettle(
       continue;
     }
     if (contact.value === null) {
-      const point: IAutoMovieVector3 = { ...leg.origin, y: (closingY ??= leg.at(leg.interval.end).position.y) };
+      const point: IAutoMovieVector3 = {
+        ...leg.origin,
+        y: (closingY ??= leg.at(leg.interval.end).position.y),
+      };
       errors.push(describePropMotionFinding("", "fractureSettle", "floor", {
         axis: "end",
         value: end,
@@ -106,12 +119,23 @@ export function fractureSettle(
       continue;
     }
     if (contact.value.type === "overlap") {
-      errors.push(describePropMotionFinding("", "fractureSettle", "floor", {
-        axis: "floor",
-        value: start,
-        feasible: null,
-        fix: `Place piece ${shard.site} on or above the floor at the fracture cue.`,
-      }, { filmTime: start, point: { ...contact.value.witness.point, y: props.floor } }));
+      errors.push(
+        describePropMotionFinding(
+          "",
+          "fractureSettle",
+          "floor",
+          {
+            axis: "floor",
+            value: start,
+            feasible: null,
+            fix: `Place piece ${shard.site} on or above the floor at the fracture cue.`,
+          },
+          {
+            filmTime: start,
+            point: { ...contact.value.witness.point, y: props.floor },
+          },
+        ),
+      );
       landings.push({ shard, time: start, height: frame.position.y });
       continue;
     }
@@ -157,5 +181,7 @@ export function fractureSettle(
       );
     },
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

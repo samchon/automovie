@@ -1,8 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import type { IWornPropDrawPrepareResult } from "./IWornPropDrawPrepareResult";
 import { WORN_PROP_DRAW_BANDS } from "./WORN_PROP_DRAW_BANDS";
@@ -10,8 +12,6 @@ import { WORN_PROP_DRAW_UNITS } from "./WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawAffordance } from "./WornPropDrawAffordance";
 import type { WornPropDrawDimension } from "./WornPropDrawDimension";
 import type { WornPropDrawKind } from "./WornPropDrawKind";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Admit the dimensions for one saved wearable shape.

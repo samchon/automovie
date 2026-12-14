@@ -22,8 +22,8 @@ import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovie
 import { createDoorArchetype } from "../building-openings/createDoorArchetype";
 import { prepareArchetypeShapes } from "../path-clearance/prepareArchetypeShapes";
 import type { IBuildingDoorDoor } from "./IBuildingDoorDoor";
-import { relativeToBuildingDoorFrame as relativeToFrame } from "./relativeToBuildingDoorFrame";
 import { refuseBuildingInput } from "./refuseBuildingInput";
+import { relativeToBuildingDoorFrame as relativeToFrame } from "./relativeToBuildingDoorFrame";
 
 /**
  * Divide the standard door into a fixed frame and a portable hinge-root leaf.
@@ -45,7 +45,10 @@ export function buildingDoor(
   opening: AutoMovieArchetypeEnvironment.IBuildingDoorOpening,
   seed: number | undefined,
 ): IAutoMovieResult<IBuildingDoorDoor, IAutoMovieArchetypeError, null> {
-  const admitted = createDoorArchetype({ ...opening.door, kind: "hinged", id }, seed);
+  const admitted = createDoorArchetype(
+    { ...opening.door, kind: "hinged", id },
+    seed,
+  );
   if (!admitted.success) return admitted;
   const door = admitted.value;
   const hinge: IAutoMovieAffordance = door.affordance("hinge");

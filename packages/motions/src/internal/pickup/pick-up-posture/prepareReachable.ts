@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
 
 /**
  * Prepare the check that refuses a wrist goal beyond the straight arm's reach

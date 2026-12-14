@@ -20,8 +20,8 @@ import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
-import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 
 /**
  * Refuse an exact-support request when the displayed sole cannot meet its

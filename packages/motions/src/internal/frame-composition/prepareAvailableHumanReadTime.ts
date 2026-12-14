@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { preparePlaceDemandedHumanPerformer } from "../human-performance-reading/preparePlaceDemandedHumanPerformer";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind the film second a performer can be read at during placement. */
 export function prepareAvailableHumanReadTime(

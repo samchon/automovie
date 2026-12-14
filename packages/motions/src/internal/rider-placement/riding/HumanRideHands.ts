@@ -78,7 +78,13 @@ export function HumanRideHands(
   shown?: IHumanRideHandsShown,
 ): IAutoMovieResult<IHumanRideHandsHands, IAutoMovieMotionError, null> {
   const read: ReturnType<typeof readRideHandles> =
-    readRideHandles(context.body, on, support, context.params.hands, context.offset);
+    readRideHandles(
+      context.body,
+      on,
+      support,
+      context.params.hands,
+      context.offset,
+    );
   if (!read.success) return read;
   const handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>> = read.value;
   const warnings: IAutoMovieMotionError[] = [...(read.warnings ?? [])];
@@ -329,11 +335,16 @@ export function HumanRideHands(
     if (station !== undefined) {
       const degrees: number = station.tilt * taken;
       const tilted: IAutoMovieMotionHumanPosture = pitchAboutSeat(
-        addHumanSpineFlexion(riding, degrees), -degrees,
+        addHumanSpineFlexion(riding, degrees),
+        -degrees,
       );
       return {
         ...tilted,
-        root: AutoMovieEngineVector3.addScaled(tilted.root, station.shift, taken),
+        root: AutoMovieEngineVector3.addScaled(
+          tilted.root,
+          station.shift,
+          taken,
+        ),
       };
     }
     const points: WristPoints = wristPoints(grips, frame);
@@ -478,19 +489,35 @@ export function HumanRideHands(
     const heldFrame: IAutoMovieRigidTransform = support.frame(heldAt);
     const back: IAutoMovieQuaternion = entryRotation(heldFrame);
     const points: WristPoints = wristPoints(
-      gripsAt(heldAt, heldFrame, playback?.sample(heldAt)), heldFrame, back,
+      gripsAt(heldAt, heldFrame, playback?.sample(heldAt)),
+      heldFrame,
+      back,
     );
-    const entryCheck: ReturnType<typeof checkWristPoints> = checkWristPoints(points, heldFrame, back, heldAt);
+    const entryCheck: ReturnType<typeof checkWristPoints> = checkWristPoints(
+      points,
+      heldFrame,
+      back,
+      heldAt,
+    );
     if (!entryCheck.success)
       return { ...entryCheck, warnings: [...warnings, ...(entryCheck.warnings ?? [])] };
     if (playback !== undefined || !support.restsThrough?.(end)) {
-      const seconds: readonly number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(heldAt, end, 60);
+      const seconds: readonly number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+        heldAt,
+        end,
+        60,
+      );
       for (const film of seconds.slice(1)) {
         const frame: IAutoMovieRigidTransform = support.frame(film);
         const back: IAutoMovieQuaternion = entryRotation(frame);
         const grips: Grips = gripsAt(film, frame, playback?.sample(film));
         const points: WristPoints = wristPoints(grips, frame, back);
-        const result: ReturnType<typeof checkWristPoints> = checkWristPoints(points, frame, back, film);
+        const result: ReturnType<typeof checkWristPoints> = checkWristPoints(
+          points,
+          frame,
+          back,
+          film,
+        );
         if (!result.success)
           return { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
       }

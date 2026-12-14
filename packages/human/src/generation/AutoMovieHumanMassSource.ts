@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanMassSource,
   IAutoMovieHumanSourceDefinition,
-  IAutoMovieGeometryError,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanMassSourceRebase } from "../internal/body-anatomy/mass-source/humanMassSourceRebase";

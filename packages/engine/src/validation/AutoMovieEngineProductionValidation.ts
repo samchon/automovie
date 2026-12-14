@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCameraInspection,
+  IAutoMovieConstraintValidation,
   IAutoMovieHeightRule,
   IAutoMovieScene,
   IAutoMovieShot,
@@ -8,7 +9,6 @@ import type {
   IAutoMovieValidateSceneEnvironment,
   IAutoMovieValidateScriptTree,
   IAutoMovieValidateSpace,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 

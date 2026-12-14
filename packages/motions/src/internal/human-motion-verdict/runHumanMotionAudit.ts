@@ -106,5 +106,10 @@ export function runHumanMotionAudit(
       measure.value > limit + 1e-9
     )
       findings.push({ check, limit, ...measure });
-  return { measures, pairs, findings, ...(errors === undefined ? {} : { errors }) };
+  return {
+    measures,
+    pairs,
+    findings,
+    ...(errors === undefined ? {} : { errors }),
+  };
 }

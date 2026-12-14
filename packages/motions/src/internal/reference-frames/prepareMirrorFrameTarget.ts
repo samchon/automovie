@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { EntityStage } from "./EntityStage";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { EntityStage } from "./EntityStage";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Mirror the prepared base and plane without rebinding either reader per sample. */
 export function prepareMirrorFrameTarget(

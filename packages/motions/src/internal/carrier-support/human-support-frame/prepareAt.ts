@@ -55,13 +55,16 @@ export function prepareAt(
     named ?? humanSupportFrameEntered(context);
   if (support.kind === "ground") {
     const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
-    return (): Reading => ({ success: true, value: {
-      support,
-      position: { ...frame.position },
-      rotation: { ...frame.rotation },
-      velocity: { x: 0, y: 0, z: 0 },
-      acceleration: { x: 0, y: 0, z: 0 },
-    } });
+    return (): Reading => ({
+      success: true,
+      value: {
+        support,
+        position: { ...frame.position },
+        rotation: { ...frame.rotation },
+        velocity: { x: 0, y: 0, z: 0 },
+        acceleration: { x: 0, y: 0, z: 0 },
+      },
+    });
   }
   const h: number =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
@@ -86,7 +89,9 @@ export function prepareAt(
       warnings.push(...(sample.warnings ?? []));
       if (!sample.success) errors.push(...sample.errors);
     }
-    const notes: Pick<Reading, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    const notes: Pick<Reading, "warnings"> = warnings.length === 0
+      ? {}
+      : { warnings };
     if (first.value === null || last.value === null)
       return { success: false, value: null, errors, ...notes };
     const frame: IAutoMovieRigidTransform = current.value!;

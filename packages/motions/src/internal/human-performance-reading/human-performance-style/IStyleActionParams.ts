@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionParams,
-  IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanHeadTilt,
+  IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanLieOnSurface,
   IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanRitual,

@@ -9,9 +9,9 @@ import type {
 
 import { SUPPORT_ASSIST_CONTACTS } from "../locomotion/SUPPORT_ASSIST_CONTACTS";
 import { prepareMotionMeetingPlace } from "../meeting-timing/prepareMotionMeetingPlace";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { GripPoint } from "./prepare-support-assist/GripPoint";
 import type { ISupportAssist } from "./prepare-support-assist/ISupportAssist";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { OptionalGripReader } from "./prepare-support-assist/OptionalGripReader";
 import { kind } from "./prepare-support-assist/kind";
 
@@ -44,10 +44,15 @@ export function prepareSupportAssist(
   const hand: IAutoMovieMotionHumanSupport.Part = `${assist.hand}Hand`;
   const keys: IAutoMovieVector3[] = [];
   const warnings: IAutoMovieMotionError[] = [...(meeting.warnings ?? [])];
-  const errors: IAutoMovieMotionError[] = meeting.success ? [] : [...meeting.errors];
+  const errors: IAutoMovieMotionError[] = meeting.success
+    ? []
+    : [...meeting.errors];
   for (const phase of SUPPORT_ASSIST_CONTACTS) {
     if (!meeting.success && placed.contacts[phase] === undefined) break;
-    const place: ReturnType<typeof prepareMotionMeetingPlace> = prepareMotionMeetingPlace(placed, phase);
+    const place: ReturnType<typeof prepareMotionMeetingPlace> = prepareMotionMeetingPlace(
+      placed,
+      phase,
+    );
     warnings.push(...(place.warnings ?? []));
     if (!place.success) {
       errors.push(...place.errors);
@@ -91,5 +96,8 @@ export function prepareSupportAssist(
       value: keys.length === 0 ? null : { read, phases: keys.length },
       errors,
     }, { warnings });
-  return withContactWarnings({ success: true, value: { read, phases: Infinity } }, { warnings });
+  return withContactWarnings(
+    { success: true, value: { read, phases: Infinity } },
+    { warnings },
+  );
 }

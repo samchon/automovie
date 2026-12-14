@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceDirected,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 
 /**
  * Locate the impulse quadrant in the body's heading.

@@ -1,10 +1,10 @@
 import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanBreastConnection,
   IAutoMovieHumanGlutealParent,
   IAutoMovieHumanMassSource,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -87,12 +87,12 @@ export function humanBreastConnectionCreate(
     return chords.value.length === 1
       ? { success: true, value: { y, z, chord: chords.value[0]! } }
       : humanResultFailure(
-        "Breast footprint has no unique actual parent chord",
-        "$input.footprint",
-        { phase: phi, y, z },
-        "one parent chord at the footprint phase",
-        "construction",
-      );
+          "Breast footprint has no unique actual parent chord",
+          "$input.footprint",
+          { phase: phi, y, z },
+          "one parent chord at the footprint phase",
+          "construction",
+        );
   }
   let previous: [number, number] | null = null;
   for (let count: number = 32; count <= 1024; count *= 2) {

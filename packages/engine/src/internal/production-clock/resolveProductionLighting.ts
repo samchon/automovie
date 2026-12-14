@@ -23,9 +23,12 @@ import { resolveShotLighting } from "../scene-graph/resolve/resolveShotLighting"
 export function resolveProductionLighting(
   props: IAutoMovieResolveProductionLighting.IProps,
 ): IAutoMovieShotLightingInput.IResult {
-  return resolveShotLighting({
-    lights: props.lighting.lights,
-    clips: props.lighting.motions,
-    seconds: props.storySeconds,
-  }, "$production.lighting.motions");
+  return resolveShotLighting(
+    {
+      lights: props.lighting.lights,
+      clips: props.lighting.motions,
+      seconds: props.storySeconds,
+    },
+    "$production.lighting.motions",
+  );
 }

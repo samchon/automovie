@@ -100,7 +100,10 @@ export function compilePerformShotPracticalLights(
     const timed: [IPracticalLightPlan, number[]][] = [];
     const seconds: number[] = [];
     for (const plan of group.plans) {
-      const prepared = preparePracticalLightTimesOutcome(plan.input, group.clips.length !== 0);
+      const prepared = preparePracticalLightTimesOutcome(
+        plan.input,
+        group.clips.length !== 0,
+      );
       if (!prepared.success) {
         bakes[plan.index] = {
           ...prepared,
@@ -122,7 +125,11 @@ export function compilePerformShotPracticalLights(
     const union: number[] = [...new Set(seconds)].sort(
       (a: number, b: number): number => a - b,
     );
-    const sampled: IAutoMovieTransform[] = samplePracticalPropWorlds(prop, group.clips, union);
+    const sampled: IAutoMovieTransform[] = samplePracticalPropWorlds(
+      prop,
+      group.clips,
+      union,
+    );
     for (const [plan, own] of timed)
       bakes[plan.index] = {
         success: true,
@@ -153,9 +160,7 @@ export function compilePerformShotPracticalLights(
             admission.input.duration,
           ),
         };
-    clips.push(
-      compilePracticalLightClip(input, bake.times, bake.worlds),
-    );
+    clips.push(compilePracticalLightClip(input, bake.times, bake.worlds));
   }
 
   const findings: IAutoMovieConstraintViolation[] = [];

@@ -1,9 +1,9 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanTrunkMassPlacement,
   IAutoMovieGeometryError,
-  IAutoMovieViewPart,
+  IAutoMovieHumanTrunkMassPlacement,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanTrunkMassPlacementOf } from "../internal/trunk/trunk-mass-placement/humanTrunkMassPlacementOf";

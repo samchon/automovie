@@ -17,6 +17,8 @@ export function prepareDrivenHumanObject(
     prepareHumanObjectActiveTravel(self, prop);
   return (t: number): IAutoMovieMotionHumanProp.IPosed | undefined => {
     const state: Record<string, number> | undefined = travel(t);
-    return state === undefined ? undefined : readHumanObjectArticulation(prop, state).value;
+    return state === undefined
+      ? undefined
+      : readHumanObjectArticulation(prop, state).value;
   };
 }

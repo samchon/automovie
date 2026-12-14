@@ -1,11 +1,11 @@
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieLoftCapSource } from "./IAutoMovieLoftCapSource";
 import type { IAutoMovieLoftCoefficientSource } from "./IAutoMovieLoftCoefficientSource";
 import type { IAutoMovieLoftFrameSource } from "./IAutoMovieLoftFrameSource";
 import type { IAutoMovieLoftParameter } from "./IAutoMovieLoftParameter";
 import type { IAutoMovieLoftPhaseReading } from "./IAutoMovieLoftPhaseReading";
-import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
 import type { IAutoMovieLoftSectionConnect } from "./IAutoMovieLoftSectionConnect";
 import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";

@@ -39,9 +39,7 @@ export function raiseSolidBlendGuide(
   if (!last.success) return last;
   const first = surface.jet(0, clock);
   if (!first.success) return first;
-  const chord: number = Vector.norm(
-    Vector.sub(last.value.p, first.value.p),
-  );
+  const chord: number = Vector.norm(Vector.sub(last.value.p, first.value.p));
   const lift: number = chord * guide.chordShare;
   // An overflowing chord gives no finite lift.
   if (lift <= 0 || lift === Infinity) return { success: true, value: null };
@@ -70,14 +68,17 @@ export function raiseSolidBlendGuide(
     const taper1: number = (192 * q * q * q1) / span;
     const taper2: number = (384 * q * (q1 * q1 - q)) / (span * span);
     const along: number = slope * v1;
-    return { success: true, value: {
-      p: move(base.p, taper * rise),
-      u: move(base.u, taper1 * rise),
-      v: move(base.v, taper * along),
-      uu: move(base.uu, taper2 * rise),
-      uv: move(base.uv, taper1 * along),
-      vv: move(base.vv, taper * (curvature * v1 * v1 + slope * v2)),
-    } };
+    return {
+      success: true,
+      value: {
+        p: move(base.p, taper * rise),
+        u: move(base.u, taper1 * rise),
+        v: move(base.v, taper * along),
+        uu: move(base.uu, taper2 * rise),
+        uv: move(base.uv, taper1 * along),
+        vv: move(base.vv, taper * (curvature * v1 * v1 + slope * v2)),
+      },
+    };
   };
   const move = (
     point: AutoMovieVector3Tuple,
@@ -91,7 +92,9 @@ export function raiseSolidBlendGuide(
       jet,
       point: (u, v) => {
         const sample = jet(u, v);
-        return sample.success ? { success: true, value: sample.value.p } : sample;
+        return sample.success
+          ? { success: true, value: sample.value.p }
+          : sample;
       },
     },
   };

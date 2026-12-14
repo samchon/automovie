@@ -313,7 +313,10 @@ export function prepareOptimise(
             x,
             order === undefined
               ? solved.value
-              : Float64Array.from(order, (i: number): number => solved.value[i]!),
+              : Float64Array.from(
+                  order,
+                  (i: number): number => solved.value[i]!,
+                ),
           ),
           merit: evaluation.objective + value(solved.value, undefined, penalty),
           failed: false,

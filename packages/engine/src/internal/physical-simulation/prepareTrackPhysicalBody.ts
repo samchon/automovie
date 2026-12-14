@@ -2,14 +2,14 @@ import type {
   IAutoMovieCollectPhysicalSupports,
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
-  IAutoMoviePhysicalGravityTorques,
   IAutoMoviePhysicalCoupledTargetError,
-  IAutoMoviePhysicalSimulationError,
+  IAutoMoviePhysicalGravityTorques,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -585,11 +585,14 @@ export function prepareTrackPhysicalBody(
         failure: IAutoMovieResult.IFailure<unknown, IAutoMoviePhysicalSimulationError>,
       ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
         return {
-          ...failure, value: null,
-          errors: failure.errors.map((error): IAutoMoviePhysicalSimulationError => ({
-            ...error,
-            location: { ...error.location, subject: body.id, filmTime: t },
-          })),
+          ...failure,
+          value: null,
+          errors: failure.errors.map(
+            (error): IAutoMoviePhysicalSimulationError => ({
+              ...error,
+              location: { ...error.location, subject: body.id, filmTime: t },
+            }),
+          ),
         };
       }
     };

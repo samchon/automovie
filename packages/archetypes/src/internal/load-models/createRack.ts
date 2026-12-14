@@ -1,19 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { RACK_BANDS } from "./RACK_BANDS";
 import { RACK_HOOK } from "./RACK_HOOK";
 import { RACK_LIP } from "./RACK_LIP";
 import { RACK_POST } from "./RACK_POST";
 import { RACK_SEAT } from "./RACK_SEAT";
 import { RACK_UNITS } from "./RACK_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A squat rack: two uprights, each with a hook a barbell rests on.

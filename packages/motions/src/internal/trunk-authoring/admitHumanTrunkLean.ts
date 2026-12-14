@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanTrunkPoseBendRoom } from "../trunk-pose/prepareHumanTrunkPoseBendRoom";
 import { prepareHumanTrunkPosePelvisRoom } from "../trunk-pose/prepareHumanTrunkPosePelvisRoom";
 import type { IAuthoredHumanTrunkAnkle } from "./IAuthoredHumanTrunkAnkle";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a stated lean the share's joints cannot take at its peak from the

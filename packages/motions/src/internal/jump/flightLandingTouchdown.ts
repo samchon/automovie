@@ -52,7 +52,11 @@ export function flightLandingTouchdown(
       let rate: number = 0;
       for (let degree: number = position.degree; degree > 0; --degree)
         rate = rate * elapsed + degree * position.coefficients[first + degree]!;
-      const observed: ReturnType<typeof beneath> = beneath(track.end === time ? Math.max(track.start, time - 2 * Number.EPSILON * Math.abs(time)) : time);
+      const observed: ReturnType<typeof beneath> = beneath(
+        track.end === time
+          ? Math.max(track.start, time - 2 * Number.EPSILON * Math.abs(time))
+          : time,
+      );
       if (!observed.success) return observed;
       return { ...observed, value: {
         posture: {
@@ -66,7 +70,15 @@ export function flightLandingTouchdown(
   }
   if (context.entry.base.kind === "airborne" && time === context.entry.time - context.offset) {
     const entry: ReturnType<typeof beneath> = beneath(time);
-    return entry.success ? { ...entry, value: { posture: entry.value, speed: -context.entry.velocity.linear.y } } : entry;
+    return entry.success
+      ? {
+          ...entry,
+          value: {
+            posture: entry.value,
+            speed: -context.entry.velocity.linear.y,
+          },
+        }
+      : entry;
   }
   return refuseFlightLanding(
     "base",

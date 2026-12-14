@@ -25,5 +25,10 @@ export function prepareMotionMeeting(
     roles: readonly IAutoMovieMotionMeetingRole[],
     context: IAutoMovieMotionMeeting.IOfContext,
     window?: IAutoMovieMotionMeeting.IWindow,
-  ): IAutoMovieMotionMeeting.IResult => motionMeetingMet(kind, roles, context, window);
+  ): IAutoMovieMotionMeeting.IResult => motionMeetingMet(
+    kind,
+    roles,
+    context,
+    window,
+  );
 }

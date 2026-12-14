@@ -1,4 +1,7 @@
-import type { IAutoMovieEngineKernelError, IAutoMovieEngineMotionPlan } from "@automovie/engine";
+import type {
+  IAutoMovieEngineKernelError,
+  IAutoMovieEngineMotionPlan,
+} from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieErrorLocation,
@@ -11,8 +14,8 @@ import type {
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
-import { describePropMotionFinding } from "./describePropMotionFinding";
 import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
+import { describePropMotionFinding } from "./describePropMotionFinding";
 
 /** Bind the motion actually available, retaining all preparation findings. */
 export function bindPropResult<Link extends string, Cause extends string>(
@@ -55,15 +58,26 @@ export function bindPropResult<Link extends string, Cause extends string>(
     error: IAutoMovieEngineKernelError<Cause> | IAutoMovieTrajectoryIntegrationError,
   ): IAutoMovieMotionProp.IError<Cause> | IAutoMovieTrajectoryIntegrationError {
     return error.domain === "trajectory-integration"
-      ? { ...error, location: { subject: entity.id, ...origin, ...error.location } }
-      : describePropMotionFinding(entity.id, act, error.cause, error, origin, error.severity);
+      ? {
+          ...error,
+          location: { subject: entity.id, ...origin, ...error.location },
+        }
+      : describePropMotionFinding(
+          entity.id,
+          act,
+          error.cause,
+          error,
+          origin,
+          error.severity,
+        );
   }
-  const warnings = motion.warnings?.map((warning) =>
-    finding(warning),
-  );
+  const warnings = motion.warnings?.map((warning) => finding(warning));
   const notices = warnings === undefined ? {} : { warnings };
-  const value = motion.value !== null ? bindEntityRootMotion(entity, motion.value).value
-    : placement === undefined ? null : holdEntityPlan(entity, placement, time);
+  const value = motion.value !== null
+    ? bindEntityRootMotion(entity, motion.value).value
+    : placement === undefined
+      ? null
+      : holdEntityPlan(entity, placement, time);
   if (motion.success) return { success: true, value, ...notices };
   return {
     success: false,

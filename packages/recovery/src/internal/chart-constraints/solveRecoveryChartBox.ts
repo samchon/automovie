@@ -235,7 +235,10 @@ export function solveRecoveryChartBox(
     momentum: number = 1;
   const originalGradient: Float64Array = new Float64Array(width),
     scaledGradient: Float64Array = new Float64Array(width);
-  const initialObjective: ReturnType<typeof evaluate> = evaluate(current, originalGradient);
+  const initialObjective: ReturnType<typeof evaluate> = evaluate(
+    current,
+    originalGradient,
+  );
   if (typeof initialObjective !== "number") return initialObjective;
   let objective: number = initialObjective,
     bestObjective: number = objective,
@@ -291,7 +294,10 @@ export function solveRecoveryChartBox(
         };
       nextY[i] = next[i]! / scales[Math.floor(i / 3)]!;
     }
-    const nextObjective: ReturnType<typeof evaluate> = evaluate(next, originalGradient);
+    const nextObjective: ReturnType<typeof evaluate> = evaluate(
+      next,
+      originalGradient,
+    );
     if (typeof nextObjective !== "number")
       return { ...nextObjective, value: result(initialObjective) };
     const nextMetric: number = metric(next, originalGradient);

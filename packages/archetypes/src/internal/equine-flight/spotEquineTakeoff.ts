@@ -42,7 +42,10 @@ export function spotEquineTakeoff(
   candidate: IEquineJumpCandidate,
   gait: AutoMovieArchetypeQuadrupedGait.Gait,
 ): AutoMovieArchetype.IAdmission<IEquineJumpSpot | undefined> {
-  const approach: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial(candidate.moved, undefined);
+  const approach: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial(
+    candidate.moved,
+    undefined,
+  );
   if (!approach.success) return approach;
   const warnings: IAutoMovieArchetypeError[] = [...(approach.warnings ?? [])];
   const unflown: IEquineJumpTrial = approach.value;
@@ -57,7 +60,10 @@ export function spotEquineTakeoff(
     candidate,
     EQUINE_JUMP_LONGEST,
   );
-  const flown: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial(candidate.moved, nominal);
+  const flown: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial(
+    candidate.moved,
+    nominal,
+  );
   warnings.push(...(flown.warnings ?? []));
   if (!flown.success) return { ...flown, warnings };
   const midair: IEquineObstacleSample = flown.value.sample(
@@ -113,5 +119,9 @@ export function spotEquineTakeoff(
         ),
       };
   }
-  return { success: true, value: best, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: best,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

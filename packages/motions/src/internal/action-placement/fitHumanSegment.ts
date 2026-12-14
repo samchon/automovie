@@ -1,11 +1,11 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanLimbSeeds } from "../action-preparation/prepareHumanLimbSeeds";

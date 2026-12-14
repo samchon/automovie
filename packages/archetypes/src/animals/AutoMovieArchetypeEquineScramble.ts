@@ -3,12 +3,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { admitEquineScrambleArchetype } from "../internal/equine-body-placement/admitEquineScrambleArchetype";
 import { prepareGoalEquineScrambleArchetype } from "../internal/quadruped-placement/prepareGoalEquineScrambleArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
 /**
  * A horse's scramble up a steep bank on a supported route: on a face too steep

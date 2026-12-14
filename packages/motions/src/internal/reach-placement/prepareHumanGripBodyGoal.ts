@@ -25,14 +25,14 @@ import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { prepareFitHumanLimbKeyContact } from "../prepared-tracks/prepareFitHumanLimbKeyContact";
-import { observeHumanReach } from "./observeHumanReach";
-import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
-import { BODY_ROLLS } from "./prepare-human-grip-body-goal/BODY_ROLLS";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanReachTrajectoryArmResult } from "./prepareHumanReachTrajectoryArmResult";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareFitHumanLimbKeyContact } from "../prepared-tracks/prepareFitHumanLimbKeyContact";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
+import { observeHumanReach } from "./observeHumanReach";
+import { BODY_ROLLS } from "./prepare-human-grip-body-goal/BODY_ROLLS";
+import { prepareHumanReachTrajectoryArmResult } from "./prepareHumanReachTrajectoryArmResult";
 
 /**
  * Fit the palm to a body site at closure. A body site's tangent frame labels
@@ -75,18 +75,30 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
     props.beneath === undefined
       ? context
       : { ...context, beneath: [...(context.beneath ?? []), props.beneath] };
-  const observed: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(beneath)(time);
+  const observed: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(beneath)(
+    time,
+  );
   if (!observed.success) return observed;
   const posture: IAutoMovieMotionHumanPosture = observed.value;
   const pose: IAutoMoviePose = beneath.beneath?.length
     ? prepareAssembleHumanPosture(body)(posture).pose
     : entry.pose;
   const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-  const readHand: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [wrist]);
+  const readHand: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    wrist,
+  ]);
   const palm: ReturnType<ReturnType<typeof humanHandPrepareOffset>> = humanHandPrepareOffset(body, side, "palm", "relaxed")();
-  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb);
-  const close: ReturnType<typeof prepareFitHumanLimbKeyContact> = prepareFitHumanLimbKeyContact(body, side);
-  const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+    body,
+    limb,
+  );
+  const close: ReturnType<typeof prepareFitHumanLimbKeyContact> = prepareFitHumanLimbKeyContact(
+    body,
+    side,
+  );
+  const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+    { x: 0, y: 1, z: 0 },
+  );
   const normalLimit: number = Math.cos(
     (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
   );
@@ -100,17 +112,20 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
             ...base,
             offset: { position: { x: 0, y: 0, z: 0 }, rotation: roll(turn) },
           };
-    const trajectory: ReturnType<typeof prepareHumanReachTrajectoryArmResult> = prepareHumanReachTrajectoryArmResult(context, {
-      side,
-      goal,
-      shape: "relaxed",
-      opening: time,
-      contact: time,
-      back: 0,
-      uses: [],
-      variations: [],
-      ...(props.elbow === undefined ? {} : { bend: props.elbow }),
-    });
+    const trajectory: ReturnType<typeof prepareHumanReachTrajectoryArmResult> = prepareHumanReachTrajectoryArmResult(
+      context,
+      {
+        side,
+        goal,
+        shape: "relaxed",
+        opening: time,
+        contact: time,
+        back: 0,
+        uses: [],
+        variations: [],
+        ...(props.elbow === undefined ? {} : { bend: props.elbow }),
+      },
+    );
     if (!trajectory.success) return withContactWarnings(trajectory, { warnings });
     warnings.push(...(trajectory.warnings ?? []));
     const aimed: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
@@ -119,7 +134,12 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
     warnings.push(...(aimed.warnings ?? []));
     const key: IAutoMovieHumanLimbGoal = { ...aimed.value, touch: true };
     const tested: ReturnType<typeof fit> = fit(
-      pose, key, [], undefined, undefined, context.offset + time,
+      pose,
+      key,
+      [],
+      undefined,
+      undefined,
+      context.offset + time,
     );
     if (!tested.success) {
       if (tested.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach"))

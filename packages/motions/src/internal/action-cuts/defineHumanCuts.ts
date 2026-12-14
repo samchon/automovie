@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanCut } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCut,
+} from "@automovie/interface";
 
 import { prepareHumanCutTable } from "./prepareHumanCutTable";
 
@@ -11,7 +14,9 @@ import { prepareHumanCutTable } from "./prepareHumanCutTable";
 export function defineHumanCuts(
   definition: IAutoMovieMotionHumanCut.ITable,
 ): IAutoMovieMotionHumanActionLaw["interrupts"] {
-  const result: ReturnType<typeof prepareHumanCutTable> = prepareHumanCutTable(definition);
+  const result: ReturnType<typeof prepareHumanCutTable> = prepareHumanCutTable(
+    definition,
+  );
   if (!result.success)
     throw new Error("Invalid built-in interrupt schedule", { cause: result.errors });
   return result.value;

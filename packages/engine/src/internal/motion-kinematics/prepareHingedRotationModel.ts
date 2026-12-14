@@ -1,9 +1,9 @@
 import type {
   IAutoMovieBone,
-  IAutoMoviePrepareChainRigConstants,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
+  IAutoMoviePrepareChainRigConstants,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
@@ -18,7 +18,6 @@ import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToS
 import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { basisOf } from "../motion-frame/basisOf";
-
 import type { IHingedRotationModel } from "./IHingedRotationModel";
 
 /** Bind the lower joint and distal projection to the rig before posing it. */
@@ -126,7 +125,14 @@ export function prepareHingedRotationModel(
         })
       : null;
   return {
-    effectorBasis, effectorFrame, restInverse, clampLower, project,
-    decomposeLower, composeLower, untwisted, twist,
+    effectorBasis,
+    effectorFrame,
+    restInverse,
+    clampLower,
+    project,
+    decomposeLower,
+    composeLower,
+    untwisted,
+    twist,
   };
 }

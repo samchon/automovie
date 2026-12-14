@@ -9,15 +9,15 @@ import type {
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { recoveryFinding } from "../operation-results/recoveryFinding";
-import { recoverySectionFindings } from "../operation-results/recoverySectionFindings";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { recoveryFinding } from "../operation-results/recoveryFinding";
+import { recoverySectionFindings } from "../operation-results/recoverySectionFindings";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { describeRecoveryDomains } from "./describeRecoveryDomains";
 import { reconstructRecovery } from "./reconstructRecovery";
 
@@ -125,9 +125,7 @@ export function reconstructRecoveryModel(
     return terminateRecovery(
       operator,
       cancellation.requested ? "cancelled" : "failed",
-      [
-        failure instanceof Error ? failure.message : String(failure),
-      ],
+      [failure instanceof Error ? failure.message : String(failure)],
     );
   }
 }

@@ -15,10 +15,13 @@ export function prepareHumanReachObservation(
   type SiteReader = ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSite"]>>;
   type SitesReader = ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSites"]>>;
   const time: number = context.offset;
-  const prop: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, entity);
+  const prop: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    entity,
+  );
   if (prop === undefined) return context;
-  const frame: () => IAutoMovieRigidTransform = prepareFirstHumanBinding((): IAutoMovieRigidTransform =>
-    prop.frame(time),
+  const frame: () => IAutoMovieRigidTransform = prepareFirstHumanBinding(
+    (): IAutoMovieRigidTransform => prop.frame(time),
   );
   const prepareSite: IAutoMovieMotionHumanPropReader["prepareSite"] =
     prop.prepareSite?.bind(prop);

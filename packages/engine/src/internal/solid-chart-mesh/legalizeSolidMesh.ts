@@ -1,15 +1,15 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
-import type { ILegalizeSolidMeshSide } from "./ILegalizeSolidMeshSide";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ILegalizeSolidMeshFlip } from "./ILegalizeSolidMeshFlip";
+import type { ILegalizeSolidMeshSide } from "./ILegalizeSolidMeshSide";
 import { legalizeSolidMeshFlip } from "./legalizeSolidMeshFlip";
 import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
 
@@ -89,7 +89,9 @@ export function legalizeSolidMesh(
     }
   }
   for (let triangle: number = 0; triangle < result.length; triangle++) {
-    const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> = attach(triangle);
+    const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> = attach(
+      triangle,
+    );
     if (!attached.success) return attached;
   }
 
@@ -116,15 +118,15 @@ export function legalizeSolidMesh(
     const owners: ILegalizeSolidMeshSide[] | undefined = sides.get(name);
     if (owners === undefined || owners.length !== 2) continue;
     const made: ILegalizeSolidMeshFlip | null = legalizeSolidMeshFlip(
-        vertices,
-        result,
-        owners[0]!,
-        owners[1]!,
-        period,
-        indexed,
-        scale,
-        local,
-      );
+      vertices,
+      result,
+      owners[0]!,
+      owners[1]!,
+      period,
+      indexed,
+      scale,
+      local,
+    );
     if (made === null) continue;
     const apart: string = AutoMovieEngineSolidMeshConstraints.pairKey(
       made.first.vertices[1],
@@ -141,7 +143,9 @@ export function legalizeSolidMesh(
     result[first] = made.first;
     result[second] = made.second;
     for (const triangle of [first, second]) {
-      const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> = attach(triangle);
+      const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> = attach(
+        triangle,
+      );
       if (!attached.success) return attached;
     }
     for (const triangle of [first, second])

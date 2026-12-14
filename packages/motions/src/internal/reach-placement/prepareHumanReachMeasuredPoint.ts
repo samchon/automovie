@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,11 +18,11 @@ import {
 import type {
   IHumanReachMeasuredPoint as IMeasuredPoint,
 } from "./IHumanReachMeasuredPoint";
-import type { readHumanEffectorProp } from "./readHumanEffectorProp";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
 import { admitHumanMeasuredReach as admittedReach } from "./admitHumanMeasuredReach";
 import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 import { readHumanDefaultNumber as numeric } from "./readHumanDefaultNumber";
+import type { readHumanEffectorProp } from "./readHumanEffectorProp";
 import {
   readHumanReachEntryEffector as effectorAtEntry,
 } from "./readHumanReachEntryEffector";
@@ -60,11 +60,18 @@ export function prepareHumanReachMeasuredPoint(
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const entry: ReturnType<typeof effectorAtEntry> = held === undefined
     ? effectorAtEntry(context, props)
-    : held.success ? { ...held, value: held.value.position } : held;
+    : held.success
+      ? { ...held, value: held.value.position }
+      : held;
   if (!entry.success) return entry;
   const stood: IAutoMovieVector3 = entry.value;
   const read: IAutoMovieMotionHumanDefault.IUse[] = [];
-  const extent: ReturnType<typeof admittedReach> = admittedReach(context, props, read, stood);
+  const extent: ReturnType<typeof admittedReach> = admittedReach(
+    context,
+    props,
+    read,
+    stood,
+  );
   if (!extent.success) return withContactWarnings(extent, entry);
   const reach: number = extent.value;
   const shoulder: IAutoMovieVector3 = check(posture, stood).root;
@@ -113,10 +120,15 @@ export function prepareHumanReachMeasuredPoint(
     const limit: number = numeric(leaned);
     function short(pitch: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
       const tipped: IAutoMovieMotionHumanPosture = tip(body, pitch, 0);
-      const pointAt: ReturnType<NonNullable<typeof laid>> | undefined = laid?.(tipped);
+      const pointAt: ReturnType<NonNullable<typeof laid>> | undefined = laid?.(
+        tipped,
+      );
       if (pointAt?.success === false) return withContactWarnings(pointAt, { warnings });
       warnings.push(...(pointAt?.warnings ?? []));
-      return { success: true, value: check(tipped, pointAt?.value ?? end).distance - reach };
+      return {
+        success: true,
+        value: check(tipped, pointAt?.value ?? end).distance - reach,
+      };
     }
     const left: ReturnType<typeof short> = short(limit);
     if (!left.success) return left;

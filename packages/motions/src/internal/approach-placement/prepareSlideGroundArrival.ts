@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -13,13 +16,11 @@ import type {
 import { prepareHumanFlightIncoming } from "../airborne-motion/prepareHumanFlightIncoming";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
-import { prepareHumanMaterialContactFloor } from "../material-contact/posture/prepareHumanMaterialContactFloor";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-
-type Bearing = Pick<IAutoMovieMotionHumanContactWindow, "part" | "support" | "region" | "material">;
+import { prepareHumanMaterialContactFloor } from "../material-contact/posture/prepareHumanMaterialContactFloor";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 
 /** Admit the displayed body at touchdown and retain its incoming tangent. */
 export function prepareSlideGroundArrival(
@@ -29,12 +30,18 @@ export function prepareSlideGroundArrival(
   through: number,
 ): IAutoMovieResult<IGroundSlideArrival, IAutoMovieMotionError, null> {
   const approach = admitHumanNumericRange("approach", from, {
-    kind: "range", minimum: 0, maximum: through, unit: "s", open: "maximum",
+    kind: "range",
+    minimum: 0,
+    maximum: through,
+    unit: "s",
+    open: "maximum",
   });
   if (!approach.success) return approach;
   const { body, entry } = context;
   const height = humanSupportFrameFloor(body, entry);
-  const floor = prepareHumanMaterialContactFloor(body, [...body.colliders.bones]);
+  const floor = prepareHumanMaterialContactFloor(body, [
+    ...body.colliders.bones,
+  ]);
   const prepared = prepareHumanFlightIncoming(context, through);
   if (!prepared.success) return prepared;
   const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? [])];
@@ -46,7 +53,9 @@ export function prepareSlideGroundArrival(
   if (bearing === undefined) return refuse(
     "part", part, `the first exterior contact of the prepared landing is ${material.bone}`, through,
   );
-  const postureAt: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(context);
+  const postureAt: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+    context,
+  );
   const resolution = Math.ceil((through - from) * 120);
   if (!Number.isSafeInteger(resolution)) return refuse(
     "approach", through, "the approach window has no representable sample count", through,
@@ -83,7 +92,8 @@ export function prepareSlideGroundArrival(
       const left = part === "leftHip" || part === "leftSide";
       const side = left ? "left" : "right";
       const outside = AutoMovieEngineQuaternion.rotateVectorY(
-        humanPostureHeading(incoming.posture), { x: left ? 1 : -1, y: 0, z: 0 },
+        humanPostureHeading(incoming.posture),
+        { x: left ? 1 : -1, y: 0, z: 0 },
       );
       if (outside < 0) {
         if (bone === "hips") return { part: "seat", region: left ? "hipLeft" : "hipRight" };
@@ -106,6 +116,8 @@ export function prepareSlideGroundArrival(
     }, context.offset + time, point), { warnings });
   }
 }
+
+type Bearing = Pick<IAutoMovieMotionHumanContactWindow, "part" | "support" | "region" | "material">;
 
 /** The measured contact, pose and velocity of a slide arrival. */
 interface IGroundSlideArrival {

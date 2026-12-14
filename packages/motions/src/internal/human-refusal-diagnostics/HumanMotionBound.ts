@@ -5,8 +5,8 @@ import { admitHumanRefusalAlternative } from "./admitHumanRefusalAlternative";
 import { admitHumanRefusalBand } from "./admitHumanRefusalBand";
 import { admitHumanRefusalInteger } from "./admitHumanRefusalInteger";
 import { admitHumanRefusalReach } from "./admitHumanRefusalReach";
-import { roundHumanRefusalCount } from "./roundHumanRefusalCount";
 import { createHumanMotionAbort } from "./humanMotionAbort";
+import { roundHumanRefusalCount } from "./roundHumanRefusalCount";
 
 /** Read the admissible authored parameter while preparing a motion stage. */
 export namespace HumanMotionBound {
@@ -25,12 +25,7 @@ export namespace HumanMotionBound {
     value: number,
     minimum: number = 1,
   ): number {
-    return roundHumanRefusalCount(
-      axis,
-      value,
-      minimum,
-      createHumanMotionAbort,
-    );
+    return roundHumanRefusalCount(axis, value, minimum, createHumanMotionAbort);
   }
 
   /**

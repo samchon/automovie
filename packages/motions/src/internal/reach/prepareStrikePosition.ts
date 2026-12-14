@@ -71,9 +71,9 @@ export function prepareStrikePosition(
       const profileOnAxis: readonly number[] | undefined = shaped === undefined
         ? undefined
         : polynomialThroughReads(
-          shaped.map((sample) => sample[axis] - shaped[0]![axis]),
-          1,
-        );
+            shaped.map((sample) => sample[axis] - shaped[0]![axis]),
+            1,
+          );
       const remainder: number = to[axis] - from[axis] - along;
       coefficients.push(from[axis]);
       for (let p: number = 1; p <= degree; ++p)

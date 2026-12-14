@@ -1,7 +1,7 @@
 import {
-  type IAutoMovieConstraintError,
   IAutoMovieDrivenCurve,
   IAutoMovieDrivenCurvePoint,
+  type IAutoMovieConstraintError,
 } from "@automovie/interface";
 
 import { prepareFirstAtOrAfter } from "../../keyframes/keyframeSearch";

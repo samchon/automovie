@@ -18,16 +18,16 @@ import type {
   IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { interruptedRecovery } from "../operation-results/interruptedRecovery";
-import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import {
   prepareRecoveryImageSupports,
 } from "../image-observations/prepareRecoveryImageSupports";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { fitRecoveryScalarProfiles } from "../profile-fitting/fitRecoveryScalarProfiles";
 
 /**
@@ -68,7 +68,10 @@ export function fitRecoveryImageSupportLoft(
       throw new Error(
         "invalid-support-fit: explicit family, residual/rank and generation budgets required",
       );
-    const admitted: ReturnType<typeof prepareRecoveryImageSupports> = prepareRecoveryImageSupports(observation, policy);
+    const admitted: ReturnType<typeof prepareRecoveryImageSupports> = prepareRecoveryImageSupports(
+      observation,
+      policy,
+    );
     if (!admitted.success) return { ...admitted, operator, type: "refused" };
     const prepared: IAutoMovieRecoveryImageSupportsPreparation.IResult = admitted.value;
     if (2 * observation.views.length > policy.generation.maxPlanes)
@@ -222,7 +225,9 @@ export function fitRecoveryImageSupportLoft(
           topologyDomain: `support-fit:${observation.objectId}`,
         });
       const warnings: IAutoMovieRecoveryError[] = realized.warnings?.map(recoveryGeometryFinding) ?? [];
-      const errors: IAutoMovieRecoveryError[] = realized.success ? [] : realized.errors.map(recoveryGeometryFinding);
+      const errors: IAutoMovieRecoveryError[] = realized.success
+        ? []
+        : realized.errors.map(recoveryGeometryFinding);
       const generated: (typeof realized)["value"] = realized.value;
       const value: IAutoMovieRecoverySupportFit | null = generated === null ? null : {
           recipe: {
@@ -269,7 +274,9 @@ export function fitRecoveryImageSupportLoft(
       if (value === null)
         return interruptedRecovery(operator, { success: false, value, errors, warnings });
       return completeRecovery(
-        operator, "partial", value,
+        operator,
+        "partial",
+        value,
         [
           "Finite-view convex section approximation with supplied cameras and asserted rigidity; hidden concavity, caps and interior remain unobserved",
           "Common-domain interpolation and fitted supports are conditional on segmentation/calibration; true enclosure is not certified",
@@ -287,9 +294,7 @@ export function fitRecoveryImageSupportLoft(
         : cancellation.callback || callback
           ? "failed"
           : "refused",
-      [
-        failure instanceof Error ? failure.message : String(failure),
-      ],
+      [failure instanceof Error ? failure.message : String(failure)],
     );
   }
 }

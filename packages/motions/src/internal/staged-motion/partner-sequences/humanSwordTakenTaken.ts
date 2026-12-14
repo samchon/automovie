@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
-import { humanSwordHeld } from "./humanSwordHeld";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { humanSwordSetup } from "./humanSwordSetup";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { motionClockPhrase } from "./motionClockPhrase";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
+import { humanSwordHeld } from "./humanSwordHeld";
+import { humanSwordSetup } from "./humanSwordSetup";
+import { motionClockPhrase } from "./motionClockPhrase";
 
 /*
  * A taken blade: the attacker's blade, stopped by a parry that takes it

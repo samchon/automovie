@@ -1,5 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -18,7 +16,9 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
 import { requireWardrobeFreeHand } from "../apparel/hands/requireWardrobeFreeHand";
 import { wardrobeFinding } from "../apparel/hands/wardrobeFinding";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * The slider's declared range and current state set the end of the movement.
@@ -32,14 +32,13 @@ export function wardrobeZip(
   const free = requireWardrobeFreeHand(side, context.entry.holds[side]);
   if (!free.success) return free;
   const prop: string = context.params.prop;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    prop,
+  );
   if (!binding.success) return binding;
   const reader: typeof binding.value = binding.value;
-  const found = readWardrobeAffordance(
-    reader.prop,
-    "zip",
-    "slider",
-  );
+  const found = readWardrobeAffordance(reader.prop, "zip", "slider");
   if (!found.success) return found;
   const slider = found.value;
   if (
@@ -85,16 +84,25 @@ export function wardrobeZip(
     });
   if (!timed.success) return withContactWarnings(timed, free, found, measured);
   const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
-  const driven: ReturnType<typeof AutoMovieMotionHumanGrip.drive> = AutoMovieMotionHumanGrip.drive(context, {
-    phases,
-    target,
-    effector: { type: "hand", side, surface: "grip" },
-    mechanism: { type: "slide", travel },
-    time: "zipHeld",
-    holdEnd: "strokeEnd",
-    end: "end",
-  });
-  const warnings: readonly IAutoMovieMotionError[] = [...(free.warnings ?? []), ...(found.warnings ?? []), ...(measured.warnings ?? []), ...(timed.warnings ?? []), ...(driven.warnings ?? [])];
+  const driven: ReturnType<typeof AutoMovieMotionHumanGrip.drive> = AutoMovieMotionHumanGrip.drive(
+    context,
+    {
+      phases,
+      target,
+      effector: { type: "hand", side, surface: "grip" },
+      mechanism: { type: "slide", travel },
+      time: "zipHeld",
+      holdEnd: "strokeEnd",
+      end: "end",
+    },
+  );
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(free.warnings ?? []),
+    ...(found.warnings ?? []),
+    ...(measured.warnings ?? []),
+    ...(timed.warnings ?? []),
+    ...(driven.warnings ?? []),
+  ];
   if (!driven.success) return { ...driven, warnings };
   const value: IAutoMovieMotionHumanAuthoring.IPrepare = {
     phases,
@@ -102,5 +110,9 @@ export function wardrobeZip(
     parts: [driven.value],
     decisive: "strokeEnd",
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

@@ -22,11 +22,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { observeHumanReach } from "../reach-placement/observeHumanReach";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { HUMAN_REACH_OPPOSED } from "../reach-placement/HUMAN_REACH_OPPOSED";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../reach-placement/IHumanReachTrajectoryHold";
-import { HUMAN_REACH_OPPOSED } from "../reach-placement/HUMAN_REACH_OPPOSED";
+import { observeHumanReach } from "../reach-placement/observeHumanReach";
 import { prepareHumanReachTrajectory } from "../reach-placement/prepareHumanReachTrajectory";
 import { readHumanReachEndBone as endBone } from "../reach-placement/readHumanReachEndBone";
 import { IDENTITY } from "../reference-frames/IDENTITY";
@@ -44,7 +45,6 @@ import type { IStageLeft } from "./IStageLeft";
 import type { ITrajectory } from "./ITrajectory";
 import type { ITrajectoryKey } from "./ITrajectoryKey";
 import { straight } from "./straight";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The goal stages of an arm or a leg as one trajectory: validated in clock order,

@@ -4,10 +4,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanSurfaceBoundary,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
@@ -82,7 +82,12 @@ export function humanBodySurfaceLoft(
   if (high?.success === false) return { ...high, warnings };
   const topY: number = topTip ?? high?.value ?? humanBodySurfaceReadEndHeight(target, "top");
   const stations: ReturnType<typeof AutoMovieEngineLoftStations.bisect> =
-    AutoMovieEngineLoftStations.bisect(target, bottomY, topY, context.tolerance);
+    AutoMovieEngineLoftStations.bisect(
+      target,
+      bottomY,
+      topY,
+      context.tolerance,
+    );
   if (stations.warnings !== undefined) warnings.push(...stations.warnings);
   if (!stations.success) return { ...stations, warnings };
   const refined: ReturnType<typeof humanBodyAperturesRefine> =
@@ -100,14 +105,20 @@ export function humanBodySurfaceLoft(
     if (station === bottomTip || station === topTip) continue;
     if (index === 0 && bottom.kind === "pole" && bottomTip === null &&
         (target.pole?.end === "bottom" || target.opposite?.end === "bottom")) {
-      const section: ReturnType<typeof humanBodySurfacePositiveEnd> = humanBodySurfacePositiveEnd(target, "bottom");
+      const section: ReturnType<typeof humanBodySurfacePositiveEnd> = humanBodySurfacePositiveEnd(
+        target,
+        "bottom",
+      );
       if (section.warnings !== undefined) warnings.push(...section.warnings);
       if (!section.success) return { ...section, warnings };
       if (!section.value) continue;
     }
     if (index === detailed.value.length - 1 && top.kind === "pole" && topTip === null &&
         (target.pole?.end === "top" || target.opposite?.end === "top")) {
-      const section: ReturnType<typeof humanBodySurfacePositiveEnd> = humanBodySurfacePositiveEnd(target, "top");
+      const section: ReturnType<typeof humanBodySurfacePositiveEnd> = humanBodySurfacePositiveEnd(
+        target,
+        "top",
+      );
       if (section.warnings !== undefined) warnings.push(...section.warnings);
       if (!section.success) return { ...section, warnings };
       if (!section.value) continue;
@@ -138,7 +149,9 @@ export function humanBodySurfaceLoft(
     if (ring.warnings !== undefined) warnings.push(...ring.warnings);
     if (!ring.success) return { ...ring, warnings };
     ringPhases.push(phases);
-    emit.push((): number[] => humanBodySurfaceWriteRing(context, target, y, phases, ring.value));
+    emit.push((): number[] =>
+      humanBodySurfaceWriteRing(context, target, y, phases, ring.value),
+    );
   }
   function wound(end: "bottom" | "top"): boolean {
     return (
@@ -160,7 +173,9 @@ export function humanBodySurfaceLoft(
       : undefined;
   if (crown?.warnings !== undefined) warnings.push(...crown.warnings);
   if (crown?.success === false) return { ...crown, warnings };
-  const rings: number[][] = emit.map((write: () => number[]): number[] => write());
+  const rings: number[][] = emit.map((write: () => number[]): number[] =>
+    write(),
+  );
 
   // Bands between consecutive stations, grouped by principal interval.
   for (let k: number = 0; k + 1 < heights.length; k++) {

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
 } from "@automovie/interface";
 
-import { HUMAN_TOUCH_EFFECTOR_ADMITS } from "./HUMAN_TOUCH_EFFECTOR_ADMITS";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { HUMAN_TOUCH_EFFECTOR_ADMITS } from "./HUMAN_TOUCH_EFFECTOR_ADMITS";
 
 /**
  * Refuse an effector whose hand shape does not admit its contact (`ADMITS`):

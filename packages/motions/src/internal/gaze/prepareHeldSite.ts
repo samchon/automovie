@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
@@ -57,12 +57,17 @@ export function prepareHeldSite(
       fix: "name a site the prop has, or aim its origin",
     }, film), posed);
   if (site.value === null) return withContactWarnings(site, posed);
-  return withContactWarnings({
-    ...site,
-    value: inHand(
-      AutoMovieEngineRigidTransform.prepareCompose(held)(
-        AutoMovieEngineRigidTransform.prepareRelative(reader.frame(film))(site.value),
+  return withContactWarnings(
+    {
+      ...site,
+      value: inHand(
+        AutoMovieEngineRigidTransform.prepareCompose(held)(
+          AutoMovieEngineRigidTransform.prepareRelative(reader.frame(film))(
+            site.value,
+          ),
+        ),
       ),
-    ),
-  }, posed);
+    },
+    posed,
+  );
 }

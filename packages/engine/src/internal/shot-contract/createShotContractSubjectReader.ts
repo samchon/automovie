@@ -1,5 +1,4 @@
 import {
-  type IAutoMovieAuthoringDiagnostic,
   IAutoMovieCompiledFormation,
   IAutoMovieModel,
   IAutoMovieSceneNode,
@@ -11,6 +10,7 @@ import {
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieWorldLandmark,
+  type IAutoMovieAuthoringDiagnostic,
   type IAutoMovieRealizeShotContractProps,
   type IAutoMovieResult,
   type IAutoMovieSampledFormationMotion,
@@ -62,7 +62,11 @@ export function createShotContractSubjectReader(
   // Every object track is admitted here, whichever channels the subjects
   // later request, so the first refusal does not depend on the subject.
   const objects = prepareShotClip(
-    () => prepareClipSequence(compiled.shot.objectMotions, "$shot.compiled.shot.objectMotions"),
+    () =>
+      prepareClipSequence(
+        compiled.shot.objectMotions,
+        "$shot.compiled.shot.objectMotions",
+      ),
     {
       expected: "Object motion clips have sampleable tracks and distinct channels.",
       fix: "Correct the object motion clip and track named by the finding.",
@@ -140,9 +144,12 @@ export function createShotContractSubjectReader(
     }
     const motion: IMotionReading | undefined = motions.get(entry.motion);
     if (motion === undefined) return missingMotion(actor, entry.motion);
-    const angle = prepareMotionValue(
-      motion,
-      () => AutoMovieEngineMotionSampling.prepareSampleJointAngle(motion.motion, bone, axis),
+    const angle = prepareMotionValue(motion, () =>
+      AutoMovieEngineMotionSampling.prepareSampleJointAngle(
+        motion.motion,
+        bone,
+        axis,
+      ),
     );
     if (!angle.success) return angle;
     const offset: number | undefined = entry.startOffset;
@@ -259,8 +266,7 @@ export function createShotContractSubjectReader(
     const formation: IAutoMovieCompiledFormation | undefined = formations.find(
       (item) => item.id === selector.id,
     );
-    if (formation === undefined)
-      return missingFormation(selector.id);
+    if (formation === undefined) return missingFormation(selector.id);
     const motion: (t: number) => IAutoMovieSampledFormationMotion =
       AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
         compiled.formationMotions ?? [],
@@ -519,7 +525,11 @@ function missingFormation(id: string) {
 function refusal(
   finding: Parameters<typeof shotContractDiagnostic>[0],
 ): IAutoMovieResult.IFailure<null, IAutoMovieAuthoringDiagnostic> {
-  return { success: false, value: null, errors: [shotContractDiagnostic(finding)] };
+  return {
+    success: false,
+    value: null,
+    errors: [shotContractDiagnostic(finding)],
+  };
 }
 
 function unreadableSubject(

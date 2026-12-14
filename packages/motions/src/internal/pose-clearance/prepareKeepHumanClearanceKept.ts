@@ -1,12 +1,13 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IExternalSubject } from "./IExternalSubject";
 import type { IFramedSubjects } from "./IFramedSubjects";
 import type { IHumanClearanceFramedReader } from "./IHumanClearanceFramedReader";
@@ -19,7 +20,6 @@ import { prepareFramedSubjects } from "./prepareFramedSubjects";
 import { prepareKeepHumanClearanceRestore as prepareRestore } from "./prepareKeepHumanClearanceRestore";
 import { preparePartExternal } from "./preparePartExternal";
 import { readFramedSubjects } from "./readFramedSubjects";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The parts of a posture kept clear at a second (`keep`).
@@ -56,7 +56,10 @@ export function prepareKeepHumanClearanceKept(
   ): IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> => {
     const film: number = context.offset + t;
     // Another entity's colliders do not move with this posture: read once.
-    const sampled: ReturnType<typeof readFramedSubjects> = readFramedSubjects(framed, film);
+    const sampled: ReturnType<typeof readFramedSubjects> = readFramedSubjects(
+      framed,
+      film,
+    );
     if (!sampled.success) return { ...sampled, value: null };
     const others: IFramedSubjects = sampled.value;
     const external: readonly (readonly (IExternalSubject | undefined)[])[] =

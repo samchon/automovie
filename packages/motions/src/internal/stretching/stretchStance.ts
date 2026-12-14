@@ -11,14 +11,14 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { IDENTITY } from "../reference-frames/IDENTITY";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import type { StretchStanceInstant } from "./StretchStanceInstant";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { IDENTITY } from "../reference-frames/IDENTITY";
+import type { StretchStanceInstant } from "./StretchStanceInstant";
 import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
 
 /**
@@ -87,14 +87,18 @@ export function stretchStance(
   const footprint: IAutoMovieMotionHumanBase.IFootfall<StretchStanceInstant> =
     AutoMovieMotionHumanFoot.pattern<StretchStanceInstant>(context, {
       lead: props.moving,
-      pattern: [[true, 0, -props.stride / (2 * context.body.measure.shoulderHalfWidth)]],
+      pattern: [
+        [true, 0, -props.stride / (2 * context.body.measure.shoulderHalfWidth)],
+      ],
       windows: [{ leave: "lift", time: "landed" }],
       clearance: 0,
     }).steps[0]!;
   // A foot turned out turns its toes away from the other foot: the right one
   // clockwise seen from above, a negative turn about the upward vertical.
   const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: footprint.target })(0);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: footprint.target })(
+      0,
+    );
   if (!frame.success) return withContactWarnings(frame, clock);
   const place: IAutoMovieRigidTransform = frame.value;
   const target: IAutoMovieMotionHumanBase.IFootfall<StretchStanceInstant>["target"] =
@@ -113,18 +117,29 @@ export function stretchStance(
           },
           degrees: props.moving === "right" ? -props.turn : props.turn,
         };
-  const shifted: IAutoMovieMotionHumanExerciseKey.IKey = prepareStretchStandingShift(context, props.standing, other);
+  const shifted: IAutoMovieMotionHumanExerciseKey.IKey = prepareStretchStandingShift(
+    context,
+    props.standing,
+    other,
+  );
   const base: ReturnType<typeof AutoMovieMotionHumanBase.support<StretchStanceInstant>> =
     AutoMovieMotionHumanBase.support<StretchStanceInstant>(context, {
       phases,
       contacts: [
-        AutoMovieMotionHumanFoot.entryContact<StretchStanceInstant>(context, other),
+        AutoMovieMotionHumanFoot.entryContact<StretchStanceInstant>(
+          context,
+          other,
+        ),
         {
           ...AutoMovieMotionHumanFoot.entryContact<StretchStanceInstant>(context, props.moving),
           end: "lift",
         },
         {
-          effector: { type: "foot", side: props.moving, point: footprint.point ?? "ball" },
+          effector: {
+            type: "foot",
+            side: props.moving,
+            point: footprint.point ?? "ball",
+          },
           target,
           start: "landed",
           end: "gathered",
@@ -146,14 +161,24 @@ export function stretchStance(
       balance: "static",
       ends: "standing",
     });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    interrupts: defineHumanCuts({
-      rows: [{ target: "any", window: { start: "settled", end: 1 }, blend: "smooth" }],
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      interrupts: defineHumanCuts({
+        rows: [
+          {
+            target: "any",
+            window: { start: "settled", end: 1 },
+            blend: "smooth",
+          },
+        ],
+      }),
+      phases,
+      base,
+      parts: [prepareHumanPart({ defaults: props.uses })],
     }),
-    phases,
-    base,
-    parts: [prepareHumanPart({ defaults: props.uses })],
-  }), clock, frame);
+    clock,
+    frame,
+  );
 }
 
 /** Seconds the act stands on both feet after the foot returns. */

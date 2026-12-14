@@ -30,7 +30,9 @@ export function prepareHumanGraspTargetModel(
   const id: string = typeof handle === "string" ? handle : handle.id;
   const found: IAutoMovieAffordance | undefined = typeof handle !== "string"
     ? handle
-    : prop.affordances?.find((value: IAutoMovieAffordance): boolean => value.id === id);
+    : prop.affordances?.find(
+        (value: IAutoMovieAffordance): boolean => value.id === id,
+      );
   if (found === undefined)
     return refuseHumanMotion({
       kind: "affordance",

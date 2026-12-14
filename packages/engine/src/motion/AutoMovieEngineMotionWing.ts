@@ -1,9 +1,8 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
+import { wingPrepare } from "../internal/motion-wing/wingPrepare";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
-
-import { wingPrepare } from "../internal/motion-wing/wingPrepare";
 
 /**
  * A mirrored pair of wing poses by local seconds.

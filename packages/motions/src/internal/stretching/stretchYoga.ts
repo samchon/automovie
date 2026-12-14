@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { standingWorkoutArms } from "../workout-planning/standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
 import { stretchStance } from "./stretchStance";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A standing yoga pose on a split stance, `side` naming the front leg: the
@@ -74,7 +74,9 @@ export function stretchYoga(
   const open: number = front === "right" ? 1 : -1;
   const { thigh, shank } = context.body.measure;
   const leg: number = thigh + shank;
-  const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(context);
+  const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(
+    context,
+  );
   function room(
     bone: AutoMovieHumanoidBone,
     axis: "flexion" | "abduction" | "twist",
@@ -131,7 +133,10 @@ export function stretchYoga(
   );
   const cervical: number =
     share * (room("neck", "twist", "maximum") + room("head", "twist", "maximum"));
-  const hang: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms([0, 5, 0], 5);
+  const hang: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms(
+    [0, 5, 0],
+    5,
+  );
   function trunk(
     flexion: number,
     lateral: number,
@@ -186,10 +191,18 @@ export function stretchYoga(
           ...standingWorkoutArms([0, 90, 0], 0),
           ...trunk(0, bend * open, twist * open),
           ...look(Math.min(90, cervical) * open),
-          [`${front}UpperLeg`]: [(lean + tilt) * cos, (lean + tilt) * sin, opened],
+          [`${front}UpperLeg`]: [
+            (lean + tilt) * cos,
+            (lean + tilt) * sin,
+            opened,
+          ],
           [`${front}LowerLeg`]: [0, 0, 0],
           [`${front}Foot`]: [-lean, 0, 0],
-          [`${rear}UpperLeg`]: [-(lean - tilt) * cos, (lean - tilt) * sin, turn - opened],
+          [`${rear}UpperLeg`]: [
+            -(lean - tilt) * cos,
+            (lean - tilt) * sin,
+            turn - opened,
+          ],
           [`${rear}LowerLeg`]: [0, 0, 0],
           [`${rear}Foot`]: [lean * Math.cos(radians(turn)), 0, 0],
         }),
@@ -203,12 +216,20 @@ export function stretchYoga(
       sin > 0 ? abductionRear / sin : Infinity,
       (extension + arch) / cos,
     );
-    const tiltOf = (lean: number): number => Math.max(0, lean * cos - extension);
+    const tiltOf = (lean: number): number => Math.max(
+      0,
+      lean * cos - extension,
+    );
     // The front thigh at most level, within the front hip's flexion and
     // abduction once the pelvis tilts.
     const thighOf = (lean: number): number =>
       degrees(
-        Math.acos(Math.min(1, Math.max(-1, (leg * Math.cos(radians(lean)) - shank) / thigh))),
+        Math.acos(
+          Math.min(
+            1,
+            Math.max(-1, (leg * Math.cos(radians(lean)) - shank) / thigh),
+          ),
+        ),
       );
     const level: number = Math.min(
       90,
@@ -258,7 +279,9 @@ export function stretchYoga(
   const pose: IPose = posed();
   // Landed, both legs straight astride the stride, the pelvis square and
   // tilting forward only for the rear extension beyond the hip's.
-  const straddle: number = degrees(Math.asin(Math.min(1, pose.stride / (2 * leg))));
+  const straddle: number = degrees(
+    Math.asin(Math.min(1, pose.stride / (2 * leg))),
+  );
   const landed: number = Math.min(arch, Math.max(0, straddle - extension));
   const planted: IAutoMovieMotionHumanExerciseKey.IKey = key(0, landed, 0, {
     ...hang,

@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMeshTopologyValidationProps,
   IAutoMovieConstraintValidation,
+  IAutoMovieMeshTopologyValidationProps,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

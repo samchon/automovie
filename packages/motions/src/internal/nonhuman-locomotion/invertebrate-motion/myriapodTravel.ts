@@ -24,14 +24,25 @@ export function myriapodTravel(props: AutoMovieMotionInvertebrate.IMyriapodTrave
       twist: props.twist,
     });
   const bindings = props.segments.flatMap(({ pairs }, segment) =>
-    pairs.map((pair, index) => ({ pair, path: `$input.segments[${segment}].pairs[${index}]` })),
+    pairs.map((pair, index) => ({
+      pair,
+      path: `$input.segments[${segment}].pairs[${index}]`,
+    })),
   );
-  const stride: AutoMovieMotionInvertebrate.IStrideResult = prepareStride(props.stride, {
-    ...props.stride,
-    pairs: bindings.map(({ pair }): AutoMovieEngineMotionCycle.IMetachronalPair => pair),
-  });
+  const stride: AutoMovieMotionInvertebrate.IStrideResult = prepareStride(
+    props.stride,
+    {
+      ...props.stride,
+      pairs: bindings.map(
+        ({ pair }): AutoMovieEngineMotionCycle.IMetachronalPair => pair,
+      ),
+    },
+  );
   function bodyPath(error: AutoMovieMotionInvertebrate.IMyriapodError): AutoMovieMotionInvertebrate.IMyriapodError {
-    return { ...error, path: error.path.replace(/^\$input\.links(?=\[|\.|$)/, "$input.segments") };
+    return {
+      ...error,
+      path: error.path.replace(/^\$input\.links(?=\[|\.|$)/, "$input.segments"),
+    };
   }
   function stridePath(error: AutoMovieMotionInvertebrate.IMyriapodError): AutoMovieMotionInvertebrate.IMyriapodError {
     const pair = /^\$input\.pairs\[(\d+)\]/.exec(error.path);
@@ -42,12 +53,17 @@ export function myriapodTravel(props: AutoMovieMotionInvertebrate.IMyriapodTrave
         : "$input.stride" + error.path.slice("$input".length);
     return { ...error, path };
   }
-  const warnings = [...(body.warnings?.map(bodyPath) ?? []), ...(stride.warnings?.map(stridePath) ?? [])];
+  const warnings = [
+    ...(body.warnings?.map(bodyPath) ?? []),
+    ...(stride.warnings?.map(stridePath) ?? []),
+  ];
   const advice = warnings.length === 0 ? {} : { warnings };
   if (body.success && stride.success)
     return { success: true, value: { body: body.value, stride: stride.value }, ...advice };
   const value: AutoMovieMotionInvertebrate.IMyriapodAttempt | null =
-    body.value === null && stride.value === null ? null : { body: body.value, stride: stride.value };
+    body.value === null && stride.value === null
+      ? null
+      : { body: body.value, stride: stride.value };
   return {
     success: false,
     value,

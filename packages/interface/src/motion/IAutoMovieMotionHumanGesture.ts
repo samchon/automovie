@@ -1,6 +1,6 @@
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanArmPhrase } from "./IAutoMovieMotionHumanArmPhrase";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanEffort } from "./IAutoMovieMotionHumanEffort";

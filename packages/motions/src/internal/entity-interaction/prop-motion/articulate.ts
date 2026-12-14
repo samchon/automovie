@@ -17,15 +17,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
+import type { IPropMotionFinding } from "./IPropMotionFinding";
 import { GRID } from "./articulate-operations/GRID";
 import type { IMoved } from "./articulate-operations/IMoved";
 import type { IPlanned } from "./articulate-operations/IPlanned";
 import { JOIN } from "./articulate-operations/JOIN";
 import { launch } from "./articulate-operations/launch";
 import { settled } from "./articulate-operations/settled";
-import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import { describePropMotionFinding } from "./describePropMotionFinding";
-import type { IPropMotionFinding } from "./IPropMotionFinding";
 import { refusePropMotion } from "./refusePropMotion";
 
 /**
@@ -40,8 +40,14 @@ export function articulate<Link extends string>(
     finding: IPropMotionFinding,
     filmTime: number = props.tracks[0]?.profile.start ?? 0,
   ): IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionProp.IError<"track">> {
-    return refusePropMotion(props.entity.id, "articulate", holdEntityPlan(props.entity, props.placement, filmTime),
-      "track", finding, { filmTime, point: props.placement.position });
+    return refusePropMotion(
+      props.entity.id,
+      "articulate",
+      holdEntityPlan(props.entity, props.placement, filmTime),
+      "track",
+      finding,
+      { filmTime, point: props.placement.position },
+    );
   }
   function kernelFailure<Cause extends "track" | "pose">(
     cause: Cause,
@@ -53,13 +59,27 @@ export function articulate<Link extends string>(
     return {
       success: false,
       value,
-      errors: sources.map((source: IAutoMovieConstraintError): IAutoMovieMotionProp.IError<Cause> => {
-        const field: string = source.path.replace(/^\$input\.?/, "");
-        const axis: string = cause === "pose" || field === "" ? prefix : `${prefix}.${field}`;
-        return describePropMotionFinding(props.entity.id, "articulate", cause, {
-          ...source, axis, path: `$input.${axis}`, feasible: source.feasible ?? null, source,
-        }, { filmTime, point: props.placement.position });
-      }),
+      errors: sources.map(
+        (source: IAutoMovieConstraintError): IAutoMovieMotionProp.IError<Cause> => {
+          const field: string = source.path.replace(/^\$input\.?/, "");
+          const axis: string = cause === "pose" || field === ""
+            ? prefix
+            : `${prefix}.${field}`;
+          return describePropMotionFinding(
+            props.entity.id,
+            "articulate",
+            cause,
+            {
+              ...source,
+              axis,
+              path: `$input.${axis}`,
+              feasible: source.feasible ?? null,
+              source,
+            },
+            { filmTime, point: props.placement.position },
+          );
+        },
+      ),
     };
   }
   if (props.tracks.length === 0)
@@ -109,7 +129,9 @@ export function articulate<Link extends string>(
     if (!prepared.success) return kernelFailure("track", `tracks[${i}].profile`, prepared.errors, track.profile.start,
       holdEntityPlan(props.entity, props.placement, track.profile.start));
     const plan: IAutoMovieMotionProfile.IPlan = prepared.value;
-    const period: number | undefined = pendulum?.success === true ? pendulum.value.period : undefined;
+    const period: number | undefined = pendulum?.success === true
+      ? pendulum.value.period
+      : undefined;
     // Every admitted rest-to-rest, braked or critically damped profile
     // stays between its two stated values. A pendulum can cross its rest.
     if (joint?.type === "revolute" || joint?.type === "prismatic") {
@@ -119,7 +141,9 @@ export function articulate<Link extends string>(
           Math.max(profile.from, profile.to) > joint.limit.max) bounded = false;
     }
     const slot: number | undefined = indices.get(track.link);
-    const known: IMoved<Link> | undefined = slot === undefined ? undefined : moved[slot];
+    const known: IMoved<Link> | undefined = slot === undefined
+      ? undefined
+      : moved[slot];
     const tracks: IMoved<Link> = known ?? { link: track.link, list: [] };
     const list: IPlanned[] = tracks.list;
     const previous: IPlanned | undefined = list.at(-1);
@@ -170,12 +194,7 @@ export function articulate<Link extends string>(
       cycles.push(cycle.value);
     }
     if (track.launch !== undefined) {
-      const t: number = launch(
-        track.profile,
-        plan,
-        period,
-        track.launch,
-      );
+      const t: number = launch(track.profile, plan, period, track.launch);
       if (t !== Infinity)
         instants.push({ name: `launch:${track.link}`, time: t });
     }
@@ -205,7 +224,9 @@ export function articulate<Link extends string>(
   const rig: IAutoMovieArticulatedRigReader<Link> =
     AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig);
   // Where each rig bone's value stands among the moved links, or none.
-  const slots: number[] = rig.bones.map((bone: Link): number => indices.get(bone) ?? -1);
+  const slots: number[] = rig.bones.map(
+    (bone: Link): number => indices.get(bone) ?? -1,
+  );
   const constraints: IAutoMovieArticulatedRigReader.IDemand = rig.demand([]);
   // The places of the moved links' values, in the rig's order.
   const order: number[] = slots.flatMap((slot: number, at: number): number[] =>
@@ -245,7 +266,9 @@ export function articulate<Link extends string>(
       const resolved: IAutoMovieArticulatedRigReader.IScalarResult = constraints.read(
         undefined,
         undefined,
-        slots.map((slot: number): number | undefined => slot < 0 ? undefined : values[slot]!(t)),
+        slots.map((slot: number): number | undefined =>
+          slot < 0 ? undefined : values[slot]!(t),
+        ),
         order,
       );
       if (!resolved.success) {

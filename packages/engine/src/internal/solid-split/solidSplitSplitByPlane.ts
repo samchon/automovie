@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMeshWeldGrid";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
 import type { AutoMovieEngineSolidSplit } from "../../geometry/AutoMovieEngineSolidSplit";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { ISolidSplitBoundaryEdge } from "./ISolidSplitBoundaryEdge";
 import type { ISolidSplitMeshWriter } from "./ISolidSplitMeshWriter";
 import type { ISolidSplitVertex } from "./ISolidSplitVertex";
@@ -26,18 +26,6 @@ import { solidSplitTriple } from "./solidSplitTriple";
 import { solidSplitWriteCaps } from "./solidSplitWriteCaps";
 import { solidSplitWriteMesh } from "./solidSplitWriteMesh";
 import { solidSplitWritePolygon } from "./solidSplitWritePolygon";
-
-function sourceIndices(
-  mesh: IAutoMovieMesh,
-): IAutoMovieResult<readonly number[], IAutoMovieGeometryError, null> {
-  try {
-    return { success: true, value: triangleIndicesOf(mesh, "solid split source") };
-  } catch (error: unknown) {
-    return refuseGeometry("mesh", error instanceof Error ? error.message : String(error), {
-      path: "$input.mesh",
-    });
-  }
-}
 
 export function solidSplitSplitByPlane(
   mesh: IAutoMovieMesh,
@@ -206,7 +194,13 @@ export function solidSplitSplitByPlane(
     }
   }
   if (boundary.size !== 0) {
-    const capped = solidSplitWriteCaps(boundary, normal, plane.origin, negative, positive);
+    const capped = solidSplitWriteCaps(
+      boundary,
+      normal,
+      plane.origin,
+      negative,
+      positive,
+    );
     if (!capped.success) return capped;
   }
   const lower = solidSplitClosed(negative.mesh);
@@ -221,4 +215,23 @@ export function solidSplitSplitByPlane(
       ...(upper.success ? [] : upper.errors),
     ],
   };
+}
+
+function sourceIndices(
+  mesh: IAutoMovieMesh,
+): IAutoMovieResult<readonly number[], IAutoMovieGeometryError, null> {
+  try {
+    return {
+      success: true,
+      value: triangleIndicesOf(mesh, "solid split source"),
+    };
+  } catch (error: unknown) {
+    return refuseGeometry(
+      "mesh",
+      error instanceof Error ? error.message : String(error),
+      {
+        path: "$input.mesh",
+      },
+    );
+  }
 }

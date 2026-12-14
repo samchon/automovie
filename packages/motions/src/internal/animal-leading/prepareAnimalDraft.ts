@@ -8,7 +8,10 @@ import type {
 
 import { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
 import { AutoMovieMotionLegged } from "../../legged/AutoMovieMotionLegged";
-import { refuseVehicleDrive, type VehicleDriveRefusal } from "../nonhuman-transport/refuseVehicleDrive";
+import {
+  refuseVehicleDrive,
+  type VehicleDriveRefusal,
+} from "../nonhuman-transport/refuseVehicleDrive";
 
 /** Route the original moving hitch into the cart's tow planner. */
 export function prepareAnimalDraft<
@@ -21,7 +24,9 @@ export function prepareAnimalDraft<
 ): IAutoMovieMotionAnimalDraft.IResult<Gait, Effector, Animal, Cart> {
   const moved: IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Animal> =
     AutoMovieMotionLegged.move(props.animal);
-  if (!props.animal.entity.sites.some(({ id }): boolean => id === props.cart.site)) {
+  if (!props.animal.entity.sites.some(
+    ({ id }): boolean => id === props.cart.site,
+  )) {
     const refused: VehicleDriveRefusal = refuseVehicleDrive(
       "cart.site",
       props.cart.site,

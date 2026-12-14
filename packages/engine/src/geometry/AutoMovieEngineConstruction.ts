@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieAxis,
@@ -22,6 +21,7 @@ import type {
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionState,
   IAutoMovieFairSolidMesh,
+  IAutoMovieGeometryError,
   IAutoMovieGridSolidMeshGrid,
   IAutoMovieLoftChain,
   IAutoMovieLoftViewSource,
@@ -30,6 +30,7 @@ import type {
   IAutoMovieMark,
   IAutoMovieOpenSolidMeshResult,
   IAutoMoviePreparedConstructionKnownPort,
+  IAutoMovieResult,
   IAutoMovieSampleConstructionCurves,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidBody,
@@ -43,13 +44,11 @@ import type {
   IAutoMovieViewHermite,
   IAutoMovieViewLoftInputsInputs,
   IAutoMovieViewPart,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { constructionKnownPort as constructionKnownPortImplementation } from "../internal/construction-port/constructionKnownPort";
 import { constructionPortAddress as constructionPortAddressImplementation } from "../internal/construction-port/constructionPortAddress";
 import { constructionPortRadialRange as constructionPortRadialRangeImplementation } from "../internal/construction-port/constructionPortRadialRange";
-import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import { constructionPortRealize as constructionPortRealizeImplementation } from "../internal/construction-port/constructionPortRealize";
 import { constructionNativeProfile as constructionNativeProfileImplementation } from "../internal/construction-profile/constructionNativeProfile";
 import { constructionProfileRealize as constructionProfileRealizeImplementation } from "../internal/construction-profile/constructionProfileRealize";
@@ -58,6 +57,7 @@ import { constructionProfileSurface as constructionProfileSurfaceImplementation 
 import { constructionSplitRealize as constructionSplitRealizeImplementation } from "../internal/construction-split/constructionSplitRealize";
 import { rootsViewPolynomial as rootsViewPolynomialImplementation } from "../internal/exact-polynomials/rootsViewPolynomial";
 import { rootsViewSinPolynomial as rootsViewSinPolynomialImplementation } from "../internal/exact-polynomials/rootsViewSinPolynomial";
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import { domainSolidMesh as domainSolidMeshImplementation } from "../internal/solid-chart-mesh/domainSolidMesh";
 import { fairSolidMesh as fairSolidMeshImplementation } from "../internal/solid-chart-mesh/fairSolidMesh";
 import { gridSolidMesh as gridSolidMeshImplementation } from "../internal/solid-chart-mesh/gridSolidMesh";

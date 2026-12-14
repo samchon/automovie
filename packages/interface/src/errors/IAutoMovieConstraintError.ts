@@ -3,8 +3,10 @@ import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 
 /** An authored value that breaches an engine constraint. */
-export interface IAutoMovieConstraintError
-  extends IAutoMovieErrorBase<"constraint", AutoMovieViolationKind> {
+export interface IAutoMovieConstraintError extends IAutoMovieErrorBase<
+  "constraint",
+  AutoMovieViolationKind
+> {
   /** Signed distance beyond the bound in the constrained quantity's units. */
   readonly overshoot?: number;
 

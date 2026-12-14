@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanWalkParams, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanWalkParams,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
 
 /**
  * Refuse an unsteady walk option outside the range its gait clock keeps.
@@ -39,14 +43,22 @@ export function admitUnsteadyWalk(
       return {
         success: false,
         value: null,
-        errors: [toHumanMotionError({
-          kind: "parameter",
-          axis,
-          value,
-          feasible: { kind: "range", minimum, maximum, unit: "", ...(open ? { open: "minimum" } : {}) },
-          reason: `the walk's ${axis} ${value} lies outside ${range}`,
-          fix: `give ${axis} within ${range}`,
-        })],
+        errors: [
+          toHumanMotionError({
+            kind: "parameter",
+            axis,
+            value,
+            feasible: {
+              kind: "range",
+              minimum,
+              maximum,
+              unit: "",
+              ...(open ? { open: "minimum" } : {}),
+            },
+            reason: `the walk's ${axis} ${value} lies outside ${range}`,
+            fix: `give ${axis} within ${range}`,
+          }),
+        ],
       };
     }
   return { success: true, value: undefined };

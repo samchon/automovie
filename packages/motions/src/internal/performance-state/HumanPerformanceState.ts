@@ -6,7 +6,6 @@ import type {
   IAutoMovieComposition,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBlast,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForce,
@@ -16,17 +15,16 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanTether,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanTether,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSchedule,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
-import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import {
   createHumanPerformanceIndex,
   findHumanPerson,
@@ -58,7 +56,12 @@ import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
 import { refuseMissingHumanPerformer } from "../human-performance-reading/refuseMissingHumanPerformer";
-import { prepareHumanLivingIdle } from "../performance-breath/prepareHumanLivingIdle";
+import {
+  createHumanMotionAbort,
+  isHumanMotionAbort,
+} from "../human-refusal-diagnostics/humanMotionAbort";
+import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import {
   collectHumanObjectWriters,
@@ -70,6 +73,7 @@ import {
 import {
   readProvisionalHumanObjectTravel,
 } from "../object-articulation/readProvisionalHumanObjectTravel";
+import { prepareHumanLivingIdle } from "../performance-breath/prepareHumanLivingIdle";
 import {
   anchorHumanPerformanceLayers,
 } from "../performance-layers/anchorHumanPerformanceLayers";
@@ -84,7 +88,6 @@ import { prepareHumanTetherLine } from "../tethered-props/prepareHumanTetherLine
 import type { IHumanPerformanceBuildOptions } from "./IHumanPerformanceBuildOptions";
 import type { IHumanPerformanceState } from "./IHumanPerformanceState";
 import type { IHumanPlacementSession } from "./IHumanPlacementSession";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Everything a performance resolves and its readers share: the people with
@@ -394,8 +397,8 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     const stagedGroups:
       | ReturnType<typeof prepareHumanGroupContacts>
       | undefined = input.groupContacts?.length
-      ? prepareHumanGroupContacts(people, input.groupContacts)
-      : undefined;
+        ? prepareHumanGroupContacts(people, input.groupContacts)
+        : undefined;
     if (stagedGroups !== undefined) {
       for (const warning of stagedGroups.warnings ?? []) recordHumanMotionFinding(this, warning);
       if (!stagedGroups.success)
@@ -525,7 +528,9 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     }
     for (const person of this.people) {
       person.entered = prepareFindSettledHumanSegment(person.segments);
-      const idle: IAutoMovieMotionHumanSegment.IIdle | undefined = prepareHumanLivingIdle(person);
+      const idle: IAutoMovieMotionHumanSegment.IIdle | undefined = prepareHumanLivingIdle(
+        person,
+      );
       if (idle !== undefined) person.idle = idle;
     }
     this.end = this.schedule.end;

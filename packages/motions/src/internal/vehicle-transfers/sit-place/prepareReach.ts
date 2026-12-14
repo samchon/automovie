@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import type { IReachLeg as ISitPlaceReachLeg } from "./IReachLeg";
 import { band as sitPlaceBand } from "./band";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Where and how a sit sits: the backs it settles into, the feet the seated legs

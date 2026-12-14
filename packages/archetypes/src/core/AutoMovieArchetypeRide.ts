@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import type { IArchetypeTowedGeometryTowedRide } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedRide";
 import type { IArchetypeTowedGeometryTowedSample } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedSample";
 import type { IArchetypeTowingOptions } from "../internal/towing-geometry/IArchetypeTowingOptions";
@@ -14,7 +15,6 @@ import { prepareAlongRideArchetype } from "../internal/trajectory/prepareAlongRi
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A moving support in time: an archetype following a trajectory, with whatever of
@@ -268,7 +268,12 @@ export namespace AutoMovieArchetypeRide {
     ) => IPose<Id, D>,
     instants: readonly IAlongInstant[] | undefined = undefined,
   ): AutoMovieArchetype.IAdmission<IRide<Id, D>> {
-    return prepareAlongRideArchetype(archetype, trajectory, pose, instants ?? []);
+    return prepareAlongRideArchetype(
+      archetype,
+      trajectory,
+      pose,
+      instants ?? [],
+    );
   }
 
   /**
@@ -341,13 +346,15 @@ export namespace AutoMovieArchetypeRide {
     coupling: Id,
     options: ITowedOptions<Id, Dimension> | undefined = undefined,
   ): IAutoMovieResult<ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension>, IAutoMovieArchetypeError, ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension> | null> {
-    const prepared = prepareArchetypeOperation(() => towedRideArchetype<LeaderId, LeaderDimension, Id, Dimension>(
-      leader,
-      hitch,
-      trailer,
-      coupling,
-      options,
-    ));
+    const prepared = prepareArchetypeOperation(() =>
+      towedRideArchetype<LeaderId, LeaderDimension, Id, Dimension>(
+        leader,
+        hitch,
+        trailer,
+        coupling,
+        options,
+      ),
+    );
     return prepared.success ? prepared.value : prepared;
   }
 

@@ -32,16 +32,8 @@ export function flatWalls(rings: ISweepMeshRing[]): IAutoMovieMesh {
           [near.points[tail]!, nearAround + nearLength, near.along],
           [far.points[tail]!, farAround + farLength, far.along],
         ];
-        pushFlatTriangle(target, [
-          corners[0]!,
-          corners[1]!,
-          corners[2]!,
-        ]);
-        pushFlatTriangle(target, [
-          corners[0]!,
-          corners[2]!,
-          corners[3]!,
-        ]);
+        pushFlatTriangle(target, [corners[0]!, corners[1]!, corners[2]!]);
+        pushFlatTriangle(target, [corners[0]!, corners[2]!, corners[3]!]);
         nearAround += nearLength;
         farAround += farLength;
       }

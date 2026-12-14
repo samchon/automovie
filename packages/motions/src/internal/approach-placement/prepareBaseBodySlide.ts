@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
@@ -16,11 +16,11 @@ import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
-import { humanBeneathPosed } from "../reference-frames/humanBeneathPosed";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareSlideGroundArrival } from "./prepareSlideGroundArrival";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { humanBeneathPosed } from "../reference-frames/humanBeneathPosed";
+import { prepareSlideGroundArrival } from "./prepareSlideGroundArrival";
 
 /** Keep an existing ground bearing as the Engine's Coulomb slide comes to rest. */
 export function prepareBaseBodySlide<Instant extends string>(
@@ -32,7 +32,11 @@ export function prepareBaseBodySlide<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   const friction = admitHumanNumericRange("friction", props.friction, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "",
   });
   if (!friction.success) return friction;
   if (!(0 <= start && start < end && end <= phases.end))
@@ -54,7 +58,12 @@ export function prepareBaseBodySlide<Instant extends string>(
     );
   const readArrival = props.approach === undefined
     ? undefined
-    : prepareSlideGroundArrival(context, part, phases.time(props.approach), start);
+    : prepareSlideGroundArrival(
+        context,
+        part,
+        phases.time(props.approach),
+        start,
+      );
   if (readArrival?.success === false) return readArrival;
   const arrival = readArrival?.value;
   if (arrival === undefined && (
@@ -98,14 +107,21 @@ export function prepareBaseBodySlide<Instant extends string>(
     });
   if (!prepared.success) {
     const finding = prepared.errors[0]!;
-    return withContactWarnings(refuseHumanMotion({
-      kind: "parameter",
-      axis: finding.axis,
-      value: finding.value,
-      feasible: finding.feasible,
-      reason: finding.reason,
-      fix: finding.fix,
-    }, context.offset + start, pose.root), readArrival);
+    return withContactWarnings(
+      refuseHumanMotion(
+        {
+          kind: "parameter",
+          axis: finding.axis,
+          value: finding.value,
+          feasible: finding.feasible,
+          reason: finding.reason,
+          fix: finding.fix,
+        },
+        context.offset + start,
+        pose.root,
+      ),
+      readArrival,
+    );
   }
   const slide: AutoMovieEnginePhysicalProp.ISlidePlan = prepared.value;
   const stopped: boolean = end >= slide.rest;

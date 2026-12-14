@@ -12,21 +12,21 @@ import {
 import {
   AutoMovieMotionHumanBase,
 } from "../../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../authoring/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { ContactResponseInstant } from "./ContactResponseInstant";
 import { HOLD } from "./give/HOLD";
 import { RETURN } from "./give/RETURN";
 import { RISE } from "./give/RISE";
 import { head } from "./give/head";
 import { trunk } from "./give/trunk";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /**
  * A give's act: the rise, the hold and the return.
@@ -43,7 +43,11 @@ export function give(
   const p: IAutoMovieMotionHumanGive.IParams = context.params;
   const strength: ReturnType<typeof admitHumanNumericRange> =
     admitHumanNumericRange("intensity", p.intensity ?? 1, {
-      kind: "range", minimum: 0, maximum: 1, open: "minimum", unit: "",
+      kind: "range",
+      minimum: 0,
+      maximum: 1,
+      open: "minimum",
+      unit: "",
     });
   if (!strength.success) return strength;
   const intensity: number = strength.value;
@@ -68,7 +72,9 @@ export function give(
     fall: phases.time("end") - phases.time("relax"),
   };
   const target: ReturnType<typeof AutoMovieMotionHumanFrame.of> | undefined =
-    p.target === undefined ? undefined : AutoMovieMotionHumanFrame.of(context, { target: p.target });
+    p.target === undefined
+      ? undefined
+      : AutoMovieMotionHumanFrame.of(context, { target: p.target });
   if (target?.success === false) return withContactWarnings(target, strength, clock);
   const contact: IAutoMovieMotionFrameTarget | undefined = target?.value;
   const pull: boolean = p.way === "toward";
@@ -78,20 +84,26 @@ export function give(
       : undefined;
   if (response?.success === false) return withContactWarnings(response, strength, clock, target);
   const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = response?.value ?? trunk(context, phases, window, contact, pull, intensity);
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    interrupts: defineHumanCuts({
-      rows: [
-        { target: "any", window: "fromStroke", blend: "smooth" },
-        { target: "stagger", window: "anytime", blend: "reflex" },
-        { target: "knockdown", window: "anytime", blend: "reflex" },
-      ],
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      interrupts: defineHumanCuts({
+        rows: [
+          { target: "any", window: "fromStroke", blend: "smooth" },
+          { target: "stagger", window: "anytime", blend: "reflex" },
+          { target: "knockdown", window: "anytime", blend: "reflex" },
+        ],
+      }),
+      accepts: defineHumanCuts({
+        rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+      }),
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      decisive: "strokeStart",
+      parts,
     }),
-    accepts: defineHumanCuts({
-      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
-    }),
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    decisive: "strokeStart",
-    parts,
-  }), strength, clock, target, response);
+    strength,
+    clock,
+    target,
+    response,
+  );
 }

@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 /**
  * Read each quarter's ordered split points.

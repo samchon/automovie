@@ -35,7 +35,10 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
   copy: (sample: Sample) => Sample,
 ): (t: number) => Sample {
   const { body } = person.performer;
-  const channels: ReturnType<typeof prepareBoneChannels> = prepareBoneChannels(body, requested);
+  const channels: ReturnType<typeof prepareBoneChannels> = prepareBoneChannels(
+    body,
+    requested,
+  );
   const posed: ReturnType<typeof preparePosedHumanFrame> =
     preparePosedHumanFrame(body);
   const settled: IAutoMovieMotionHumanSegment.IPerson["entered"] =
@@ -115,7 +118,10 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
       for (let h: number = 0; h < instants.length; ++h) {
         const time: number = instants[h]!;
         if (time === idleFrom) {
-          const { posture }: IAutoMovieMotionHumanComposed.IShown = composed.read(time, channels);
+          const { posture }: IAutoMovieMotionHumanComposed.IShown = composed.read(
+            time,
+            channels,
+          );
           held[h] = { time, posture, sample: copy(project(posed(posture))) };
         } else held[h] = { time, sample: copy(sample(time)) };
       }

@@ -3,11 +3,11 @@ import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintValidation,
   IAutoMovieServicePenetration,
   IAutoMovieServicePort,
   IAutoMovieServiceSystem,
   IAutoMovieValidateServiceNetwork,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
   IAutoMovieWetZone,
 } from "@automovie/interface";

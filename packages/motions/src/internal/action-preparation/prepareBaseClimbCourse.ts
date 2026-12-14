@@ -58,7 +58,10 @@ function prepareCourse(
           reason: "the landing direction and signed rung count disagree",
           fix: "match the landing direction to the sign of rungs",
         }, at.offset);
-      const ladder: ReturnType<typeof HumanLadder> = HumanLadder(at, route.ladder);
+      const ladder: ReturnType<typeof HumanLadder> = HumanLadder(
+        at,
+        route.ladder,
+      );
       if (!ladder.success) return ladder;
       if (route.landing === undefined) {
         if (direction === "down")
@@ -71,11 +74,14 @@ function prepareCourse(
           route.grips ?? "rungs",
         );
         if (!course.success) return course;
-        const prepared: ReturnType<typeof planHumanHang> = withContactWarnings(planHumanHang(at, {
-          phases: course.value.phases,
-          stances: course.value.stances,
-          braced: true,
-        }), course);
+        const prepared: ReturnType<typeof planHumanHang> = withContactWarnings(
+          planHumanHang(at, {
+            phases: course.value.phases,
+            stances: course.value.stances,
+            braced: true,
+          }),
+          course,
+        );
         if (!prepared.success) return prepared;
         const hang: IHumanPlan = prepared.value;
         const { still: _still, ...moving }: IHumanPlan = hang;
@@ -91,23 +97,34 @@ function prepareCourse(
         ...route.landing,
         direction,
       };
-      return carry(planLadderAccess(
-        { ...at, params: { ladder: route.ladder, rungs: count, landing } },
-        ladder.value,
-        landing,
-        route.grips,
-      ));
+      return carry(
+        planLadderAccess(
+          { ...at, params: { ladder: route.ladder, rungs: count, landing } },
+          ladder.value,
+          landing,
+          route.grips,
+        ),
+      );
     }
     case "branches": {
-      return carry(planTreeClimb({
-        ...at,
-        params: route.to === "ground"
-          ? { kind: "descend", tree: route.tree, branch: "entered", drop: false }
-          : { kind: "climb", tree: route.tree, branch: route.to },
-      }));
+      return carry(
+        planTreeClimb({
+          ...at,
+          params: route.to === "ground"
+            ? {
+                kind: "descend",
+                tree: route.tree,
+                branch: "entered",
+                drop: false,
+              }
+            : { kind: "climb", tree: route.tree, branch: route.to },
+        }),
+      );
     }
     case "hands": {
-      const course = readHumanValidation(at, () => prepareBaseHandsCourse(at, route, horizon));
+      const course = readHumanValidation(at, () =>
+        prepareBaseHandsCourse(at, route, horizon),
+      );
       return course.success ? course.value : course;
     }
     case "rope": {

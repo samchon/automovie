@@ -145,7 +145,9 @@ export function absorb(
     value: {
       ...plan,
       contacts: plan.end === 0 ? [] : [plant("leftFoot"), plant("rightFoot")],
-      physicalWindow: speed === 0 || plan.end === 0 ? null : { start: 0, end: plan.end },
+      physicalWindow: speed === 0 || plan.end === 0
+        ? null
+        : { start: 0, end: plan.end },
     },
   };
 }

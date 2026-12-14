@@ -51,7 +51,9 @@ export function prepareSupportJacobian(
     witnesses?: readonly number[],
   ): number[][] => {
     const zero: number[] =
-      active === undefined ? zeroFull : new Array<number>(active.length).fill(0);
+      active === undefined
+        ? zeroFull
+        : new Array<number>(active.length).fill(0);
     const { r: at, touching, gaps }: IHumanBodyFitMeritEvaluation = evaluation;
     const { balance: _balance, ...withoutBalance } = at;
     const step: Pick<IHumanBodyFitRowsStep, "at" | "motions" | "touching" | "price"> = {
@@ -72,7 +74,9 @@ export function prepareSupportJacobian(
       for (let k: number = 0; k < witnesses.length; ++k) {
         const c: number = witnesses[k]!;
         result.push(
-          at.heights[c]! < 0 || touchingSet.has(c) ? unscale(low(step, c), active) : zero,
+          at.heights[c]! < 0 || touchingSet.has(c)
+            ? unscale(low(step, c), active)
+            : zero,
         );
       }
       return result;

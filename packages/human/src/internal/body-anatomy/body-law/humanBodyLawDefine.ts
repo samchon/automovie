@@ -62,7 +62,10 @@ export function humanBodyLawDefine(
       hands: context.anatomy.hands,
       stature: headLane.stature,
       neckRaw: context.neckRaw,
-      diagnostics: [...(context.standing.diagnostics ?? []), ...lane.diagnostics],
+      diagnostics: [
+        ...(context.standing.diagnostics ?? []),
+        ...lane.diagnostics,
+      ],
     },
   };
 }

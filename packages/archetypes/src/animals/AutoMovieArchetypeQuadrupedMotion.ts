@@ -1,8 +1,8 @@
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { prepareNodQuadrupedMotionArchetype } from "../internal/quadruped-anatomy/prepareNodQuadrupedMotionArchetype";
 import { prepareSwingQuadrupedMotionArchetype } from "../internal/quadruped-anatomy/prepareSwingQuadrupedMotionArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
 /** Evaluates normalized foot swing and the stride's authored head pitch. */
 export namespace AutoMovieArchetypeQuadrupedMotion {
@@ -40,7 +40,15 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
     const gait: AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.IGait> =
       AutoMovieArchetypeQuadrupedGait.of(species, stride.gait);
     if (!gait.success) return gait;
-    return { ...gait, value: prepareNodQuadrupedMotionArchetype(species, stride, duty, gait.value) };
+    return {
+      ...gait,
+      value: prepareNodQuadrupedMotionArchetype(
+        species,
+        stride,
+        duty,
+        gait.value,
+      ),
+    };
   }
 
   /** The result of `swing`. */

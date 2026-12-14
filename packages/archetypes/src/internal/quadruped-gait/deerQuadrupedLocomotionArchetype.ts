@@ -28,7 +28,12 @@ export function deerQuadrupedLocomotionArchetype(
   }
   if (params.gallop !== undefined) {
     const gallop: ReturnType<typeof authoredQuadrupedLocomotion> =
-      authoredQuadrupedLocomotion(params.gallop, DEER_ROTARY_PHASES, walk, "gallop");
+      authoredQuadrupedLocomotion(
+        params.gallop,
+        DEER_ROTARY_PHASES,
+        walk,
+        "gallop",
+      );
     if (!gallop.success) return gallop;
     order.push("gallop");
     gaits.gallop = gallop.value;

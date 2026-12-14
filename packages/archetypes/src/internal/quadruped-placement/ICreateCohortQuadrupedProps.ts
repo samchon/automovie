@@ -1,5 +1,6 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
 import type { ICreateCohortQuadrupedParams } from "./ICreateCohortQuadrupedParams";
 import type { ICreateCohortQuadrupedReference } from "./ICreateCohortQuadrupedReference";

@@ -1,14 +1,14 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

@@ -1,4 +1,3 @@
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceSoft,
@@ -16,6 +15,7 @@ import { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading
 import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/prepareHumanPerformanceSoftRims";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import { refuseRigidHumanPerformanceProp as refuseRigid } from "../human-performance-reading/refuseRigidHumanPerformanceProp";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
@@ -47,12 +47,19 @@ export function solveHumanPerformanceSoft(
   const dt: number = domain.solver.fixedStepDuration;
   const budget = HumanPerformanceSoftBudget(subject, domain, state.end);
   if (!budget.success) return budget;
-  const initial: ReturnType<typeof prepareHumanSoftBoundarySeed> = prepareHumanSoftBoundarySeed(state, domain, span, budget.value);
+  const initial: ReturnType<typeof prepareHumanSoftBoundarySeed> = prepareHumanSoftBoundarySeed(
+    state,
+    domain,
+    span,
+    budget.value,
+  );
   if (initial.value === null)
     return { ...noHumanMotionValue(initial), warnings: [...(budget.warnings ?? []), ...(initial.warnings ?? [])] };
   const { seed, spans }: NonNullable<typeof initial.value> = initial.value;
   const count: number = spans === undefined ? budget.value : spans.length - 1;
-  const through: number = spans === undefined || initial.success ? state.end : Math.min(state.end, count * dt);
+  const through: number = spans === undefined || initial.success
+    ? state.end
+    : Math.min(state.end, count * dt);
   const boundary: ReturnType<typeof prepareHumanPerformanceSoftRims> =
     prepareHumanPerformanceSoftRims(seed);
   const rims: ReadonlyMap<string, readonly number[]> | undefined = boundary.value ?? undefined;
@@ -102,7 +109,12 @@ export function solveHumanPerformanceSoft(
     ...(boundary.success ? [] : boundary.errors),
     ...(transfer?.success === false ? transfer.errors : []),
   ];
-  const warnings: IAutoMovieMotionError[] = [...(budget.warnings ?? []), ...(initial.warnings ?? []), ...(boundary.warnings ?? []), ...(transfer?.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(budget.warnings ?? []),
+    ...(initial.warnings ?? []),
+    ...(boundary.warnings ?? []),
+    ...(transfer?.warnings ?? []),
+  ];
   const handoff = transfer?.value ?? undefined;
 
   // The displayed bones of every person the domain or a grip names, read
@@ -138,8 +150,15 @@ export function solveHumanPerformanceSoft(
     const chosen: number | undefined = window.materialParticle;
     if (chosen !== undefined) {
       const hand: IAutoMovieVector3 = place(k);
-      const particle = admitMaterialParticle(chosen, particles, first, reserved);
-      const contact = particle.success ? admitMaterialContact(chosen, settlement.at(k), hand) : particle;
+      const particle = admitMaterialParticle(
+        chosen,
+        particles,
+        first,
+        reserved,
+      );
+      const contact = particle.success
+        ? admitMaterialContact(chosen, settlement.at(k), hand)
+        : particle;
       if (!contact.success) {
         const person: IAutoMovieMotionHumanSegment.IPerson =
           readHumanPerformancePerson(state, window.subject);

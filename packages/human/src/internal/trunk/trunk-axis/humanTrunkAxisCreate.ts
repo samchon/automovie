@@ -4,11 +4,11 @@ import {
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
-  IAutoMovieHumanTrunkAxis,
   IAutoMovieGeometryError,
+  IAutoMovieHumanTrunkAxis,
+  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanConstructionViewLength } from "../../construction/construction-view/humanConstructionViewLength";

@@ -14,8 +14,8 @@ import type {
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
-import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
+import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
@@ -52,7 +52,9 @@ export function prepareWalkFootSwing(
   // knee's plane by one standing toe-out through flight, returning to the
   // authored footprint at contact. The knee follows the foot heading.
   const opening: number = props.flight === true && !stiff
-    ? (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT)
+    ? side === "left"
+      ? STAND_TOE_OUT
+      : -STAND_TOE_OUT
     : 0;
   const release: number =
     height <= HUMAN_FOOT_BEARING
@@ -104,7 +106,9 @@ export function prepareWalkFootSwing(
   const arrival: IWalkFootTakeoffDeparture | undefined =
     props.settles === false ? lowest?.(props.to) : undefined;
   const landingSole: ReturnType<typeof prepareHumanFootPoint> | undefined =
-    arrival === undefined ? undefined : prepareHumanFootPoint(body, side, arrival.socket);
+    arrival === undefined
+      ? undefined
+      : prepareHumanFootPoint(body, side, arrival.socket);
   const sole: ReturnType<typeof prepareHumanFootPoint> | undefined =
     departure === undefined
       ? undefined

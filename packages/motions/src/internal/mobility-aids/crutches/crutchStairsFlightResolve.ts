@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanCrutchStairs } from "@automovie/interface";
 
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 import type { ICrutchStairsFlightClimb } from "./ICrutchStairsFlightClimb";
 import type { ICrutchStairsFlightMove } from "./ICrutchStairsFlightMove";
 import { START } from "./crutchStairsFlightResolve-operations/START";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The climb's shape and clock from its parameters.
@@ -24,10 +24,7 @@ export function crutchStairsFlightResolve(
   hipHeight: number | undefined,
   footLength: number | undefined,
 ): ICrutchStairsFlightClimb {
-  const count: number = HumanMotionBound.whole(
-    "count",
-    params.count,
-  );
+  const count: number = HumanMotionBound.whole("count", params.count);
   const riser: number = params.riser ?? 0.17;
   const tread: number = params.tread ?? 0.28;
   if (hipHeight !== undefined)

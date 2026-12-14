@@ -1,15 +1,15 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyTree,
   IAutoMovieHumanMassSource,
   IAutoMovieHumanNamedSource,
   IAutoMovieHumanSourceRealization,
   IAutoMovieLoftContract,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanMassSourceSeed } from "../mass-source/humanMassSourceSeed";
 import { humanMassDiagnostics } from "../mass-part/humanMassDiagnostics";
+import { humanMassSourceSeed } from "../mass-source/humanMassSourceSeed";
 
 /**
  * Resolve a declared mass fold only when assembling its actual tree.

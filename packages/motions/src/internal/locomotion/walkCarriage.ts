@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SWING_PHASES } from "../arm-trajectory/swing/HUMAN_ARM_SWING_PHASES";

@@ -35,7 +35,9 @@ export function prepareClimbStairsPrintsHeelOnTread(
   const heelBefore: number = tread - margin - length;
   const toeAfter: number = margin + length - tread;
   const up: number = Math.abs(heelBefore) > near ? heelBefore : -margin;
-  const down: number = Math.abs(toeAfter) > near ? margin : tread + margin - length;
+  const down: number = Math.abs(toeAfter) > near
+    ? margin
+    : tread + margin - length;
   return (level: number): number => {
     const edge: number = first + (level - 1) * tread;
     return edge + (level === count ? margin : sign > 0 ? up : down);

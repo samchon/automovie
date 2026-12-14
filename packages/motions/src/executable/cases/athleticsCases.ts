@@ -13,7 +13,6 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { SPRINT_FRONT_KNEE } from "../../internal/sprint-start/SPRINT_FRONT_KNEE";
 import { SPRINT_START_CENTRE_OF_MASS_OFFSET } from "../../internal/sprint-start/SPRINT_START_CENTRE_OF_MASS_OFFSET";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -25,6 +24,7 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { StanceVerdicts } from "./StanceVerdicts";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 /*
  * Capture case of the sprint start: `athletics-set`, the crouch from quiet

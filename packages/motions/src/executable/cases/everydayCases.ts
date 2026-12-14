@@ -330,7 +330,9 @@ export function* everydayCases(
     if (wants("brace")) {
       const refusals: IMotionCaptureCase[] = [];
       const brace: IMotionCaptureCase | null = FamilyCaseKit.attempt(
-        refusals, `everyday-brace${suffix}`, (): IMotionCaptureCase => everydayBraceCase(c),
+        refusals,
+        `everyday-brace${suffix}`,
+        (): IMotionCaptureCase => everydayBraceCase(c),
       );
       if (brace !== null) yield brace;
       else yield* refusals;

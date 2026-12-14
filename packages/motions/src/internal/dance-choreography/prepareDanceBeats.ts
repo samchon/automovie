@@ -33,11 +33,18 @@ export function prepareDanceBeats(
   exactByDefault: boolean = false,
 ): IAutoMovieResult<IAutoMovieMotionHumanDanceBeats, IAutoMovieMotionError, null> {
   const tempo = admitHumanNumericRange("bpm", bpm, {
-    kind: "range", minimum: 0, maximum: null, unit: "beats per minute", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "beats per minute",
+    open: "minimum",
   });
   if (!tempo.success) return tempo;
   const count = admitHumanNumericRange("count", Math.round(beats), {
-    kind: "range", minimum: 1, maximum: null, unit: "",
+    kind: "range",
+    minimum: 1,
+    maximum: null,
+    unit: "",
   });
   if (!count.success)
     return { ...count, errors: count.errors.map((error) => ({ ...error, value: beats })) };
@@ -73,7 +80,11 @@ export function prepareDanceBeats(
       ? 60 / bpm
       : (locked[locked.length - 1]! - locked[0]!) / (locked.length - 1);
   const interval = admitHumanNumericRange("beat interval", period, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!interval.success) return interval;
   const lead: number = locked[0] ?? period;
@@ -82,9 +93,17 @@ export function prepareDanceBeats(
     (lock.mode === undefined ? exactByDefault : lock.mode === "exact");
   if (exact)
     for (let i: number = 1; i < locked.length; ++i) {
-      const span = admitHumanNumericRange("beat interval", locked[i]! - locked[i - 1]!, {
-        kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-      });
+      const span = admitHumanNumericRange(
+        "beat interval",
+        locked[i]! - locked[i - 1]!,
+        {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+      );
       if (!span.success) return span;
     }
   const value: IAutoMovieMotionHumanDanceBeats = {
@@ -99,5 +118,9 @@ export function prepareDanceBeats(
       return start + (end - start) * (k - 1 - index);
     },
   };
-  return { success: true, value, ...(track?.warnings === undefined ? {} : { warnings: track.warnings }) };
+  return {
+    success: true,
+    value,
+    ...(track?.warnings === undefined ? {} : { warnings: track.warnings }),
+  };
 }

@@ -1,11 +1,12 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
+
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 export function solidMeshAuthoritiesCollect(
   mesh: IAutoMovieSolidMesh.IMesh,

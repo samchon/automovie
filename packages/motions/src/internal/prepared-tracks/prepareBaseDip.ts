@@ -6,22 +6,22 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareBasePhaseSupport } from "../phase-clock/prepareBasePhaseSupport";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareBasePhaseSupport } from "../phase-clock/prepareBasePhaseSupport";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
@@ -54,9 +54,17 @@ export function prepareBaseDip<Instant extends string>(
       reason: "the descent and return each need positive time",
       fix: "order the three instants within the phases",
     }]);
-  const range: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("depth", props.depth, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
-  });
+  const range: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "depth",
+    props.depth,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "m",
+    },
+  );
   if (!range.success) return humanValidationFailure(context, range.errors);
   const depth: number = range.value;
   const supports: ReturnType<typeof prepareBasePhaseSupport> =
@@ -145,24 +153,24 @@ export function prepareBaseDip<Instant extends string>(
       side,
     );
     return prepareHumanLimbTrackResult({
-        ...window,
-        body,
-        limb: `${side}Leg`,
-        command: "AutoMovieMotionHumanBase.dip",
-        ...(context.work === undefined ? {} : { work: context.work }),
-        keys: keys.map(
-          ({ time, root }, index): IHumanLimbKey => ({
-            type: "stop",
-            time,
-            pose: poses[index]!,
-            goal: {
-              ...goal({ root, yaw: entry.posture.yaw }, foot, false),
-              rotation: foot.rotation,
-              reach: "exact",
-            },
-          }),
-        ),
-      });
+      ...window,
+      body,
+      limb: `${side}Leg`,
+      command: "AutoMovieMotionHumanBase.dip",
+      ...(context.work === undefined ? {} : { work: context.work }),
+      keys: keys.map(
+        ({ time, root }, index): IHumanLimbKey => ({
+          type: "stop",
+          time,
+          pose: poses[index]!,
+          goal: {
+            ...goal({ root, yaw: entry.posture.yaw }, foot, false),
+            rotation: foot.rotation,
+            reach: "exact",
+          },
+        }),
+      ),
+    });
   }
 
   function plant(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart["contacts"][number] {

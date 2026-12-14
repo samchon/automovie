@@ -19,7 +19,8 @@ export function bindRecoveryChartBoundaryNetwork(
 ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetwork.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, value,
+      path,
+      value,
       "An ordered physical chart boundary network with uniquely registered arcs.",
       reason,
       "Correct the named chart bank or source observations before fitting the shared boundary.",
@@ -187,7 +188,9 @@ export function bindRecoveryChartBoundaryNetwork(
     }
     const boundary: ReturnType<typeof input.owner.get> = input.owner.get(
       word,
-      word.map((key: string): Readonly<AutoMovieVector3Tuple> => points.get(key)!),
+      word.map(
+        (key: string): Readonly<AutoMovieVector3Tuple> => points.get(key)!,
+      ),
     );
     if (!boundary.success) return boundary;
     arcs.push({ word, length, boundary: boundary.value });
@@ -376,7 +379,10 @@ export function bindRecoveryChartBoundaryNetwork(
   diagnostics.push(
     `Canonical base-edge subdivision maximumPointChangeMm=${maximumPointChange}; binary64 measurements are not exact PL preservation certificates`,
   );
-  return { success: true, value: { charts, diagnostics, maximumPointChangeMm: maximumPointChange } };
+  return {
+    success: true,
+    value: { charts, diagnostics, maximumPointChangeMm: maximumPointChange },
+  };
 }
 
 interface IRecoveryChartBoundaryNetworkBindingsGraphEntry {

@@ -7,11 +7,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,11 +21,11 @@ import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHuman
 import { DOWN } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { ZERO } from "../reference-frames/ZERO";
-import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import type { IFolded } from "./prepare-fold-human-reach/IFolded";
+import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
 
 /**
  * A middle-joint goal's read (an elbow, a forearm's point, a knee or a shin's
@@ -181,7 +181,10 @@ export function prepareFoldHumanReach(
     return { ...observed, value };
   }
   const read: ReturnType<typeof prepareHumanReachGoalSample> = prepareHumanReachGoalSample<IAutoMovieVector3 | undefined>(
-    frame, toward ?? ((): undefined => undefined), props.trace, place,
+    frame,
+    toward ?? ((): undefined => undefined),
+    props.trace,
+    place,
   );
   return { read, uses: least === undefined ? [] : [least.use] };
 }

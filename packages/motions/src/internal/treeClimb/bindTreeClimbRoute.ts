@@ -1,5 +1,9 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanSupport, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { ITreeClimbRouteBody } from "./bind-tree-climb-route/ITreeClimbRouteBody";
 import { BEAT } from "./tree-climb-route-forms/BEAT";
@@ -35,7 +39,10 @@ export function bindTreeClimbRoute(
           offset + (out.length + 1) * BEAT,
           hold.point,
         );
-        return { ...failed, value: out.length === 0 ? null : { stances: out, staged } };
+        return {
+          ...failed,
+          value: out.length === 0 ? null : { stances: out, staged },
+        };
       }
     }
     out.push({

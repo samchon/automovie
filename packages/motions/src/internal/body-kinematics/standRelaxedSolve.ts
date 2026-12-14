@@ -161,7 +161,12 @@ export function standRelaxedSolve(
   );
   const angles: ReturnType<typeof hanging> = hanging(abduction);
   for (const bone of ["leftUpperArm", "rightUpperArm"] as const) {
-    const joint: IAutoMovieJointPose = body.projection.values(bone, 0, abduction, 0);
+    const joint: IAutoMovieJointPose = body.projection.values(
+      bone,
+      0,
+      abduction,
+      0,
+    );
     angles[bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
   }
   return { success: true, value: angles };

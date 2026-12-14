@@ -1,15 +1,15 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieAxisDirection,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewJointedPath,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineAxisDirection } from "../../../geometry/AutoMovieEngineAxisDirection";
 import { AutoMovieEngineViewJointedPath } from "../../../geometry/AutoMovieEngineViewJointedPath";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
  * Jointed axis: straight segments turning at each interior centre.

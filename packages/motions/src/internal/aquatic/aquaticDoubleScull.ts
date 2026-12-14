@@ -19,7 +19,9 @@ export function aquaticDoubleScull<Link extends string>(
   IAutoMovieMotionError | IAutoMovieConstraintError,
   null
 > {
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAquaticCrew.prepareScull<Link>> = AutoMovieMotionHumanAquaticCrew.prepareScull(props);
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAquaticCrew.prepareScull<Link>> = AutoMovieMotionHumanAquaticCrew.prepareScull(
+    props,
+  );
   if (!prepared.success) return prepared;
   const stroke: IAutoMovieMotionHumanAquaticCrew.IPrepared = prepared.value;
   return {

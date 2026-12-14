@@ -15,7 +15,8 @@ export function createRecoveryChartLeafControls(
 ): IAutoMovieResult<IAutoMovieRecoveryChartLeafControls.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, value,
+      path,
+      value,
       "A conforming normalized leaf partition and representable affine controls within its budget.",
       reason,
       "Correct the named leaf layout or provide sufficient coefficient capacity.",
@@ -371,7 +372,11 @@ export function createRecoveryChartLeafControls(
         matrix[slot!] = pointRows.get(pointKey)!;
       }
       for (let k: number = 0; k < 4; k++) {
-        const refusal: ReturnType<typeof register> = register(target[k]!, matrix[k]!, edge.controlIds);
+        const refusal: ReturnType<typeof register> = register(
+          target[k]!,
+          matrix[k]!,
+          edge.controlIds,
+        );
         if (refusal !== null) return refusal;
       }
       intervalControls.set(fullKey, target);

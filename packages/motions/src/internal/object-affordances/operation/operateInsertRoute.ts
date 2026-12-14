@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -15,12 +14,13 @@ import type {
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { readStrikingHeldFrame } from "../../striking-held/readStrikingHeldFrame";
 import type { IConstants as IOperateInsertRouteConstants } from "./operate-insert-route/IConstants";
 import type { IRouted as IOperateInsertRouteRouted } from "./operate-insert-route/IRouted";
 import { BREADTH as OPERATE_LONG_INSERT_BREADTH } from "./operate-long-insert/BREADTH";
 import { operateLongInsert } from "./operateLongInsert";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Route an operation: an insertion's depth resolved from its socket when not
@@ -46,7 +46,9 @@ export function operateInsertRoute(
   if (mechanism.kind !== "insert") return { success: true, value: { context } };
   const into: IAutoMovieMotionTarget = mechanism.into;
   const declared: ReturnType<typeof readHumanPropBinding> | undefined =
-    mechanism.depth === undefined && into.kind === "prop" ? readHumanPropBinding(context, into.subject) : undefined;
+    mechanism.depth === undefined && into.kind === "prop"
+      ? readHumanPropBinding(context, into.subject)
+      : undefined;
   if (declared?.success === false) return declared;
   const depth: number | undefined = mechanism.depth ?? (into.kind === "prop"
     ? declared?.value.prop.affordances?.find((a: IAutoMovieAffordance): boolean => a.id === into.point)?.depth
@@ -70,9 +72,17 @@ export function operateInsertRoute(
     context,
     context.params.hand,
   );
-  const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(routed, side, resolved.prop);
+  const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
+    routed,
+    side,
+    resolved.prop,
+  );
   if (!held.success) return withContactWarnings(held, declared);
-  const staged: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(held.value, { tip: resolved.tip ?? "tip" }, context.offset);
+  const staged: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(
+    held.value,
+    { tip: resolved.tip ?? "tip" },
+    context.offset,
+  );
   if (!staged.success) return withContactWarnings(staged, declared, held);
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = staged.value;
   // The hand meets the mouth only where it holds the tool on its working
@@ -92,19 +102,26 @@ export function operateInsertRoute(
   );
   if (across > half || depth <= tool.length - half)
     return withContactWarnings({ ...staged, value: { context: routed, inserted: tool } }, declared, held);
-  const aimed: ReturnType<ReturnType<typeof context.prepareAim>> = context.prepareAim(into)(context.offset);
+  const aimed: ReturnType<ReturnType<typeof context.prepareAim>> = context.prepareAim(into)(
+    context.offset,
+  );
   if (!aimed.success) return withContactWarnings(aimed, declared, held, staged);
-  return withContactWarnings({
-    ...aimed,
-    value: {
-      context: routed,
-      plan: operateLongInsert(routed, {
-        mechanism: resolved,
-        side,
-        tool,
-        socket: aimed.value,
-        ...constants,
-      }),
+  return withContactWarnings(
+    {
+      ...aimed,
+      value: {
+        context: routed,
+        plan: operateLongInsert(routed, {
+          mechanism: resolved,
+          side,
+          tool,
+          socket: aimed.value,
+          ...constants,
+        }),
+      },
     },
-  }, declared, held, staged);
+    declared,
+    held,
+    staged,
+  );
 }

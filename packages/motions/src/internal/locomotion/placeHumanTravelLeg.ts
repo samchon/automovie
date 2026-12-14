@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -37,7 +37,9 @@ export function placeHumanTravelLeg(
   // Contacts use the enclosing phase clock even when a leg ends early.
   const end: number = arrived && rested?.success !== false
     ? duration
-    : complete && !arrived ? holdUntil : arrival;
+    : complete && !arrived
+      ? holdUntil
+      : arrival;
   const variations: NonNullable<IHumanPlan["variations"]> = [
     ...(walked.variations ?? []),
     ...(settled?.variations ?? []),

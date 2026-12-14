@@ -179,9 +179,7 @@ export function prepareLinks(
       (at > 0 && c.frames[a]![at - 1] === frame);
     let stationary: IStationarySweep | undefined;
     if (hasRepeatedFrame) {
-      const boxes: HumanArmTrajectoryBox[] = new Array(
-        reachableIndices.length,
-      );
+      const boxes: HumanArmTrajectoryBox[] = new Array(reachableIndices.length);
       const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = new Array(
         reachableIndices.length,
       );
@@ -648,7 +646,10 @@ export function prepareLinks(
           const bound: AutoMovieEngineMotionBound.IWindow | undefined =
         solid === undefined || frames.length <= 2
           ? undefined
-          : (shape.bound ??= prepareHumanArmSweepBound(clock, shape.carries))(steps!, link.part);
+          : (shape.bound ??= prepareHumanArmSweepBound(clock, shape.carries))(
+              steps!,
+              link.part,
+            );
           let anchor: number = -1;
           let margin: number = 0;
           for (let i: number = 0; i + 1 < frames.length; ++i) {

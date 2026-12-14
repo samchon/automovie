@@ -32,8 +32,13 @@ import { prepareHumanKissRegion } from "./prepareHumanKissRegion";
 export function prepareHumanKissAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
 ): ReturnType<typeof prepareHumanKissRegion> {
-  const result: ReturnType<typeof prepareHumanKissRegion> = prepareHumanKissRegion(context);
+  const result: ReturnType<typeof prepareHumanKissRegion> = prepareHumanKissRegion(
+    context,
+  );
   return result.success
-    ? { ...result, value: { ...result.value, interrupts: HUMAN_KISS_INTERRUPTS } }
+    ? {
+        ...result,
+        value: { ...result.value, interrupts: HUMAN_KISS_INTERRUPTS },
+      }
     : result;
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieRootSearch } from "@automovie/interface";
+
 import { refuseRootSearch } from "./refuseRootSearch";
 
 /**

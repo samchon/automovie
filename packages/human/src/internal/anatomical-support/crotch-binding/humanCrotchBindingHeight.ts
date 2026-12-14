@@ -1,8 +1,8 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanBodyCalibration,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /**

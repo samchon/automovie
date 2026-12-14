@@ -37,7 +37,11 @@ export function readRenderOptions(
       throw new Error(`Render --draft does not take --${unsupported}`);
   }
   const { taken, request }: ReturnType<typeof splitPageHostOptions> =
-    splitPageHostOptions(rest, [...RENDER_OPTIONS, ...RENDER_DRAFT_OPTIONS], "Render");
+    splitPageHostOptions(
+      rest,
+      [...RENDER_OPTIONS, ...RENDER_DRAFT_OPTIONS],
+      "Render",
+    );
   const module: string | undefined = taken.get("module");
   if (module === undefined)
     throw new Error(

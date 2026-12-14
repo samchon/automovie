@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidCycle } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidCycle,
+} from "@automovie/interface";
 
 /** Whether a segment's stored vertices lie on the exact curve as built. */
 export function solidCycleOn(

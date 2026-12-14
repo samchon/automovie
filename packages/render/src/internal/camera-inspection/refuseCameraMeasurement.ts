@@ -6,14 +6,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-/** The concrete error of each camera measurement. */
-interface IMeasurementErrorByKind {
-  "near-clip": IAutoMovieNearClipError;
-  "near-surface": IAutoMovieNearSurfaceError;
-  "frame-edge": IAutoMovieFrameEdgeError;
-  "placed-pixels": IAutoMoviePlacedPixelsError;
-}
-
 /** Describe a camera measurement the current frame could not supply. */
 export function refuseCameraMeasurement<
   Kind extends keyof IMeasurementErrorByKind,
@@ -40,4 +32,12 @@ export function refuseCameraMeasurement<
       fix,
     } as IMeasurementErrorByKind[Kind]],
   };
+}
+
+/** The concrete error of each camera measurement. */
+interface IMeasurementErrorByKind {
+  "near-clip": IAutoMovieNearClipError;
+  "near-surface": IAutoMovieNearSurfaceError;
+  "frame-edge": IAutoMovieFrameEdgeError;
+  "placed-pixels": IAutoMoviePlacedPixelsError;
 }

@@ -6,8 +6,8 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Require a contact joint in the role's resolved key pose. */
 export function requireHumanMeetingMeshBone(

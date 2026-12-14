@@ -17,11 +17,27 @@ export function prepareWheelStrokePhases(
   props: AutoMovieMotionHumanUtensilTasks.IWheelStroke,
 ): IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "approach" | "engaged" | "turned" | "returned" | "end">, IAutoMovieMotionError, null> {
   const range: IAutoMovieErrorRange = {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   };
-  const approach: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("approachSeconds", props.approachSeconds, range);
-  const stroke: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("strokeSeconds", props.strokeSeconds, range);
-  const returning: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("returnSeconds", props.returnSeconds, range);
+  const approach: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "approachSeconds",
+    props.approachSeconds,
+    range,
+  );
+  const stroke: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "strokeSeconds",
+    props.strokeSeconds,
+    range,
+  );
+  const returning: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "returnSeconds",
+    props.returnSeconds,
+    range,
+  );
   if (!approach.success || !stroke.success || !returning.success)
     return humanValidationFailure(context, [
       ...(approach.success ? [] : approach.errors),

@@ -1,14 +1,14 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkinCutSample";
 
 export function createConstructionSkinCut(
@@ -87,7 +87,14 @@ export function createConstructionSkinCut(
     );
     return {
       ...read,
-      value: { u, jet, weights, gradient, F, Fu: AutoMovieEngineSolidVector.dot(gradient, jet.u) },
+      value: {
+        u,
+        jet,
+        weights,
+        gradient,
+        F,
+        Fu: AutoMovieEngineSolidVector.dot(gradient, jet.u),
+      },
     };
   }
 
@@ -134,14 +141,19 @@ export function createConstructionSkinCut(
       }
       before = here;
     }
-    return refuseGeometry("construction", `at phase ${psi} rad the skin never enters the cut inside its domain [${low}, ${high}] mm`);
+    return refuseGeometry(
+      "construction",
+      `at phase ${psi} rad the skin never enters the cut inside its domain [${low}, ${high}] mm`,
+    );
   }
 
   // The admitted roots at the sample phases.
   const table: number[] = [];
   for (let k: number = 0; k < m; ++k) {
     const psi: number = (turn * k) / m;
-    const root: IAutoMovieResult<number, IAutoMovieGeometryError, null> = bracketed(psi);
+    const root: IAutoMovieResult<number, IAutoMovieGeometryError, null> = bracketed(
+      psi,
+    );
     if (!root.success) return root;
     const sampled = sample(root.value, psi);
     if (!sampled.success) return sampled;
@@ -167,10 +179,15 @@ export function createConstructionSkinCut(
         return Object.is(next, u) ? read : sample(next, psi);
       u = next;
     }
-    const root: IAutoMovieResult<number, IAutoMovieGeometryError, null> = bracketed(psi);
+    const root: IAutoMovieResult<number, IAutoMovieGeometryError, null> = bracketed(
+      psi,
+    );
     return root.success
       ? sample(root.value, psi)
-      : mapGeometryFailureReason(root, (reason) => `${surface.name}'s cut: ${reason}`);
+      : mapGeometryFailureReason(
+          root,
+          (reason) => `${surface.name}'s cut: ${reason}`,
+        );
   }
   const value: IAutoMovieConstructionSkinCut.ICut = {
     reach: { minimum: Math.min(...table), maximum: Math.max(...table) },

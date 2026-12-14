@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 
 /**
  * Construct the flight state from the displayed prop origin at release. An
@@ -79,7 +79,12 @@ export function prepareLaunchPropProjectile(
             origin,
             AutoMovieEngineQuaternion.rotateVector(rotation, sphere.centre),
           );
-    const velocity: ReturnType<typeof releaseVelocity> = releaseVelocity(aim, launch.velocity, centre, filmTime);
+    const velocity: ReturnType<typeof releaseVelocity> = releaseVelocity(
+      aim,
+      launch.velocity,
+      centre,
+      filmTime,
+    );
     if (!velocity.success) return velocity;
     const projectile: IAutoMovieProjectile = {
       origin: centre,
@@ -93,10 +98,15 @@ export function prepareLaunchPropProjectile(
             ? launch.attitude
             : { ...launch.attitude, rotation },
     };
-    return { ...velocity, value: drag === undefined ? projectile : {
-          ...projectile,
-          flight: AutoMovieEnginePhysicalProjectile.dragFlight(projectile),
-        } };
+    return {
+      ...velocity,
+      value: drag === undefined
+        ? projectile
+        : {
+            ...projectile,
+            flight: AutoMovieEnginePhysicalProjectile.dragFlight(projectile),
+          },
+    };
   }
   return { success: true, value: released };
 }
@@ -120,8 +130,7 @@ function releaseVelocity(
         aim.duration / 2,
       ),
     ) };
-  if (aim.type === "angle")
-    return aimHumanCustodyAngle(origin, aim, filmTime);
+  if (aim.type === "angle") return aimHumanCustodyAngle(origin, aim, filmTime);
   const solution: IAutoMovieBallisticSolution | null =
     AutoMovieEngineAir.prepareSolveBallisticLaunch(
       origin,

@@ -16,15 +16,18 @@ import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import type { IHumanGripOnHeld } from "../grasp/IHumanGripOnHeld";
 import { prepareHumanGripBinding } from "../grasp/prepareHumanGripBinding";
-import { propOf } from "./propOf";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { propOf } from "./propOf";
 
 /** Prepare a displayed grip reader with its material and closure findings. */
 export function prepareGripAt(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
 ): IAutoMovieResult<(t: number) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>, IAutoMovieMotionError, null> {
-  const subject: ReturnType<typeof propOf> = propOf(props.target, context.offset);
+  const subject: ReturnType<typeof propOf> = propOf(
+    props.target,
+    context.offset,
+  );
   if (!subject.success) return subject;
   const wrist: number = context.body.measure.forearm;
   const held: ReturnType<typeof prepareHumanGripBinding> = prepareHumanGripBinding(
@@ -65,7 +68,10 @@ export function prepareGripAt(
     if (!sampled.success) return sampled;
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       sampled.value.position,
-      AutoMovieEngineQuaternion.rotateVector(sampled.value.rotation, read.goal.point),
+      AutoMovieEngineQuaternion.rotateVector(
+        sampled.value.rotation,
+        read.goal.point,
+      ),
     );
     if (inside !== undefined)
       return refuseHumanMotion({
@@ -79,7 +85,10 @@ export function prepareGripAt(
     const goal: IAutoMovieHumanLimbGoal = {
       ...read.goal,
       point,
-      rotation: AutoMovieEngineQuaternion.multiply(sampled.value.rotation, read.goal.rotation!),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        sampled.value.rotation,
+        read.goal.rotation!,
+      ),
       bend: { ...point, y: point.y - wrist },
     };
     const prepared: IAutoMovieMotionHumanGrip.IHeld = {

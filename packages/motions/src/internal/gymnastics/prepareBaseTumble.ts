@@ -17,12 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareScalarProgress } from "../phase-clock/prepareScalarProgress";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanMaterialContactFloor } from "../material-contact/posture/prepareHumanMaterialContactFloor";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareScalarProgress } from "../phase-clock/prepareScalarProgress";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Rotate a fixed shape about an exterior point already bearing on level ground. */
 export function prepareBaseTumble<Instant extends string>(
@@ -64,7 +64,9 @@ export function prepareBaseTumble<Instant extends string>(
     );
   if (bearing === undefined || bearing.support.kind !== "ground") return refusePivot();
   const height: number = bearing.support.height ?? 0;
-  const entered: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(context)(0);
+  const entered: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(context)(
+    0,
+  );
   if (!entered.success) return entered;
   const pose: IAutoMovieMotionHumanPosture = entered.value;
   const bones: readonly AutoMovieHumanoidBone[] =
@@ -80,11 +82,13 @@ export function prepareBaseTumble<Instant extends string>(
   const about: IAutoMovieVector3 = { ...material.point, y: height };
   const progress: (time: number) => number =
     prepareScalarProgress({ from: start, to: end });
-  const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle({
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   const degrees: number = 360 * turns;
   const events: IAutoMovieMotionEvent[] = [];
   for (let i: number = 1; i <= Math.abs(turns); i++) {

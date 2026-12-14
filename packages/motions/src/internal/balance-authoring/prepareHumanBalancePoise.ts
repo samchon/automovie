@@ -7,12 +7,12 @@ import type {
   IAutoMovieRootSearch,
 } from "@automovie/interface";
 
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_BALANCE_POISE_BUDGET } from "./HUMAN_BALANCE_POISE_BUDGET";
 import { HUMAN_BALANCE_POISE_TOLERANCE } from "./HUMAN_BALANCE_POISE_TOLERANCE";
 import type { IHumanBalancePoiseSample } from "./IHumanBalancePoiseSample";
 import { prepareHumanBalancePoiseSample } from "./prepareHumanBalancePoiseSample";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Find the posture whose centre of mass lies over a support point.
@@ -30,7 +30,10 @@ export function prepareHumanBalancePoise(
     context,
     props,
   );
-  const atStart: ReturnType<typeof readHumanValidation<IHumanBalancePoiseSample>> = readHumanValidation(context, (): IHumanBalancePoiseSample => sample(0));
+  const atStart: ReturnType<typeof readHumanValidation<IHumanBalancePoiseSample>> = readHumanValidation(
+    context,
+    (): IHumanBalancePoiseSample => sample(0),
+  );
   if (!atStart.success) return atStart;
   const first: IHumanBalancePoiseSample = atStart.value;
   if (first.distance === 0) return { success: true, value: { share: first.share, posture: first.posture } };
@@ -40,14 +43,20 @@ export function prepareHumanBalancePoise(
   // posture; the latest one is kept so the root's posture is not solved again,
   // and the open end, already solved above, is read back.
   let latest: IHumanBalancePoiseSample = first;
-  const search: ReturnType<typeof readHumanValidation<IAutoMovieRootSearch>> = readHumanValidation(context, (): IAutoMovieRootSearch => AutoMovieEngineIllinois.search(
-    (ratio: number): number =>
-      Object.is(ratio, 0) ? first.distance : (latest = sample(ratio)).distance,
-    0,
-    1,
-    HUMAN_BALANCE_POISE_TOLERANCE,
-    HUMAN_BALANCE_POISE_BUDGET,
-  ));
+  const search: ReturnType<typeof readHumanValidation<IAutoMovieRootSearch>> = readHumanValidation(
+    context,
+    (): IAutoMovieRootSearch =>
+      AutoMovieEngineIllinois.search(
+        (ratio: number): number =>
+          Object.is(ratio, 0)
+            ? first.distance
+            : (latest = sample(ratio)).distance,
+        0,
+        1,
+        HUMAN_BALANCE_POISE_TOLERANCE,
+        HUMAN_BALANCE_POISE_BUDGET,
+      ),
+  );
   if (!search.success) return search;
   const found: IAutoMovieRootSearch = search.value;
   const argument: IAutoMovieRootSearch["value"] = found.value;
@@ -71,5 +80,8 @@ export function prepareHumanBalancePoise(
       reason: "the posture family did not settle with its centre of mass over the point",
       fix: "supply a continuous posture family that crosses the point",
     }, context.offset);
-  return { success: true, value: { share: trial.share, posture: trial.posture } };
+  return {
+    success: true,
+    value: { share: trial.share, posture: trial.posture },
+  };
 }

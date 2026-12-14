@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanMeeting, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
 import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit a declared endpoint on the mesh cast. */
 export function requireHumanMeetingMeshJoint(

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanSegment, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 

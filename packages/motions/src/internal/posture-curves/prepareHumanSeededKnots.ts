@@ -1,5 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
@@ -167,10 +170,7 @@ export function prepareHumanSeededKnotsResult<T>(
           tested.push(CONVERGED);
           continue;
         }
-        const point: ReturnType<typeof evaluate> = evaluate(
-          middle,
-          points[i],
-        );
+        const point: ReturnType<typeof evaluate> = evaluate(middle, points[i]);
         if ("success" in point) return point;
         const guess: readonly number[] = trajectory.position(middle);
         const integral: readonly number[] = gauss(trajectory, a, b);
@@ -279,5 +279,9 @@ export function prepareHumanSeededKnotsResult<T>(
     ),
     trajectory: join(knots.times, values),
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

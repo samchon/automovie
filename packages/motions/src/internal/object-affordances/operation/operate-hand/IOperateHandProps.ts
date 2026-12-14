@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionClock,
-  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
 

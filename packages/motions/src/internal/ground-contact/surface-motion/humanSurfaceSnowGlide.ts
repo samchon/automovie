@@ -21,20 +21,31 @@ export function humanSurfaceSnowGlide(
   const params: IAutoMovieMotionHumanSurfaceSnowGlide = normalizeSnowGlide(
     context.params,
   );
-  const planned: ReturnType<typeof planSnowGlide> = planSnowGlide({ ...context, params });
-  if (planned.value === null) return noHumanMotionValue(planned);
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    ...planned.value,
-    interrupts: HUMAN_SURFACE_AT_END,
-    yields: HUMAN_SURFACE_YIELDS,
+  const planned: ReturnType<typeof planSnowGlide> = planSnowGlide({
+    ...context,
+    params,
   });
-  const warnings: readonly IAutoMovieMotionError[] = [...(planned.warnings ?? []), ...(prepared.warnings ?? [])];
+  if (planned.value === null) return noHumanMotionValue(planned);
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      ...planned.value,
+      interrupts: HUMAN_SURFACE_AT_END,
+      yields: HUMAN_SURFACE_YIELDS,
+    },
+  );
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(planned.warnings ?? []),
+    ...(prepared.warnings ?? []),
+  ];
   const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = planned.success
     ? prepared
     : {
         ...planned,
         value: prepared.value,
-        errors: prepared.success ? planned.errors : [...planned.errors, ...prepared.errors],
+        errors: prepared.success
+          ? planned.errors
+          : [...planned.errors, ...prepared.errors],
       };
   return warnings.length === 0 ? result : { ...result, warnings };
 }

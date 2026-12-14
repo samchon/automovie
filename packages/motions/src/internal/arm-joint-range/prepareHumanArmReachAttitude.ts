@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareReadHumanLimbFreeAngles } from "../limb-chain-placement/prepareReadHumanLimbFreeAngles";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { createHumanSequentialConvexProblem } from "../sequential-convex/createHumanSequentialConvexProblem";
@@ -33,7 +34,6 @@ import { prepareHumanArmReachJointsAliased } from "./prepareHumanArmReachJointsA
 import { prepareHumanArmReachJointsBeyond } from "./prepareHumanArmReachJointsBeyond";
 import { prepareHumanArmReachJointsDisplaced } from "./prepareHumanArmReachJointsDisplaced";
 import { prepareHumanArmReachJointsTerms } from "./prepareHumanArmReachJointsTerms";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The reachable equivalent of a requested attitude, or a refusal.

@@ -1,10 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieArchetypeError, IAutoMovieVehicle, IAutoMovieVehicleHull } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVehicle,
+  IAutoMovieVehicleHull,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/AutoMovieArchetypeDoubleScull";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/AutoMovieArchetypeDoubleScull";
 import { BOAT_OARS_ARC } from "./BOAT_OARS_ARC";
 import { BOAT_RECIPE_RATES } from "./BOAT_RECIPE_RATES";
 import { BOAT_RECIPE_RHYTHM } from "./BOAT_RECIPE_RHYTHM";
@@ -19,7 +23,17 @@ export function vehicleDoubleScullArchetype(
 ): AutoMovieArchetype.IAdmission<IAutoMovieVehicleHull<AutoMovieArchetypeDoubleScull.Affordance>> {
   const errors: IAutoMovieArchetypeError[] = [];
   function refuse(axis: string, value: number, reason: string, fix: string): void {
-    errors.push(createArchetypeError({ kind: "parameter", archetype: hull.archetype, axis, value, feasible: null, reason, fix }));
+    errors.push(
+      createArchetypeError({
+        kind: "parameter",
+        archetype: hull.archetype,
+        axis,
+        value,
+        feasible: null,
+        reason,
+        fix,
+      }),
+    );
   }
   if (!(params.stroke > 0 && Number.isFinite(params.stroke)))
     refuse("stroke", params.stroke, "the cycle needs a positive finite stroke distance", "Give the path metres covered by one stroke.");
@@ -39,7 +53,10 @@ export function vehicleDoubleScullArchetype(
     }
     const dip = hull.affordance(`bow${side}Dip`);
     const blade = hull.affordance(`bow${side}BladeTip`);
-    const outboard: number = AutoMovieEngineVector3.distance(blade.frame.translation, dip.frame.translation);
+    const outboard: number = AutoMovieEngineVector3.distance(
+      blade.frame.translation,
+      dip.frame.translation,
+    );
     const profile = anglesBoatBlade(
       dip.frame.translation.y,
       outboard,
@@ -55,8 +72,10 @@ export function vehicleDoubleScullArchetype(
   const value: IAutoMovieVehicleHull<AutoMovieArchetypeDoubleScull.Affordance> = {
     type: "hull",
     samples: [
-      { x: 0, y: 0, z: half }, { x: 0, y: 0, z: -half },
-      { x: beam, y: 0, z: 0 }, { x: -beam, y: 0, z: 0 },
+      { x: 0, y: 0, z: half },
+      { x: 0, y: 0, z: -half },
+      { x: beam, y: 0, z: 0 },
+      { x: -beam, y: 0, z: 0 },
     ],
     oars: {
       sweep,
@@ -65,8 +84,16 @@ export function vehicleDoubleScullArchetype(
       catch: Math.min(BOAT_OARS_ARC.catch, limit),
       finish: Math.min(BOAT_OARS_ARC.finish, limit),
       slip: { ...BOAT_SLIP },
-      rhythm: { ...BOAT_RECIPE_RHYTHM, minimum: BOAT_RECIPE_RATES[0], maximum: BOAT_RECIPE_RATES[1] },
-      slide: { links: ["bowSlide", "strokeSlide"], driveEnd: params.driveEnd, recoveryStart: params.recoveryStart },
+      rhythm: {
+        ...BOAT_RECIPE_RHYTHM,
+        minimum: BOAT_RECIPE_RATES[0],
+        maximum: BOAT_RECIPE_RATES[1],
+      },
+      slide: {
+        links: ["bowSlide", "strokeSlide"],
+        driveEnd: params.driveEnd,
+        recoveryStart: params.recoveryStart,
+      },
     },
   };
   return { success: true, value };

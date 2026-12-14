@@ -1,19 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BENCH_BANDS } from "./BENCH_BANDS";
 import { BENCH_INSET } from "./BENCH_INSET";
 import { BENCH_LEG } from "./BENCH_LEG";
 import { BENCH_PAD } from "./BENCH_PAD";
 import { BENCH_SEAT } from "./BENCH_SEAT";
 import { BENCH_UNITS } from "./BENCH_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A flat weight bench: a padded top on four legs, lain on for a press or sat

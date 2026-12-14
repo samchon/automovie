@@ -17,9 +17,21 @@ const ROBINSON: string =
 export const HELICOPTER_BANDS: Readonly<
   Record<AutoMovieArchetypeHelicopter.Dimension, IAutoMovieArchetypeBand>
 > = {
-  length: AutoMovieArchetypeBand.metres(11.66, 11.66, `${EASA}: 4.1 length 11.66 m`),
-  width: AutoMovieArchetypeBand.metres(1.28, 1.28, `${EASA}: 4.1 width hull 1.28 m`),
-  height: AutoMovieArchetypeBand.metres(3.28, 3.28, `${EASA}: 4.1 height 3.28 m`),
+  length: AutoMovieArchetypeBand.metres(
+    11.66,
+    11.66,
+    `${EASA}: 4.1 length 11.66 m`,
+  ),
+  width: AutoMovieArchetypeBand.metres(
+    1.28,
+    1.28,
+    `${EASA}: 4.1 width hull 1.28 m`,
+  ),
+  height: AutoMovieArchetypeBand.metres(
+    3.28,
+    3.28,
+    `${EASA}: 4.1 height 3.28 m`,
+  ),
   rotor: AutoMovieArchetypeBand.metres(
     10.06,
     10.06,

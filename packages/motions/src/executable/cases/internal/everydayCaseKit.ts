@@ -13,9 +13,9 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
 import { preparePoseBones } from "../../../internal/body-kinematics/preparePoseBones";
-import { requireCapturePerformance } from "./requireCapturePerformance";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../../internal/humanPolygonMan";
+import { requireCapturePerformance } from "./requireCapturePerformance";
 
 /*
  * The shared readers of the everyday capture cases (`everydayCases`): a

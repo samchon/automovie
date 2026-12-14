@@ -51,10 +51,12 @@ export function handPreparePressShape(
         digit,
         goal,
         flat: digitJoints(goal, flat),
-        shapes: shapes.map(({ shape, joints }: IPressedShape): Omit<IClearance, "height"> => ({
+        shapes: shapes.map(
+          ({ shape, joints }: IPressedShape): Omit<IClearance, "height"> => ({
             joints: digitJoints(goal, joints),
             tip: humanHandPrepareOffset(body, props.side, tip, shape)().point,
-          })),
+          }),
+        ),
       };
     },
   );

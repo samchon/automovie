@@ -21,6 +21,7 @@ import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { DOWN } from "../../reference-frames/DOWN";
 import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import { HUMAN_CRAB_WALK_SHAPES } from "./HUMAN_CRAB_WALK_SHAPES";
@@ -35,7 +36,6 @@ import { planCrabWalkContacts } from "./planCrabWalkContacts";
 import { prepareCrabWalkBoundsHeight } from "./prepareCrabWalkBoundsHeight";
 import { prepareCrabWalkClock } from "./prepareCrabWalkClock";
 import { prepareCrabWalkStep } from "./prepareCrabWalkStep";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Plan a crab walk.

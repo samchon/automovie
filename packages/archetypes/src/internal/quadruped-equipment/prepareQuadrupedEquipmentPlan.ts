@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -37,7 +37,9 @@ export function prepareQuadrupedEquipmentPlan(
   const contacts: (IAutoMovieAffordance & {
     id: AutoMovieArchetypeQuadrupedEquipment.Affordance;
   })[] = [];
-  const errors: IAutoMovieArchetypeError[] = copied.success ? [] : [...copied.errors];
+  const errors: IAutoMovieArchetypeError[] = copied.success
+    ? []
+    : [...copied.errors];
   const plan: IQuadrupedEquipmentPlan = {
     findings: errors,
     bridgeHeight,
@@ -127,7 +129,14 @@ export function prepareQuadrupedEquipmentPlan(
     clearance: number = 0,
   ): boolean {
     if (!nonnegative(`${id}.clearance`, clearance)) return false;
-    const finding: IAutoMovieArchetypeError | null = admitQuadrupedEquipmentBox(spheres, archetype, id, size, at, clearance);
+    const finding: IAutoMovieArchetypeError | null = admitQuadrupedEquipmentBox(
+      spheres,
+      archetype,
+      id,
+      size,
+      at,
+      clearance,
+    );
     if (finding !== null) {
       errors.push(finding);
       return false;
@@ -240,15 +249,17 @@ export function prepareQuadrupedEquipmentPlan(
     reason: string,
     fix: string,
   ): false {
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype,
-      axis,
-      value,
-      feasible: null,
-      reason,
-      fix,
-    }));
+    errors.push(
+      createArchetypeError({
+        kind: "parameter",
+        archetype,
+        axis,
+        value,
+        feasible: null,
+        reason,
+        fix,
+      }),
+    );
     return false;
   }
 }

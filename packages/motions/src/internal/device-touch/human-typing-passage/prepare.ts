@@ -23,8 +23,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
@@ -39,6 +37,9 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareTypeTextPresses } from "../prepareTypeTextPresses";
 import { typeTextTiming } from "../typeTextTiming";
@@ -50,11 +51,9 @@ import { REACH as HUMAN_TYPING_PASSAGE_REACH } from "./REACH";
 import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "./TRAVEL";
 import { key as humanTypingPassageKey } from "./key";
 import { placeBoard as humanTypingPassagePlaceBoard } from "./placeBoard";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { readKeyboardMaterial } from "./readKeyboardMaterial";
 import { prepareKeyboardClearance } from "./prepareKeyboardClearance";
 import { prepareTypingJointTracks } from "./prepareTypingJointTracks";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { readKeyboardMaterial } from "./readKeyboardMaterial";
 
 /*
  * Typing a text on a keyboard from the posture the performer is in (seated at a
@@ -136,13 +135,23 @@ export function prepare(
     }, context.entry.time);
   const keys: IAutoMovieMotionHumanTypeText.IKeyResult[] = [];
   for (const letter of text) {
-    const placed: ReturnType<typeof humanTypingPassageKey> = humanTypingPassageKey(letter, context.entry.time);
+    const placed: ReturnType<typeof humanTypingPassageKey> = humanTypingPassageKey(
+      letter,
+      context.entry.time,
+    );
     if (!placed.success) return placed;
-    keys.push(only === undefined ? placed.value : { ...placed.value, side: only });
+    keys.push(
+      only === undefined ? placed.value : { ...placed.value, side: only },
+    );
   }
-  const material: ReturnType<typeof readKeyboardMaterial> = readKeyboardMaterial(read, context.offset);
+  const material: ReturnType<typeof readKeyboardMaterial> = readKeyboardMaterial(
+    read,
+    context.offset,
+  );
   if (!material.success) return material;
-  const keyboard: IAutoMovieMotionHumanTypeText.IBoard = board.value(material.value.frame);
+  const keyboard: IAutoMovieMotionHumanTypeText.IBoard = board.value(
+    material.value.frame,
+  );
   const hold: IAutoMovieMotionHumanPosture = context.entry.posture;
   const frame: IAutoMovieMotionHumanFrame = {
     origin: keyboard.at,
@@ -179,9 +188,15 @@ export function prepare(
       reason: `the keyboard stands ${(keyboard.at.y - elbow).toFixed(3)} m from the elbows' height; place it within ${HUMAN_TYPING_PASSAGE_HEIGHT} m of ${elbow.toFixed(3)} m`,
       fix: `place the keyboard within ${HUMAN_TYPING_PASSAGE_HEIGHT} m of the elbows' height`,
     }, context.entry.time), material);
-  const leftHome: ReturnType<typeof humanTypingPassageKey> = humanTypingPassageKey("f", context.entry.time);
+  const leftHome: ReturnType<typeof humanTypingPassageKey> = humanTypingPassageKey(
+    "f",
+    context.entry.time,
+  );
   if (!leftHome.success) return withContactWarnings(leftHome, material);
-  const rightHome: ReturnType<typeof humanTypingPassageKey> = humanTypingPassageKey("j", context.entry.time);
+  const rightHome: ReturnType<typeof humanTypingPassageKey> = humanTypingPassageKey(
+    "j",
+    context.entry.time,
+  );
   if (!rightHome.success) return withContactWarnings(rightHome, material);
   const home: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: leftHome.value.at,
@@ -220,7 +235,9 @@ export function prepare(
     keys.length,
   );
   const warnings: IAutoMovieMotionError[] = [
-    ...(material.warnings ?? []), ...(clearance.warnings ?? []), ...(timed.warnings ?? []),
+    ...(material.warnings ?? []),
+    ...(clearance.warnings ?? []),
+    ...(timed.warnings ?? []),
   ];
   if (!timed.success) return withContactWarnings(timed, material, clearance);
   const { duration: end, events, interval, times, use }: typeof timed.value = timed.value;
@@ -318,7 +335,9 @@ export function prepare(
   if (!continued.success) return withContactWarnings(continued, { warnings });
   const typing: (t: number) => IAutoMovieMotionHumanPosture = continued.value;
   warnings.push(...(continued.warnings ?? []));
-  const notices: Pick<typeof timed, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notices: Pick<typeof timed, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   // A hand entered off the keyboard (farther than the audit's skin from
   // where the typing's trajectory lays it at the start) settles onto its home
   // key over the lead before the first press: its arm and digits eased from
@@ -388,7 +407,10 @@ export function prepare(
     });
   return {
     success: true,
-    value: { end, part: prepareHumanPlan({ end, events, variations, contacts, posture }) },
+    value: {
+      end,
+      part: prepareHumanPlan({ end, events, variations, contacts, posture }),
+    },
     ...notices,
   };
 }

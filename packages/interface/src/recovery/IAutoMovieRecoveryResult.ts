@@ -1,5 +1,5 @@
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieRecoveryOperator } from "./AutoMovieRecoveryOperator";
 
 /** A recovery operation's output, with null when no usable output was produced. */

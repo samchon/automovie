@@ -8,12 +8,12 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -101,7 +101,10 @@ function prepareRoute(
     return refuse("affordance", "wear", props.wear, "the worn socket must sit on the displayed crown and face into it");
   const colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(context.body, requested)(bones);
-  const crownHeight: number | undefined = readHelmetCrownHeight(socket, colliders);
+  const crownHeight: number | undefined = readHelmetCrownHeight(
+    socket,
+    colliders,
+  );
   if (crownHeight === undefined)
     return refuse("affordance", "wear", props.wear, "the displayed head needs collision geometry");
   const height: number =
@@ -112,10 +115,20 @@ function prepareRoute(
     rotation: seated.rotation,
   };
   if (capture !== undefined) {
-    const blocked: ReturnType<typeof certifyLift> = certifyLift(props.prop, shapes, colliders, seated, raised, upward);
+    const blocked: ReturnType<typeof certifyLift> = certifyLift(
+      props.prop,
+      shapes,
+      colliders,
+      seated,
+      raised,
+      upward,
+    );
     if (blocked !== undefined) return blocked;
   }
-  return { success: true, value: { model, seated, raised, brace: braced.value, hold: held.value } };
+  return {
+    success: true,
+    value: { model, seated, raised, brace: braced.value, hold: held.value },
+  };
 }
 
 export { prepareRoute as prepareHumanHelmetRemovalRoute };

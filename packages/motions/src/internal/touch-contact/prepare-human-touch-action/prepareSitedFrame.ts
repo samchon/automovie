@@ -31,14 +31,25 @@ export function prepareSitedFrame(
       (placement.up ?? 0) === 0 &&
       (placement.out ?? 0) === 0)
   ) {
-    const frame: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.relativePoint(context, target);
+    const frame: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.relativePoint(
+      context,
+      target,
+    );
     return { success: true, value: fixed(frame) };
   }
   if (placement.type === "along") {
-    const prop: ReturnType<typeof readHumanTouchPropTarget> = readHumanTouchPropTarget(target, context.offset);
+    const prop: ReturnType<typeof readHumanTouchPropTarget> = readHumanTouchPropTarget(
+      target,
+      context.offset,
+    );
     if (!prop.success) return prop;
     const distance: ReturnType<typeof AutoMovieMotionHumanFrame.affordanceDistance> =
-      AutoMovieMotionHumanFrame.affordanceDistance(context, prop.value.subject, prop.value.point, placement.along);
+      AutoMovieMotionHumanFrame.affordanceDistance(
+        context,
+        prop.value.subject,
+        prop.value.point,
+        placement.along,
+      );
     if (!distance.success) return distance;
     const frame: IAutoMovieMotionFrameTarget = {
       type: "offset",
@@ -80,5 +91,8 @@ export function prepareSitedFrame(
 
 /** Keep a hand-independent site in one frame for all reach candidates. */
 function fixed(frame: IAutoMovieMotionFrameTarget): () => IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-  return (): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> => ({ success: true, value: frame });
+  return (): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> => ({
+    success: true,
+    value: frame,
+  });
 }

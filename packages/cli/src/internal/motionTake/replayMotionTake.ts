@@ -40,7 +40,12 @@ export function replayMotionTake(
   if (source.branch === undefined) {
     const performance: AutoMovieCliMotionTake.IPerformance =
       new motions.AutoMovieMotionHumanPerformance(input);
-    const refused: IAutoMovieConstraintError | undefined = readMotionTakeDurationFinding(anchor.shot, performance.end, owner.shots, "$input.source.shots");
+    const refused: IAutoMovieConstraintError | undefined = readMotionTakeDurationFinding(
+      anchor.shot,
+      performance.end,
+      owner.shots,
+      "$input.source.shots",
+    );
     if (refused !== undefined) return { success: false, value: original(performance), errors: [refused] };
     return { success: true, value: original(performance) };
   }
@@ -72,7 +77,10 @@ export function replayMotionTake(
     ...continuation,
     value: {
       ...continuation.value,
-      performanceAt: selectMotionTakePerformance({ entry: anchor.entry, ...continuation.value }),
+      performanceAt: selectMotionTakePerformance({
+        entry: anchor.entry,
+        ...continuation.value,
+      }),
     },
   };
 

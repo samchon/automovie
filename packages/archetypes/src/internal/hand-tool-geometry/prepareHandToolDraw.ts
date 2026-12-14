@@ -1,8 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
@@ -14,8 +16,6 @@ import type { HandToolDrawModel } from "./HandToolDrawModel";
 import type { IHandToolDrawModel } from "./IHandToolDrawModel";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Admit the selected tool's settings and prepare its geometry.

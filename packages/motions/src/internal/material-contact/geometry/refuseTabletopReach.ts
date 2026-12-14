@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionMeetingRole, IAutoMovieResult } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 export function refuseTabletopReach(
   name: "first" | "second",

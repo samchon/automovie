@@ -71,7 +71,10 @@ export function prepareTrackPhysicalWorld(
         supportReceipts,
       ),
   );
-  const completed: IAutoMovieResult.ISuccess<null, IAutoMoviePhysicalCoupledTargetError> = { success: true, value: null };
+  const completed: IAutoMovieResult.ISuccess<null, IAutoMoviePhysicalCoupledTargetError> = {
+    success: true,
+    value: null,
+  };
   return (
     step: number,
   ): ((

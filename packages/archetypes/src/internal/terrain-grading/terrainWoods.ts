@@ -5,7 +5,7 @@ import {
   AutoMovieEngineSpace,
 } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
+  IAutoMovieArchetypeError,
   IAutoMovieEnvironmentModule,
   IAutoMovieErrorRange,
   IAutoMovieExplicitInstanceTransform,
@@ -15,17 +15,17 @@ import type {
   IAutoMovieModel,
   IAutoMoviePlanarPoint,
   IAutoMovieRandom,
+  IAutoMovieResult,
   IAutoMovieTerrainRecipe,
   IAutoMovieVector3,
-  IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { TREE_KINDS } from "../vegetation-geometry/TREE_KINDS";
 import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { ITerrainVegetation } from "./ITerrainVegetation";
 import type { ITerrainWoodSpeciesWeight } from "./ITerrainWoodSpeciesWeight";
 
@@ -110,14 +110,23 @@ export function terrainWoods(
       id,
     );
     if (failure !== null) {
-      reject(name, "outline", woods.outline, failure, "Give the wood a simple outline.");
+      reject(
+        name,
+        "outline",
+        woods.outline,
+        failure,
+        "Give the wood a simple outline.",
+      );
     } else if (
       outline.some(
         (p: IAutoMoviePlanarPoint): boolean =>
           p.x <= 0 || p.y <= 0 || p.x >= width || p.y >= depth,
       )
     ) {
-      reject(name, "outline", woods.outline,
+      reject(
+        name,
+        "outline",
+        woods.outline,
         `Terrain woods "${id}" need an outline strictly inside the parcel.`,
         "Move the outline inside the parcel.",
       );
@@ -147,7 +156,10 @@ export function terrainWoods(
         ({ weight }: ITerrainWoodSpeciesWeight): boolean => weight <= 0,
       )
     ) {
-      reject(name, "species", woods.species,
+      reject(
+        name,
+        "species",
+        woods.species,
         `Terrain woods "${id}" need positive weights for whiteOak or douglasFir.`,
         "Use positive weights for the available species.",
       );
@@ -266,8 +278,13 @@ export function terrainWoods(
       (a: ISite, b: ISite): number => a.key - b.key || a.index - b.index,
     );
     if (sites.length === 0) {
-      reject(name, "outline", woods.outline, `Terrain woods "${id}" have no site to plant.`,
-        "Increase the planting area or reduce the spacing.");
+      reject(
+        name,
+        "outline",
+        woods.outline,
+        `Terrain woods "${id}" have no site to plant.`,
+        "Increase the planting area or reduce the spacing.",
+      );
       continue;
     }
     const requested: number = woods.count ?? sites.length;
@@ -326,12 +343,23 @@ export function terrainWoods(
   const value: ITerrainVegetation = { instanceSets, models };
   return errors.length === 0
     ? { success: true, value }
-    : { success: false, value: instanceSets.length === 0 ? null : value, errors };
+    : {
+        success: false,
+        value: instanceSets.length === 0 ? null : value,
+        errors,
+      };
 
   function reject(name: string, field: string, value: unknown, reason: string, fix: string): void {
-    errors.push(createArchetypeError({
-      kind: "parameter", archetype: context.id, axis: `woods.${name}.${field}`, value, reason, fix,
-    }));
+    errors.push(
+      createArchetypeError({
+        kind: "parameter",
+        archetype: context.id,
+        axis: `woods.${name}.${field}`,
+        value,
+        reason,
+        fix,
+      }),
+    );
   }
 }
 

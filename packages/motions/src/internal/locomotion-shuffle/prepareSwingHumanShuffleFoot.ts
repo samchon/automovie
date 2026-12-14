@@ -18,8 +18,8 @@ import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareCircled } from "./prepare-swing-human-shuffle-foot/prepareCircled";
-import { prepareHumanShufflePivotRise } from "./prepareHumanShufflePivotRise";
 import { prepareStraight } from "./prepare-swing-human-shuffle-foot/prepareStraight";
+import { prepareHumanShufflePivotRise } from "./prepareHumanShufflePivotRise";
 
 /**
  * A foot's place part of the way through a step: a pivot foot rises onto its

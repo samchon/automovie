@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieArchetypeError, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -19,7 +23,9 @@ export function admitQuadrupedCarriage(
 ): AutoMovieArchetype.IAdmission<IQuadrupedCarriageOfResult> {
   const errors: IAutoMovieArchetypeError[] = [];
   const bones: ReadonlySet<string> = new Set(QUADRUPED_SKELETON_BONES);
-  const face: ReadonlySet<string> = new Set(AutoMovieArchetypeQuadrupedBody.FACE);
+  const face: ReadonlySet<string> = new Set(
+    AutoMovieArchetypeQuadrupedBody.FACE,
+  );
   const nodding: ReadonlySet<string> = selectors("nodding");
   const headed: ReadonlySet<string> = selectors("headed");
   for (const [index, id] of (species.headed ?? []).entries())
@@ -57,13 +63,25 @@ export function admitQuadrupedCarriage(
   return {
     success: true,
     value: {
-      parts: animal.parts.map(({ id, geometry }): AutoMovieArchetypeQuadrupedBody.Bone | undefined =>
-        bones.has(id) || (geometry !== undefined && skinnedArchetypePart({ geometry }))
-          ? undefined
-          : headed.has(id) ? "head" : nodding.has(id) ? "neck" : quartered.has(id) ? "hindquarters" : "trunk",
+      parts: animal.parts.map(
+        ({ id, geometry }): AutoMovieArchetypeQuadrupedBody.Bone | undefined =>
+          bones.has(id) || (geometry !== undefined && skinnedArchetypePart({ geometry }))
+            ? undefined
+            : headed.has(id)
+              ? "head"
+              : nodding.has(id)
+                ? "neck"
+                : quartered.has(id)
+                  ? "hindquarters"
+                  : "trunk",
       ),
-      contacts: animal.affordances.map(({ id }): AutoMovieArchetypeQuadrupedBody.Bone =>
-        headedContacts.has(id) ? "head" : noddingContacts.has(id) ? "neck" : "trunk",
+      contacts: animal.affordances.map(
+        ({ id }): AutoMovieArchetypeQuadrupedBody.Bone =>
+          headedContacts.has(id)
+            ? "head"
+            : noddingContacts.has(id)
+              ? "neck"
+              : "trunk",
       ),
     },
   };
@@ -79,9 +97,16 @@ export function admitQuadrupedCarriage(
   }
 
   function refuse(axis: string, path: string, value: string, reason: string, fix: string): void {
-    errors.push(createArchetypeError({
-      kind: "articulation", archetype: animal.archetype ?? "quadruped",
-      axis, path: `$input.animal.${path}`, value, reason, fix,
-    }));
+    errors.push(
+      createArchetypeError({
+        kind: "articulation",
+        archetype: animal.archetype ?? "quadruped",
+        axis,
+        path: `$input.animal.${path}`,
+        value,
+        reason,
+        fix,
+      }),
+    );
   }
 }

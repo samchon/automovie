@@ -15,13 +15,14 @@ import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedRoot,
-  IAutoMovieVector3,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
@@ -33,7 +34,6 @@ import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 import type { IFoot } from "./prepare-human-shuffle-root/IFoot";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Prepare the shuffle root over both ankles.
@@ -192,7 +192,10 @@ export function prepareHumanShuffleRoot(
       value: { ...root, y },
     });
   }
-  const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({ type: "vector", keys });
+  const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
+    type: "vector",
+    keys,
+  });
   return {
     success: true,
     value: {

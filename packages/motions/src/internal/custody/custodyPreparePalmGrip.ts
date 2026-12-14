@@ -5,10 +5,10 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 

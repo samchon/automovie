@@ -1,4 +1,7 @@
-import type { IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Report the checkpoint at which the caller stopped recovery. */
 export function recoveryCancellation(
@@ -7,15 +10,17 @@ export function recoveryCancellation(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "recovery",
-      kind: "cancelled",
-      severity: "error",
-      path: phase,
-      value: null,
-      expected: "Permission to continue the requested recovery operation.",
-      reason: `Recovery cancelled at ${phase}`,
-      fix: "Restart recovery when it can run to completion.",
-    }],
+    errors: [
+      {
+        domain: "recovery",
+        kind: "cancelled",
+        severity: "error",
+        path: phase,
+        value: null,
+        expected: "Permission to continue the requested recovery operation.",
+        reason: `Recovery cancelled at ${phase}`,
+        fix: "Restart recovery when it can run to completion.",
+      },
+    ],
   };
 }

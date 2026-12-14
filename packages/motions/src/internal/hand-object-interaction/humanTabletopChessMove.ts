@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanTabletopPick } from "./humanTabletopPick";
 import { humanTabletopPut } from "./humanTabletopPut";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Tabletop handling composed from `pickUp` and `putDown`: a chess move with its

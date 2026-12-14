@@ -3,8 +3,10 @@ import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A located authoring finding with its effect on the compiled shot. */
-export interface IAutoMovieAuthoringDiagnostic
-  extends IAutoMovieErrorBase<"authoring", AutoMovieViolationKind> {
+export interface IAutoMovieAuthoringDiagnostic extends IAutoMovieErrorBase<
+  "authoring",
+  AutoMovieViolationKind
+> {
   /** Stable authoring category, independent of the underlying constraint kind. */
   code:
     | "builder-failed"

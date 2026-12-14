@@ -16,7 +16,10 @@ export function baseSitDown<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISitDown<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "standing");
+  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
+    context,
+    "standing",
+  );
   if (!entry.success) return entry;
   const { commit, contact } = props.times;
   const timing: IAutoMovieMotionHumanBase.ISeatClock = {

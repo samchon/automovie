@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -29,7 +29,10 @@ export function repeatHumanPhases<Value>(
   const hold: ReturnType<typeof admitHumanNumericRange> | undefined = props.hold === undefined
     ? undefined
     : admitHumanNumericRange("hold", props.hold, {
-        kind: "range", minimum: 0, maximum: null, unit: "s",
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
       });
   if (hold !== undefined && !hold.success)
     return humanValidationFailure(context, hold.errors);

@@ -44,7 +44,6 @@ export interface IAutoMovieCubicCriticalParameters {
   diagnostics: readonly string[];
 }
 
-
 /** Source controls used to locate planar cubic critical parameters. */
 export namespace IAutoMovieCubicCriticalParameters {
   /** Four Bernstein controls in source-parameter order. */

@@ -91,13 +91,18 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
   }
 
   /** Fixed-step integration omits both adaptive controls. */
-  export interface IFixedProps extends Omit<IProps, "tolerance" | "rotationDefect"> {
+  export interface IFixedProps extends Omit<
+    IProps,
+    "tolerance" | "rotationDefect"
+  > {
     tolerance?: undefined;
     rotationDefect?: undefined;
   }
 
   /** Fixed-step integration that can lose an admitted rate during a step. */
-  export interface IFixedReadProps<Finding extends IAutoMovieError> extends Omit<IFixedProps, "f"> {
+  export interface IFixedReadProps<
+    Finding extends IAutoMovieError,
+  > extends Omit<IFixedProps, "f"> {
     /** The rate or findings at the attempted time and state. */
     rate: (
       ...args: Parameters<IProps["f"]>

@@ -4,26 +4,26 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHumanRootTrackKeys } from "../prepared-tracks/IHumanRootTrackKeys";
+import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { IDENTITY } from "./IDENTITY";
 import { ZERO_VECTOR } from "./ZERO_VECTOR";
 import { preparePoseKeyTimes } from "./timed";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
-import type { IHumanRootTrackKeys } from "../prepared-tracks/IHumanRootTrackKeys";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Places the root rigidly along keys, keeping no plant: a body falling,
@@ -33,7 +33,10 @@ export function poseRoot<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPose.IRoot<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const clock: ReturnType<typeof preparePoseKeyTimes<Instant>> = preparePoseKeyTimes(props.phases, props.keys);
+  const clock: ReturnType<typeof preparePoseKeyTimes<Instant>> = preparePoseKeyTimes(
+    props.phases,
+    props.keys,
+  );
   if (!clock.success) return humanValidationFailure(context, clock.errors);
   const times: readonly number[] = clock.value;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;

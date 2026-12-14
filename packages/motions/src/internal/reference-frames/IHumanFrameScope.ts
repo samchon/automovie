@@ -1,7 +1,7 @@
 import type { AutoMovieEngineMotionFrame } from "@automovie/engine";
 
-import type { IHumanFrameEntityReader } from "./IHumanFrameEntityReader";
 import type { HumanPostureAt } from "./HumanPostureAt";
+import type { IHumanFrameEntityReader } from "./IHumanFrameEntityReader";
 
 /** The actor and the bound providers used by a composed human frame. */
 export interface IHumanFrameScope extends AutoMovieEngineMotionFrame.IScope<HumanPostureAt> {

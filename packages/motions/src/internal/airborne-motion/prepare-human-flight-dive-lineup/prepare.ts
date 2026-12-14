@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -19,6 +18,7 @@ import type {
 
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanFlightIncoming } from "../prepareHumanFlightIncoming";
 import type { IHipOffset as IPrepareHumanFlightDiveLineupHipOffset } from "./IHipOffset";
 import type { IPreparedDive as IPrepareHumanFlightDiveLineupPreparedDive } from "./IPreparedDive";
@@ -70,22 +70,29 @@ export function prepare(
   const longest: number = Math.max(
     ...PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS.map(lever),
   );
-  return withContactWarnings({ ...prepared, value: {
-    entry,
-    prepareLineup: prepareLineupReader(
-      {
-        offset: context.offset,
-        release,
-        takeoff,
-        shape,
-        hipsAt: entry.hipsAt,
-        entryTime: entry.time,
-        finalOffset,
+  return withContactWarnings(
+    {
+      ...prepared,
+      value: {
+        entry,
+        prepareLineup: prepareLineupReader(
+          {
+            offset: context.offset,
+            release,
+            takeoff,
+            shape,
+            hipsAt: entry.hipsAt,
+            entryTime: entry.time,
+            finalOffset,
+          },
+          offset.pose,
+          clear,
+        ),
       },
-      offset.pose,
-      clear,
-    ),
-  } }, arrived, measured);
+    },
+    arrived,
+    measured,
+  );
 
   function lever(marker: AutoMovieHumanoidBone): number {
     let length: number = 0;
@@ -118,10 +125,13 @@ export function prepare(
       const shown: IAutoMovieResolvedBones = bonesAt(
         assemble(span.at(time)).pose,
       );
-      const point = PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS.reduce((lowest, bone) => {
-        const marker = shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-        return marker.y < lowest.y ? marker : lowest;
-      }, shown[AutoMovieEngineBoneIndex[PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS[0]!]]!.worldPosition);
+      const point = PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS.reduce(
+        (lowest, bone) => {
+          const marker = shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          return marker.y < lowest.y ? marker : lowest;
+        },
+        shown[AutoMovieEngineBoneIndex[PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS[0]!]]!.worldPosition,
+      );
       const gap: number = point.y - water;
       if (gap <= AutoMovieEngineFilmTolerance.REFINEMENT)
         return prepareHumanFlightDiveLineupRefuse("line-up", time, "a displayed marker reaches the water before the dry line-up", context.offset + time, point);

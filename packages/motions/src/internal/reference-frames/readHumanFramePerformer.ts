@@ -1,8 +1,9 @@
-import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
 } from "@automovie/interface";
+
+import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 
 /**
  * The context's reader of a performer, or none when the subject is not one.

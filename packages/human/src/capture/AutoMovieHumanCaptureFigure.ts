@@ -1,4 +1,9 @@
-import type { IAutoMovieGeometryError, IAutoMovieHumanF1, IAutoMovieMark, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieHumanF1,
+  IAutoMovieMark,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieHumanCaptureCurves } from "./AutoMovieHumanCaptureCurves";
@@ -97,7 +102,9 @@ export namespace AutoMovieHumanCaptureFigure {
       object.add(mesh);
     }
     object.updateMatrixWorld(true);
-    const curves: AutoMovieHumanCaptureCurves.IOutput = AutoMovieHumanCaptureCurves.mark({ person, members: offered.members });
+    const curves: AutoMovieHumanCaptureCurves.IOutput = AutoMovieHumanCaptureCurves.mark(
+      { person, members: offered.members },
+    );
     const value: IOutput = {
       object,
       marks: [

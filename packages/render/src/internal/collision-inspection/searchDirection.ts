@@ -131,7 +131,13 @@ export function searchDirection(
     const permitted: boolean = observeAllowed !== undefined && allowed > 0 && deepest.separation < -edgeTolerance;
     if ((!violates && !permitted) || (source.owns !== undefined && !source.owns(deepest.point))) continue;
     if (violates) return witness(deepest.point, deepest.separation);
-    observeAllowed!(deepest.point, deepest.separation, mover, joint, deepest.joint);
+    observeAllowed!(
+      deepest.point,
+      deepest.separation,
+      mover,
+      joint,
+      deepest.joint,
+    );
   }
   return { success: true, type: "clear" };
 }

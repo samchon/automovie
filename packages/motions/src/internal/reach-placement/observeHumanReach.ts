@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanReachSample } from "./IHumanReachSample";
 

@@ -1,5 +1,9 @@
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -41,7 +45,9 @@ export function floorActionCases(
   const out: IMotionCaptureCase[] = [];
   const a = (): AutoMovieMotionHumanChain =>
     AutoMovieMotionHumanChain.subject("a");
-  const bedModel = requireArchetypeFixture(AutoMovieArchetypeBed.create({ kind: "single" }));
+  const bedModel = requireArchetypeFixture(
+    AutoMovieArchetypeBed.create({ kind: "single" }),
+  );
   const bed: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "bed",
     bedModel,
@@ -52,8 +58,15 @@ export function floorActionCases(
     position: edge.frame.translation,
     rotation: edge.frame.rotation,
   });
-  const outward = AutoMovieEngineQuaternion.rotateVector(world.rotation, { x: 0, y: 0, z: 1 });
-  const entry = AutoMovieEngineVector3.add(world.position, AutoMovieEngineVector3.scale(outward, who.body.measure.ankleHeight));
+  const outward = AutoMovieEngineQuaternion.rotateVector(world.rotation, {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
+  const entry = AutoMovieEngineVector3.add(
+    world.position,
+    AutoMovieEngineVector3.scale(outward, who.body.measure.ankleHeight),
+  );
   const seat: IAutoMovieMotionHumanSeated.ISeat = {
     at: world.position,
     yaw: Math.atan2(outward.x, outward.z) * 180 / Math.PI,
@@ -202,10 +215,12 @@ export function floorActionCases(
   ];
   for (const [row, chain, props] of rows) {
     const name: string = `floor-${row}${suffix}`;
-    const staging = row === "lieOnSurface" ? {
-      at: { ...entry, y: 0 },
-      yaw: seat.yaw,
-    } : {};
+    const staging = row === "lieOnSurface"
+      ? {
+          at: { ...entry, y: 0 },
+          yaw: seat.yaw,
+        }
+      : {};
     const performance: IAutoMovieMotionHumanPerformance.IView | null =
       FamilyCaseKit.attempt(out, name, () =>
         FamilyCaseKit.perform(

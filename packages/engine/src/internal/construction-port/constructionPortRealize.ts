@@ -1,7 +1,4 @@
-import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
   IAutoMovieConstructionBandEdge,
@@ -13,24 +10,27 @@ import type {
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionState,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionPortBand } from "../../geometry/AutoMovieEngineConstructionPortBand";
 import type { AutoMovieEngineConstructionPortCurve } from "../../geometry/AutoMovieEngineConstructionPortCurve";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
-import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { profiledConstructionSplitBand } from "../construction-split/profiledConstructionSplitBand";
 import { stripConstructionSplitBand } from "../construction-split/stripConstructionSplitBand";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
 import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
 import { snapConstructionState } from "../solid-construction/snapConstructionState";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
 import { constantConstructionPortField } from "./constantConstructionPortField";
 import { createConstructionPortBand } from "./createConstructionPortBand";
@@ -175,12 +175,7 @@ export function constructionPortRealize(
         return refuseGeometry("construction", `column ${k}: the host's chart direction into the port has no speed`);
       return {
         success: true,
-        value: solidRibbonFromJet(
-          j,
-          du,
-          dv,
-          L / speed,
-        ),
+        value: solidRibbonFromJet(j, du, dv, L / speed),
       };
     }
     const outward: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
@@ -211,8 +206,7 @@ export function constructionPortRealize(
       node.ribbons ?? "common",
     );
     observe(bandResult);
-    if (!bandResult.success)
-      return fail(bandResult, `band ${node.band}: `);
+    if (!bandResult.success) return fail(bandResult, `band ${node.band}: `);
     const band: typeof bandResult.value = bandResult.value;
 
     // The band's face: the exact band on both seams (`AutoMovieEngineConstructionPortBand`), the column strip's own values joined round the

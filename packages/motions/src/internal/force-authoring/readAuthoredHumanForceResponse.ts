@@ -21,9 +21,9 @@ export function readAuthoredHumanForceResponse(
 ): IAutoMovieResult<IAutoMovieMotionHumanForce.IResponse, IAutoMovieMotionError, IAutoMovieMotionHumanForce.IResponse | null> {
   const answer: ReturnType<typeof prepareHumanForceExchangeAnswer> =
     prepareHumanForceExchangeAnswer(
-    context,
-    props.start,
-    props.pivot === undefined ? props.outcome : "drawn",
+      context,
+      props.start,
+      props.pivot === undefined ? props.outcome : "drawn",
     );
   if (!answer.success) return answer;
   const answered: IHumanForceExchangeAnswer = answer.value;
@@ -41,13 +41,22 @@ export function readAuthoredHumanForceResponse(
     props.pivot,
     props.start,
   );
-  const warnings: readonly IAutoMovieMotionError[] = [...(answer.warnings ?? []), ...(thrown.warnings ?? [])];
-  const notices: Pick<ReturnType<typeof readAuthoredHumanForceResponse>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(answer.warnings ?? []),
+    ...(thrown.warnings ?? []),
+  ];
+  const notices: Pick<ReturnType<typeof readAuthoredHumanForceResponse>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!thrown.success)
     return { ...thrown, ...notices, value: thrown.value === null ? read : { ...read, release: answered.broken + thrown.value.release } };
-  return { ...thrown, ...notices, value: {
-    ...read,
-    release: answered.broken + thrown.value.release,
-    land: answered.broken + thrown.value.end,
-  } };
+  return {
+    ...thrown,
+    ...notices,
+    value: {
+      ...read,
+      release: answered.broken + thrown.value.release,
+      land: answered.broken + thrown.value.end,
+    },
+  };
 }

@@ -13,11 +13,11 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanHeadNeckBaseTrialCreate } from "../head-neck-base-trial/humanHeadNeckBaseTrialCreate";
 import { humanHeadNeckBaseTrialPrepareNative } from "../head-neck-base-trial/humanHeadNeckBaseTrialPrepareNative";
 import { humanHeadNeckScalarsAxis } from "../head-neck-scalars/humanHeadNeckScalarsAxis";
 import { humanHeadNeckScalarsCreate } from "../head-neck-scalars/humanHeadNeckScalarsCreate";
-import { humanResultFailure } from "../../result/humanResultFailure";
 
 /**
  * Each trial owns its actual side phase, height partition and complete
@@ -108,7 +108,9 @@ export function humanHeadNeckBaseCreate(
   const started = at(start);
   if (!started.success) return started;
   let selected: number | null =
-    Math.abs(started.value.measured.lengthMm - target) <= allowance ? start : null;
+    Math.abs(started.value.measured.lengthMm - target) <= allowance
+      ? start
+      : null;
   let bracket: IAutoMovieCurveDomain | null = null;
   for (
     let step: number = 1;
@@ -246,15 +248,24 @@ function admissible(
   const front: number = input.base.suprasternaleHeight;
   const back: number = input.base.cervicaleHeight;
   const side: number = input.base.sideNeckPointHeight;
-  const backConstant = AutoMovieEngineViewOutlineRead.value(family.constant, back);
+  const backConstant = AutoMovieEngineViewOutlineRead.value(
+    family.constant,
+    back,
+  );
   if (!backConstant.success) return backConstant;
-  const frontConstant = AutoMovieEngineViewOutlineRead.value(family.constant, front);
+  const frontConstant = AutoMovieEngineViewOutlineRead.value(
+    family.constant,
+    front,
+  );
   if (!frontConstant.success) return frontConstant;
   const backBasis = AutoMovieEngineViewOutlineRead.value(family.basis, back);
   if (!backBasis.success) return backBasis;
   const frontBasis = AutoMovieEngineViewOutlineRead.value(family.basis, front);
   if (!frontBasis.success) return frontBasis;
-  const sideConstant = AutoMovieEngineViewOutlineRead.value(family.constant, side);
+  const sideConstant = AutoMovieEngineViewOutlineRead.value(
+    family.constant,
+    side,
+  );
   if (!sideConstant.success) return sideConstant;
   const sideBasis = AutoMovieEngineViewOutlineRead.value(family.basis, side);
   if (!sideBasis.success) return sideBasis;
@@ -276,8 +287,14 @@ function admissible(
   let hi: number = Infinity;
   for (const { constant, coefficient } of [
     { constant: c, coefficient: b },
-    { constant: t0 + (extents.back * c) / r, coefficient: t1 + (extents.back * b) / r },
-    { constant: (extents.front * c) / r - t0, coefficient: (extents.front * b) / r - t1 },
+    {
+      constant: t0 + (extents.back * c) / r,
+      coefficient: t1 + (extents.back * b) / r,
+    },
+    {
+      constant: (extents.front * c) / r - t0,
+      coefficient: (extents.front * b) / r - t1,
+    },
   ]) {
     if (coefficient > 0) lo = Math.max(lo, -constant / coefficient);
     else if (coefficient < 0) hi = Math.min(hi, -constant / coefficient);

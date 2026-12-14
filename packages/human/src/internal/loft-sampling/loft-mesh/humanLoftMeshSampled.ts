@@ -2,8 +2,8 @@ import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanLoftMesh,
-  IAutoMovieResult,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanLoftMeshCreate } from "./humanLoftMeshCreate";

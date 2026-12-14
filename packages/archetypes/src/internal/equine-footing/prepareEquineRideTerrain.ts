@@ -14,8 +14,8 @@ import { tailEquineBankArchetype } from "../equine-body-placement/tailEquineBank
 import { prepareCarryQuadrupedTail } from "../quadruped-anatomy/prepareCarryQuadrupedTail";
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
-import type { QuadrupedCornerClear } from "../quadruped-placement/QuadrupedCornerClear";
 import type { IQuadrupedCarriageOfResult } from "../quadruped-placement/IQuadrupedCarriageOfResult";
+import type { QuadrupedCornerClear } from "../quadruped-placement/QuadrupedCornerClear";
 import { ofQuadrupedCorner } from "../quadruped-placement/ofQuadrupedCorner";
 import type { EquineFootworkLimbGoal } from "./EquineFootworkLimbGoal";
 import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";

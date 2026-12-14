@@ -12,10 +12,10 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -53,7 +53,9 @@ export function prepareTumblingCourse(
     }, context.offset, context.entry.posture.root);
   const vault: boolean = p.kind === "handspringVault";
   const sideways: boolean = p.kind === "cartwheel" || p.kind === "roundOff";
-  const lead: AutoMovieHumanSide = p.kind === "handspringVault" ? "left" : p.lead;
+  const lead: AutoMovieHumanSide = p.kind === "handspringVault"
+    ? "left"
+    : p.lead;
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const beats: readonly (readonly [Cue, IAutoMovieMotionHumanGymnastics.IBeat])[] = [
     ["kick", p.kick],
@@ -70,14 +72,26 @@ export function prepareTumblingCourse(
   for (const [cue, beat] of beats) {
     const duration: IAutoMovieResult<number, IAutoMovieMotionError, null> =
       admitHumanNumericRange(`${cue}.seconds`, beat.seconds, {
-        kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
       });
     if (!duration.success) return duration;
-    durations.push({ name: previous, length: duration.value, fixed: true, event: false });
+    durations.push({
+      name: previous,
+      length: duration.value,
+      fixed: true,
+      event: false,
+    });
     previous = cue;
   }
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<Phase | "start" | "end">, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, { phases: durations, names: { end: "relax" } });
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: durations,
+      names: { end: "relax" },
+    });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> = clock.value;
   const contacts: readonly IAutoMovieMotionHumanBase.ISupportContact<Cue>[] = [
@@ -85,7 +99,10 @@ export function prepareTumblingCourse(
       ...AutoMovieMotionHumanFoot.entryContact<Cue>(context, lead),
       end: vault ? "kick" : "handsDown",
     },
-    { ...AutoMovieMotionHumanFoot.entryContact<Cue>(context, trail), end: "kick" },
+    {
+      ...AutoMovieMotionHumanFoot.entryContact<Cue>(context, trail),
+      end: "kick",
+    },
     {
       effector: { type: "hand", side: lead, surface: "palm" },
       target: p.hands[lead],
@@ -120,7 +137,12 @@ export function prepareTumblingCourse(
       phases,
       contacts,
       flights,
-      keys: beats.map(([time, { posture }]: typeof beats[number]): IAutoMovieMotionHumanBase.ISupportKey<Cue> => ({ time, posture })),
+      keys: beats.map(
+        ([time, { posture }]: typeof beats[number]): IAutoMovieMotionHumanBase.ISupportKey<Cue> => ({
+          time,
+          posture,
+        }),
+      ),
       balance: "free",
       ends: "standing",
     }),
@@ -140,8 +162,10 @@ export function prepareTumblingCourse(
       });
     },
   );
-  return clock.warnings === undefined ? prepared : {
-    ...prepared,
-    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-  };
+  return clock.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

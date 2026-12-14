@@ -32,9 +32,9 @@ import { observeRendererFrame as observeCompletedRendererFrame } from "../intern
 import { pickRenderInspection } from "../internal/inspection-identity/pickRenderInspection";
 import { placeInspectionLabels } from "../internal/inspection-identity/placeInspectionLabels";
 import { planInspectionTrailTimes } from "../internal/inspection-identity/planInspectionTrailTimes";
-import { prepareShadeDrawImplementation } from "../internal/render-modes/prepareShadeDrawImplementation";
 import { readInspectionTrailSamples } from "../internal/inspection-identity/readInspectionTrailSamples";
 import { selectPlacedChecks as selectPlacedChecksImplementation } from "../internal/inspection-identity/selectPlacedChecks";
+import { prepareShadeDrawImplementation } from "../internal/render-modes/prepareShadeDrawImplementation";
 import type { AutoMovieRenderInspectionGeometry } from "./AutoMovieRenderInspectionGeometry";
 import type { IAutoMovieRenderApplyInspectionProps } from "./IAutoMovieRenderApplyInspectionProps";
 import type { IAutoMovieRenderInspectionHandle } from "./IAutoMovieRenderInspectionHandle";

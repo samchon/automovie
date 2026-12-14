@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { toHumanMotionError } from "./toHumanMotionError";
 import type { HumanMotionAbort } from "./humanMotionAbort";
+import { toHumanMotionError } from "./toHumanMotionError";
 
 /** Record during preparation; a reader without a collector propagates the refusal. */
 export function recordHumanRefusal(
@@ -22,5 +22,7 @@ export function recordHumanRefusal(
       state.diagnostics.push(toHumanMotionError(finding.refusal, finding.time ?? filmTime, finding.point ?? point, severity));
     return;
   }
-  state.diagnostics.push(toHumanMotionError(refusal, filmTime, point, severity));
+  state.diagnostics.push(
+    toHumanMotionError(refusal, filmTime, point, severity),
+  );
 }

@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
@@ -85,5 +85,7 @@ export function bindContacts(
       }
   }
   const value: IHeld = { groups, members };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

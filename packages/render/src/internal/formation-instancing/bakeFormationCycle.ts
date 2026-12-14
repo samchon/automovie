@@ -81,8 +81,11 @@ export function bakeFormationCycle(
     if (names.has(take.gait)) {
       repeated.add(take.gait);
       errors.push({
-        domain: "constraint", kind: "type", severity: "error",
-        path: `$input.takes[${index}].gait`, value: take.gait,
+        domain: "constraint",
+        kind: "type",
+        severity: "error",
+        path: `$input.takes[${index}].gait`,
+        value: take.gait,
         expected: "A unique gait name",
         reason: `bakeFormationCycle: gait "${take.gait}" is declared more than once`,
         fix: "Keep one take for each gait name.",
@@ -110,7 +113,8 @@ export function bakeFormationCycle(
       sources.push(take);
   }
   const admitted: IAutoMovieFormationPoseTake[] = repeated.size === 0
-    ? sources : sources.filter(({ gait }): boolean => !repeated.has(gait));
+    ? sources
+    : sources.filter(({ gait }): boolean => !repeated.has(gait));
   if (admitted.length === 0)
     return errors.length === 0 ? { success: true, value: null } : { success: false, value: null, errors };
   const rest: THREE.Matrix4[] = input.parts.map(
@@ -274,5 +278,7 @@ export function bakeFormationCycle(
       automovieCycleTurn: { value: 0 },
     },
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

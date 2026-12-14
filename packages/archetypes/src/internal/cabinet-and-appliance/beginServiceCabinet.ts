@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { fixtureDrawMachine } from "../mounted-fixtures/fixtureDrawMachine";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -72,5 +72,8 @@ export function beginServiceCabinet<Id extends string>(
       density: 0.4,
     },
   );
-  return { success: true, value: { builder, width, height, depth, mass: d.mass! } };
+  return {
+    success: true,
+    value: { builder, width, height, depth, mass: d.mass! },
+  };
 }

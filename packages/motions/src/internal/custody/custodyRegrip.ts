@@ -5,9 +5,9 @@ import type {
 
 import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareFixedHeldPropRegrip } from "../held-regrip/prepareFixedHeldPropRegrip";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { FOREARM } from "./FOREARM";
 import { passed } from "./passed";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Moves a held prop with or within its hand without putting it down: twisted

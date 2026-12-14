@@ -1,20 +1,20 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieLoftViewFullSource,
   IAutoMovieGeometryError,
-  IAutoMovieViewPart,
+  IAutoMovieLoftViewFullSource,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanJoinLoop } from "../../../generation/AutoMovieHumanJoinLoop";
 import { humanSkinCutLoopShares } from "../../body-surface/skin-cut-loop/humanSkinCutLoopShares";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
+import { humanResultReason } from "../../result/humanResultReason";
 import { HUMAN_JOIN_LOOP_PHASES } from "./HUMAN_JOIN_LOOP_PHASES";
 import { HUMAN_JOIN_LOOP_REACH } from "./HUMAN_JOIN_LOOP_REACH";
 import { HUMAN_JOIN_LOOP_STEP_MM } from "./HUMAN_JOIN_LOOP_STEP_MM";
 import { humanJoinLoopAddress } from "./humanJoinLoopAddress";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Generate the contact of a part on a host.
@@ -72,10 +72,9 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
   let gap: number = 0;
   const points: [number, number][] = [];
   stations.forEach((station: number, j: number): void => {
-    const p: readonly number[] = humanCalibratedValue(from!.point(
-      station,
-      (2 * Math.PI * j) / HUMAN_JOIN_LOOP_PHASES,
-    ));
+    const p: readonly number[] = humanCalibratedValue(
+      from!.point(station, (2 * Math.PI * j) / HUMAN_JOIN_LOOP_PHASES),
+    );
     const [s, t]: [number, number] = chart(
       p,
       points.length === 0

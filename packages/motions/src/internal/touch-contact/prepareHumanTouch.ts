@@ -21,11 +21,17 @@ export function prepareHumanTouch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   repetition?: number,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const prepared: ReturnType<typeof prepareHumanTouchAction> = prepareHumanTouchAction(context, repetition);
+  const prepared: ReturnType<typeof prepareHumanTouchAction> = prepareHumanTouchAction(
+    context,
+    repetition,
+  );
   if (!prepared.success) return prepared;
   const value: typeof prepared.value = prepared.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    ...value,
-    family: "touch",
-  }), prepared);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      ...value,
+      family: "touch",
+    }),
+    prepared,
+  );
 }

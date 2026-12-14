@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFanSelfHeld,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanLexiconHabitParams,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
@@ -14,9 +14,9 @@ import { checkWatch as prepareCheckWatch } from "../internal/face-gestures/check
 import { HABIT_ROWS } from "../internal/face-gestures/hand-to-face-rows/HABIT_ROWS";
 import { prepareRubEyes } from "../internal/face-gestures/prepareRubEyes";
 import { handToFace as faceTask } from "../internal/held-prop/handToFace";
-import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
+import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
 /** Everyday action templates for bringing a hand or held prop to the face. */
 export namespace AutoMovieMotionHumanFace {
@@ -241,7 +241,11 @@ export namespace AutoMovieMotionHumanFace {
   ): ReturnType<typeof handToFace> {
     const { head, ...params } = context.params;
     const bow = admitHumanNumericRange("head", head, {
-      kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "deg",
+      kind: "range",
+      minimum: 0,
+      maximum: Number.MAX_VALUE,
+      open: "minimum",
+      unit: "deg",
     });
     if (!bow.success) return bow;
     return handToFace({
@@ -276,7 +280,11 @@ export namespace AutoMovieMotionHumanFace {
     if ("prop" in context.params) {
       const { distance, ...held }: IAutoMovieMotionHumanFanSelfHeld = context.params;
       const clearance = admitHumanNumericRange("distance", distance, {
-        kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "m",
+        kind: "range",
+        minimum: 0,
+        maximum: Number.MAX_VALUE,
+        open: "minimum",
+        unit: "m",
       });
       if (!clearance.success) return clearance;
       const outward = clearance.value;

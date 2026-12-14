@@ -1,11 +1,11 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieViewHermite,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IOutwardInterval } from "../outward-interval/IOutwardInterval";
 import { addOutwardIntervals } from "../outward-interval/addOutwardIntervals";
 import { divideOutwardIntervals } from "../outward-interval/divideOutwardIntervals";
@@ -152,6 +152,9 @@ export function viewHermiteDerivativeRange(
     }
     return { success: true, value: encloseOutwardInterval(lower, upper) };
   } catch (error: unknown) {
-    return refuseGeometry("surface", `Hermite derivative range ${stage}: ${error instanceof Error ? error.message : String(error)}`);
+    return refuseGeometry(
+      "surface",
+      `Hermite derivative range ${stage}: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }

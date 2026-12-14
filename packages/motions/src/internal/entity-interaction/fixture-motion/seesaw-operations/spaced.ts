@@ -1,5 +1,6 @@
-import type { IFixtureFinding } from "../../fixtureAdmission-operations/IFixtureFinding";
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
+
+import type { IFixtureFinding } from "../../fixtureAdmission-operations/IFixtureFinding";
 
 /**
  * A push-off that starts before the previous rock has landed.

@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -41,30 +41,39 @@ export function prepareHumanDrill(
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "squeeze" | "feed" | "fed" | "withdrawn" | "end"> = clock.value;
   const ratio: (seconds: number) => number = phases.linear("feed", "withdrawn");
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
-    phases,
-    prop: tool,
-    sides: [side],
-    start: "start",
-    end: "end",
-  });
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
+  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
+    context,
+    {
+      phases,
+      prop: tool,
+      sides: [side],
+      start: "start",
+      end: "end",
+    },
+  );
   if (!held.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,
       parts: [held],
     });
-  const drive: ReturnType<typeof AutoMovieMotionHumanHand.driveHeld> = AutoMovieMotionHumanHand.driveHeld(context, {
-    phases,
-    prop: tool,
-    side,
-    by: { digit: "index", site: trigger },
-    start: "start",
-    time: "feed",
-    holdEnd: "withdrawn",
-    end: "end",
-  });
+  const drive: ReturnType<typeof AutoMovieMotionHumanHand.driveHeld> = AutoMovieMotionHumanHand.driveHeld(
+    context,
+    {
+      phases,
+      prop: tool,
+      side,
+      by: { digit: "index", site: trigger },
+      start: "start",
+      time: "feed",
+      holdEnd: "withdrawn",
+      end: "end",
+    },
+  );
   if (!drive.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,

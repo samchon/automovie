@@ -16,8 +16,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanHeadLipContactCreate } from "../head-lip-contact/humanHeadLipContactCreate";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanHeadLipContactCreate } from "../head-lip-contact/humanHeadLipContactCreate";
 
 /**
  * Draw one lip; its planes remain parallel while their centres follow the

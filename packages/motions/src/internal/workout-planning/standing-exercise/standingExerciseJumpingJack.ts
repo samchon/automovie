@@ -1,7 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -10,17 +9,18 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanLimits } from "../../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { STANDING_WORKOUT_BOTH_FEET } from "../standing-workout/STANDING_WORKOUT_BOTH_FEET";
 import { standingWorkoutArms } from "../standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
 import type { IStandingExerciseRow } from "./IStandingExerciseRow";
 import { standingExerciseFeet } from "./standingExerciseFeet";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The jumping jack's repetition: two flights, each landing in a bounce.
@@ -64,7 +64,11 @@ export function standingExerciseJumpingJack(
     sink: (span * takeoff) / (landing + takeoff),
     push: (span * landing) / (landing + takeoff),
   });
-  const apart: ReturnType<typeof share> = share(tempo.bottomPauseDuration, out, back);
+  const apart: ReturnType<typeof share> = share(
+    tempo.bottomPauseDuration,
+    out,
+    back,
+  );
   const together: ReturnType<typeof share> = share(top, back, out);
   const { shoulderHalfWidth, hipHalfWidth, thigh, shank } = context.body.measure;
   // Each foot moves out from under its hip to 1.5 half shoulder widths from
@@ -131,8 +135,13 @@ export function standingExerciseJumpingJack(
     return { success: true, value: pose(open, knee) };
   };
   const straight = { open: pose(true, 0), closed: pose(false, 0) };
-  const rep = (time: string, stem: string): number => Number(time.slice(stem.length));
-  const reps: number[] = Array.from({ length: count }, (_: unknown, i: number): number => i + 1);
+  const rep = (time: string, stem: string): number => Number(
+    time.slice(stem.length),
+  );
+  const reps: number[] = Array.from(
+    { length: count },
+    (_: unknown, i: number): number => i + 1,
+  );
   return {
     // The act opens with a dip from the stand into the first take-off.
     enter: {

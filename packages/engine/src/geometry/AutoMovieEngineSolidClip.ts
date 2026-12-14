@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
   IAutoMovieSolidRail,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { SOLID_CLIP_BISECTIONS } from "../internal/solid-rail/SOLID_CLIP_BISECTIONS";

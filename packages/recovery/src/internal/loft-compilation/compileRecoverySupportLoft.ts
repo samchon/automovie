@@ -98,51 +98,52 @@ export function compileRecoverySupportLoft(
       return interruptedRecovery(operator, { ...realized, value: null, errors: realized.errors.map(recoveryGeometryFinding), warnings });
     const generated: NonNullable<(typeof realized)["value"]> = realized.value!;
     const value: IAutoMovieRecoverySupportRealization = {
-        model: {
-          id: recipe.objectId,
-          name: null,
-          origin: "generated",
-          skeleton: null,
-          body: null,
-          asset: null,
-          materials: [],
-          parts: [
-            {
-              id: "lateral-surface",
-              name: null,
-              material: null,
-              attachedBone: null,
-              transform: null,
-              geometry: { type: "mesh", mesh: generated.mesh },
-            },
-          ],
-        },
-        construction: generated.construction,
-        generation: {
-          events: generated.events,
-          intervals: generated.intervals,
-          vertices: generated.mesh.positions.length / 3,
-          maximumBoundaryDefectMeters: generated.maximumBoundaryDefectMeters,
-          faceChordBoundMeters: generated.faceChordBoundMeters,
-          eventQualification: generated.eventQualification,
-        },
+      model: {
+        id: recipe.objectId,
+        name: null,
+        origin: "generated",
+        skeleton: null,
+        body: null,
+        asset: null,
+        materials: [],
+        parts: [
+          {
+            id: "lateral-surface",
+            name: null,
+            material: null,
+            attachedBone: null,
+            transform: null,
+            geometry: { type: "mesh", mesh: generated.mesh },
+          },
+        ],
+      },
+      construction: generated.construction,
+      generation: {
+        events: generated.events,
+        intervals: generated.intervals,
+        vertices: generated.mesh.positions.length / 3,
+        maximumBoundaryDefectMeters: generated.maximumBoundaryDefectMeters,
+        faceChordBoundMeters: generated.faceChordBoundMeters,
+        eventQualification: generated.eventQualification,
+      },
     };
     if (!realized.success)
       return interruptedRecovery(operator, { ...realized, value, errors: realized.errors.map(recoveryGeometryFinding), warnings });
     const completed: IAutoMovieRecoveryResult<IAutoMovieRecoverySupportRealization> = completeRecovery(
-      operator, "partial", value,
+      operator,
+      "partial",
+      value,
       [
         "Finite-view convex support approximation; physical concavity, end caps and interior remain unobserved, and enclosure is not certified",
       ],
     );
-    return { ...completed, warnings: [...(completed.warnings ?? []), ...warnings] };
+    return {
+      ...completed,
+      warnings: [...(completed.warnings ?? []), ...warnings],
+    };
   } catch (failure: unknown) {
-    return terminateRecovery(
-      operator,
-      "refused",
-      [
-        failure instanceof Error ? failure.message : String(failure),
-      ],
-    );
+    return terminateRecovery(operator, "refused", [
+      failure instanceof Error ? failure.message : String(failure),
+    ]);
   }
 }

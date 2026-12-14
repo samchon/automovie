@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -22,6 +21,7 @@ import type { ISelectiveSetDownGripMeasure } from "../grasp/ISelectiveSetDownGri
 import { mapHumanGripGeometryFinding } from "../grasp/mapHumanGripGeometryFinding";
 import { prepareHumanGripMaterial } from "../grasp/prepareHumanGripMaterial";
 import { prepareSelectiveSetDownGripMeasure } from "../grasp/prepareSelectiveSetDownGripMeasure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IGrasp } from "./IGrasp";
@@ -43,7 +43,9 @@ export function prepareAcquisition<Instant extends string>(
   const close = prepareCloseHumanGrip(body, props.side, grasp.kind);
   const digits = props.digits?.close ?? HUMAN_GRIP_CLOSING[grasp.kind];
   const target: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(closed);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
+      closed,
+    );
   if (!target.success) return (): typeof target => target;
   const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
     AutoMovieEngineRigidTransform.prepareRelative(target.value);
@@ -65,11 +67,16 @@ export function prepareAcquisition<Instant extends string>(
       AutoMovieMotionHumanAuthoring.over(context, [part]),
     )(humanOutgoingTrackSecond(closed, props.phases.end));
     if (!posed.success) return withContactWarnings(posed, target);
-    const pose: ReturnType<typeof assemble>["pose"] = assemble(posed.value).pose;
+    const pose: ReturnType<typeof assemble>["pose"] = assemble(
+      posed.value,
+    ).pose;
     const bone = read.map(pose)[index]!;
     const wrist = { point: bone.worldPosition, rotation: bone.worldRotation };
     let held: IGrasp["fingers"];
-    const warnings: IAutoMovieMotionError[] = [...(target.warnings ?? []), ...(posed.warnings ?? [])];
+    const warnings: IAutoMovieMotionError[] = [
+      ...(target.warnings ?? []),
+      ...(posed.warnings ?? []),
+    ];
     if (box?.shape.kind === "box" && measure !== undefined) {
       const fingers = grasp.fingers ?? {};
       const bones = body.poseResolution.resolveMap({
@@ -87,7 +94,10 @@ export function prepareAcquisition<Instant extends string>(
         ],
       });
       const received = measure(bones);
-      const contact: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = received.selected(box.shape, box.frame);
+      const contact: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = received.selected(
+        box.shape,
+        box.frame,
+      );
       for (const source of contact.warnings ?? [])
         warnings.push(mapHumanGripGeometryFinding(source, context.offset + closed, context.subject));
       if (!contact.success)
@@ -114,6 +124,10 @@ export function prepareAcquisition<Instant extends string>(
       if (material?.(wrist, fingers.joints) === false) return { success: true, value: undefined, warnings };
       held = fingers.joints;
     }
-    return { success: true, value: acquiredGrip(grasp, props.target, local, rest, wrist, held), warnings };
+    return {
+      success: true,
+      value: acquiredGrip(grasp, props.target, local, rest, wrist, held),
+      warnings,
+    };
   };
 }

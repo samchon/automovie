@@ -6,8 +6,8 @@ import type {
 import { ellipsePerimeterRamanujan1 } from "../ellipse-atlas/ellipsePerimeterRamanujan1";
 import { circleDirections } from "../primitive-meshing/circleDirections";
 import {
-  add as addVector3,
   addScaled,
+  add as addVector3,
   cross as crossVector3,
   dot,
   length as lengthVector3,
@@ -71,7 +71,10 @@ export function resolveHumanoidRingModules(
   const modules: IAutoMovieResolveHumanoidRingModules.IModule[] = [];
   const emitted: Set<string> = new Set();
   // A polygon closes by index, so it needs no repeated seam vertex.
-  const directions: (readonly [number, number])[] = circleDirections(SIDES).slice(0, SIDES);
+  const directions: (readonly [number, number])[] = circleDirections(SIDES).slice(
+    0,
+    SIDES,
+  );
   function add(
     bone: IAutoMovieResolveHumanoidRingModules.IBone,
     sections: ISection[],
@@ -210,7 +213,11 @@ export function resolveHumanoidRingModules(
   );
   // Duplicating the rib cage on the lumbar carrier exposes its upper
   // facets when the chest twists.
-  const shoulderRing: ISection = section(shoulderCentre, chest.radius, shoulderBreadth);
+  const shoulderRing: ISection = section(
+    shoulderCentre,
+    chest.radius,
+    shoulderBreadth,
+  );
   const socket: ISection = lumbarSocket(lumbarRing, chestRing, shoulderRing);
   add(
     spine,
@@ -470,7 +477,11 @@ export function resolveHumanoidRingModules(
       );
     }
     // As at the knuckles, the cap must reach the foremost root.
-    const forefoot: IAutoMovieVector3 = addScaled(centred(toeCentre), footAxis, forward);
+    const forefoot: IAutoMovieVector3 = addScaled(
+      centred(toeCentre),
+      footAxis,
+      forward,
+    );
     // Heel and ball sockets share the lowest plantar plane. Extend each
     // section to that plane while keeping its dorsal edge and width.
     const sole: number = Math.min(
@@ -480,7 +491,11 @@ export function resolveHumanoidRingModules(
     );
     function planted(centre: IAutoMovieVector3, halfHeight: number, breadth: number): ISection {
       const halfDepth: number = (centre.y + halfHeight - sole) / 2;
-      return { centre: { ...centre, y: sole + halfDepth }, depth: halfDepth, breadth };
+      return {
+        centre: { ...centre, y: sole + halfDepth },
+        depth: halfDepth,
+        breadth,
+      };
     }
     const tread: ISection = planted(centred(midfootCentre), depth, footWidth);
     add(

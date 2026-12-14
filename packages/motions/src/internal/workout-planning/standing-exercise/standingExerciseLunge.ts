@@ -35,7 +35,10 @@ export function standingExerciseLunge(
     context,
     context.params.side ?? "right",
   );
-  const reps: number[] = Array.from({ length: context.params.count ?? 3 }, (_, i: number) => i + 1);
+  const reps: number[] = Array.from(
+    { length: context.params.count ?? 3 },
+    (_, i: number) => i + 1,
+  );
   return {
     steps: standingExerciseLungeSteps(tempo, top, stride, stride.bottom),
     contacts: [

@@ -125,11 +125,7 @@ export function prepareWalkPosture(
           hips,
           leftToes: [reached.left.toes, 0, 0],
           rightToes: [reached.right.toes, 0, 0],
-          chest: [
-            inclined.joints.chest?.[0] ?? 0,
-            0,
-            -hips[2],
-          ],
+          chest: [inclined.joints.chest?.[0] ?? 0, 0, -hips[2]],
         };
         if (swinging) {
         // The arms hang their standing clearance out from the body plus the

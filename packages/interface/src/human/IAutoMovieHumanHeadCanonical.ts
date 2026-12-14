@@ -1,7 +1,7 @@
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieViewCurves } from "../construction/IAutoMovieViewCurves";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieHumanHeadCanonicalClosureUnrequested } from "./IAutoMovieHumanHeadCanonicalClosureUnrequested";
 import type { IAutoMovieHumanHeadLayout } from "./IAutoMovieHumanHeadLayout";
 import type { IAutoMovieHumanHeadNeckLayout } from "./IAutoMovieHumanHeadNeckLayout";

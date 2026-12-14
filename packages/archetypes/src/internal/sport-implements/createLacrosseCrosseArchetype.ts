@@ -15,7 +15,11 @@ export function createLacrosseCrosseArchetype(
   AutoMovieArchetypeLacrosseCrosse.Affordance,
   AutoMovieArchetypeLacrosseCrosse.Dimension
 > {
-  const admitted = drawStickBuild<AutoMovieArchetypeLacrosseCrosse.Affordance>("lacrosse", params, seed);
+  const admitted = drawStickBuild<AutoMovieArchetypeLacrosseCrosse.Affordance>(
+    "lacrosse",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   const length: number = d.length!;

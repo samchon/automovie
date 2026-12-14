@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionInterval,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { brachiationPrepare } from "../internal/motion-brachiation/brachiationPrepare";
-import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
+import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 
 /** Point-mass travel between overhead holds. */
 export namespace AutoMovieEngineMotionBrachiation {

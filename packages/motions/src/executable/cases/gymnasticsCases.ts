@@ -18,7 +18,6 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { AutoMovieMotionHumanGymnastics } from "../../sport/AutoMovieMotionHumanGymnastics";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -26,6 +25,7 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 const TEMPLATE: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanGymnastics.IParams> =
   AutoMovieMotionHumanGymnastics.handstand;

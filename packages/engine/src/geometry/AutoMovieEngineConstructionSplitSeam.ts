@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { createConstructionSplitSeam } from "../internal/construction-split/createConstructionSplitSeam";

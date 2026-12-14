@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderRollHelper } from "../../scene/IAutoMovieRenderRollHelper";
-import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";

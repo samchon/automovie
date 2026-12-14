@@ -1,6 +1,6 @@
 import {
-  type IAutoMovieConstraintError,
   IAutoMovieLight,
+  type IAutoMovieConstraintError,
   type IAutoMovieLightChannelProperty,
   type IAutoMovieLightOverride,
   type IAutoMovieLightPointer,
@@ -45,14 +45,16 @@ export function resolveShotLighting(
       prepared = prepareSampleClip(clip, path);
     } catch (error) {
       if (!(error instanceof ClipPlaybackInputError)) throw error;
-      errors.push(lightError({
-        kind: error.kind,
-        path: error.path,
-        value: error.value,
-        expected: "The light motion clip has sampleable tracks.",
-        reason: error.message,
-        fix: "Correct the named light motion track or clip duration.",
-      }));
+      errors.push(
+        lightError({
+          kind: error.kind,
+          path: error.path,
+          value: error.value,
+          expected: "The light motion clip has sampleable tracks.",
+          reason: error.message,
+          fix: "Correct the named light motion track or clip duration.",
+        }),
+      );
       continue;
     }
     for (const [track, { channel, value }] of prepared.sample(input.seconds).entries()) {
@@ -108,12 +110,16 @@ export function resolveShotLighting(
     }
   }
 
-  const value: IAutoMovieLight[] = input.lights.map((light: IAutoMovieLight): IAutoMovieLight => {
-    const override: IAutoMovieLightOverride | undefined = overrides.get(
-      light.id,
-    );
-    return override === undefined ? light : applyLightOverride(light, override);
-  });
+  const value: IAutoMovieLight[] = input.lights.map(
+    (light: IAutoMovieLight): IAutoMovieLight => {
+      const override: IAutoMovieLightOverride | undefined = overrides.get(
+        light.id,
+      );
+      return override === undefined
+        ? light
+        : applyLightOverride(light, override);
+    },
+  );
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };

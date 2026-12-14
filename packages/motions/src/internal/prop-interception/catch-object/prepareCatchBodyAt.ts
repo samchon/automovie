@@ -17,8 +17,13 @@ import { prepareExternalHumanFrame } from "../../reference-frames/prepareExterna
 export function prepareCatchBodyAt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IParams>,
 ): (t: number) => IAutoMovieRigidTransform {
-  const root: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(context, { type: "root" });
-  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const root: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
+    context,
+    { type: "root" },
+  );
+  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+    { x: 0, y: 1, z: 0 },
+  );
   const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   return (t: number): IAutoMovieRigidTransform => {
     const pose: IAutoMovieRigidTransform = root.pose(t);

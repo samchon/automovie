@@ -47,9 +47,7 @@ export function root(
       STAND_SWAY_FREQUENCY,
     );
   const quarters: number =
-    stand.sway === 0
-      ? 0
-      : Math.ceil(4 * STAND_SWAY_FREQUENCY * (end - settle));
+    stand.sway === 0 ? 0 : Math.ceil(4 * STAND_SWAY_FREQUENCY * (end - settle));
   const times: readonly number[] = [
     ...SHARES.map((ratio: number): number => ratio * settle),
     ...Array.from(

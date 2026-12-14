@@ -1,22 +1,22 @@
 import type {
-  IAutoMovieResult,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { HUMAN_OBJECT_TRAVEL_TOLERANCES } from "./check-human-object-admission/HUMAN_OBJECT_TRAVEL_TOLERANCES";
 import type { IHumanObjectTravelTolerance } from "./check-human-object-admission/IHumanObjectTravelTolerance";
 import { readHumanObjectPropKind } from "./check-human-object-admission/readHumanObjectPropKind";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Check required object kind, sites, travel, and custody at the requested film second. */
 export function checkHumanObjectAdmission(
@@ -29,7 +29,11 @@ export function checkHumanObjectAdmission(
     prepared = readHumanValidation(context, () => context.prop(props.prop), props.time);
   } catch (error: unknown) {
     if (!isHumanMissing(error, "prop", props.prop)) throw error;
-    return { success: false, value: null, errors: [toHumanMotionError({ ...error, axis: "prop" }, t)] };
+    return {
+      success: false,
+      value: null,
+      errors: [toHumanMotionError({ ...error, axis: "prop" }, t)],
+    };
   }
   if (!prepared.success) return prepared;
   const reader: IAutoMovieMotionHumanPropReader = prepared.value;
@@ -48,7 +52,10 @@ export function checkHumanObjectAdmission(
   }
   const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
   if (props.sites !== undefined) {
-    const sites: string[] = [...Object.keys(prop.points), ...affordances.map(({ id }) => id)];
+    const sites: string[] = [
+      ...Object.keys(prop.points),
+      ...affordances.map(({ id }) => id),
+    ];
     const declared = new Set(sites);
     for (const [i, site] of props.sites.entries())
       if (!declared.has(site)) findings.push({
@@ -65,7 +72,9 @@ export function checkHumanObjectAdmission(
     articulations ??= new Map(affordances
       .filter(({ kind }) => HUMAN_OBJECT_TRAVEL_TOLERANCES[kind] !== undefined)
       .map((affordance) => [affordance.id, affordance] as const));
-    const articulation: IAutoMovieAffordance | undefined = articulations.get(joint.articulation);
+    const articulation: IAutoMovieAffordance | undefined = articulations.get(
+      joint.articulation,
+    );
     if (articulation === undefined) {
       findings.push({
         axis: `joints[${i}].articulation`,
@@ -123,7 +132,15 @@ export function checkHumanObjectAdmission(
       });
   }
   if (findings.length === 0) return { success: true, value: null };
-  return humanValidationFailure(context, findings.map((finding): IHumanMotionAbortProps => ({
-    ...finding, kind: "affordance",
-  })), props.time, prop.fixed === true ? prop.frame.position : undefined);
+  return humanValidationFailure(
+    context,
+    findings.map(
+      (finding): IHumanMotionAbortProps => ({
+        ...finding,
+        kind: "affordance",
+      }),
+    ),
+    props.time,
+    prop.fixed === true ? prop.frame.position : undefined,
+  );
 }

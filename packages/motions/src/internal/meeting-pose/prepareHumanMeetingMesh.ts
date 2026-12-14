@@ -1,13 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
-
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IAnchor as IHumanHoldMeshAnchor } from "../interaction-mesh/human-hold-mesh/IAnchor";
 import type { IContact as IHumanHoldMeshContact } from "../interaction-mesh/human-hold-mesh/IContact";
 import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
@@ -18,7 +18,6 @@ import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
 import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
 import { requireHumanMeetingMeshKey } from "./requireHumanMeetingMeshKey";
 import { requireHumanMeetingMeshSubject } from "./requireHumanMeetingMeshSubject";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Adapt the bodies to the meeting's contacts and place every role. */
 export function prepareHumanMeetingMesh(
@@ -41,7 +40,10 @@ export function prepareHumanMeetingMesh(
     });
   const keys: IAutoMovieMotionHumanMeeting.IMeshKey[] = [];
   for (const role of roles) {
-    const key: ReturnType<typeof requireHumanMeetingMeshKey> = requireHumanMeetingMeshKey(props, role);
+    const key: ReturnType<typeof requireHumanMeetingMeshKey> = requireHumanMeetingMeshKey(
+      props,
+      role,
+    );
     if (!key.success) return key;
     keys.push(key.value);
   }
@@ -65,7 +67,10 @@ export function prepareHumanMeetingMesh(
     }
     if (subject === context.subject) bodies.push(context.body);
     else {
-      const body: ReturnType<typeof readHumanPerformerBinding> = readHumanPerformerBinding(context, subject);
+      const body: ReturnType<typeof readHumanPerformerBinding> = readHumanPerformerBinding(
+        context,
+        subject,
+      );
       if (!body.success) return body;
       bodies.push(body.value.body);
     }
@@ -104,12 +109,25 @@ export function prepareHumanMeetingMesh(
   } else {
     for (const [i, edge] of props.contacts.entries()) {
       const a: ReturnType<typeof requireHumanMeetingMeshBone> =
-        requireHumanMeetingMeshBone(keys[0]!, edge.a, `contacts[${i}].a`, props.roles[0]);
+        requireHumanMeetingMeshBone(
+          keys[0]!,
+          edge.a,
+          `contacts[${i}].a`,
+          props.roles[0],
+        );
       if (!a.success) return a;
       const b: ReturnType<typeof requireHumanMeetingMeshBone> =
-        requireHumanMeetingMeshBone(keys[1]!, edge.b, `contacts[${i}].b`, props.roles[1]);
+        requireHumanMeetingMeshBone(
+          keys[1]!,
+          edge.b,
+          `contacts[${i}].b`,
+          props.roles[1],
+        );
       if (!b.success) return b;
-      contacts.push({ a: { role: 0, bone: edge.a }, b: { role: 1, bone: edge.b } });
+      contacts.push({
+        a: { role: 0, bone: edge.a },
+        b: { role: 1, bone: edge.b },
+      });
     }
   }
   const adapted: ReturnType<ReturnType<typeof humanHoldMeshPrepareAdapt>> =

@@ -25,7 +25,16 @@ export function prepareCheckedPlaybackTimeline(
     reason: string,
     fix: string,
   ): void {
-    errors.push({ domain: "constraint", kind, severity: "error", path, value, expected, reason, fix });
+    errors.push({
+      domain: "constraint",
+      kind,
+      severity: "error",
+      path,
+      value,
+      expected,
+      reason,
+      fix,
+    });
   }
   if (sequence.shots.length === 0)
     report("type", "$input.sequence.shots", sequence.shots, "A nonempty shot sequence",
@@ -36,12 +45,16 @@ export function prepareCheckedPlaybackTimeline(
   for (const [index, shot] of shots.entries()) {
     const existing: IAuthoredShot | undefined = shotById.get(shot.id);
     if (existing !== undefined) {
-      report("type", `$input.shots[${index}].id`, shot.id, "A unique source shot id",
+      report(
+        "type",
+        `$input.shots[${index}].id`,
+        shot.id,
+        "A unique source shot id",
         `shot id "${shot.id}" is duplicated at shots[${index}].id; first declared at shots[${existing.index}].id`,
-        "Supply one source shot for each id the cut plays.");
+        "Supply one source shot for each id the cut plays.",
+      );
       ambiguous.add(shot.id);
-    }
-    else shotById.set(shot.id, { shot, index });
+    } else shotById.set(shot.id, { shot, index });
   }
   const entries: IAutoMoviePlaybackEntry[] = [];
   let cursor: number | null = 0;
@@ -60,9 +73,15 @@ export function prepareCheckedPlaybackTimeline(
         `sequence shot "${entry.shot}" at sequence.shots[${index}].shot was not provided`,
         "Supply the source shot or change the sequence entry.");
     const rate: number = entry.playbackRate ?? 1;
-    const played: number | null = found === undefined ? null : (entry.trim?.duration ?? found.shot.duration) / rate;
-    const start: number | null = cursor === null ? null : cursor - (entry.transition?.duration ?? 0);
-    const end: number | null = start === null || played === null ? null : start + played;
+    const played: number | null = found === undefined
+      ? null
+      : (entry.trim?.duration ?? found.shot.duration) / rate;
+    const start: number | null = cursor === null
+      ? null
+      : cursor - (entry.transition?.duration ?? 0);
+    const end: number | null = start === null || played === null
+      ? null
+      : start + played;
     const invalidRate: boolean =
       rate !== 1 &&
       (rate <= 0 ||
@@ -80,7 +99,10 @@ export function prepareCheckedPlaybackTimeline(
     cursor = end;
     if (start !== null && played !== null && end !== null) {
       entries.push({
-        entry: index, shot: entry.shot, start, played,
+        entry: index,
+        shot: entry.shot,
+        start,
+        played,
         offset: entry.trim?.start ?? 0,
         ...(rate === 1 ? {} : { playbackRate: rate }),
       });
@@ -91,5 +113,9 @@ export function prepareCheckedPlaybackTimeline(
     { timeline: { entries, runtime: prefixEnd }, shotById };
   return errors.length === 0
     ? { success: true, value }
-    : { success: false, value: entries.length === 0 ? null : { ...value, cueEnd }, errors };
+    : {
+        success: false,
+        value: entries.length === 0 ? null : { ...value, cueEnd },
+        errors,
+      };
 }

@@ -36,8 +36,15 @@ export function admitHumanKeyCurve<T>(
     error.location?.point, error.severity);
   }
   const notices: Pick<IAutoMovieResult<T, IAutoMovieMotionError>, "warnings"> =
-    result.warnings === undefined ? {} : { warnings: result.warnings.map(locate) };
+    result.warnings === undefined
+      ? {}
+      : { warnings: result.warnings.map(locate) };
   return result.success
     ? { success: true, value: result.value, ...notices }
-    : { success: false, value: null, errors: result.errors.map(locate), ...notices };
+    : {
+        success: false,
+        value: null,
+        errors: result.errors.map(locate),
+        ...notices,
+      };
 }

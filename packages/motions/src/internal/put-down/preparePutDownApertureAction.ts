@@ -21,6 +21,10 @@ export function preparePutDownApertureAction(
       interrupts: PUT_DOWN_CUTS,
       overlay: true,
     });
-  return staged.warnings === undefined ? prepared
-    : { ...prepared, warnings: [...staged.warnings, ...(prepared.warnings ?? [])] };
+  return staged.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...staged.warnings, ...(prepared.warnings ?? [])],
+      };
 }

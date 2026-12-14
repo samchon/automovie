@@ -10,9 +10,9 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShapeBox,
+  IAutoMovieResolvedBone,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -26,16 +26,23 @@ export function prepareSelectiveSetDownPinch(
   side: AutoMovieHumanSide,
   shape: IAutoMoviePhysicalShapeBox,
 ): IAutoMovieResult<Pick<IAutoMovieMotionHumanHand.IPinched, "joints" | "item"> | undefined, IAutoMovieGeometryError | IAutoMovieMotionError, null> {
-  const fitted: ReturnType<typeof opposedPads> = opposedPads(body, side, shape, {
-    skeleton: body.skeleton.id,
-    root: null,
-    joints: joints(HumanHandShape(side, "flat")),
-  });
+  const fitted: ReturnType<typeof opposedPads> = opposedPads(
+    body,
+    side,
+    shape,
+    {
+      skeleton: body.skeleton.id,
+      root: null,
+      joints: joints(HumanHandShape(side, "flat")),
+    },
+  );
   if (!fitted.success) return fitted;
   const fit: NonNullable<typeof fitted.value> | undefined = fitted.value;
   if (fit === undefined) return { ...fitted, value: undefined };
   const wrist: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
-  const shown: IAutoMovieResolvedBone = preparePoseBones(body, [wrist])(fit.pose)[
+  const shown: IAutoMovieResolvedBone = preparePoseBones(body, [wrist])(
+    fit.pose,
+  )[
     AutoMovieEngineBoneIndex[wrist]
   ]!;
   const item: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(

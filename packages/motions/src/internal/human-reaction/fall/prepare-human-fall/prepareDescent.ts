@@ -4,7 +4,10 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieResult, IAutoMovieTrajectoryIntegrationError } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieTrajectoryIntegrationError,
+} from "@automovie/interface";
 
 import type { IDescent } from "./IDescent";
 import type { IState } from "./IState";
@@ -41,5 +44,9 @@ export function prepareDescent(
     through,
     AutoMovieEngineFilmTolerance.REFINEMENT / (10 * fastest),
   );
-  return { success: true, value: { end, at }, ...(integrated.warnings === undefined ? {} : { warnings: integrated.warnings }) };
+  return {
+    success: true,
+    value: { end, at },
+    ...(integrated.warnings === undefined ? {} : { warnings: integrated.warnings }),
+  };
 }

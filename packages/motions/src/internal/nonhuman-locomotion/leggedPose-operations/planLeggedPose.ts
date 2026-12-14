@@ -32,11 +32,11 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
 
-import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { HUMAN_PATH_FINEST } from "../../action-preparation/HUMAN_PATH_FINEST";
 import { RADIANS } from "../../angle-units/RADIANS";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import { type ILeggedArticulationKey } from "../leggedArticulation-operations/ILeggedArticulationKey";
 import { type LeggedArticulationGuide } from "../leggedArticulation-operations/LeggedArticulationGuide";
 import { STRAIGHT } from "../leggedArticulation-operations/STRAIGHT";
@@ -48,6 +48,8 @@ import { prepareLeggedArticulationProjection } from "../leggedArticulation-opera
 import { prepareLeggedReachAdjustment } from "../leggedArticulation-operations/prepareLeggedReachAdjustment";
 import { prepareLeggedTwoBoneDynamic } from "../leggedArticulation-operations/prepareLeggedTwoBoneDynamic";
 import { readLeggedArticulationSide } from "../leggedArticulation-operations/readLeggedArticulationSide";
+import type { ILeggedFittedArticulationGoal } from "../leggedFittedArticulation-operations/ILeggedFittedArticulationGoal";
+import { readLeggedAttitudeDegrees } from "../leggedFittedArticulation-operations/readLeggedAttitudeDegrees";
 import { leggedRange } from "../leggedRange";
 import { type ILeggedSwingFoldBound } from "../leggedSwingFold-operations/ILeggedSwingFoldBound";
 import { bindLeggedSwingFold } from "../leggedSwingFold-operations/bindLeggedSwingFold";
@@ -56,9 +58,7 @@ import { readLeggedTableGait } from "../leggedTable-operations/readLeggedTableGa
 import { readLeggedTableLead } from "../leggedTable-operations/readLeggedTableLead";
 import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
 import { wrapLeggedTablePhase } from "../leggedTable-operations/wrapLeggedTablePhase";
-import type { ILeggedFittedArticulationGoal } from "../leggedFittedArticulation-operations/ILeggedFittedArticulationGoal";
 import { prepareLeggedFittedArticulation } from "../prepareLeggedFittedArticulation";
-import { readLeggedAttitudeDegrees } from "../leggedFittedArticulation-operations/readLeggedAttitudeDegrees";
 import { prepareLeggedGround } from "../prepareLeggedGround";
 import { refuseLeggedPosture } from "../refuseLeggedPosture";
 import type { ILeggedPoseArticulationKey } from "./ILeggedPoseArticulationKey";
@@ -134,7 +134,9 @@ export function planLeggedPose<
   // over the remaining swing).
   function carrier(t: number): IAutoMovieTransform {
     if (t >= from && (!moving || t <= ending)) return trajectory.at(t).placement;
-    const edge: IAutoMovieMotionTrajectory.IState = t < from ? opening : closing;
+    const edge: IAutoMovieMotionTrajectory.IState = t < from
+      ? opening
+      : closing;
     const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       edge.placement.rotation,
       {
@@ -199,15 +201,17 @@ export function planLeggedPose<
           rotation: bone.rest.rotation,
         },
         axes: bone.joint.axes,
-        limit: limit.type === "clinical" ? {
-          type: "clinical",
-          constraint: {
-            ...limit.constraint,
-            flexion: interior(limit.constraint.flexion),
-            abduction: interior(limit.constraint.abduction),
-            twist: interior(limit.constraint.twist),
-          },
-        } : limit,
+        limit: limit.type === "clinical"
+          ? {
+              type: "clinical",
+              constraint: {
+                ...limit.constraint,
+                flexion: interior(limit.constraint.flexion),
+                abduction: interior(limit.constraint.abduction),
+                twist: interior(limit.constraint.twist),
+              },
+            }
+          : limit,
       });
     }
     const parent: Link | null = boneOf(effector.chain[0]!)?.parent ?? null;
@@ -245,7 +249,9 @@ export function planLeggedPose<
         rest.links[effector.chain[0]!].position.z;
       mount += Math.min(Math.max(0, offset), Math.max(Math.min(0, offset), sole.z - mount));
     }
-    const windows: IAutoMovieMotionStride.IWindow[] = own.map(({ start, end }) => ({ start, end }));
+    const windows: IAutoMovieMotionStride.IWindow[] = own.map(
+      ({ start, end }) => ({ start, end }),
+    );
     // A moving cut can start during a swing. Restore the preceding
     // touchdown and lift on the opening stride's clock so the full
     // swing drives both the travel rate and its height. Keep published
@@ -319,12 +325,15 @@ export function planLeggedPose<
     const long: boolean = passes.some(Boolean);
     if (long && traverse === undefined) {
       const ramp: number = LEGGED_POSE_SWING_KEYS[0]!;
-      const prepared: ReturnType<typeof AutoMovieEngineMotionKeyCurve.prepare> = AutoMovieEngineMotionKeyCurve.prepare([
-        { type: "stop", time: 0, value: 0 },
-        { type: "velocity", time: ramp, value: ramp, velocity: 1 },
-        { type: "velocity", time: 1 - ramp, value: 1 - ramp, velocity: 1 },
-        { type: "stop", time: 1, value: 1 },
-      ], { peak: false });
+      const prepared: ReturnType<typeof AutoMovieEngineMotionKeyCurve.prepare> = AutoMovieEngineMotionKeyCurve.prepare(
+        [
+          { type: "stop", time: 0, value: 0 },
+          { type: "velocity", time: ramp, value: ramp, velocity: 1 },
+          { type: "velocity", time: 1 - ramp, value: 1 - ramp, velocity: 1 },
+          { type: "stop", time: 1, value: 1 },
+        ],
+        { peak: false },
+      );
       if (!prepared.success)
         return refuseLeggedPosture("entity.effectors", effector.id,
           "Give a monotone swing traversal.", prepared.errors[0]!.reason);
@@ -471,7 +480,12 @@ export function planLeggedPose<
           `the rig has no unlocked spherical link ${link} hanging from another`,
         );
       bones.push(bone);
-      project.push(AutoMovieEngineMotionChain.prepareProjectRotation(bone.joint.limit, bone.joint.axes));
+      project.push(
+        AutoMovieEngineMotionChain.prepareProjectRotation(
+          bone.joint.limit,
+          bone.joint.axes,
+        ),
+      );
       const children: readonly IAutoMovieArticulatedRig.IBone<Link>[] =
         entity.rig.bones.filter(
           (child: IAutoMovieArticulatedRig.IBone<Link>): boolean =>
@@ -606,14 +620,19 @@ export function planLeggedPose<
   // under the advancing mount can cross a step in the middle of stance.
   // A transverse pair at each plant separates cross-slope from staggered
   // touchdown heights. Between plants both heights follow the same swing.
-  const across: number[][] | undefined = ground === undefined ? undefined :
-    limbs.map(({ sole, stride }) => stride.stances.map(({ position, heading }): number => {
-      const width: number = 2 * sole.x;
-      return width === 0 ? position.y : ground.height(
-        position.x - width * Math.cos(heading * RADIANS),
-        position.z + width * Math.sin(heading * RADIANS),
+  const across: number[][] | undefined = ground === undefined
+    ? undefined
+    : limbs.map(({ sole, stride }) =>
+        stride.stances.map(({ position, heading }): number => {
+          const width: number = 2 * sole.x;
+          return width === 0
+            ? position.y
+            : ground.height(
+                position.x - width * Math.cos(heading * RADIANS),
+                position.z + width * Math.sin(heading * RADIANS),
+              );
+        }),
       );
-    }));
   let unevenGround: boolean = false;
   if (ground !== undefined) {
     if (ground.normal !== undefined || ground.sample !== undefined) {
@@ -764,9 +783,11 @@ export function planLeggedPose<
       (!limb.exact || limb.side === null || limb.chain.some(({ limit }) => limit.type !== "free")),
   );
   const projections: ReturnType<typeof prepareLeggedArticulationProjection>[] =
-    limbs.map((limb, k) => verifyPath[k] || limb.side !== null
-      ? prepareLeggedArticulationProjection(limb.chain)
-      : []);
+    limbs.map((limb, k) =>
+      verifyPath[k] || limb.side !== null
+        ? prepareLeggedArticulationProjection(limb.chain)
+        : [],
+    );
   const finishSolvers: ReadonlyMap<
     number,
     ReturnType<typeof prepareLeggedTwoBoneDynamic>
@@ -873,8 +894,10 @@ export function planLeggedPose<
       for (const [k, foot] of feet.entries()) {
         const row: number[] = across![k]!;
         const a: number = row[foot.stance]!;
-        heights.push(foot.position.y, foot.planted ? a :
-          a + jerk(foot.swing) * (row[foot.stance + 1]! - a));
+        heights.push(
+          foot.position.y,
+          foot.planted ? a : a + jerk(foot.swing) * (row[foot.stance + 1]! - a),
+        );
       }
       let at: number = 0;
       const fit: ReturnType<typeof fitted> = fitted(placement, {
@@ -944,7 +967,13 @@ export function planLeggedPose<
       links: frames({ root, links: { ...links }, travels: {} }),
       translated: false,
     };
-    const row: ILeggedPoseCarried<Link> = { root, links, body, goals, speed: state.speed };
+    const row: ILeggedPoseCarried<Link> = {
+      root,
+      links,
+      body,
+      goals,
+      speed: state.speed,
+    };
     if (height !== undefined) return row;
     // The legs cap the body's height: it sinks as far as the farthest tip
     // needs to lie within its leg's soft reach of the leg's first joint, so
@@ -1099,13 +1128,15 @@ export function planLeggedPose<
         i === 0 ? parent : frames[i - 1]!;
       // The pair's point is the tip's joint as FABRIK turned the links after
       // it; reuse the pair's prepared two-bone solver with this live offset.
-      const pair: IAutoMovieMotionChain.IReachResult = finishSolvers[k]!.get(i)!({
-        base: [turned[i]!, turned[i + 1]!],
-        parent: base,
-        target: goal.tip,
-        point,
-        pole: middle,
-      });
+      const pair: IAutoMovieMotionChain.IReachResult = finishSolvers[k]!.get(i)!(
+        {
+          base: [turned[i]!, turned[i + 1]!],
+          parent: base,
+          target: goal.tip,
+          point,
+          pole: middle,
+        },
+      );
       // Out of the pair's span the closed form leaves the posture as it was.
       const distance: number = Math.sqrt(squared);
       if (
@@ -1306,9 +1337,15 @@ export function planLeggedPose<
   // acceleration error of one ulp per height at body scale over the
   // shortest resolvable key interval, leaving the audit bound intact.
   const roundoff: number = 4 * Number.EPSILON * props.withers / HUMAN_PATH_FINEST ** 2;
-  const downward: number = Math.max(0, AutoMovieEngineGravity.STANDARD - roundoff);
-  const events: number[] = traverse === undefined ? [] :
-    [...phaseTimes].filter((t) => t >= from && t <= last).sort((a, b) => a - b);
+  const downward: number = Math.max(
+    0,
+    AutoMovieEngineGravity.STANDARD - roundoff,
+  );
+  const events: number[] = traverse === undefined
+    ? []
+    : [...phaseTimes].filter((t) => t >= from && t <= last).sort(
+        (a, b) => a - b,
+      );
   // A leg can cap the body inside a swing segment. Refine the upper
   // height profile where a ballistic arc misses it by a film unit.
   function witness(t: number): ILeggedPoseCarried<Link> {
@@ -1342,8 +1379,7 @@ export function planLeggedPose<
     }, downward);
   // Use the prepared profile itself. Taking another pointwise minimum
   // with a fresh reach cap would reintroduce downward velocity jumps.
-  if (ceiling !== null)
-    for (const [t, row] of rows) lower(row, ceiling(t));
+  if (ceiling !== null) for (const [t, row] of rows) lower(row, ceiling(t));
   function carried(t: number): ILeggedPoseCarried<Link> {
     return unconstrained(t, ceiling?.(t));
   }
@@ -1361,7 +1397,12 @@ export function planLeggedPose<
     limbs.map((limb: ILeggedPoseLimb<Link>, k: number) =>
       articulations[k] === null || limb.side === null
         ? null
-        : prepareLeggedArticulationClosure(limb.chain, limb.side, projections[k]!, limb.advances),
+        : prepareLeggedArticulationClosure(
+            limb.chain,
+            limb.side,
+            projections[k]!,
+            limb.advances,
+          ),
     );
 
   if (verifyPath.some(Boolean)) {
@@ -1387,7 +1428,10 @@ export function planLeggedPose<
         projections[k]!;
       const adjust: ReturnType<typeof prepareLeggedReachAdjustment> =
         prepareLeggedReachAdjustment(
-          project, limb.advances, limb.point, limb.length,
+          project,
+          limb.advances,
+          limb.point,
+          limb.length,
           close === null ? undefined : limb.chain,
         );
       // Refine a rigid task at the film's positional resolution.
@@ -1395,7 +1439,10 @@ export function planLeggedPose<
         ? AutoMovieEngineFilmTolerance.RIGID
         : AutoMovieEngineFilmTolerance.REFINEMENT;
       function hold(turns: readonly IAutoMovieQuaternion[]): IAutoMovieQuaternion[] {
-        return turns.map((turn: IAutoMovieQuaternion, j: number): IAutoMovieQuaternion => project[j]!(turn));
+        return turns.map(
+          (turn: IAutoMovieQuaternion, j: number): IAutoMovieQuaternion =>
+            project[j]!(turn),
+        );
       }
       const tipLink: Link = limb.effector.link;
       // The tip from its parent's frame for an exact carriage, and the full read
@@ -1410,14 +1457,18 @@ export function planLeggedPose<
         rotations: readonly IAutoMovieQuaternion[],
       ): IAutoMovieRigidTransform {
         const { root, links, body }: ILeggedPoseCarried<Link> = carriedKey(t);
-        const held: readonly IAutoMovieQuaternion[] = close === null ? hold(rotations) : rotations;
+        const held: readonly IAutoMovieQuaternion[] = close === null
+          ? hold(rotations)
+          : rotations;
         let tip: IAutoMovieRigidTransform | undefined;
         // A capped carriage approximates the recomposed world positions.
         // Only a frame from the ordinary read is exact enough to lend here.
         if (!body.translated)
           tip = fromParent?.(body.links[limb.parent]!, held);
         if (tip === undefined) {
-          const driven: Partial<Record<Link, IAutoMovieQuaternion>> = { ...links };
+          const driven: Partial<Record<Link, IAutoMovieQuaternion>> = {
+            ...links,
+          };
           for (const [j, link] of limb.effector.chain.entries())
             driven[link] = held[j]!;
           tip = display({ root, links: driven, travels: {} })[tipLink]!;
@@ -1430,7 +1481,7 @@ export function planLeggedPose<
           rotation: tip.rotation,
         };
       }
-          const fitted: ReturnType<typeof prepareLeggedFittedArticulation> = prepareLeggedFittedArticulation({
+      const fitted: ReturnType<typeof prepareLeggedFittedArticulation> = prepareLeggedFittedArticulation({
         times,
         rates: stanceRates(limb.stride.stances),
         fit: (t: number): readonly IAutoMovieQuaternion[] => {
@@ -1535,21 +1586,29 @@ export function planLeggedPose<
     const empty: Partial<Record<Link, IAutoMovieRigidTransform>> = {};
     const frames: typeof carriedFrames = active.length === 0
       ? () => empty
-      : prepared.links?.(active) ?? carriedFrames;
+      : (prepared.links?.(active) ?? carriedFrames);
     return (t: number): ILeggedPoseCarried<Link> =>
       unconstrained(t, ceiling(t), requested, frames);
   }
   const displayed: (t: number) => ILeggedPoseCarried<Link> = prepareCarriage(
-    allGoals.filter((k: number): boolean => articulations[k] === null || closers[k] !== null),
+    allGoals.filter(
+      (k: number): boolean => articulations[k] === null || closers[k] !== null,
+    ),
     tail === null ? [] : [tail.parent, tail.links[0]!],
   );
-  const rootCarriage: (t: number) => ILeggedPoseCarried<Link> = prepareCarriage([], []);
+  const rootCarriage: (t: number) => ILeggedPoseCarried<Link> = prepareCarriage(
+    [],
+    [],
+  );
 
   // Prepare the tail's whole response before a caller samples the plan.
   // The same carriage supplies its knot frames and the frame at a sample.
   function prepareTail(): IAutoMovieSecondaryChain.IResult | null {
     if (tail === null) return null;
-    const anchor: (t: number) => ILeggedPoseCarried<Link> = prepareCarriage([], [tail.parent]);
+    const anchor: (t: number) => ILeggedPoseCarried<Link> = prepareCarriage(
+      [],
+      [tail.parent],
+    );
     const chained: IAutoMovieSecondaryChain.IResult =
       AutoMovieEngineMotionSecondary.prepare({
         root: tail.root,

@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IShotObjects } from "./IShotObjects";
 import type { ObjectRowReader } from "./ObjectRowReader";

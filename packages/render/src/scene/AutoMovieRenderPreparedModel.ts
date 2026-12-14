@@ -1,8 +1,8 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 
 import { prepareSceneModel } from "../internal/scene-assembly/prepareSceneModel";
-import type { IAutoMovieRenderPreparedModel } from "./IAutoMovieRenderPreparedModel";
 import type { AutoMovieRenderTextureResolver } from "./AutoMovieRenderTextureResolver";
+import type { IAutoMovieRenderPreparedModel } from "./IAutoMovieRenderPreparedModel";
 
 /**
  * Prepare an immutable render model template sharing geometries and materials

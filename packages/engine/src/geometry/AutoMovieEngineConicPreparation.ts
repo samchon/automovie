@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
-  IAutoMovieViewConic,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieViewConic,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/conic/engineConicPreparation";

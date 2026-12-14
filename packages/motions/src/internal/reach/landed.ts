@@ -1,8 +1,12 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IStrikeProfile } from "./IStrikeProfile";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IStrikeProfile } from "./IStrikeProfile";
 
 /**
  * A strike that lands past its peak: one minimum-jerk unit of length `D` over
@@ -19,7 +23,9 @@ export function landed(
   context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
   time: number = 0,
 ): IAutoMovieResult<IStrikeProfile, IAutoMovieMotionError, null> {
-  const filmTime: number | undefined = context === undefined ? undefined : context.offset + time;
+  const filmTime: number | undefined = context === undefined
+    ? undefined
+    : context.offset + time;
   if (impact <= 0 || impact > 1)
     return refuseHumanMotion({
       performer: context?.subject ?? "",

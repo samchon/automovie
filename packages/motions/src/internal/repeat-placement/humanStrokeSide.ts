@@ -18,7 +18,12 @@ export function humanStrokeSide(
   time: number = 0,
 ): ReturnType<typeof humanStrokeSideOf> {
   if (stroke.type === "between") return humanStrokeSideOf(context, stroke.from.effector, time);
-  const point: ReturnType<typeof humanStrokeNeeded> = humanStrokeNeeded(effector === undefined ? {} : { effector }, stroke, context, time);
+  const point: ReturnType<typeof humanStrokeNeeded> = humanStrokeNeeded(
+    effector === undefined ? {} : { effector },
+    stroke,
+    context,
+    time,
+  );
   if (!point.success) return point;
   return humanStrokeSideOf(context, point.value, time);
 }

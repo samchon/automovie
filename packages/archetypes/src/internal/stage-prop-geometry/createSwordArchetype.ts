@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -11,6 +11,8 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { SWORD_BANDS } from "../blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CREATE_SWORD_SHAPES_NAMES } from "./CREATE_SWORD_SHAPES_NAMES";
 import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
 import type { ISwordModel } from "./ISwordModel";
@@ -20,8 +22,6 @@ import { SWORD_SEGMENTS } from "./SWORD_SEGMENTS";
 import { SWORD_TAPER } from "./SWORD_TAPER";
 import { SWORD_THICKNESS } from "./SWORD_THICKNESS";
 import { SWORD_UNITS } from "./SWORD_UNITS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A blade held by its hilt: a longsword, an arming sword, a sabre, a katana, a

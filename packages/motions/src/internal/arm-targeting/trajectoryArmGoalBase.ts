@@ -8,8 +8,8 @@ import type {
 
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import type { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalBaseScope } from "./ITrajectoryArmGoalBaseScope";
 import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalEndings";

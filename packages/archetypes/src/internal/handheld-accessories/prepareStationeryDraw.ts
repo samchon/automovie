@@ -1,8 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IStationeryDrawModel } from "./IStationeryDrawModel";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import type { IStationeryDrawPrepareResult } from "./IStationeryDrawPrepareResult";
@@ -14,8 +16,6 @@ import type { StationeryDrawAffordance } from "./StationeryDrawAffordance";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { StationeryDrawKind } from "./StationeryDrawKind";
 import type { StationeryDrawModel } from "./StationeryDrawModel";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Read the model's applicable band values and catalogue figures.

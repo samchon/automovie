@@ -5,6 +5,7 @@ import {
   type IAutoMovieCompileSweepFeatureOutput,
   type IAutoMovieCompileSweepGuideOutput,
   type IAutoMovieFitSubdivisionLimit,
+  type IAutoMovieGeometryError,
   type IAutoMovieHoldSurfaceGirths,
   type IAutoMovieInterpolateMonotone,
   type IAutoMovieInterpolateSpline,
@@ -22,6 +23,7 @@ import {
   type IAutoMoviePrepareSurfaceConstruction,
   type IAutoMoviePreserveSweepVolume,
   type IAutoMovieResolvedBone,
+  type IAutoMovieResult,
   type IAutoMovieRigSurfaceBridge,
   type IAutoMovieRigSurfaceCurve,
   type IAutoMovieRigSurfaceNetwork,
@@ -49,8 +51,6 @@ import {
   type IAutoMovieSweepSectionRadial,
   type IAutoMovieSweepSpine,
   type IAutoMovieSweepSurface,
-  type IAutoMovieGeometryError,
-  type IAutoMovieResult,
   type IAutoMovieSweepTransport,
 } from "@automovie/interface";
 

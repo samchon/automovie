@@ -3,8 +3,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieVector3,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
@@ -28,7 +28,9 @@ export function requireHeldStrokeReach(
   const check: ReturnType<ReturnType<typeof prepareReachable>> =
     prepareReachable(context, side)(context.entry.posture);
   for (const point of points) {
-    const reached: ReturnType<typeof check> = check(AutoMovieEngineVector3.subtract(point, lever));
+    const reached: ReturnType<typeof check> = check(
+      AutoMovieEngineVector3.subtract(point, lever),
+    );
     if (!reached.success) return reached;
   }
   return { success: true, value: undefined };

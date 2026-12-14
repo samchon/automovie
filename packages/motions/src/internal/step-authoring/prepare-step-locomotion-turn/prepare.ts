@@ -18,11 +18,11 @@ import type {
 
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { SIDES } from "../../reference-frames/SIDES";
 import type { IAnchor as IPrepareStepLocomotionTurnAnchor } from "./IAnchor";
 import { admitStepMovingOpening } from "./admitStepMovingOpening";
 import { fail as prepareStepLocomotionTurnFail } from "./fail";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /** Verify the existing stride continuation against the displayed cut pose. */
 export function prepare(
@@ -35,7 +35,10 @@ export function prepare(
   null
 > {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const opened: ReturnType<typeof admitStepMovingOpening> = admitStepMovingOpening(context, opening);
+  const opened: ReturnType<typeof admitStepMovingOpening> = admitStepMovingOpening(
+    context,
+    opening,
+  );
   if (!opened.success) return opened;
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
     entry.velocity.linear,
@@ -67,11 +70,16 @@ export function prepare(
     );
     if (support === undefined)
       return prepareStepLocomotionTurnFail(context, "support", part, "the displayed foot has no declared ground bearing");
-    const sockets: ReturnType<typeof prepareHumanFootSockets> = prepareHumanFootSockets(body, side);
+    const sockets: ReturnType<typeof prepareHumanFootSockets> = prepareHumanFootSockets(
+      body,
+      side,
+    );
     const visible: IAutoMovieMotionHumanFoot.ISocket[] = sockets(before);
     const contact: IAutoMovieMotionHumanFoot.ISocket = support.kind === "pivot"
       ? visible.find(({ socket }): boolean => socket === "ball")!
-      : visible.reduce((lower, next): IAutoMovieMotionHumanFoot.ISocket => next.point.y < lower.point.y ? next : lower);
+      : visible.reduce((lower, next): IAutoMovieMotionHumanFoot.ISocket =>
+          next.point.y < lower.point.y ? next : lower,
+        );
     anchors.push({ part, sockets, contact });
   }
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
@@ -102,7 +110,9 @@ export function prepare(
         (one.kind === "plant" || one.kind === "pivot") && one.support.kind === "ground",
       );
       if (window === undefined) {
-        errors.push(...prepareStepLocomotionTurnFail(context, "support", part, "the fitted gait drops the entered floor contact at the cut").errors);
+        errors.push(
+          ...prepareStepLocomotionTurnFail(context, "support", part, "the fitted gait drops the entered floor contact at the cut").errors,
+        );
         continue;
       }
       const opening: IAutoMovieVector3 = sockets(shown).find(

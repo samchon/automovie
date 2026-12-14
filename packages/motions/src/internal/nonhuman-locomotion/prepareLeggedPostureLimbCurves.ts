@@ -8,8 +8,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "./ILeggedRefusal";
 
+import type { ILeggedRefusal } from "./ILeggedRefusal";
 import type { ILimbKey } from "./ILimbKey";
 import type { IPostureLimb } from "./IPostureLimb";
 import type { IPostureLimbReader } from "./IPostureLimbReader";
@@ -90,7 +90,14 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
           : channel >= guideStart
             ? "Give the limb compatible quaternion keys."
             : goalFix;
-    return refuseLeggedPosture("keys", limb.id, fix, fix, null, prepared.errors);
+    return refuseLeggedPosture(
+      "keys",
+      limb.id,
+      fix,
+      fix,
+      null,
+      prepared.errors,
+    );
   }
   const at = prepared.value.prepareRead([
     { channel: 0, demand: "value" },

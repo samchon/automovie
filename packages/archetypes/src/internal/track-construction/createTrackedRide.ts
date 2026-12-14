@@ -1,8 +1,9 @@
+import { AutoMovieEngineMotionClip } from "@automovie/engine";
 import type {
-  IAutoMovieEnvironmentItem,
   IAutoMovieAffordance,
   IAutoMovieClip,
   IAutoMovieEnvironmentContribution,
+  IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
   IAutoMovieModel,
@@ -13,7 +14,6 @@ import type {
   IAutoMovieTrackedRide,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieEngineMotionClip } from "@automovie/engine";
 
 import { composeContactFramesRigidContactFrames } from "../articulated-placement/composeContactFramesRigidContactFrames";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
@@ -137,10 +137,15 @@ export function createTrackedRide(
     });
   const boardingWidth: number = boarding.width;
   const samples: IAutoMovieTrackedRide.IMark[] = timed.value;
-  const times: number[] = samples.map((key: IAutoMovieTrackedRide.IMark): number => key.time);
+  const times: number[] = samples.map(
+    (key: IAutoMovieTrackedRide.IMark): number => key.time,
+  );
   const rail: (t: number) => number = prepareTrackedRideRailDistance(samples);
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = times.map(
-    (time: number, index: number): IAutoMovieMotionEntityPlan.IInstant => ({ name: `railKey${index + 1}`, time }),
+    (time: number, index: number): IAutoMovieMotionEntityPlan.IInstant => ({
+      name: `railKey${index + 1}`,
+      time,
+    }),
   );
   return (
     context: IAutoMovieEnvironmentModule.IContext,
@@ -205,7 +210,9 @@ export function createTrackedRide(
     for (const [name, distance] of stops) {
       const position: number = placeTrackedRideDistance(path, distance);
       if (refused.has(position)) continue;
-      const existing: ITrackedRidePlacedStop | undefined = platforms.get(position);
+      const existing: ITrackedRidePlacedStop | undefined = platforms.get(
+        position,
+      );
       if (existing !== undefined) {
         anchors[`stops/${name}`] = existing.threshold;
         continue;
@@ -214,7 +221,11 @@ export function createTrackedRide(
       const threshold: IAutoMovieTransform =
         composeContactFramesRigidContactFrames(root, boarding.frame);
       const platform: ReturnType<typeof createTrackedRidePlatform> = createTrackedRidePlatform(
-        `${context.id}/stops/${name}`, root, threshold, boarding, boardingWidth,
+        `${context.id}/stops/${name}`,
+        root,
+        threshold,
+        boarding,
+        boardingWidth,
       );
       warnings.push(...(platform.warnings ?? []));
       if (!platform.success) {
@@ -257,7 +268,9 @@ export function createTrackedRide(
       ] }),
       objectMotions: [clip],
     };
-    return errors.length === 0 ? { success: true, value, warnings } : { success: false, value, errors, warnings };
+    return errors.length === 0
+      ? { success: true, value, warnings }
+      : { success: false, value, errors, warnings };
   };
 
   function reject(axis: string, value: unknown, reason: string, fix: string): void {

@@ -9,8 +9,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import type { HandlesInstant } from "./HandlesInstant";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { HandlesInstant } from "./HandlesInstant";
 
 /**
  * Keep both of a walker's hands on a moving implement's two handles, as a
@@ -76,21 +76,23 @@ export function HumanHoldHandles(
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     overlay: true,
-    base: { ...clock, value: AutoMovieMotionHumanBase.entered(context, { phases }) },
-    parts: (["left", "right"] as const).map(
-      (side: AutoMovieHumanSide) =>
-        AutoMovieMotionHumanGrip.on(context, {
-          phases,
-          target: {
-            type: "site",
-            entity: on,
-            site: side === "left" ? left : right,
-          },
-          side,
-          time: "held",
-          release: "letGo",
-          back: "end",
-        }),
+    base: {
+      ...clock,
+      value: AutoMovieMotionHumanBase.entered(context, { phases }),
+    },
+    parts: (["left", "right"] as const).map((side: AutoMovieHumanSide) =>
+      AutoMovieMotionHumanGrip.on(context, {
+        phases,
+        target: {
+          type: "site",
+          entity: on,
+          site: side === "left" ? left : right,
+        },
+        side,
+        time: "held",
+        release: "letGo",
+        back: "end",
+      }),
     ),
   });
 }

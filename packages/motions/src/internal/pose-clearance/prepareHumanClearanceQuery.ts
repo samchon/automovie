@@ -1,15 +1,16 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IExternalSubject } from "./IExternalSubject";
 import type { IFramedSubjects } from "./IFramedSubjects";
 import type { IHumanClearanceFramedReader } from "./IHumanClearanceFramedReader";
@@ -21,7 +22,6 @@ import { prepareFramedSubjects } from "./prepareFramedSubjects";
 import { prepareMeasuredPart } from "./prepareMeasuredPart";
 import { preparePartExternal } from "./preparePartExternal";
 import { readFramedSubjects } from "./readFramedSubjects";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Prepare signed shape distances in part and subject declaration order. */
 export function prepareHumanClearanceQuery(
@@ -52,9 +52,14 @@ export function prepareHumanClearanceQuery(
   ): IAutoMovieResult<readonly IAutoMovieMotionHumanClearance.IDistance[], IAutoMovieMotionError, readonly IAutoMovieMotionHumanClearance.IDistance[] | null> => {
     const bones: IAutoMovieResolvedBones = posed(resolve(posture).pose);
     const film: number = context.offset + t;
-    const sampled: ReturnType<typeof readFramedSubjects> = readFramedSubjects(framed, film);
+    const sampled: ReturnType<typeof readFramedSubjects> = readFramedSubjects(
+      framed,
+      film,
+    );
     const subjects: IFramedSubjects = sampled.value;
-    const errors: IAutoMovieMotionError[] = sampled.success ? [] : [...sampled.errors];
+    const errors: IAutoMovieMotionError[] = sampled.success
+      ? []
+      : [...sampled.errors];
     const rows: IAutoMovieMotionHumanClearance.IDistance[] = [];
     for (const [p, measured] of parts.entries()) {
       const segments: readonly IMeasuredPlacement[] = measured.segments(bones);
@@ -71,7 +76,9 @@ export function prepareHumanClearanceQuery(
       }
       for (const [i, subject] of props.subjects.entries()) {
         if (subjects[i] === null) continue;
-        const external: IExternalSubject | undefined = readExternal[p]![i]?.(subjects[i]!);
+        const external: IExternalSubject | undefined = readExternal[p]![i]?.(
+          subjects[i]!,
+        );
         rows.push({
           part: measured.part,
           subject,
@@ -85,7 +92,16 @@ export function prepareHumanClearanceQuery(
       }
     }
     return errors.length === 0
-      ? { success: true, value: rows, ...(sampled.warnings === undefined ? {} : { warnings: sampled.warnings }) }
-      : { success: false, value: rows.length === 0 ? null : rows, errors, ...(sampled.warnings === undefined ? {} : { warnings: sampled.warnings }) };
+      ? {
+          success: true,
+          value: rows,
+          ...(sampled.warnings === undefined ? {} : { warnings: sampled.warnings }),
+        }
+      : {
+          success: false,
+          value: rows.length === 0 ? null : rows,
+          errors,
+          ...(sampled.warnings === undefined ? {} : { warnings: sampled.warnings }),
+        };
   };
 }

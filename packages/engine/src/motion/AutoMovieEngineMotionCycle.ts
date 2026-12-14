@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionCycle,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { cycleMetachronal } from "../internal/motion-cycle/cycleMetachronal";

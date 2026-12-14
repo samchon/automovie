@@ -8,19 +8,19 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStep,
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { UP } from "../reference-frames/UP";
 import { ZERO } from "../reference-frames/ZERO";
 import type { INeed } from "./INeed";
 import { limbOf } from "./limbOf";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Chooses the base pose for a set of goals: the first candidate, in the order

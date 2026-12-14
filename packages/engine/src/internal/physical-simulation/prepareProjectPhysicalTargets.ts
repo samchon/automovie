@@ -118,7 +118,9 @@ export function prepareProjectPhysicalTargets(
       );
     }
     const value: IAutoMovieProjectPhysicalTargets.IResult = {
-      targets, maximumTranslation, maximumRotation,
+      targets,
+      maximumTranslation,
+      maximumRotation,
     };
     if (pending.length > 0)
       return {

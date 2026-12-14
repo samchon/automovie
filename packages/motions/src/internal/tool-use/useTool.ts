@@ -24,7 +24,10 @@ export function useTool(
   );
   const plan: IAutoMovieMotionHumanActionPlan | null = planned.value;
   if (plan === null) return noHumanMotionValue(planned);
-  const resolved: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(planned, context);
+  const resolved: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    planned,
+    context,
+  );
   if (resolved.value === null) return noHumanMotionValue(resolved);
   const motion: typeof resolved.value = resolved.value;
   const side: AutoMovieHumanSide | undefined = plan.wields?.side;
@@ -37,10 +40,16 @@ export function useTool(
           start: 0,
           end: motion.end,
         };
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"work">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [{ name: "work", length: motion.end, fixed: true, event: false }],
-  });
-  const warnings: IAutoMovieMotionError[] = [...(resolved.warnings ?? []), ...(clock.warnings ?? [])];
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"work">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [{ name: "work", length: motion.end, fixed: true, event: false }],
+    },
+  );
+  const warnings: IAutoMovieMotionError[] = [
+    ...(resolved.warnings ?? []),
+    ...(clock.warnings ?? []),
+  ];
   if (!clock.success) return {
     ...clock,
     errors: resolved.success ? clock.errors : [...resolved.errors, ...clock.errors],
@@ -73,7 +82,9 @@ export function useTool(
       },
     });
   warnings.push(...(prepared.warnings ?? []));
-  const notes: Pick<typeof prepared, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<typeof prepared, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!resolved.success)
     return {
       success: false,
@@ -84,7 +95,9 @@ export function useTool(
   if (!prepared.success) return { ...prepared, ...notes };
   return {
     ...prepared,
-    value: planned.success ? { ...prepared.value, offers: planned.value.offers } : prepared.value,
+    value: planned.success
+      ? { ...prepared.value, offers: planned.value.offers }
+      : prepared.value,
     ...notes,
   };
 }

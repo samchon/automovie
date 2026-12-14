@@ -13,8 +13,8 @@ import type {
   IAutoMovieViewOutline,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_NECK_SEAT_STEP } from "../../trunk/trunk-neck-seat/HUMAN_TRUNK_NECK_SEAT_STEP";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { HUMAN_TRUNK_NECK_SEAT_STEP } from "../../trunk/trunk-neck-seat/HUMAN_TRUNK_NECK_SEAT_STEP";
 
 /**
  * Admit the native section and prepare its neck seat at a physical Y station in millimetres.
@@ -91,10 +91,7 @@ export function humanNeckBoundaryCreate(
   const z0: number = r.value;
   const nearby = read(radius.value, station + HUMAN_TRUNK_NECK_SEAT_STEP);
   if (!nearby.success) return nearby;
-  const far = read(
-    radius.value,
-    station + 2 * HUMAN_TRUNK_NECK_SEAT_STEP,
-  );
+  const far = read(radius.value, station + 2 * HUMAN_TRUNK_NECK_SEAT_STEP);
   if (!far.success) return far;
   const z1 = nearby.value.value;
   const z2 = far.value.value;

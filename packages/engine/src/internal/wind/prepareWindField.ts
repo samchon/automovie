@@ -4,8 +4,8 @@ import type {
   IAutoMovieWind,
 } from "@automovie/interface";
 
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
 import { dot } from "../vectors/vector3/dot";
 import { scale as scaleVector } from "../vectors/vector3/scale";

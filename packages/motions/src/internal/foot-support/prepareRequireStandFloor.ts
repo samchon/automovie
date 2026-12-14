@@ -1,8 +1,12 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { IHumanStandSettle } from "./IHumanStandSettle";
 
 /**
  * Refuse a stance whose feet the entry left unplanted too high above the floor:

@@ -1,13 +1,12 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCarryHang,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -16,6 +15,7 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Loads carried at the sides with the arms hanging, performed over a walk
@@ -42,9 +42,17 @@ export function carryHang(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanCarryHang.IParams = context.params;
   const duration: number = p.duration ?? SECONDS;
-  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", duration, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-  });
+  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "duration",
+    duration,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
+    },
+  );
   if (!admitted.success) return admitted;
   // The loads settle over `SETTLE`, or half a shorter carry, and hang the rest.
   const settle: number = Math.min(SETTLE, duration / 2);

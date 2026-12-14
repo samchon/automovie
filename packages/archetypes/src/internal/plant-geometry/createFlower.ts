@@ -1,14 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FLOWER_BANDS } from "./FLOWER_BANDS";
 import { FLOWER_UNITS } from "./FLOWER_UNITS";
 import { addStemHinge } from "./addStemHinge";
@@ -64,9 +64,15 @@ export function createFlower(
       centre.y + face.y * distance,
       centre.z + face.z * distance,
     );
-  builder.rod("stem", STEM_RADIUS, AutoMovieEngineVector3.create(0, 0, 0), centre, {
-    color: GREEN,
-  });
+  builder.rod(
+    "stem",
+    STEM_RADIUS,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    centre,
+    {
+      color: GREEN,
+    },
+  );
   builder.rod("rays", bloom / 2, centre, along(RAY_THICKNESS), { color: RAYS });
   builder.rod(
     "disc",
@@ -111,11 +117,13 @@ export function createFlower(
     );
   }
 
-  addStemHinge(builder, "stem", AutoMovieEngineVector3.create(0, 0, 0), centre, [
+  addStemHinge(
+    builder,
     "stem",
-    "rays",
-    "disc",
-  ]);
+    AutoMovieEngineVector3.create(0, 0, 0),
+    centre,
+    ["stem", "rays", "disc"],
+  );
   return { success: true, value: builder.build(d.mass) };
 }
 

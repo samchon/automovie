@@ -16,7 +16,9 @@ import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThrea
 export function capGloveStallEntrance(
   seam: readonly number[], points: readonly IAutoMovieVector3[],
 ): IAutoMovieResult<number[], IAutoMovieMotionError | IAutoMovieGeometryError, null> {
-  const opening: ReturnType<typeof measureHumanThreadOpening> = measureHumanThreadOpening(points);
+  const opening: ReturnType<typeof measureHumanThreadOpening> = measureHumanThreadOpening(
+    points,
+  );
   if (!opening.success) return opening;
   const { normal, centre }: NonNullable<typeof opening.value> = opening.value;
   const edge: IAutoMovieVector3 = vector.subtract(points[1]!, points[0]!);
@@ -38,7 +40,9 @@ export function capGloveStallEntrance(
     ...(opening.warnings ?? []),
     ...(prepared.warnings ?? []),
   ];
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!prepared.success) return { ...prepared, ...findings };
   const region: NonNullable<typeof prepared.value> = prepared.value;
   const cap: number[] = [];

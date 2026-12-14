@@ -27,6 +27,7 @@ import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepar
 import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import type { IPrepareQuadrupedPoseBinding } from "./IPrepareQuadrupedPoseBinding";
 import type { IPrepareQuadrupedPosePosition } from "./IPrepareQuadrupedPosePosition";
 import type { IPrepareQuadrupedPosePrepared } from "./IPrepareQuadrupedPosePrepared";
@@ -40,7 +41,6 @@ import { betweenQuadrupedRigDelta } from "./betweenQuadrupedRigDelta";
 import { emitApplyQuadrupedCarrierPose } from "./emitApplyQuadrupedCarrierPose";
 import { endpointPrepareQuadrupedPose } from "./endpointPrepareQuadrupedPose";
 import { moveQuadrupedRigDelta } from "./moveQuadrupedRigDelta";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /**
  * Build the owned rig, source, floor and achieved output operations.
@@ -131,7 +131,13 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   const lay =
     spans.length === 0
       ? undefined
-      : readArchetypeOperation(prepareResolveArchetypeSpanParts(source.archetype, spans, source.parts));
+      : readArchetypeOperation(
+          prepareResolveArchetypeSpanParts(
+            source.archetype,
+            spans,
+            source.parts,
+          ),
+        );
   const selected: readonly IPrepareQuadrupedPoseBinding[] =
     spans.length === 0
       ? bindings.filter(
@@ -157,7 +163,11 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   const spanIds: ReadonlySet<string> = new Set(
     spans.map((span: AutoMovieArchetypeSpan.ISpan): string => span.id),
   );
-  const uprightOrigin: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });
+  const uprightOrigin: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
+    x: 0,
+    y: 0,
+    z: 0,
+  });
   const bodyMeta: readonly {
     readonly binding: IPrepareQuadrupedPoseBinding;
     readonly slot: number | undefined;
@@ -167,7 +177,9 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     const binding: IPrepareQuadrupedPoseBinding = selected[place]!;
     return {
       binding,
-      slot: binding.bone === undefined ? undefined : QUADRUPED_SKELETON_INDEX[binding.bone],
+      slot: binding.bone === undefined
+        ? undefined
+        : QUADRUPED_SKELETON_INDEX[binding.bone],
       isSpan: spanIds.has(binding.part.id),
       neutralFloor: bodyFloors[index]!(binding.part, binding.part.transform),
     };

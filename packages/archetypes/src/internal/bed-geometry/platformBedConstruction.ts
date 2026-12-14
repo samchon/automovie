@@ -15,7 +15,11 @@ export function platformBedConstruction(
   params: Omit<AutoMovieArchetypeBed.IParams, "kind">,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<BedConstructionPlatformContact, AutoMovieArchetypeBed.Dimension> {
-  const admitted = drawBedConstruction<BedConstructionPlatformContact>(kind, params, seed);
+  const admitted = drawBedConstruction<BedConstructionPlatformContact>(
+    kind,
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   const width: number = d.width!;

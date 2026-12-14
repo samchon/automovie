@@ -64,7 +64,10 @@ export function prepareHands(
       readHumanPerformancePerson(self, span.subject);
     const displayed: boolean = followsDisplayedHand(self, person, span);
     const hand: Hand = prepareHand(
-      self, person, span, displayed,
+      self,
+      person,
+      span,
+      displayed,
       transfers.get(span.subject)![span.side === "left" ? "right" : "left"],
     );
     for (const grip of span.grips) grip.hand = hand;

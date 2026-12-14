@@ -15,11 +15,17 @@ export function prepareHumanKeyedSupportContactParameter(
   fix: string,
   time?: number,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return humanValidationFailure(context, [{
-    kind: "parameter",
-    axis,
-    value,
-    reason,
-    fix,
-  }], time);
+  return humanValidationFailure(
+    context,
+    [
+      {
+        kind: "parameter",
+        axis,
+        value,
+        reason,
+        fix,
+      },
+    ],
+    time,
+  );
 }

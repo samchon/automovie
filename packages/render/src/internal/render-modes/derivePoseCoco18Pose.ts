@@ -149,26 +149,14 @@ function deriveHand(
     AutoMovieHumanoidBone,
     AutoMovieHumanoidBone,
   ])[] = [
-    [
-      `${side}ThumbMetacarpal`,
-      `${side}ThumbProximal`,
-      `${side}ThumbDistal`,
-    ],
-    [
-      `${side}IndexProximal`,
-      `${side}IndexIntermediate`,
-      `${side}IndexDistal`,
-    ],
+    [`${side}ThumbMetacarpal`, `${side}ThumbProximal`, `${side}ThumbDistal`],
+    [`${side}IndexProximal`, `${side}IndexIntermediate`, `${side}IndexDistal`],
     [
       `${side}MiddleProximal`,
       `${side}MiddleIntermediate`,
       `${side}MiddleDistal`,
     ],
-    [
-      `${side}RingProximal`,
-      `${side}RingIntermediate`,
-      `${side}RingDistal`,
-    ],
+    [`${side}RingProximal`, `${side}RingIntermediate`, `${side}RingDistal`],
     [
       `${side}LittleProximal`,
       `${side}LittleIntermediate`,
@@ -184,7 +172,7 @@ function deriveHand(
     joints.push(c?.clone() ?? null);
     // The tip carries the distal segment one segment further.
     const root: THREE.Vector3 | undefined = c ?? b;
-    const toward: THREE.Vector3 | undefined = c !== undefined ? b ?? a : a;
+    const toward: THREE.Vector3 | undefined = c !== undefined ? (b ?? a) : a;
     joints.push(
       root === undefined || toward === undefined
         ? null

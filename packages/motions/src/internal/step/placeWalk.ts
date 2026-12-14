@@ -10,10 +10,10 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Places a prepared walk in its locomotion window over the entered pose.
@@ -29,7 +29,10 @@ export function placeWalk<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
   const end: number = window.phases.time(window.end);
   const arrival: number = start + plan.end;
-  const entered: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
+  const entered: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases: window.phases },
+  );
   if (end < arrival)
     return { ...refuseHumanMotion({
       kind: "parameter",
@@ -44,7 +47,13 @@ export function placeWalk<Instant extends string>(
       reason: `the walk takes ${plan.end} s from ${start} s, and its window ends at ${end} s`,
       fix: "end the window later, by the walk's prepared duration",
     }), value: entered };
-  const placed: ReturnType<typeof prepareHumanWalk> = prepareHumanWalk(context, plan, props, start, window.phases.end);
+  const placed: ReturnType<typeof prepareHumanWalk> = prepareHumanWalk(
+    context,
+    plan,
+    props,
+    start,
+    window.phases.end,
+  );
   if (!placed.success) return { ...placed, value: entered };
   return { ...placed, value: joinHumanParts([
     {

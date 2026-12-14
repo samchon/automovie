@@ -1,4 +1,7 @@
-import type { IAutoMovieSceneCollision, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSceneCollision,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import type { CollisionSolidResult } from "./CollisionSolidResult";

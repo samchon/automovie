@@ -41,18 +41,31 @@ export function prepareSwingTwistRange(
     const known: boolean = matches(basis.a, prepared.swing.a)
       && matches(basis.f, prepared.swing.f)
       && matches(basis.u, prepared.swing.u);
-    const sameDirection: boolean = sameShoulderDirectionLimit(constraint, canonical.constraint);
+    const sameDirection: boolean = sameShoulderDirectionLimit(
+      constraint,
+      canonical.constraint,
+    );
     if (known && sameDirection)
       return { ...prepared, region: { ...canonical.region, constraint } };
-    const narrowed: IAutoMovieSwingTwistRegion = prepareSwingTwistRegion(constraint, prepared);
+    const narrowed: IAutoMovieSwingTwistRegion = prepareSwingTwistRegion(
+      constraint,
+      prepared,
+    );
     if (!known) return { ...prepared, region: narrowed };
     // Explicit limits on a calibrated shoulder can narrow the anatomical chart.
-    const table: Float64Array = narrowed.table.map((radius: number, ray: number): number =>
-      Math.min(radius, canonical.region.table[ray]!),
+    const table: Float64Array = narrowed.table.map(
+      (radius: number, ray: number): number =>
+        Math.min(radius, canonical.region.table[ray]!),
     );
-    return { ...prepared, region: { constraint, table, greatest: Math.max(...table) } };
+    return {
+      ...prepared,
+      region: { constraint, table, greatest: Math.max(...table) },
+    };
   }
-  const narrowed: IAutoMovieSwingTwistRegion = prepareSwingTwistRegion(constraint, prepared);
+  const narrowed: IAutoMovieSwingTwistRegion = prepareSwingTwistRegion(
+    constraint,
+    prepared,
+  );
   return {
     ...prepared,
     region: narrowed,

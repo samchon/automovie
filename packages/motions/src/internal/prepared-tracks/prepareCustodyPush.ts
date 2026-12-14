@@ -22,8 +22,8 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
@@ -58,7 +58,10 @@ export function prepareCustodyPush<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IPush<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const admission: ReturnType<typeof measureCustodyPush> = measureCustodyPush(context, props);
+  const admission: ReturnType<typeof measureCustodyPush> = measureCustodyPush(
+    context,
+    props,
+  );
   if (!admission.success) return admission;
   const measured: typeof admission.value = admission.value;
   const warnings: IAutoMovieMotionError[] = [...(admission.warnings ?? [])];
@@ -114,13 +117,19 @@ export function prepareCustodyPush<Instant extends string>(
 
   const lean: number = measured.effort.lean;
   const beneath: ReturnType<typeof preparePushUnderlay> | undefined =
-    lean === 0 || props.path === undefined ? preparePushUnderlay(context, motionEnd) : undefined;
-  const courseResult: ReturnType<typeof prepareCourse> = prepareCourse(context, props, {
-    start,
-    end,
-    entry: measured.entry,
-    ...(beneath === undefined ? {} : { beneath }),
-  });
+    lean === 0 || props.path === undefined
+      ? preparePushUnderlay(context, motionEnd)
+      : undefined;
+  const courseResult: ReturnType<typeof prepareCourse> = prepareCourse(
+    context,
+    props,
+    {
+      start,
+      end,
+      entry: measured.entry,
+      ...(beneath === undefined ? {} : { beneath }),
+    },
+  );
   if (!courseResult.success) return decline(courseResult);
   warnings.push(...(courseResult.warnings ?? []));
   const course: IPushCourse = courseResult.value;
@@ -153,29 +162,44 @@ export function prepareCustodyPush<Instant extends string>(
     const posed: ReturnType<typeof under> = under(time);
     if (!posed.success) return posed;
     const posture: IAutoMovieMotionHumanPosture = posed.value;
-    return { ...posed, value: { time, frame, posture, pose: assemble(posture).pose } };
+    return {
+      ...posed,
+      value: { time, frame, posture, pose: assemble(posture).pose },
+    };
   }
   const keys: IContactKey[] = [];
   for (const time of course.times) {
     const posed: ReturnType<typeof under> = lean === 0 && time === start && course.opening !== undefined
-      ? { success: true, value: course.opening } : under(time);
+      ? { success: true, value: course.opening }
+      : under(time);
     if (!posed.success) return decline(posed);
     warnings.push(...(posed.warnings ?? []));
     const posture: IAutoMovieMotionHumanPosture = posed.value;
     const frame: ReturnType<typeof course.at> = course.at(
-      time, lean === 0 ? posture : time === start ? course.opening : undefined,
+      time,
+      lean === 0 ? posture : time === start ? course.opening : undefined,
     );
     if (!frame.success) return decline(frame);
     warnings.push(...(frame.warnings ?? []));
-    keys.push({ time, frame: frame.value, posture, pose: assemble(posture).pose });
+    keys.push({
+      time,
+      frame: frame.value,
+      posture,
+      pose: assemble(posture).pose,
+    });
   }
   if (release > end) {
-    const final: ReturnType<typeof key> = key(release, keys[keys.length - 1]!.frame);
+    const final: ReturnType<typeof key> = key(
+      release,
+      keys[keys.length - 1]!.frame,
+    );
     if (!final.success) return decline(final);
     warnings.push(...(final.warnings ?? []));
     keys.push(final.value);
   }
-  const setting: ReturnType<typeof key> | undefined = set < start ? key(set, measured.entry) : undefined;
+  const setting: ReturnType<typeof key> | undefined = set < start
+    ? key(set, measured.entry)
+    : undefined;
   if (setting?.success === false) return decline(setting);
   warnings.push(...(setting?.warnings ?? []));
   const setKey: IContactKey | undefined = setting?.value;
@@ -340,15 +364,19 @@ export function prepareCustodyPush<Instant extends string>(
     ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
       return decline({
         ...failure,
-        errors: failure.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
-          error.kind !== "reach" ? error : {
-            ...error,
-            path: `handles[${index}]`,
-            axis: `handles[${index}]`,
-            reason: `${side} hand at "${site}": ${error.reason}`,
-            source: error.source ?? error,
-            location: error.location ?? { filmTime: context.offset + start },
-          }),
+        errors: failure.errors.map(
+          (error: IAutoMovieMotionError): IAutoMovieMotionError =>
+            error.kind !== "reach"
+              ? error
+              : {
+                  ...error,
+                  path: `handles[${index}]`,
+                  axis: `handles[${index}]`,
+                  reason: `${side} hand at "${site}": ${error.reason}`,
+                  source: error.source ?? error,
+                  location: error.location ?? { filmTime: context.offset + start },
+                },
+        ),
       });
     }
     for (const [bone, angles] of Object.entries(closure.joints)) {
@@ -417,5 +445,7 @@ export function prepareCustodyPush<Instant extends string>(
     }),
     ...hands,
   ]);
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

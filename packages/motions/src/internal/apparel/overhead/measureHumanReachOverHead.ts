@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
@@ -16,7 +20,10 @@ export function measureHumanReachOverHead(
 ): IAutoMovieResult<IHumanOverHeadMeasure, IAutoMovieMotionError, null> {
   if ("type" in props) return measureHumanReachNeckLoop(context, props);
   if (props.direction === "off") return measureHumanReachRemoveHelmet(context, props);
-  const prepared: ReturnType<typeof prepareRoute> = prepareRoute(context, props);
+  const prepared: ReturnType<typeof prepareRoute> = prepareRoute(
+    context,
+    props,
+  );
   if (!prepared.success) return prepared;
   const { rise, traverse, lifted, placed }: typeof prepared.value = prepared.value;
   const raised: number = humanTimingTransport(traverse) +
@@ -24,9 +31,12 @@ export function measureHumanReachOverHead(
   const landed: number = raised + humanTimingTransport(
     AutoMovieEngineVector3.distance(lifted.position, placed.position),
   );
-  return { success: true, value: {
-    lifted: raised,
-    placed: landed,
-    release: landed + HUMAN_TIMING_PAUSES.brief,
-  } };
+  return {
+    success: true,
+    value: {
+      lifted: raised,
+      placed: landed,
+      release: landed + HUMAN_TIMING_PAUSES.brief,
+    },
+  };
 }

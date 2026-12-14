@@ -11,11 +11,11 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import type { IHumanForceExchangeAnswer } from "../force-exchange/IHumanForceExchangeAnswer";
 import { prepareHumanForceExchangeAnswer } from "../force-exchange/prepareHumanForceExchangeAnswer";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** A pulled body's answer to the sustained forces on it. */
 export function prepareAuthoredHumanForceResponse<Instant extends string>(
@@ -75,7 +75,11 @@ export function prepareAuthoredHumanForceResponse<Instant extends string>(
       continue;
     }
     const beneath: IAutoMovieMotionHumanPosture = placed.value;
-    keys.push({ ...key, beneath, changed: answered.move(beneath, key.time - start) });
+    keys.push({
+      ...key,
+      beneath,
+      changed: answered.move(beneath, key.time - start),
+    });
   }
   if (errors.length !== 0) return { success: false, value: null, errors, warnings };
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
@@ -87,5 +91,7 @@ export function prepareAuthoredHumanForceResponse<Instant extends string>(
       },
     ],
   });
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWalkPace, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanWalkPace,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-
 import type { IWalkPace } from "./IWalkPace";
 import { WALK_PACE_LONGEST } from "./WALK_PACE_LONGEST";
 import { fitWalkPaceTravelled } from "./fitWalkPaceTravelled";

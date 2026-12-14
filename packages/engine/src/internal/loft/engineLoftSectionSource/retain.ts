@@ -1,13 +1,13 @@
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionSourceBinding,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { jets as readJets } from "../engineLoftViewRead/jets";
 import { remember } from "./remember";
 

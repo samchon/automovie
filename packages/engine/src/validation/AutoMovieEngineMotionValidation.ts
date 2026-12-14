@@ -2,13 +2,13 @@ import type {
   IAutoMovieClip,
   IAutoMovieClipShapeFault,
   IAutoMovieClipTrackShapeFaults,
+  IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieDiagnostic,
   IAutoMovieShotContract,
   IAutoMovieValidateContinuity,
   IAutoMovieValidateFormationSlotMotions,
   IAutoMovieValidateMotion,
-  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { clipTrackShapeFaults as internalClipTrackShapeFaults } from "../internal/motion-validation/clipTrackShapeFaults";

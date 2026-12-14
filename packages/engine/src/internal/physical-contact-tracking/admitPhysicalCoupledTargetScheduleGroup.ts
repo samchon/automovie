@@ -1,7 +1,12 @@
-import type { IAutoMoviePhysicalCoupledTargetError, IAutoMoviePhysicalCoupledTargetFit, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalCoupledTargetFit,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import { reportPhysicalCoupledTargetError } from "../physical-coupled-targets-error/reportPhysicalCoupledTargetError";
 import { preparePhysicalContactTargetBones } from "../physical-contact-targets/preparePhysicalContactTargetBones";
+import { reportPhysicalCoupledTargetError } from "../physical-coupled-targets-error/reportPhysicalCoupledTargetError";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "../physical-simulation/PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
@@ -41,16 +46,21 @@ export function admitPhysicalCoupledTargetScheduleGroup(
   const members: Parameters<typeof physicalCoupledTargetDependencies>[0][number][] = [];
   for (const body of bodies) {
     const target: PhysicalCoupledTargetScheduleTarget = body.targets[step]!;
-    const refusal: string | undefined = unsupportedPhysicalCoupledTargetScheduleMember(body, target);
+    const refusal: string | undefined = unsupportedPhysicalCoupledTargetScheduleMember(
+      body,
+      target,
+    );
     if (refusal !== undefined) return refuse("membership", body.id + ": " + refusal);
     const bindings: PhysicalCoupledTargetScheduleTarget["bindings"] = target.bindings ?? [];
     members.push({
       body: body.id,
       profile: body.profile,
-      bones: preparePhysicalContactTargetBones(body.profile, body.selfAvoidance)({
-        bindings,
-        pointBounds: target.pointBounds,
-      }),
+      bones: preparePhysicalContactTargetBones(body.profile, body.selfAvoidance)(
+        {
+          bindings,
+          pointBounds: target.pointBounds,
+        },
+      ),
       plan: { bindings },
     });
   }
@@ -82,7 +92,19 @@ export function admitPhysicalCoupledTargetScheduleGroup(
     return {
       success: false,
       value: null,
-      errors: [reportPhysicalCoupledTargetError({ step, group, members: result.members, kind: "refused", reason, detail }, filmTime)],
+      errors: [
+        reportPhysicalCoupledTargetError(
+          {
+            step,
+            group,
+            members: result.members,
+            kind: "refused",
+            reason,
+            detail,
+          },
+          filmTime,
+        ),
+      ],
     };
   }
 }

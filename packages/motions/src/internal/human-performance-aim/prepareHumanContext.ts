@@ -24,11 +24,11 @@ import { HumanPerformancePlacePerformer } from "../human-performance-reading/Hum
 import { HumanPerformancePlaceProp } from "../human-performance-reading/HumanPerformancePlaceProp";
 import { reader as humanPerformanceMeetingReader } from "../human-performance-reading/human-performance-meeting/reader";
 import { skill as humanPerformanceStyleSkill } from "../human-performance-reading/human-performance-style/skill";
+import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { prepareHumanPlaceCue } from "../performance-cues/prepareHumanPlaceCue";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
-import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
-import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
 import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "../prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
@@ -483,7 +483,10 @@ export function prepareHumanContext(
   function settle(
     placed: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanActionContext {
-    const settled: IAutoMovieMotionHumanActionContext = settleHumanContext(self, placed);
+    const settled: IAutoMovieMotionHumanActionContext = settleHumanContext(
+      self,
+      placed,
+    );
     if (carrier === undefined || prior === undefined) return settled;
     const holds: IAutoMovieMotionHumanSegment.IHeld[] = person.holds
       .filter(({ source }) => source === undefined || prior.has(source.entry))

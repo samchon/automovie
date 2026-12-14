@@ -2,11 +2,11 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * Inspect the coarse dog rides at their faster experimental point speeds.
@@ -22,7 +22,7 @@ export function archetypeCaptureDogGaits(): Readonly<
     ["gallop", 4.34],
   ] as const)
     subjects[`ride-dog-${gait}`] = (): IArchetypeCaptureSubject => {
-      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
+    const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeDog.create(
           {
             ...AutoMovieArchetypeDog.REFERENCE,
@@ -37,7 +37,7 @@ export function archetypeCaptureDogGaits(): Readonly<
           },
           43,
         ));
-      return createMovingArchetypeCaptureSubject(
+    return createMovingArchetypeCaptureSubject(
         "dog",
         readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
           dog,
@@ -52,6 +52,6 @@ export function archetypeCaptureDogGaits(): Readonly<
         )),
         dog,
       );
-    };
+  };
   return subjects;
 }

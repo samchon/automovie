@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IObjectRows } from "./IObjectRows";
 import type { ISelectorPlan } from "./ISelectorPlan";

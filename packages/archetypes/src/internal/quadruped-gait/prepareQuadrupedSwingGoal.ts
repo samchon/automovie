@@ -1,5 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieArchetypeError, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
@@ -131,7 +134,9 @@ export function prepareQuadrupedSwingGoal(
     const placement: IAutoMovieTransform = state.placement;
     const swing: IQuadrupedSwingGoalSwing | undefined = stance.swing;
     if (swing === undefined || local < stance.liftOff) {
-      const prepared: QuadrupedHoofTrackTarget | null = targetOf(stance.planted);
+      const prepared: QuadrupedHoofTrackTarget | null = targetOf(
+        stance.planted,
+      );
       if (prepared === null) return null;
       return placed({
         ...prepared(state, 0),

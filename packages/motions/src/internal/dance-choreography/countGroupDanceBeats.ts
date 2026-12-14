@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanGroupDance, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanGroupDance,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IGroupDanceCount } from "./IGroupDanceCount";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IGroupDanceCount } from "./IGroupDanceCount";
 
 /**
  * Count a group dance.
@@ -19,7 +23,9 @@ export function countGroupDanceBeats(
 ): IAutoMovieResult<IGroupDanceCount, IAutoMovieMotionError, null> {
   const repeats: number = Math.round(p.repeats ?? 1);
   const vary: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "vary", p.vary ?? 0.02, { kind: "range", minimum: 0, maximum: null, unit: "s" },
+    "vary",
+    p.vary ?? 0.02,
+    { kind: "range", minimum: 0, maximum: null, unit: "s" },
   );
   if (repeats < 1 || !vary.success)
     return {
@@ -31,5 +37,12 @@ export function countGroupDanceBeats(
         ...(vary.success ? [] : vary.errors),
       ],
     };
-  return { success: true, value: { repeats, vary: vary.value, counts: (p.kind === "conga" ? 4 : 8) * repeats } };
+  return {
+    success: true,
+    value: {
+      repeats,
+      vary: vary.value,
+      counts: (p.kind === "conga" ? 4 : 8) * repeats,
+    },
+  };
 }

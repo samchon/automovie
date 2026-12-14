@@ -22,9 +22,6 @@ import { ZERO } from "../reference-frames/ZERO";
 import type { IPreparedWallShard } from "./IPreparedWallShard";
 import { computeWallShardVelocities } from "./computeWallShardVelocities";
 
-const DEFAULT_WALL_FRICTION: number = 0.55;
-const FLOOR_CONTACT_EPSILON: number = 1e-6;
-
 /**
  * Connect a projectile impact cue directly to `AutoMovieMotionProp.fracture`,
  * preparing each convex shard's ballistic fall and post-landing ground slide
@@ -48,22 +45,48 @@ export function prepareWallBreak<WallLink extends string>(
   const friction: number = props.friction ?? DEFAULT_WALL_FRICTION;
 
   if (end <= impact.time) {
-    return refusePropMotion(wall.entity.id, "wallBreak", null, "span", {
-      axis: "end",
-      value: end,
-      feasible: { kind: "range", minimum: impact.time, maximum: null, unit: "s", open: "minimum" },
-      reason: "wallBreak must end after impact.time",
-      fix: "set end strictly greater than impact.time",
-    }, { filmTime: impact.time, point: impact.position });
+    return refusePropMotion(
+      wall.entity.id,
+      "wallBreak",
+      null,
+      "span",
+      {
+        axis: "end",
+        value: end,
+        feasible: {
+          kind: "range",
+          minimum: impact.time,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+        reason: "wallBreak must end after impact.time",
+        fix: "set end strictly greater than impact.time",
+      },
+      { filmTime: impact.time, point: impact.position },
+    );
   }
   if (friction <= 0) {
-    return refusePropMotion(wall.entity.id, "wallBreak", null, "friction", {
-      axis: "friction",
-      value: friction,
-      feasible: { kind: "range", minimum: 0, maximum: null, unit: "", open: "minimum" },
-      reason: "ground friction must be positive",
-      fix: "supply a positive kinetic friction coefficient",
-    }, { filmTime: impact.time, point: impact.position });
+    return refusePropMotion(
+      wall.entity.id,
+      "wallBreak",
+      null,
+      "friction",
+      {
+        axis: "friction",
+        value: friction,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          unit: "",
+          open: "minimum",
+        },
+        reason: "ground friction must be positive",
+        fix: "supply a positive kinetic friction coefficient",
+      },
+      { filmTime: impact.time, point: impact.position },
+    );
   }
 
   const split: ReturnType<typeof AutoMovieMotionProp.fracture<WallLink>> =
@@ -77,22 +100,30 @@ export function prepareWallBreak<WallLink extends string>(
       success: false,
       value: null,
       errors: split.errors.map((error) =>
-        describePropMotionFinding(wall.entity.id, "wallBreak", "fracture", {
-          axis: "axis" in error ? error.axis : "geometry",
-          value: error.value,
-          feasible: "feasible" in error ? (error.feasible ?? null) : null,
-          reason: error.reason,
-          fix: error.fix,
-          source: error,
-        }, {
-          filmTime: impact.time,
-          point: impact.position,
-        }),
+        describePropMotionFinding(
+          wall.entity.id,
+          "wallBreak",
+          "fracture",
+          {
+            axis: "axis" in error ? error.axis : "geometry",
+            value: error.value,
+            feasible: "feasible" in error ? (error.feasible ?? null) : null,
+            reason: error.reason,
+            fix: error.fix,
+            source: error,
+          },
+          {
+            filmTime: impact.time,
+            point: impact.position,
+          },
+        ),
       ),
     };
   }
   const fracturePlan: AutoMovieMotionProp.IFracturePlan = split.value;
-  const captured: AutoMovieMotionProp.IFracturePlacement = fracturePlan.at(impact.time)!;
+  const captured: AutoMovieMotionProp.IFracturePlacement = fracturePlan.at(
+    impact.time,
+  )!;
   const { frame, shards }: AutoMovieMotionProp.IFracturePlacement = captured;
 
   if (authoredVelocities !== undefined && authoredVelocities.length !== shards.length) {
@@ -126,13 +157,25 @@ export function prepareWallBreak<WallLink extends string>(
     const supportHeight: number = floor - bottomOffset;
     const clearance: number = frame.position.y - supportHeight;
     if (clearance < -FLOOR_CONTACT_EPSILON) {
-      return refusePropMotion(wall.entity.id, "wallBreak", null, "floor", {
-        axis: "floor",
-        value: floor,
-        feasible: { kind: "range", minimum: null, maximum: frame.position.y + bottomOffset, unit: "m" },
-        reason: `shard ${shard.site} starts below floor height ${floor} m`,
-        fix: "place the wall on or above the floor before impact",
-      }, { filmTime: impact.time, point: frame.position });
+      return refusePropMotion(
+        wall.entity.id,
+        "wallBreak",
+        null,
+        "floor",
+        {
+          axis: "floor",
+          value: floor,
+          feasible: {
+            kind: "range",
+            minimum: null,
+            maximum: frame.position.y + bottomOffset,
+            unit: "m",
+          },
+          reason: `shard ${shard.site} starts below floor height ${floor} m`,
+          fix: "place the wall on or above the floor before impact",
+        },
+        { filmTime: impact.time, point: frame.position },
+      );
     }
 
     const startOnFloor: boolean = clearance <= FLOOR_CONTACT_EPSILON && velocity.y <= 0;
@@ -143,7 +186,11 @@ export function prepareWallBreak<WallLink extends string>(
       y: startOnFloor ? supportHeight : frame.position.y,
       z: frame.position.z,
     };
-    let slideVelocity: IAutoMovieVector3 = { x: velocity.x, y: 0, z: velocity.z };
+    let slideVelocity: IAutoMovieVector3 = {
+      x: velocity.x,
+      y: 0,
+      z: velocity.z,
+    };
 
     if (!startOnFloor) {
       const floorCollider = prepareFractureFloor(supportHeight, floor);
@@ -152,10 +199,16 @@ export function prepareWallBreak<WallLink extends string>(
           success: false,
           value: null,
           errors: floorCollider.errors.map((error) =>
-            describePropMotionFinding(wall.entity.id, "wallBreak", "floor", error, {
-              filmTime: impact.time,
-              point: frame.position,
-            }),
+            describePropMotionFinding(
+              wall.entity.id,
+              "wallBreak",
+              "floor",
+              error,
+              {
+                filmTime: impact.time,
+                point: frame.position,
+              },
+            ),
           ),
         };
       }
@@ -170,13 +223,20 @@ export function prepareWallBreak<WallLink extends string>(
         scope: { start: impact.time, end },
       });
       if (!flightRes.success || flightRes.value === null) {
-        return refusePropMotion(wall.entity.id, "wallBreak", null, "span", {
-          axis: "end",
-          value: end,
-          feasible: null,
-          reason: "could not prepare shard ballistic leg",
-          fix: "provide a valid positive duration after impact",
-        }, { filmTime: impact.time, point: frame.position });
+        return refusePropMotion(
+          wall.entity.id,
+          "wallBreak",
+          null,
+          "span",
+          {
+            axis: "end",
+            value: end,
+            feasible: null,
+            reason: "could not prepare shard ballistic leg",
+            fix: "provide a valid positive duration after impact",
+          },
+          { filmTime: impact.time, point: frame.position },
+        );
       }
       const leg: AutoMovieEngineMotionBallistic.IFlightLeg = flightRes.value;
       const contactRes = AutoMovieEnginePhysicalProjectile.firstPlaneContact(
@@ -189,10 +249,16 @@ export function prepareWallBreak<WallLink extends string>(
           success: false,
           value: null,
           errors: contactRes.errors.map((error) =>
-            describePropMotionFinding(wall.entity.id, "wallBreak", "floor", error, {
-              filmTime: impact.time,
-              point: frame.position,
-            }),
+            describePropMotionFinding(
+              wall.entity.id,
+              "wallBreak",
+              "floor",
+              error,
+              {
+                filmTime: impact.time,
+                point: frame.position,
+              },
+            ),
           ),
         };
       }
@@ -281,7 +347,9 @@ export function prepareWallBreak<WallLink extends string>(
               return {
                 shard: entry.shard,
                 frame: sample.transform,
-                velocity: t > end || t >= entry.slide.end ? ZERO : sample.velocity,
+                velocity: t > end || t >= entry.slide.end
+                  ? ZERO
+                  : sample.velocity,
               };
             }
             return {
@@ -295,3 +363,6 @@ export function prepareWallBreak<WallLink extends string>(
     },
   };
 }
+const DEFAULT_WALL_FRICTION: number = 0.55;
+
+const FLOOR_CONTACT_EPSILON: number = 1e-6;

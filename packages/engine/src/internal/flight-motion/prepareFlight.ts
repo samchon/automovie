@@ -363,9 +363,14 @@ export function prepareFlight(
       : refuseKernel("legs", "legs", 0, "Give a manoeuvre with positive duration.");
   const endTime: number = time;
   const lastPhase: number = phases.length - 1;
-  const heldRotation = lastPhase >= 0 ? undefined : orient({
-    order: "YXZ", x: -startClimb - (props.incidence ?? 0), y: startHeading, z: 0,
-  });
+  const heldRotation = lastPhase >= 0
+    ? undefined
+    : orient({
+        order: "YXZ",
+        x: -startClimb - (props.incidence ?? 0),
+        y: startHeading,
+        z: 0,
+      });
   const phaseAt: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       phases.length,
@@ -412,9 +417,11 @@ export function prepareFlight(
   return {
     success: false,
     value,
-    errors: [{
-      ...describeKernelRefusal(failure),
-      location: { filmTime: endTime, point: { ...position } },
-    }],
+    errors: [
+      {
+        ...describeKernelRefusal(failure),
+        location: { filmTime: endTime, point: { ...position } },
+      },
+    ],
   };
 }

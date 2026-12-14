@@ -21,6 +21,12 @@ export function orbitFromState<Link extends string>(
         ...error, location: { subject: entity.id, filmTime: epoch, point: state.position, ...error.location },
       })),
     };
-  const course = orbit({ entity, course: { epoch, mu, elements: elements.value } });
-  return { ...course, warnings: [...(elements.warnings ?? []), ...(course.warnings ?? [])] };
+  const course = orbit({
+    entity,
+    course: { epoch, mu, elements: elements.value },
+  });
+  return {
+    ...course,
+    warnings: [...(elements.warnings ?? []), ...(course.warnings ?? [])],
+  };
 }

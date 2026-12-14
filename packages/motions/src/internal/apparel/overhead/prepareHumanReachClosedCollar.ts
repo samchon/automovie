@@ -35,7 +35,10 @@ export function prepareHumanReachClosedCollar<Instant extends string>(
         { time: props.times.clear, pose: route.clear },
       ],
     });
-  const warnings: readonly IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(bearing.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(prepared.warnings ?? []),
+    ...(bearing.warnings ?? []),
+  ];
   if (!bearing.success) return { ...bearing, warnings };
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     bearing.value,
@@ -48,5 +51,7 @@ export function prepareHumanReachClosedCollar<Instant extends string>(
       wears: [{ prop: garment, bone: "neck", start: 1 }],
     }),
   ]);
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

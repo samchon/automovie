@@ -34,7 +34,10 @@ export function environmentSupportStatus(
     subject,
   );
   const support = supportResult.value;
-  const warnings = [...(subjectResult.warnings ?? []), ...(supportResult.warnings ?? [])];
+  const warnings = [
+    ...(subjectResult.warnings ?? []),
+    ...(supportResult.warnings ?? []),
+  ];
   const findings = warnings.length > 0 ? { warnings } : {};
   const unresolved: ("subject" | "support")[] = [];
   if (subject === null) unresolved.push("subject");

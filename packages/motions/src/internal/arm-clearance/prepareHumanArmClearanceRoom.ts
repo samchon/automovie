@@ -36,7 +36,12 @@ export function prepareHumanArmClearanceRoom(
   arm: IAutoMovieMotionHumanArmClearance.IArm,
   baseline?: IAutoMovieMotionHumanArmClearance.IBaseline,
 ) => number {
-  const roomTerms: RoomTerms = prepareRoomTerms(body, side, others, forearmDepth);
+  const roomTerms: RoomTerms = prepareRoomTerms(
+    body,
+    side,
+    others,
+    forearmDepth,
+  );
   return (
     pose: IAutoMoviePose,
     arm: IAutoMovieMotionHumanArmClearance.IArm,

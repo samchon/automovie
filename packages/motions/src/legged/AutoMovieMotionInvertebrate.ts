@@ -2,9 +2,9 @@ import {
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionWing,
+  type IAutoMovieEngineKernelError,
   type IAutoMovieEngineMotionChainAlong,
   type IAutoMovieEngineMotionChainWaveSerpenoid,
-  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionCycle,

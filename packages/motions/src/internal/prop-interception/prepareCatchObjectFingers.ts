@@ -48,11 +48,13 @@ export function prepareCatchObjectFingers(
       shape: "relaxed",
     });
     const trunk: IAutoMovieMotionHumanBend.ITrunk = trunkOf(standing);
-    const solve: AutoMovieMotionHumanBend.PresetReader = AutoMovieMotionHumanBend.prepareSolve({
-      body,
-      side,
-      fallback: "hang",
-    });
+    const solve: AutoMovieMotionHumanBend.PresetReader = AutoMovieMotionHumanBend.prepareSolve(
+      {
+        body,
+        side,
+        fallback: "hang",
+      },
+    );
     const strainOf = AutoMovieMotionHumanBend.prepareStrain({ body, side });
     // Negating the left rolls gives equivalent turns in mirrored order.
     const degrees = rolls.map((roll) =>

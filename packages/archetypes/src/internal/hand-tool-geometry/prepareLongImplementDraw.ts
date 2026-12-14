@@ -1,8 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { ILongImplementDrawModel } from "./ILongImplementDrawModel";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
@@ -14,8 +16,6 @@ import type { LongImplementDrawBands } from "./LongImplementDrawBands";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 import type { LongImplementDrawModel } from "./LongImplementDrawModel";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Prepare an empty builder and the previously recorded longTool dimensions.

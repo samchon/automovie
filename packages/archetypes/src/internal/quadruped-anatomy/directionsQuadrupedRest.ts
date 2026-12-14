@@ -15,4 +15,3 @@ export function directionsQuadrupedRest(
   return { third: (a * Math.PI) / 180, fourth: (b * Math.PI) / 180 };
 }
 import type { AutoMovieEnginePlanarSupport } from "@automovie/engine";
-

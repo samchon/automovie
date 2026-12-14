@@ -1,11 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandSites,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -13,13 +13,13 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { fingerSites } from "../hand-kinematics/fingerSites";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { SIDES } from "../reference-frames/SIDES";
 import type { IContactPress } from "./IContactPress";
 import type { IStraightDigit } from "./IStraightDigit";
 import { TIPS } from "./TIPS";
 import { pressWristReader } from "./pressWristReader";
 import { straightDigits } from "./straightDigits";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The digit of each contact, finger by finger and hand by hand, with the hand
@@ -51,16 +51,16 @@ export function fingerContacts(
     }
     const frame: IAutoMovieRigidTransform = sampled.value;
     presses.push({
-        note,
-        side: contact.side ?? props.side ?? "right",
-        point: frame.position,
-        normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-          x: 0,
-          y: 1,
-          z: 0,
-        }),
-        travel: contact.travel ?? travel,
-        ...(contact.digit === undefined ? {} : { digit: contact.digit }),
+      note,
+      side: contact.side ?? props.side ?? "right",
+      point: frame.position,
+      normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
+      travel: contact.travel ?? travel,
+      ...(contact.digit === undefined ? {} : { digit: contact.digit }),
     });
   }
   if (errors.length !== 0) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
@@ -111,7 +111,9 @@ export function fingerContacts(
     for (const [i, { note }] of hand.entries())
       assigned[note] = { note, side, digit: digits.value[i]! };
   }
-  const notes: Pick<ReturnType<typeof fingerContacts>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<ReturnType<typeof fingerContacts>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   return errors.length === 0
     ? { success: true, value: assigned, ...notes }
     : { success: false, value: null, errors, ...notes };

@@ -1,7 +1,7 @@
 import {
+  IAutoMovieConstraintValidation,
   IAutoMovieModel,
   IAutoMovieScene,
-  IAutoMovieConstraintValidation,
   type IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
@@ -13,14 +13,6 @@ import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 import { cameraClearanceDeformationRadius } from "./cameraClearanceDeformationRadius";
 import { isFiniteClearanceBox } from "./isFiniteClearanceBox";
 import { safeThrownDescription } from "./safeThrownDescription";
-
-interface IReferencedModel {
-  model: IAutoMovieModel;
-  index: number;
-  extent?: IAutoMovieSubjectBox | null;
-  radius?: number | null;
-  refused?: true;
-}
 
 /**
  * Validate and bound every staged node once, pushing a refusal for each node
@@ -51,7 +43,7 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
       if (entry.refused === true) return;
       if (entry.extent === undefined) {
         const validation: IAutoMovieConstraintValidation = validateModel({ model: entry.model });
-        const findings = validation.success ? validation.warnings ?? []
+        const findings = validation.success ? (validation.warnings ?? [])
           : [...validation.errors, ...(validation.warnings ?? [])];
         props.out.items.push(...findings.map((finding) => ({
           ...finding,
@@ -110,6 +102,14 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
     },
   );
   return measured;
+}
+
+interface IReferencedModel {
+  model: IAutoMovieModel;
+  index: number;
+  extent?: IAutoMovieSubjectBox | null;
+  radius?: number | null;
+  refused?: true;
 }
 
 function refuseBound(

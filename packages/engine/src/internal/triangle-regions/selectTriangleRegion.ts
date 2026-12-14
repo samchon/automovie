@@ -111,5 +111,8 @@ export function selectTriangleRegion(
         "A region boundary must separate one connected surface patch.",
         { path: "$input.boundary", value: boundary },
       );
-  return { success: true, value: [...selected].sort((a: number, b: number): number => a - b) };
+  return {
+    success: true,
+    value: [...selected].sort((a: number, b: number): number => a - b),
+  };
 }

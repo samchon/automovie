@@ -41,11 +41,6 @@ export function prepareApplyCopy(
   };
 }
 
-function validateCopyInfluence(influence: number): void {
-  const finding = copyInfluenceFinding("$input.influence", influence);
-  if (finding !== null) throw new Error(finding.reason);
-}
-
 /** A copy operation requires a blend between the owner and source. */
 export function copyInfluenceFinding(path: string, value: number): IAutoMovieConstraintError | null {
   if (value < 0 || value > 1)
@@ -60,6 +55,11 @@ export function copyInfluenceFinding(path: string, value: number): IAutoMovieCon
       fix: "Choose an influence from 0 to 1.",
     };
   return null;
+}
+
+function validateCopyInfluence(influence: number): void {
+  const finding = copyInfluenceFinding("$input.influence", influence);
+  if (finding !== null) throw new Error(finding.reason);
 }
 
 /**

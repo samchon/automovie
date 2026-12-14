@@ -1,4 +1,8 @@
-import type { IAutoMovieEntity, IAutoMovieModel, IAutoMovieMotionPose } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieModel,
+  IAutoMovieMotionPose,
+} from "@automovie/interface";
 
 import { ORIGIN_RIGID_TRANSFORM } from "./ORIGIN_RIGID_TRANSFORM";
 import { prepareEntityDrawFromLinks } from "./prepareEntityDrawFromLinks";

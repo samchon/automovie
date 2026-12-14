@@ -2,8 +2,10 @@ import type { IAutoMovieInspectionDiagnostics } from "../render/IAutoMovieInspec
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A measured visibility or framing finding in a film shot. */
-export interface IAutoMovieCameraError
-  extends IAutoMovieErrorBase<"camera", "occlusion" | "clipped" | "scale"> {
+export interface IAutoMovieCameraError extends IAutoMovieErrorBase<
+  "camera",
+  "occlusion" | "clipped" | "scale"
+> {
   /** Shot whose camera was sampled. */
   readonly shot: string;
 

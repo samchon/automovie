@@ -1,4 +1,3 @@
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -11,6 +10,7 @@ import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { GRIP } from "./GRIP";
 import { OTHER_SIDE } from "./OTHER_SIDE";
@@ -34,15 +34,18 @@ export function ledgeShimmy(
     hold,
   }: AutoMovieMotionHumanLedge.IShimmy = context.params;
   const follow: AutoMovieHumanSide = OTHER_SIDE[lead];
-  const clock: ReturnType<typeof prepareLedgePhases<ShimmyInstant>> = prepareLedgePhases<ShimmyInstant>(context, {
-    phases: [
-      { name: "shift", length: shift, event: false, fixed: true },
-      { name: "leadRelease", length: leadReach, fixed: true },
-      { name: "leadGrip", length: transfer, fixed: true },
-      { name: "followRelease", length: followReach, fixed: true },
-      { name: "arrived", length: hold, fixed: true },
-    ],
-  });
+  const clock: ReturnType<typeof prepareLedgePhases<ShimmyInstant>> = prepareLedgePhases<ShimmyInstant>(
+    context,
+    {
+      phases: [
+        { name: "shift", length: shift, event: false, fixed: true },
+        { name: "leadRelease", length: leadReach, fixed: true },
+        { name: "leadGrip", length: transfer, fixed: true },
+        { name: "followRelease", length: followReach, fixed: true },
+        { name: "arrived", length: hold, fixed: true },
+      ],
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<ShimmyInstant> = clock.value;
   const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
@@ -79,24 +82,28 @@ export function ledgeShimmy(
       balance: "free",
       ends: "hanging",
     }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [],
-      family: "ledgeShimmy",
-      decisive: "arrived",
-      interrupts: defineHumanCuts({
-        rows: [
-          { target: "ledgeHang", window: { start: "arrived", end: 1 } },
-          { target: "ledgeShimmy", window: { start: "arrived", end: 1 } },
-          { target: "mantle", window: { start: "arrived", end: 1 } },
-          { target: "climbUp", window: { start: "arrived", end: 1 } },
-          { target: "dropDown", window: { start: "arrived", end: 1 } },
-        ],
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: [],
+        family: "ledgeShimmy",
+        decisive: "arrived",
+        interrupts: defineHumanCuts({
+          rows: [
+            { target: "ledgeHang", window: { start: "arrived", end: 1 } },
+            { target: "ledgeShimmy", window: { start: "arrived", end: 1 } },
+            { target: "mantle", window: { start: "arrived", end: 1 } },
+            { target: "climbUp", window: { start: "arrived", end: 1 } },
+            { target: "dropDown", window: { start: "arrived", end: 1 } },
+          ],
+        }),
       }),
-    }),
   );
   return clock.warnings === undefined
     ? prepared
-    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

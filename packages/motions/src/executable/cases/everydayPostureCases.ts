@@ -15,8 +15,8 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanStandingTransitions } from "../../everyday/AutoMovieMotionHumanStandingTransitions";
-import { prepareHumanObstacle } from "../../internal/obstacle-clearance/prepareHumanObstacle";
 import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
+import { prepareHumanObstacle } from "../../internal/obstacle-clearance/prepareHumanObstacle";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -130,7 +130,9 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
   const name: string = `everyday-step${suffix}`;
   const kerb: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "kerb",
-    requireArchetypeFixture(AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.1 })),
+    requireArchetypeFixture(
+      AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.1 }),
+    ),
     { at: { x: 0, y: 0, z: 0.405 }, yaw: 180, fixed: true },
   );
   const measured = FamilyCaseKit.attempt(out, name, () => {

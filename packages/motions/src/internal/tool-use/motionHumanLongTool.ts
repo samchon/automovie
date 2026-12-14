@@ -31,6 +31,8 @@ import {
 } from "../hand-kinematics/prepareHumanHandAlignment";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
@@ -47,15 +49,16 @@ import { prepareClosed } from "./motion-human-long-tool/prepareClosed";
 import { prepareElbow } from "./motion-human-long-tool/prepareElbow";
 import { prepareLongToolStroke } from "./prepareLongToolStroke";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /** Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLongTool.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const { body, entry, params } = context;
-  const count: ReturnType<typeof admitHumanToolCycleCount> = admitHumanToolCycleCount(context, params.count ?? 3);
+  const count: ReturnType<typeof admitHumanToolCycleCount> = admitHumanToolCycleCount(
+    context,
+    params.count ?? 3,
+  );
   if (!count.success) return count;
   const cycles: number = count.value;
   const trail: AutoMovieHumanSide =
@@ -72,7 +75,10 @@ export function motionHumanLongTool(
     params.prop,
   );
   if (!custody.success) return custody;
-  const working: ReturnType<ReturnType<typeof readHumanHeldPoint>> = readHumanHeldPoint(custody.value)("face", context.offset);
+  const working: ReturnType<ReturnType<typeof readHumanHeldPoint>> = readHumanHeldPoint(custody.value)(
+    "face",
+    context.offset,
+  );
   if (!working.success) return working;
   const face: IAutoMovieMotionHumanHeld.IPointResult = working.value;
   const length: number = AutoMovieEngineVector3.length(face.point);
@@ -282,19 +288,21 @@ export function motionHumanLongTool(
     contacts,
     posture,
   };
-  return readHumanValidation(context, (): IAutoMovieMotionHumanActionPlan => trajectoryArmGoal({
-    context,
-    plan,
-    side: trail,
-    rest: prepareHumanArmAnglesAngles(trail)(entry.pose),
-    grasp: ["hand"],
-    with: [
-      {
-        side: lead,
-        rest: prepareHumanArmAnglesAngles(lead)(entry.pose),
-        grasp: ["hand"],
-      },
-    ],
-    span: { start: 0, ready: REACH, relax: duration - REACH, end: duration },
-  }));
+  return readHumanValidation(context, (): IAutoMovieMotionHumanActionPlan =>
+    trajectoryArmGoal({
+      context,
+      plan,
+      side: trail,
+      rest: prepareHumanArmAnglesAngles(trail)(entry.pose),
+      grasp: ["hand"],
+      with: [
+        {
+          side: lead,
+          rest: prepareHumanArmAnglesAngles(lead)(entry.pose),
+          grasp: ["hand"],
+        },
+      ],
+      span: { start: 0, ready: REACH, relax: duration - REACH, end: duration },
+    }),
+  );
 }

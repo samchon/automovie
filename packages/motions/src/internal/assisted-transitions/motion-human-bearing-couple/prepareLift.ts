@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
@@ -16,6 +15,7 @@ import type {
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -89,7 +89,9 @@ export function prepareLift(
     entity: props.partners.bearer,
     link: coupling.anchor,
   };
-  const lift: ReturnType<typeof prepareHumanSettle> = prepareHumanSettle(context, {
+  const lift: ReturnType<typeof prepareHumanSettle> = prepareHumanSettle(
+    context,
+    {
       posture: target,
       frame: resting,
       via: [
@@ -111,7 +113,8 @@ export function prepareLift(
       start: at.reach,
       end: at.start,
       ratio: phases.ratio(reach, props.start),
-    });
+    },
+  );
   if (!lift.success) return lift;
   return { ...lift, value: { use: rise.use, posture: lift.value } };
 }

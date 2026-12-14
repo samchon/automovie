@@ -18,15 +18,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { personContactSupport } from "../law/personContactSupport";
 import type { IHumanMaterialContactPair } from "../material-contact/geometry/IHumanMaterialContactPair";
 import { prepareHumanMaterialContactPair } from "../material-contact/geometry/prepareHumanMaterialContactPair";
 import { requireOtherPerformer } from "../partner-contact/requireOtherPerformer";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { plan as sitPlan } from "../seated-placement/sit/plan";
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import type { ILap } from "./ILap";
@@ -36,13 +39,10 @@ import type { Placed } from "./Placed";
 import { SIT_ON_LAP_CLEARANCE } from "./SIT_ON_LAP_CLEARANCE";
 import { SIT_ON_LAP_LEGS } from "./SIT_ON_LAP_LEGS";
 import { SIT_ON_LAP_THIGHS } from "./SIT_ON_LAP_THIGHS";
+import { admitLapSupport } from "./admitLapSupport";
 import { bears } from "./bears";
 import { prepareLap } from "./prepareLap";
 import { preparePlaced } from "./preparePlaced";
-import { admitLapSupport } from "./admitLapSupport";
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where
@@ -75,12 +75,19 @@ export function planSitOnLap(
   };
   const partner: IAutoMovieMotionHumanPerformerReader = found.value;
   const lap: ReturnType<typeof prepareLap> = prepareLap(partner);
-  const partnerBones: ReturnType<typeof partner.prepareBones> = partner.prepareBones(SIT_ON_LAP_LEGS);
+  const partnerBones: ReturnType<typeof partner.prepareBones> = partner.prepareBones(
+    SIT_ON_LAP_LEGS,
+  );
   function at(t: number): ILap {
     return lap(partnerBones(context.offset + t));
   }
   function admitted(t: number): ReturnType<typeof admitLapSupport> {
-    return admitLapSupport(p.partner, at(t), partner.body.measure.thigh, context.offset + t);
+    return admitLapSupport(
+      p.partner,
+      at(t),
+      partner.body.measure.thigh,
+      context.offset + t,
+    );
   }
   const entry: ReturnType<typeof admitLapSupport> = admitted(0);
   if (!entry.success) return entry;
@@ -129,7 +136,9 @@ export function planSitOnLap(
       ),
     }),
   );
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(context.body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
+    context.body,
+  );
   const placed: Placed = preparePlaced(start.frame, entered, full);
 
   // Prepare the pelvis on each thigh it bears on at a second, by the height
@@ -194,14 +203,19 @@ export function planSitOnLap(
   if (context.settled !== true)
     return { ...seated, value: carry(plan, contactsOf(plan), 0) };
   if (context.stops !== undefined && context.stops.length !== 0) plan.stop?.(context.stops);
-  const settled: ReturnType<typeof readPreparedHumanPlan> = withContactWarnings(readPreparedHumanPlan(plan), seated);
+  const settled: ReturnType<typeof readPreparedHumanPlan> = withContactWarnings(
+    readPreparedHumanPlan(plan),
+    seated,
+  );
   if (!settled.success) return settled.value === null ? settled : {
     ...settled, value: carry(settled.value, contactsOf(settled.value), 0),
   };
   const { prepare: _prepare, stop: _stop, ...prepared }: IAutoMovieMotionHumanActionPlan = settled.value;
   const loaded: ReturnType<typeof admitLapSupport> = admitted(full);
   if (!loaded.success) return withContactWarnings(loaded, settled);
-  const final: ReturnType<typeof admitLapSupport> = prepared.end === full ? loaded : admitted(prepared.end);
+  const final: ReturnType<typeof admitLapSupport> = prepared.end === full
+    ? loaded
+    : admitted(prepared.end);
   if (!final.success) return withContactWarnings(final, settled, loaded);
   const check: (correction: number) => IHumanMaterialContactPair[] =
     prepareCheck(prepared.posture, full, loaded.value);
@@ -226,7 +240,11 @@ export function planSitOnLap(
   const last: IHumanMaterialContactPair[] = prepared.end === full
     ? held
     : prepareCheck(prepared.posture, prepared.end, final.value)(lift);
-  const missed: number | undefined = !bears(held) ? full : !bears(last) ? prepared.end : undefined;
+  const missed: number | undefined = !bears(held)
+    ? full
+    : !bears(last)
+      ? prepared.end
+      : undefined;
   if (missed !== undefined)
     return withContactWarnings(refuseHumanMotion({
       kind: "reach",
@@ -251,7 +269,12 @@ export function planSitOnLap(
         return { ...window, material: held[index]!.first };
       },
     );
-  return withContactWarnings({ success: true, value: carry(prepared, bearing, lift) }, settled, loaded, final === loaded ? undefined : final);
+  return withContactWarnings(
+    { success: true, value: carry(prepared, bearing, lift) },
+    settled,
+    loaded,
+    final === loaded ? undefined : final,
+  );
 
   function carry(
     source: IAutoMovieMotionHumanActionPlan,
@@ -263,7 +286,10 @@ export function planSitOnLap(
       contacts,
       posture: preparePosture(source.posture, lift),
       preparePosture: (channels: readonly AutoMovieMotionHumanChannel[]): IAutoMovieMotionHumanActionPlan["posture"] =>
-        preparePosture(source.preparePosture?.(channels) ?? source.posture, lift),
+        preparePosture(
+          source.preparePosture?.(channels) ?? source.posture,
+          lift,
+        ),
     };
   }
 }

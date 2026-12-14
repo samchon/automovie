@@ -5,8 +5,8 @@ import { facingManoeuvreArchetype } from "../internal/trajectory/facingManoeuvre
 import { followManoeuvreArchetype } from "../internal/trajectory/followManoeuvreArchetype";
 import { stationManoeuvreArchetype } from "../internal/trajectory/stationManoeuvreArchetype";
 import { wheelManoeuvreArchetype } from "../internal/trajectory/wheelManoeuvreArchetype";
-import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 
 /**
  * Timed paths for mounted manoeuvres, as samples

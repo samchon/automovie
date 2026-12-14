@@ -2,10 +2,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBody,
   IAutoMovieCapsuleProxy,
+  IAutoMovieConstraintValidation,
   IAutoMovieMesh,
   IAutoMovieMeshTopologyValidationProps,
   IAutoMovieValidateSelfIntersection,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationAppendRangeSink,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";

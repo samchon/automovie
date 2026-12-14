@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 import { AutoMovieEngineViewChain } from "../../../../geometry/AutoMovieEngineViewChain";
 import type { Reader } from "../Reader";

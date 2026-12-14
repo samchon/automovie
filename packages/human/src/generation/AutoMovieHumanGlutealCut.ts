@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieHumanGlutealCut,
   IAutoMovieGeometryError,
-  IAutoMovieViewPart,
+  IAutoMovieHumanGlutealCut,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanGlutealCutCreate } from "../internal/trunk/gluteal-cut/humanGlutealCutCreate";

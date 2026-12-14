@@ -135,7 +135,10 @@ export function prepareRecoverySlabGraph(
     let orphan: number = -1;
     for (const side of ["before", "after"] as const) {
       for (let i: number = 0; i < input[side].length; i++) {
-        const observed: ReturnType<typeof roots> = roots(input[side][i]!, `$input.${side}[${i}]`);
+        const observed: ReturnType<typeof roots> = roots(
+          input[side][i]!,
+          `$input.${side}[${i}]`,
+        );
         if (!observed.success) return observed;
         const found: Set<number> = observed.value;
         if (found.size === 1) ensure([...found][0]!)[side].push(i);
@@ -158,7 +161,10 @@ export function prepareRecoverySlabGraph(
       }
     }
     for (let i: number = 0; i < (input.probes?.length ?? 0); i++) {
-      const observed: ReturnType<typeof roots> = roots(input.probes![i]!, `$input.probes[${i}]`);
+      const observed: ReturnType<typeof roots> = roots(
+        input.probes![i]!,
+        `$input.probes[${i}]`,
+      );
       if (!observed.success) return observed;
       const found: Set<number> = observed.value;
       if (found.size === 1) {
@@ -178,7 +184,10 @@ export function prepareRecoverySlabGraph(
       }
     }
     for (const [index, support] of input.defects.entries()) {
-      const observed: ReturnType<typeof roots> = roots(support, `$input.defects[${index}]`);
+      const observed: ReturnType<typeof roots> = roots(
+        support,
+        `$input.defects[${index}]`,
+      );
       if (!observed.success) return observed;
       for (const id of observed.value) {
         const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(id);

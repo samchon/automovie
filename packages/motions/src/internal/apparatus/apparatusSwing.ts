@@ -22,33 +22,36 @@ export function apparatusSwing(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "swing" | "end"> = clock.value;
-  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.swing(context, {
+  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
       phases,
-      start: "start",
-      end: "end",
-      amplitude,
-      holds: grips.map(
-        ({ side, target }): IAutoMovieMotionHumanBase.IHold => ({
-          effector: { type: "hand", side },
-          target,
-          kind: "grip",
-        }),
-      ),
-    }),
-    parts: [],
-    interrupts: {
-      any: [
-        {
-          window: { start: 1, end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          keep: ["grip"],
-        },
-      ],
+      base: AutoMovieMotionHumanBase.swing(context, {
+        phases,
+        start: "start",
+        end: "end",
+        amplitude,
+        holds: grips.map(
+          ({ side, target }): IAutoMovieMotionHumanBase.IHold => ({
+            effector: { type: "hand", side },
+            target,
+            kind: "grip",
+          }),
+        ),
+      }),
+      parts: [],
+      interrupts: {
+        any: [
+          {
+            window: { start: 1, end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            keep: ["grip"],
+          },
+        ],
+      },
     },
-  });
+  );
   return clock.warnings === undefined
     ? result
     : { ...result, warnings: [...clock.warnings, ...(result.warnings ?? [])] };

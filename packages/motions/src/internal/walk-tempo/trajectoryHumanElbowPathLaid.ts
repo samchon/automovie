@@ -102,5 +102,7 @@ export function trajectoryHumanElbowPathLaid<Knot>(
       i = to;
     }
   }
-  return warnings.length === 0 ? { success: true, value: out } : { success: true, value: out, warnings };
+  return warnings.length === 0
+    ? { success: true, value: out }
+    : { success: true, value: out, warnings };
 }

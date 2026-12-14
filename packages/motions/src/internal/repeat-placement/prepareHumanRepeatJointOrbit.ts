@@ -7,16 +7,29 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
-import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 
 /** Construct joint-cycle offsets from signed clinical excursion shares. */
 export function prepareHumanRepeatJointOrbit(
   props: AutoMovieMotionHumanRepeat.IJointOrbit,
 ): IAutoMovieResult<IAutoMovieMotionHumanRepeatJoint, IAutoMovieMotionError, null> {
-  const range: IAutoMovieErrorRange = { kind: "range", minimum: -1, maximum: 1, unit: "share" };
-  const flexion: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("flexion", props.flexion, range);
-  const abduction: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("abduction", props.abduction, range);
+  const range: IAutoMovieErrorRange = {
+    kind: "range",
+    minimum: -1,
+    maximum: 1,
+    unit: "share",
+  };
+  const flexion: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "flexion",
+    props.flexion,
+    range,
+  );
+  const abduction: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "abduction",
+    props.abduction,
+    range,
+  );
   if (!flexion.success || !abduction.success)
     return { success: false, value: null, errors: [
       ...(flexion.success ? [] : flexion.errors),

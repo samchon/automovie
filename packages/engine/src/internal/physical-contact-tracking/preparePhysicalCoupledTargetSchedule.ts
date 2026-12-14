@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalCoupledTargetError, IAutoMoviePhysicalSimulationInput, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { reportPhysicalCoupledTargetError } from "../physical-coupled-targets-error/reportPhysicalCoupledTargetError";
@@ -62,7 +66,12 @@ export function preparePhysicalCoupledTargetSchedule(
     const admitted: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup[] = [];
     const filmTime: number = step / input.rate;
     for (const { label, bodies } of groups) {
-      const result = admitPhysicalCoupledTargetScheduleGroup(step, label, bodies, filmTime);
+      const result = admitPhysicalCoupledTargetScheduleGroup(
+        step,
+        label,
+        bodies,
+        filmTime,
+      );
       if (!result.success) return result;
       admitted.push(result.value);
     }

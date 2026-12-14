@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
@@ -10,12 +10,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { placeHumanTravelLeg } from "./placeHumanTravelLeg";
 import { prepareHumanTravelArrived as prepareArrived } from "./prepareHumanTravelArrived";
 import { prepareHumanTravelPosture as prepareTravelPosture } from "./prepareHumanTravelPosture";
 import { preparePlanHumanRoute } from "./preparePlanHumanRoute";
-import { placeHumanTravelLeg } from "./placeHumanTravelLeg";
 import { prepareStand } from "./prepareStand";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A travel that stands on a frame at an instant (`ITravel.pass`): the entry
@@ -59,8 +59,20 @@ export function planHumanTravelPassing<Instant extends string>(
   if (secondLeg === undefined) {
     if (walks.success) throw new Error("An admitted passing route must have both legs.");
     const placed: ReturnType<typeof placeHumanTravelLeg> =
-      placeHumanTravelLeg(context, first, start, duration, firstLeg.complete, false, at);
-    return failed(placed.value, placed.success ? [] : placed.errors, placed.warnings);
+      placeHumanTravelLeg(
+        context,
+        first,
+        start,
+        duration,
+        firstLeg.complete,
+        false,
+        at,
+      );
+    return failed(
+      placed.value,
+      placed.success ? [] : placed.errors,
+      placed.warnings,
+    );
   }
   const second: IHumanPlan = secondLeg.plan;
   const two: number = second.end;
@@ -75,7 +87,11 @@ export function planHumanTravelPassing<Instant extends string>(
     }], end);
     const placed: ReturnType<typeof placeHumanTravelLeg> =
       placeHumanTravelLeg(context, first, start, duration, true, false, at);
-    return failed(placed.value, placed.success ? timing.errors : [...timing.errors, ...placed.errors], placed.warnings);
+    return failed(
+      placed.value,
+      placed.success ? timing.errors : [...timing.errors, ...placed.errors],
+      placed.warnings,
+    );
   }
   const arrival: number = at + two;
   const rest: number = duration - arrival;
@@ -199,7 +215,10 @@ export function planHumanTravelPassing<Instant extends string>(
     errors: readonly IAutoMovieMotionError[],
     additional?: readonly IAutoMovieMotionError[],
   ): IAutoMovieResult.IFailure<IHumanPlan | null, IAutoMovieMotionError> {
-    const warnings: readonly IAutoMovieMotionError[] = [...(walks.warnings ?? []), ...(additional ?? [])];
+    const warnings: readonly IAutoMovieMotionError[] = [
+      ...(walks.warnings ?? []),
+      ...(additional ?? []),
+    ];
     return {
       success: false,
       value,

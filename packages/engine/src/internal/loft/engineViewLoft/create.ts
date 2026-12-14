@@ -1,36 +1,36 @@
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMoviePolarSector,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieViewChain,
   IAutoMovieViewLoft,
   IAutoMovieViewLoftInputsInputs,
   IAutoMovieViewPart,
   IAutoMovieViewSection,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { viewLoftInputs } from "../../view-loft-inputs/viewLoftInputs";
 import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineLoftCapSource";
 import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineLoftContract } from "../../../geometry/AutoMovieEngineLoftContract";
-import { retain } from "../../surface-frame/engineLoftFrameSource/retain";
 import { AutoMovieEngineLoftSectionNative } from "../../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftSectionSource } from "../../../geometry/AutoMovieEngineLoftSectionSource";
 import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
 import { AutoMovieEngineLoftViewSource } from "../../../geometry/AutoMovieEngineLoftViewSource";
-import { continueSeamStations } from "../../seam-station/continueSeamStations";
-import { solidChainSurface } from "../../solid-join/solidChainSurface";
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
 import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
 import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngineViewSectionConic";
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
+import { continueSeamStations } from "../../seam-station/continueSeamStations";
+import { solidChainSurface } from "../../solid-join/solidChainSurface";
+import { retain } from "../../surface-frame/engineLoftFrameSource/retain";
+import { viewLoftInputs } from "../../view-loft-inputs/viewLoftInputs";
 import { CONTINUITY } from "./CONTINUITY";
 import type { ICreatePole } from "./ICreatePole";
 import type { Row } from "./Row";
@@ -48,7 +48,10 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     findings?: readonly IAutoMovieGeometryError[],
   ): void {
     diagnostics.push({
-      producer, level: 2, contract, detail,
+      producer,
+      level: 2,
+      contract,
+      detail,
       ...(findings === undefined ? {} : { findings }),
     });
   }
@@ -336,7 +339,11 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       const prepared: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> =
         AutoMovieEngineLoftSectionNative.chain(actual);
       if (!prepared.success) {
-        report("view chain", `${at}: ${readGeometryFailureReason(prepared)}`, prepared.errors);
+        report(
+          "view chain",
+          `${at}: ${readGeometryFailureReason(prepared)}`,
+          prepared.errors,
+        );
         continue;
       }
       chains.push({
@@ -497,18 +504,23 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     const coefficients: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
       AutoMovieEngineLoftCoefficientSource.prepare(chain, parameter);
     if (!coefficients.success) {
-      report("coefficient parameter", readGeometryFailureReason(coefficients), coefficients.errors);
+      report(
+        "coefficient parameter",
+        readGeometryFailureReason(coefficients),
+        coefficients.errors,
+      );
       return { ...empty(), sections, chains };
     }
     chain = coefficients.value;
   }
-  const source: IAutoMovieLoftChain = retain(
-    chain,
-    part.axis,
-  );
+  const source: IAutoMovieLoftChain = retain(chain, part.axis);
   const continued = continueSeamStations(source, []);
   if (!continued.success) {
-    report("section continuation", readGeometryFailureReason(continued), continued.errors);
+    report(
+      "section continuation",
+      readGeometryFailureReason(continued),
+      continued.errors,
+    );
     return { ...empty(), sections, chains };
   }
   chain = continued.value;

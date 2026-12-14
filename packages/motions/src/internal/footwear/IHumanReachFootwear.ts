@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
 
 import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
 

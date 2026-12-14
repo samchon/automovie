@@ -46,15 +46,15 @@ export function prepareGoalEquineBankArchetype(
       placement.rotation,
     );
     const found = footing.landing(
-        AutoMovieEngineVector3.add(
-          placement.translation,
-          AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
-            x,
-            y: neutral.y,
-            z,
-          }),
-        ),
-        placement.rotation,
+      AutoMovieEngineVector3.add(
+        placement.translation,
+        AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+          x,
+          y: neutral.y,
+          z,
+        }),
+      ),
+      placement.rotation,
     );
     if (!found.success) return { ...found, value: goal };
     const landing: AutoMovieArchetypeQuadrupedFooting.ILanding = found.value;

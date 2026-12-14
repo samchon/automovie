@@ -5,8 +5,8 @@ import {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/IAutoMovieRenderMaterialOverlayShading";
 import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
+import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/IAutoMovieRenderMaterialOverlayShading";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";

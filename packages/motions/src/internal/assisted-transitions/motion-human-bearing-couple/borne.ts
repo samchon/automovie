@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionCoupling,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanBody,
@@ -10,16 +9,17 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   prepareReadHumanStance,
 } from "../../foot-support/prepareReadHumanStance";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   prepareHumanCarriedCouplingPosePosture,
 } from "../placement/prepareHumanCarriedCouplingPosePosture";
 import { ALL } from "./ALL";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { CastRole } from "./CastRole";
 import { GROUND } from "./GROUND";
 import type { ICoupled } from "./ICoupled";

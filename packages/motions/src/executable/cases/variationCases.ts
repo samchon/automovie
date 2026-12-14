@@ -5,12 +5,12 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGridGrid,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -172,8 +172,10 @@ function build(name: string, who: string): IMotionCaptureCase {
 
   for (const kind of ["wave", "stopPalm"] as const) {
     const tried = [
-      gestures(body, kind, 0, 1), gestures(body, kind, 1, 1),
-      gestures(body, kind, 0, 0), gestures(body, kind, 1, 0),
+      gestures(body, kind, 0, 1),
+      gestures(body, kind, 1, 1),
+      gestures(body, kind, 0, 0),
+      gestures(body, kind, 1, 0),
     ] as const;
     for (const result of tried)
       diagnostics.push(...(result.success ? [] : result.errors), ...(result.warnings ?? []));
@@ -285,7 +287,10 @@ function build(name: string, who: string): IMotionCaptureCase {
 
   // The strike point of a body punch.
   const strike = VariationStrikes.read(body, struck);
-  diagnostics.push(...(strike.success ? [] : strike.errors), ...(strike.warnings ?? []));
+  diagnostics.push(
+    ...(strike.success ? [] : strike.errors),
+    ...(strike.warnings ?? []),
+  );
   if (strike.value !== null) {
     verdicts.push(...strike.value.verdicts);
     metrics.strike = strike.value.metrics;
@@ -339,48 +344,59 @@ function gestures(
       template: AutoMovieMotionHumanEveryday.gesture,
       params: { kind, manner: { variation } },
     });
-  const planned = VariationSeries.perform(body, chain, undefined, { type: "continuous", p: proficiency });
+  const planned = VariationSeries.perform(body, chain, undefined, {
+    type: "continuous",
+    p: proficiency,
+  });
   const performance = planned.value;
   const middles: number[] = [];
   const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
   const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
   const palmOf: ReturnType<typeof humanHandPrepareFrame> =
     humanHandPrepareFrame(body, "right", "palm");
-  const strokes: readonly IAutoMovieMotionHumanSegment[] = performance.segments("a");
+  const strokes: readonly IAutoMovieMotionHumanSegment[] = performance.segments(
+    "a",
+  );
   if (planned.success && strokes.length !== VariationSeries.REPEATS)
     throw new Error(
       `${kind} at proficiency ${proficiency}, variation ${variation} played ${strokes.length} of ${VariationSeries.REPEATS} repeats`,
     );
   const repeats: IRepeat[] = [];
   for (const g of strokes) {
-      const from: number | undefined = g.motion.events.find(({ name }) => name === "strokeStart")?.time;
-      const to: number | undefined = g.motion.events.find(({ name }) => name === "strokeEnd")?.time;
-      if (from === undefined || to === undefined) {
-        if (!planned.success) break;
-        throw new Error("A completed gesture records the start and end of its stroke");
-      }
-      const mid: number = g.offset + (from + to) / 2;
-      middles.push(mid);
-      const root = poseOf(mid).root;
-      if (root === null) throw new Error("A performed pose has a root");
-      const palm: IAutoMovieVector3 = palmOf(bonesOf(mid)).point;
-      repeats.push({
-        hand: {
-          x: palm.x - root.translation.x,
-          y: palm.y,
-          z: palm.z - root.translation.z,
-        },
-        placed: MotionPlaceVerdicts.at(
-          kind,
-          body,
-          { root: root.translation, yaw: humanFrameHeading(root.rotation) },
-          "right",
-          palm,
-          PLACES[kind],
-        ),
-        prepare: from,
-        stroke: to - from,
-      });
+    const from: number | undefined = g.motion.events.find(
+      ({ name }) => name === "strokeStart",
+    )?.time;
+    const to: number | undefined = g.motion.events.find(
+      ({ name }) => name === "strokeEnd",
+    )?.time;
+    if (from === undefined || to === undefined) {
+      if (!planned.success) break;
+      throw new Error(
+        "A completed gesture records the start and end of its stroke",
+      );
+    }
+    const mid: number = g.offset + (from + to) / 2;
+    middles.push(mid);
+    const root = poseOf(mid).root;
+    if (root === null) throw new Error("A performed pose has a root");
+    const palm: IAutoMovieVector3 = palmOf(bonesOf(mid)).point;
+    repeats.push({
+      hand: {
+        x: palm.x - root.translation.x,
+        y: palm.y,
+        z: palm.z - root.translation.z,
+      },
+      placed: MotionPlaceVerdicts.at(
+        kind,
+        body,
+        { root: root.translation, yaw: humanFrameHeading(root.rotation) },
+        "right",
+        palm,
+        PLACES[kind],
+      ),
+      prepare: from,
+      stroke: to - from,
+    });
   }
   return { ...planned, value: { performance, repeats, middles } };
 }

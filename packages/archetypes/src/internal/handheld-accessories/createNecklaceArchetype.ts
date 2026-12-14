@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,14 +9,14 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeNecklace } from "../../props/AutoMovieArchetypeNecklace";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
 import { NECKLACE_SIDE } from "./NECKLACE_SIDE";
 import { NECKLACE_UNITS } from "./NECKLACE_UNITS";
 import { depthNecklaceArchetype } from "./depthNecklaceArchetype";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * Build a rigid elliptical necklace lying in model XZ with its back at the

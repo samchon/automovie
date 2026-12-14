@@ -15,12 +15,12 @@ import type {
 
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import { humanNativeScaleCentreApply } from "../../calibration/native-scale-centre/humanNativeScaleCentreApply";
+import { humanResultReason } from "../../result/humanResultReason";
 import { readHumanNativeSourceEnds } from "../native-source-authority/readHumanNativeSourceEnds";
 import type { IHumanNativeSourceLawJet3 } from "./IHumanNativeSourceLawJet3";
 import type { IHumanNativeSourceLawKnotPlace } from "./IHumanNativeSourceLawKnotPlace";
 import type { IHumanNativeSourceLawScaleJet } from "./IHumanNativeSourceLawScaleJet";
 import type { IHumanNativeSourceLawVaryingJet } from "./IHumanNativeSourceLawVaryingJet";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * The source under a station-varying scale: every coordinate c(s)·f(s), every

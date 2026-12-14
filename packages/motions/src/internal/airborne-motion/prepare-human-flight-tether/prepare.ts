@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IElastic as IPrepareHumanFlightTetherElastic } from "./IElastic";
 import type { ISpan as IPrepareHumanFlightTetherSpan } from "./ISpan";
@@ -17,8 +19,6 @@ import type { IState as IPrepareHumanFlightTetherState } from "./IState";
 import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
 import { prepareFree as prepareHumanFlightTetherPrepareFree } from "./prepareFree";
 import { prepareTether as prepareHumanFlightTetherPrepareTether } from "./prepareTether";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare the theatrical cord's vertical root trajectory on the named clock. */
 export function prepare<Instant extends string>(
@@ -28,11 +28,18 @@ export function prepare<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   const begins = admitHumanNumericRange("start", start, {
-    kind: "range", minimum: 0, maximum: props.phases.end, unit: "s",
+    kind: "range",
+    minimum: 0,
+    maximum: props.phases.end,
+    unit: "s",
   });
   if (!begins.success) return begins;
   const ends = admitHumanNumericRange("end", end, {
-    kind: "range", minimum: start, maximum: props.phases.end, open: "minimum", unit: "s",
+    kind: "range",
+    minimum: start,
+    maximum: props.phases.end,
+    open: "minimum",
+    unit: "s",
   });
   if (!ends.success) return ends;
   const tether = prepareHumanFlightTetherPrepareTether(
@@ -45,7 +52,9 @@ export function prepare<Instant extends string>(
   const prepared: IPrepareHumanFlightTetherTether = tether.value!;
   const { taut, lowest }: IAutoMovieMotionHumanFlightTethered = prepared.measure;
   let duration: number = Math.min(end - start, prepared.limit ?? Infinity);
-  let refused: IAutoMovieResult.IFailure<unknown, IAutoMovieMotionError> | undefined = tether.success ? undefined : tether;
+  let refused: IAutoMovieResult.IFailure<unknown, IAutoMovieMotionError> | undefined = tether.success
+    ? undefined
+    : tether;
   const spans: IPrepareHumanFlightTetherSpan[] = [
     { start: 0, read: prepared.free },
   ];
@@ -113,5 +122,7 @@ export function prepare<Instant extends string>(
     ...(refused === undefined ? { ends: { kind: "airborne" as const } } : {}),
     flights: 1,
   });
-  return refused === undefined ? withContactWarnings({ success: true, value }, tether) : { ...refused, value };
+  return refused === undefined
+    ? withContactWarnings({ success: true, value }, tether)
+    : { ...refused, value };
 }

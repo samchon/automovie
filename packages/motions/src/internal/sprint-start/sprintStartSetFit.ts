@@ -9,9 +9,9 @@ import type {
 
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { ISprintSetFitProps } from "./ISprintSetFitProps";
 import { SPRINT_SET_VARIABLES } from "./SPRINT_SET_VARIABLES";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Fit sprint set support targets against the displayable body. */
 export function sprintStartSetFit(

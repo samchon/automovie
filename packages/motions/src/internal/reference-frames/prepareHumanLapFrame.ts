@@ -1,5 +1,3 @@
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
-import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -10,17 +8,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_LAP_LEGS } from "./HUMAN_LAP_LEGS";
-import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanFrameAtResult } from "./HumanFrameAtResult";
+import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanFrameDelay } from "./HumanFrameDelay";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { humanLapMidpoint } from "./humanLapMidpoint";
 import { humanLapSitePoint } from "./humanLapSitePoint";
+import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Read the midpoint of the displayed thigh fronts in their horizontal heading. */
 export function prepareHumanLapFrame(
@@ -30,7 +30,9 @@ export function prepareHumanLapFrame(
 ): HumanFrameAtResult {
   const subject: string = entity ?? context.subject;
   const bound: ReturnType<typeof readHumanPerformerBinding> | undefined =
-    subject === context.subject ? undefined : readHumanPerformerBinding({ performer: context.performer }, subject);
+    subject === context.subject
+      ? undefined
+      : readHumanPerformerBinding({ performer: context.performer }, subject);
   if (bound !== undefined && !bound.success)
     return (film: number): ReturnType<HumanFrameAtResult> =>
       locateHumanFrameFailure(bound, context.subject, film);

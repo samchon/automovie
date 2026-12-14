@@ -31,5 +31,8 @@ export function normalizePlaces(
       },
     };
   // A bare list is the list shorthand; a list declares no tag.
-  return { success: true, value: "type" in places ? places : { type: "list", values: places } };
+  return {
+    success: true,
+    value: "type" in places ? places : { type: "list", values: places },
+  };
 }

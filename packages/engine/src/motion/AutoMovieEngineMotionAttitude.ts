@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { attitudePrepareCoordinated } from "../internal/motion-attitude/attitudePrepareCoordinated";
 import { attitudePrepareLimit } from "../internal/motion-attitude/attitudePrepareLimit";
 import { attitudePrepareSlew } from "../internal/motion-attitude/attitudePrepareSlew";
-import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**

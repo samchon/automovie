@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBase,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
@@ -20,7 +20,10 @@ export function baseMeasureRise(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IMeasureManner,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IRiseMeasure, IAutoMovieMotionError, null> {
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, props.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    props.manner,
+  );
   if (!manner.success) return manner;
   const { body, entry } = context;
   const ratio: number =

@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -35,21 +35,30 @@ export function prepareHumanCutWithKnifeAndFork(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "cutStart" | "cutEnd" | "end"> = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
-  const steady: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
-    phases,
-    prop: fork,
-    sides: [forkSide],
-    start: "start",
-    end: "end",
-  });
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
-    phases,
-    prop: knife,
-    sides: [knifeSide],
-    start: "start",
-    end: "end",
-  });
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
+  const steady: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
+    context,
+    {
+      phases,
+      prop: fork,
+      sides: [forkSide],
+      start: "start",
+      end: "end",
+    },
+  );
+  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
+    context,
+    {
+      phases,
+      prop: knife,
+      sides: [knifeSide],
+      start: "start",
+      end: "end",
+    },
+  );
   if (!steady.success || !held.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,

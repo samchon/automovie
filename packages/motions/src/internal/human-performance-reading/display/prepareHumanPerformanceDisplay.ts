@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
@@ -28,5 +28,8 @@ export function prepareHumanPerformanceDisplay(
   const bound: ReturnType<typeof prepareHumanDisplayBatch> =
     prepareHumanDisplayBatch(self, end, demand, show);
   if (bound.value === null || demand.instants === undefined) return bound;
-  return { ...bound, value: prepareHumanDisplayInstants(bound.value, demand.instants) };
+  return {
+    ...bound,
+    value: prepareHumanDisplayInstants(bound.value, demand.instants),
+  };
 }

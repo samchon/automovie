@@ -1,13 +1,13 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionSeed,
   IAutoMovieConstructionSeedTrace,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { createConstructionSeedsAlong } from "./createConstructionSeedsAlong";
 import { readConstructionSeed } from "./readConstructionSeed";

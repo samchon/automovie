@@ -23,6 +23,7 @@ import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { readHumanRegripSite } from "../held-regrip/humanRegripSite";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -31,7 +32,6 @@ import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IWindow } from "./prepare-custody-axial-turn/IWindow";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Turn a held prop's axis on the spot by laying the wrist about its pivot. */
 export function prepareCustodyAxialTurn(
@@ -43,7 +43,11 @@ export function prepareCustodyAxialTurn(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { prop, side }: IAutoMovieMotionHumanHeld.IHeld = held;
   const admitted: ReturnType<typeof readHumanRegripSite> = typeof handle === "string"
-    ? readHumanRegripSite(context.prop(prop).prop, handle, context.offset + start)
+    ? readHumanRegripSite(
+        context.prop(prop).prop,
+        handle,
+        context.offset + start,
+      )
     : { success: true as const, value: handle };
   if (!admitted.success) return admitted;
   const site: IAutoMovieAffordance = admitted.value;
@@ -53,7 +57,9 @@ export function prepareCustodyAxialTurn(
     prepareHumanPostureLinkFrame(context.body, `${side}Hand`);
   const elbow: ReturnType<typeof prepareHumanPostureLinkFrame> =
     prepareHumanPostureLinkFrame(context.body, `${side}LowerArm`);
-  const times: readonly number[] = through > end ? [start, end, through] : [start, end];
+  const times: readonly number[] = through > end
+    ? [start, end, through]
+    : [start, end];
   const bases: IAutoMovieMotionHumanPosture[] = [];
   const warnings: IAutoMovieMotionError[] = [...(admitted.warnings ?? [])];
   const errors: IAutoMovieMotionError[] = [];
@@ -121,10 +127,11 @@ export function prepareCustodyAxialTurn(
       limb: `${side}Arm`,
       command: "AutoMovieMotionHumanCustody.regrip",
       keys,
-      position: () => prepareHumanCurve({
-        type: "vector",
-        keys: [{ type: "stop", time: start, value: axis.position }],
-      }),
+      position: () =>
+        prepareHumanCurve({
+          type: "vector",
+          keys: [{ type: "stop", time: start, value: axis.position }],
+        }),
       ...(context.work === undefined ? {} : { work: context.work }),
     });
   warnings.push(...(fitted.warnings ?? []));

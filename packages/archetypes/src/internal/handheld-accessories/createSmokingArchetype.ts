@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeSmoking } from "../../props/AutoMovieArchetypeSmoking";
-import { SMOKING_PRODUCERS } from "./SMOKING_PRODUCERS";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { SMOKING_PRODUCERS } from "./SMOKING_PRODUCERS";
 
 /** Read a saved smoking prop recipe and call the producer for its kind. */
 export function createSmokingArchetype(

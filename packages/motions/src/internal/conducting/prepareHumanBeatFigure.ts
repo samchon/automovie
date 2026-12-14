@@ -1,8 +1,8 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeats,
@@ -18,12 +18,12 @@ import type {
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanObject } from "../../perform";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
-import { HUMAN_BEAT_FIGURE_HALF } from "./HUMAN_BEAT_FIGURE_HALF";
-import { HUMAN_BEAT_FIGURE_REBOUND } from "./HUMAN_BEAT_FIGURE_REBOUND";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { HUMAN_BEAT_FIGURE_HALF } from "./HUMAN_BEAT_FIGURE_HALF";
+import { HUMAN_BEAT_FIGURE_REBOUND } from "./HUMAN_BEAT_FIGURE_REBOUND";
 
 /**
  * Bind the baton, meter and cues to the root-local beat figure.
@@ -34,26 +34,47 @@ export function prepareHumanBeatFigure(
   context: IAutoMovieMotionHumanActionContext,
   { baton, ictuses, hand, bars = 2, bpm = 120, lock }: AutoMovieMotionHumanInstrumentStroke.IBeatFigure,
 ): IAutoMovieResult<AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan, IAutoMovieMotionError, AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan | null> {
-  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
-    prop: baton,
-    axis: "baton",
-    ...(hand === undefined ? {} : { side: hand }),
-  });
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    {
+      prop: baton,
+      axis: "baton",
+      ...(hand === undefined ? {} : { side: hand }),
+    },
+  );
   if (!held.success) return held;
   const side: AutoMovieHumanSide = held.value;
-  const holders: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("baton holders", AutoMovieMotionHumanEntry.holding(context, baton).length, {
-    kind: "range", minimum: 1, maximum: 1, unit: "hands",
-  });
+  const holders: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "baton holders",
+    AutoMovieMotionHumanEntry.holding(context, baton).length,
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: 1,
+      unit: "hands",
+    },
+  );
   if (!holders.success) return withContactWarnings(humanValidationFailure(context, holders.errors), held);
-  const tipSite: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(context, { prop: baton, sites: ["tip"] });
+  const tipSite: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(
+    context,
+    { prop: baton, sites: ["tip"] },
+  );
   if (!tipSite.success) {
     return withContactWarnings({ ...tipSite, errors: tipSite.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
       ({ ...error, axis: "baton", path: "baton", source: error.source ?? error })) }, held);
   }
   const meter: number = ictuses.length;
-  const barCount: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("bars", bars, {
-    kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
-  });
+  const barCount: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "bars",
+    bars,
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: null,
+      unit: "",
+      whole: true,
+    },
+  );
   if (!barCount.success) return withContactWarnings(humanValidationFailure(context, barCount.errors), held, tipSite);
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.beats> = AutoMovieMotionHumanPhases.beats(context, {
       source:
@@ -70,15 +91,31 @@ export function prepareHumanBeatFigure(
     });
   if (clock.value === null) return withContactWarnings(noHumanMotionValue(clock), held, tipSite);
   const { beats, spans }: IAutoMovieMotionHumanPhasesBeats = clock.value;
-  const opening: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("first beat", beats[0]!, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const opening: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "first beat",
+    beats[0]!,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!opening.success) {
-    const failure: ReturnType<typeof humanValidationFailure> = humanValidationFailure(context, opening.errors);
-    return withContactWarnings({
-      ...failure,
-      errors: [...(clock.success ? [] : clock.errors), ...failure.errors],
-    }, held, tipSite, clock);
+    const failure: ReturnType<typeof humanValidationFailure> = humanValidationFailure(
+      context,
+      opening.errors,
+    );
+    return withContactWarnings(
+      {
+        ...failure,
+        errors: [...(clock.success ? [] : clock.errors), ...failure.errors],
+      },
+      held,
+      tipSite,
+      clock,
+    );
   }
   const first: number = opening.value;
   const period: number = spans.at(-1) ?? first;
@@ -152,6 +189,16 @@ export function prepareHumanBeatFigure(
   }
   points.push(tip);
   ratios.push(1);
-  const warnings: readonly IAutoMovieMotionError[] = [...(held.warnings ?? []), ...(tipSite.warnings ?? []), ...(clock.warnings ?? []), ...(placed.warnings ?? []), ...(traced.warnings ?? [])];
-  return { ...clock, value: { phases, side, path: { type: "polyline", points }, ratios }, ...(warnings.length === 0 ? {} : { warnings }) };
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(held.warnings ?? []),
+    ...(tipSite.warnings ?? []),
+    ...(clock.warnings ?? []),
+    ...(placed.warnings ?? []),
+    ...(traced.warnings ?? []),
+  ];
+  return {
+    ...clock,
+    value: { phases, side, path: { type: "polyline", points }, ratios },
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

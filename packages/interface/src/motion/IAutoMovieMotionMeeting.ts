@@ -1,6 +1,6 @@
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieMotionCoupling } from "./IAutoMovieMotionCoupling";

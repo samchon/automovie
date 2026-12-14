@@ -12,12 +12,12 @@ import type {
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanReachLegShift } from "../reach-placement/prepareHumanReachLegShift";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import type { ITrajectory } from "./ITrajectory";
 import { keyedLimb } from "./keyedLimb";
 import { stages } from "./stages";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A leg moved through its stages (a kick, a step onto a rung, a knee to a
@@ -108,7 +108,10 @@ export function reachLeg<Instant extends string>(
           props.phases.end,
         )
       : undefined;
-  const warnings: IAutoMovieMotionError[] = [...(planned.warnings ?? []), ...(shifted?.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(planned.warnings ?? []),
+    ...(shifted?.warnings ?? []),
+  ];
   if (shifted !== undefined && !shifted.success)
     return { ...shifted, ...(warnings.length === 0 ? {} : { warnings }) };
   const shift: IAutoMovieMotionHumanPreparedPart | undefined = shifted?.value;
@@ -123,18 +126,21 @@ export function reachLeg<Instant extends string>(
     command: "AutoMovieMotionHumanReach.leg",
   });
   warnings.push(...(keyed.warnings ?? []));
-  const notes: Pick<typeof keyed, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<typeof keyed, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!keyed.success) return { ...keyed, ...notes };
-  return { success: true, ...notes, value: prepareHumanPart({
-    tracks: [
-      ...(shift?.tracks ?? []),
-      keyed.value.track,
-    ],
-    events: trajectory.events ?? [],
-    contacts: shift === undefined
-      ? (trajectory.contacts ?? [])
-      : [...shift.contacts, ...(trajectory.contacts ?? [])],
-    defaults: uses,
-    variations,
-  }) };
+  return {
+    success: true,
+    ...notes,
+    value: prepareHumanPart({
+      tracks: [...(shift?.tracks ?? []), keyed.value.track],
+      events: trajectory.events ?? [],
+      contacts: shift === undefined
+        ? (trajectory.contacts ?? [])
+        : [...shift.contacts, ...(trajectory.contacts ?? [])],
+      defaults: uses,
+      variations,
+    }),
+  };
 }

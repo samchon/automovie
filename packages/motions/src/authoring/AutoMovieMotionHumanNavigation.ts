@@ -1,5 +1,11 @@
 import type { AutoMovieEngineNavigationMesh } from "@automovie/engine";
-import type { IAutoMovieConstraintError, IAutoMovieResult, IAutoMovieRouteAttempt, IAutoMovieRouteError, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+  IAutoMovieRouteAttempt,
+  IAutoMovieRouteError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { readHumanWalkPath } from "../internal/floor-navigation/readHumanWalkPath";
 

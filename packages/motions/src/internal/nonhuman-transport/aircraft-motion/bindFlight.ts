@@ -1,5 +1,8 @@
 import type { AutoMovieEngineMotionFlight } from "@automovie/engine";
-import type { IAutoMovieEntity, IAutoMovieMotionPose } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionPose,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
 import { bindEntityRootMotion } from "../bindEntityRootMotion";

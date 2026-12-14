@@ -1,15 +1,16 @@
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IPracticalLightConstructionDrawn } from "./IPracticalLightConstructionDrawn";
 import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_UNITS } from "./LIGHT_UNITS";
 import { PRACTICAL_LIGHT_CONSTRUCTION_NAMES } from "./PRACTICAL_LIGHT_CONSTRUCTION_NAMES";
 import type { PracticalLightConstructionBuilder } from "./PracticalLightConstructionBuilder";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Open the saved draw stream for the light's particular body and mounting form.

@@ -10,12 +10,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
 import { prepareHumanInterceptCapture } from "../capture/prepareHumanInterceptCapture";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 
@@ -139,7 +138,9 @@ export function interceptTake<Instant extends string>(
       ...(props.end === undefined ? {} : { end: props.end }),
     },
   );
-  const part: IAutoMovieMotionHumanPreparedPart = response.value === null ? grip : joinHumanParts([grip, response.value]);
+  const part: IAutoMovieMotionHumanPreparedPart = response.value === null
+    ? grip
+    : joinHumanParts([grip, response.value]);
   const value: IAutoMovieMotionHumanPreparedPart = {
     ...part,
     events: [...grip.events, { name: "caught", time }, ...(response.value?.events ?? [])],

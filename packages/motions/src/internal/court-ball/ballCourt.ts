@@ -38,6 +38,7 @@ import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { BALL_SPORT_INTERRUPTS } from "../ball-sport/BALL_SPORT_INTERRUPTS";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { BallCourtInstant } from "./BallCourtInstant";
@@ -51,7 +52,6 @@ import { headingTurn } from "./ball-court/headingTurn";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtSphere } from "./ballCourtSphere";
 import { prepareBallCourtHand } from "./prepareBallCourtHand";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
@@ -116,7 +116,11 @@ export function ballCourt(
       reason: `${kind} needs an aim point`,
       fix: "give a world point for the flight or its first floor contact",
     }, context.entry.time), clock);
-  const admitted: ReturnType<typeof ballCourtSphere> = ballCourtSphere(context, prop, hands);
+  const admitted: ReturnType<typeof ballCourtSphere> = ballCourtSphere(
+    context,
+    prop,
+    hands,
+  );
   if (!admitted.success) return withContactWarnings(admitted, clock);
   const ball: IBallCourtSphere = admitted.value;
   const radius: number = ball.sphere.radius;
@@ -126,16 +130,22 @@ export function ballCourt(
   // the chest the crouch carries, and the heading turned about the vertical.
   const chest: IAutoMovieMotionFrameTarget = { type: "link", link: "chest" };
   const left: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "place", name: "shoulder", side: "left" } })(0);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "place", name: "shoulder", side: "left" } })(
+      0,
+    );
   if (!left.success) return withContactWarnings(left, clock, admitted);
   const right: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "place", name: "shoulder", side: "right" } })(0);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "place", name: "shoulder", side: "right" } })(
+      0,
+    );
   if (!right.success) return withContactWarnings(right, clock, admitted, left);
   const origin: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: chest })(0);
   if (!origin.success) return withContactWarnings(origin, clock, admitted, left, right);
   const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.prepareLerp(left.value.position, right.value.position)(0.5),
+    AutoMovieEngineVector3.prepareLerp(left.value.position, right.value.position)(
+      0.5,
+    ),
     origin.value.position,
   );
   const heading: IAutoMovieQuaternion = headingTurn(context.entry.posture.yaw);
@@ -258,14 +268,17 @@ export function ballCourt(
   const extend: boolean = kind === "setShot" || kind === "handballThrow";
   const arms: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = hands.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
-      const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
-        phases,
-        side,
-        stages: stages(side),
-        back: "end",
-        shape: "flat",
-        recourse: [],
-      });
+      const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+        context,
+        {
+          phases,
+          side,
+          stages: stages(side),
+          back: "end",
+          shape: "flat",
+          recourse: [],
+        },
+      );
       return arm.success ? { ...arm, value: arm.value.part } : arm;
     },
   );
@@ -299,22 +312,30 @@ export function ballCourt(
     !("success" in part) || part.success,
   )) {
     const shot: ReturnType<typeof aim> = aim(context, ball, kind, row, target);
-    parts.push(shot.success
-      ? withContactWarnings(AutoMovieMotionHumanCustody.prepareLaunch(context, {
-          phases,
-          prop,
-          sides: carriers,
-          time: "stroke",
-          aim: shot.value,
-        }), shot)
-      : shot);
+    parts.push(
+      shot.success
+        ? withContactWarnings(
+            AutoMovieMotionHumanCustody.prepareLaunch(context, {
+              phases,
+              prop,
+              sides: carriers,
+              time: "stroke",
+              aim: shot.value,
+            }),
+            shot,
+          )
+        : shot,
+    );
   }
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts,
-    decisive: "stroke",
-    interrupts: BALL_SPORT_INTERRUPTS,
-  });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts,
+      decisive: "stroke",
+      interrupts: BALL_SPORT_INTERRUPTS,
+    },
+  );
   return withContactWarnings(prepared, clock, admitted, left, right, origin);
 }

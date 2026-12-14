@@ -36,7 +36,12 @@ export function decodeRecordedInspectionCamera(
     parsed = JSON.parse(text) as unknown;
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
-    report("$input", text, "a JSON camera object", `The recorded camera is not JSON: ${error.message}`);
+    report(
+      "$input",
+      text,
+      "a JSON camera object",
+      `The recorded camera is not JSON: ${error.message}`,
+    );
     return { success: false, value: null, errors };
   }
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -59,26 +64,36 @@ export function decodeRecordedInspectionCamera(
   const viewText: string | null =
     typeof view === "string" ? view : report("$input.view", view, "view text");
   const eye: IAutoMovieVector3 | null = isVector(position)
-    ? position : report("$input.position", position, "an XYZ position in metres");
+    ? position
+    : report("$input.position", position, "an XYZ position in metres");
   const aim: IAutoMovieVector3 | null = isVector(target)
-    ? target : report("$input.target", target, "an XYZ target in metres");
+    ? target
+    : report("$input.target", target, "an XYZ target in metres");
   const direction: IAutoMovieVector3 | null = isVector(up)
-    ? up : report("$input.up", up, "an XYZ up direction");
+    ? up
+    : report("$input.up", up, "an XYZ up direction");
   const nearDistance: number | null = typeof near === "number"
-    ? near : report("$input.near", near, "a near clip distance in metres");
+    ? near
+    : report("$input.near", near, "a near clip distance in metres");
   const farDistance: number | null = typeof far === "number"
-    ? far : report("$input.far", far, "a far clip distance in metres");
+    ? far
+    : report("$input.far", far, "a far clip distance in metres");
   const identity: IAutoMovieInspectionCamera.IProjectionIdentity | null | undefined =
     projectionIdentity === undefined || isIdentity(projectionIdentity)
       ? projectionIdentity
-      : report("$input.projectionIdentity", projectionIdentity, "a raster, two 4 × 4 matrices and a layer mask");
+      : report(
+          "$input.projectionIdentity",
+          projectionIdentity,
+          "a raster, two 4 × 4 matrices and a layer mask",
+        );
   let lens: Pick<
     IAutoMovieInspectionCamera,
     "projection" | "fovDeg" | "metresPerPixel"
   > | null = null;
   if (projection === "perspective") {
     const fieldOfView: number | null = typeof fovDeg === "number"
-      ? fovDeg : report("$input.fovDeg", fovDeg, "a field of view in degrees");
+      ? fovDeg
+      : report("$input.fovDeg", fovDeg, "a field of view in degrees");
     const scaleValid: boolean = metresPerPixel === null;
     if (!scaleValid) report("$input.metresPerPixel", metresPerPixel, "null for a perspective camera");
     if (fieldOfView !== null && scaleValid)
@@ -87,7 +102,12 @@ export function decodeRecordedInspectionCamera(
     const fovValid: boolean = fovDeg === null;
     if (!fovValid) report("$input.fovDeg", fovDeg, "null for an orthographic camera");
     const scale: number | null = typeof metresPerPixel === "number"
-      ? metresPerPixel : report("$input.metresPerPixel", metresPerPixel, "a scale in metres per pixel");
+      ? metresPerPixel
+      : report(
+          "$input.metresPerPixel",
+          metresPerPixel,
+          "a scale in metres per pixel",
+        );
     if (fovValid && scale !== null)
       lens = { projection, fovDeg: null, metresPerPixel: scale };
   } else report("$input.projection", projection, "perspective or orthographic projection");

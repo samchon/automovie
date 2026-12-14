@@ -1,8 +1,8 @@
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMoviePhysicalSimulationError } from "../errors/IAutoMoviePhysicalSimulationError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMoviePhysicalProfile } from "../physics/IAutoMoviePhysicalProfile";
-import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
-import type { IAutoMoviePhysicalSimulationError } from "../errors/IAutoMoviePhysicalSimulationError";
 
 /** Transfer a supported authored Human pose to native motor coordinates. */
 export namespace IAutoMovieFitHumanPhysicalStandingPose {

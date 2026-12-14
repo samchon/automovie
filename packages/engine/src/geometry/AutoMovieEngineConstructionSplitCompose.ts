@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { basisConstructionSplitCompose } from "../internal/construction-split/basisConstructionSplitCompose";

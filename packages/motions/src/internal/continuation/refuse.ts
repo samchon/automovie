@@ -12,5 +12,8 @@ export function refuse(
   fix: string,
   filmTime?: number,
 ): IAutoMovieMotionError {
-  return toHumanMotionError({ kind: "rule", axis, value, reason, fix }, filmTime);
+  return toHumanMotionError(
+    { kind: "rule", axis, value, reason, fix },
+    filmTime,
+  );
 }

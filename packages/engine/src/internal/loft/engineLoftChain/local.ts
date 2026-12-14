@@ -2,8 +2,8 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { local as frameLocal } from "../../surface-frame/engineLoftFrame/local";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
+import { local as frameLocal } from "../../surface-frame/engineLoftFrame/local";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 
 /** Express world points in the section frame at a station. */

@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Refuse a weapon named as an earlier one of the motion.
@@ -13,7 +13,9 @@ export function admitHumanWeapons(
   part: IAutoMovieMotionHumanPreparedPart,
   earlier: readonly IAutoMovieMotionHumanPreparedPart[],
 ): IAutoMovieMotionError | undefined {
-  const named = new Set(earlier.flatMap((before) => before.weapons.map(({ id }) => id)));
+  const named = new Set(
+    earlier.flatMap((before) => before.weapons.map(({ id }) => id)),
+  );
   for (const [j, weapon] of part.weapons.entries()) {
     if (named.has(weapon.id))
       return toHumanMotionError({

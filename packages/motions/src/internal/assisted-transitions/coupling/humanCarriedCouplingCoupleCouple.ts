@@ -21,6 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { SIDES } from "../../reference-frames/SIDES";
 import { ZERO } from "../../reference-frames/ZERO";
 import type { IHumanCarriedGripGapsPlantedContact } from "../IHumanCarriedGripGapsPlantedContact";
@@ -69,7 +70,6 @@ import {
   prepareReaches,
 } from "./human-carried-coupling-couple-couple/prepareReaches";
 import { seatedOn } from "./human-carried-coupling-couple-couple/seatedOn";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The coupling of a borne body between its bearers, refused when a bearer
@@ -156,13 +156,16 @@ export function humanCarriedCouplingCoupleCouple(
   // feasibility by the bearer's fit, and the first feasible one is held
   // (`humanTargetFeasible`, Miller and Allen 2004).
   const admitted: IAutoMovieResult<IGripFit, IAutoMovieMotionError, null> = seated
-    ? { success: true, value: {
-        read: prepareReadHumanCarriedCouplingSeat(bearer, borne, row)(
-          seats,
-          elbow,
-        ),
-        held: [null, null],
-      } }
+    ? {
+        success: true,
+        value: {
+          read: prepareReadHumanCarriedCouplingSeat(bearer, borne, row)(
+            seats,
+            elbow,
+          ),
+          held: [null, null],
+        },
+      }
     : choose(fitted!);
   if (!admitted.success) return admitted;
   const chosen: IGripFit = admitted.value;
@@ -465,7 +468,9 @@ export function humanCarriedCouplingCoupleCouple(
   )(theirs);
   const next: typeof lead | undefined = second === undefined
     ? undefined
-    : prepareHumanCarriedCouplingLoadBearable(second.body, coupling, roles.SECOND)(secondBones!);
+    : prepareHumanCarriedCouplingLoadBearable(second.body, coupling, roles.SECOND)(
+        secondBones!,
+      );
   const errors: readonly IAutoMovieMotionError[] = [
     ...(lead.success ? [] : lead.errors),
     ...(next?.success === false ? next.errors : []),
@@ -482,10 +487,15 @@ export function humanCarriedCouplingCoupleCouple(
     }
     return errors.length !== 0
       ? { success: false, value: null, errors }
-      : refuseHumanMotion({
-          kind: "parameter", axis: "candidates", value: grips.length,
-          reason: "a carry is chosen among at least one candidate grip",
-          fix: "declare the carry's candidate grips",
-        }, filmTime);
+      : refuseHumanMotion(
+          {
+            kind: "parameter",
+            axis: "candidates",
+            value: grips.length,
+            reason: "a carry is chosen among at least one candidate grip",
+            fix: "declare the carry's candidate grips",
+          },
+          filmTime,
+        );
   }
 }

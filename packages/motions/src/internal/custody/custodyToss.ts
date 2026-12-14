@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
@@ -14,10 +13,11 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareCustodyToss } from "../prop-custody/prepareCustodyToss";
 import { describeHumanRefusalFeasible } from "../human-refusal-diagnostics/describeHumanRefusalFeasible";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareCustodyToss } from "../prop-custody/prepareCustodyToss";
 import { custodyLaunch } from "./custodyLaunch";
 
 /**
@@ -27,7 +27,10 @@ export function custodyToss<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IToss<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const tossed: ReturnType<typeof prepareCustodyToss> = prepareCustodyToss(context, props);
+  const tossed: ReturnType<typeof prepareCustodyToss> = prepareCustodyToss(
+    context,
+    props,
+  );
   if (!tossed.success) return tossed;
   const { arm, side, aim, point, release, end }: NonNullable<typeof tossed.value> = tossed.value;
   const flight: ReturnType<typeof custodyLaunch> = custodyLaunch(
@@ -41,14 +44,25 @@ export function custodyToss<Instant extends string>(
       followDisplayedHand: true,
     },
   );
-  const warnings: readonly IAutoMovieMotionError[] = [...(tossed.warnings ?? []), ...(flight.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(tossed.warnings ?? []),
+    ...(flight.warnings ?? []),
+  ];
   const findings: Pick<IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   if (!flight.success) return { ...flight, value: arm, ...findings };
-  const gap: number = AutoMovieEngineVector3.distance(flight.value.launches[0]!.point, point);
+  const gap: number = AutoMovieEngineVector3.distance(
+    flight.value.launches[0]!.point,
+    point,
+  );
   const maximum: number = AutoMovieEngineFilmTolerance.REFINEMENT;
   if (!(0 <= gap && gap <= maximum)) {
-    const feasible: IAutoMovieErrorRange = { kind: "range", minimum: 0, maximum, unit: "m" };
+    const feasible: IAutoMovieErrorRange = {
+      kind: "range",
+      minimum: 0,
+      maximum,
+      unit: "m",
+    };
     return { ...refuseHumanMotion({
       kind: "reach",
       axis: "point",

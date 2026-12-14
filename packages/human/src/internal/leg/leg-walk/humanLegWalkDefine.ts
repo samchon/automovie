@@ -1,18 +1,18 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanLegBones,
   IAutoMovieHumanLegProximal,
   IAutoMovieHumanLegWalk,
   IAutoMovieHumanWalkPart,
-  IAutoMovieGeometryError,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanLegDistalRetain } from "../leg-distal/humanLegDistalRetain";
 import { humanLegWalkReparent } from "./humanLegWalkReparent";
 import { humanLegWalkSource } from "./humanLegWalkSource";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Prepare the actual leg family once; its retained distal interval serves the

@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {

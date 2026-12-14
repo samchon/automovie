@@ -53,7 +53,9 @@ export function wardrobeSleeve(
   const middle: IAutoMovieRigidTransform = placed(midpoint.value);
   const outlet = readWardrobeAffordance(reader.prop, name + "Exit", "socket");
   if (!outlet.success) return outlet;
-  const exit: IAutoMovieRigidTransform = placed(wardrobeAffordanceFrame(outlet.value));
+  const exit: IAutoMovieRigidTransform = placed(
+    wardrobeAffordanceFrame(outlet.value),
+  );
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     exit.position,
     middle.position,
@@ -148,9 +150,12 @@ export function wardrobeSleeve(
       );
   if (!fit.success) return fit;
   const rotation: IAutoMovieQuaternion = fit.value;
-  return { ...fit, value: {
-    before: { position: before, rotation },
-    after: { position: after, rotation },
-    passage: AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(crossing),
-  } };
+  return {
+    ...fit,
+    value: {
+      before: { position: before, rotation },
+      after: { position: after, rotation },
+      passage: AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(crossing),
+    },
+  };
 }

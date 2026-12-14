@@ -32,6 +32,9 @@ export function prepareHumanLookTilt<Instant extends string>(
   if (!part.success) return part;
   return {
     ...part,
-    value: { ...part.value, variations: typeof roll === "number" ? [] : [roll.use] },
+    value: {
+      ...part.value,
+      variations: typeof roll === "number" ? [] : [roll.use],
+    },
   };
 }

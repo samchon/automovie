@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanBalance, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { INSTANTS } from "./INSTANTS";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { INSTANTS } from "./INSTANTS";
 
 /**
  * A balance bound as one of the wipe's instants: its own event, or the law's

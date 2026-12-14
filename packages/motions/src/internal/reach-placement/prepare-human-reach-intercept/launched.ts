@@ -7,9 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /**
  * The launch the solve reads: the throwing action's one launch of the prop.
@@ -18,7 +17,9 @@ export function launched(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ISolve,
 ): IAutoMovieResult<IAutoMovieMotionPropLaunch, IAutoMovieMotionError, null> {
-  const anchor: ReturnType<typeof context.action> = context.action(props.anchor);
+  const anchor: ReturnType<typeof context.action> = context.action(
+    props.anchor,
+  );
   if (!anchor.success) return anchor;
   const source: IAutoMovieMotionHumanPlacedAction = anchor.value;
   const launches: readonly IAutoMovieMotionPropLaunch[] =

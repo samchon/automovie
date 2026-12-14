@@ -70,7 +70,11 @@ export function prepareMountHang(
       if (handover !== undefined) handover.mount = earlier;
       return { success: true, value: earlier.key };
     }
-    const seated: IPrepareCoupledMountResult = prepareCoupledMount(body, material, preferred);
+    const seated: IPrepareCoupledMountResult = prepareCoupledMount(
+      body,
+      material,
+      preferred,
+    );
     if (handover !== undefined && seated.success && !seated.warnings?.length) {
       const { subject, shapes, seat, treads, domain, frame: pose } = material;
       handover.mount = {
@@ -178,10 +182,20 @@ export function prepareMountHang(
     }
     const rest: IPrepareMountMaterialSeatContext | undefined = parked.value;
     if (rest === undefined) {
-      errors.push(mountFootrestError(support, `the hung ${side} iron has no material seat`, side));
+      errors.push(
+        mountFootrestError(
+          support,
+          `the hung ${side} iron has no material seat`,
+          side,
+        ),
+      );
       continue;
     }
-    const foothold: ReturnType<typeof preparePrepareCoupledMountFoothold> = preparePrepareCoupledMountFoothold(body, preferred, side);
+    const foothold: ReturnType<typeof preparePrepareCoupledMountFoothold> = preparePrepareCoupledMountFoothold(
+      body,
+      preferred,
+      side,
+    );
     if (foothold(rest)) {
       state[swing.id] = 0;
       continue;
@@ -198,7 +212,13 @@ export function prepareMountHang(
         return false;
       }
       if (observed.value === undefined) {
-        errors.push(mountFootrestError(support, `the hung ${side} iron has no material seat`, side));
+        errors.push(
+          mountFootrestError(
+            support,
+            `the hung ${side} iron has no material seat`,
+            side,
+          ),
+        );
         return false;
       }
       return foothold(observed.value);
@@ -240,7 +260,8 @@ export function prepareMountHang(
   warnings.push(...(seated.warnings ?? []));
   return seated.success
     ? {
-        ...seated, warnings,
+        ...seated,
+        warnings,
         value: {
           key: seated.value,
           state,

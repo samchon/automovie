@@ -27,7 +27,9 @@ export function hold(
 ): IAutoMovieResult<IHoldAdmission, IAutoMovieMotionError, null> {
   const motion: IAutoMovieMotionHumanPrepared = segment.motion;
   const cut: ReturnType<typeof cutHolds> | undefined =
-    cutEntry === undefined ? undefined : cutHolds(person, cutEntry, segment.entryTime);
+    cutEntry === undefined
+      ? undefined
+      : cutHolds(person, cutEntry, segment.entryTime);
   const active: readonly IAutoMovieMotionHumanSegment.IHeld[] =
     cut?.active ?? person.holds.filter(({ end }): boolean => end === Infinity);
   const takeovers: ITakeover[] = [];

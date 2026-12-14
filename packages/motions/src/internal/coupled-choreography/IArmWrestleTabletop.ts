@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanArmWrestle, IAutoMovieMotionMeeting } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmWrestle,
+  IAutoMovieMotionMeeting,
+} from "@automovie/interface";
 
 import type { IArmWrestleBearing } from "./IArmWrestleBearing";
 

@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
@@ -29,7 +29,10 @@ export function admitBaseFootSupport(
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   if (support.kind === "ground") return { success: true, value: undefined };
   if (support.kind === "prop") {
-    const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, support.subject);
+    const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      support.subject,
+    );
     if (!bound.success) return bound;
     const reader: IAutoMovieMotionHumanPropReader = bound.value;
     const { motion, point, poseAt, mounted, worn, held } = reader.prop;
@@ -43,11 +46,13 @@ export function admitBaseFootSupport(
         held === undefined);
     if (fixed) return { success: true, value: undefined };
   }
-  return humanValidationFailure(context, [{
-    kind: "affordance",
-    axis: "support",
-    value: support.subject,
-    reason: "the transition maps a prepared stance onto the authored clock",
-    fix: "use a stationary support for both feet",
-  }]);
+  return humanValidationFailure(context, [
+    {
+      kind: "affordance",
+      axis: "support",
+      value: support.subject,
+      reason: "the transition maps a prepared stance onto the authored clock",
+      fix: "use a stationary support for both feet",
+    },
+  ]);
 }

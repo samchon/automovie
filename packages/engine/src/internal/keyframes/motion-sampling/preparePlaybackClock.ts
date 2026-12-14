@@ -137,7 +137,9 @@ export function preparePlaybackClock<T>(
     )] };
 
   const legAt: (t: number) => number = preparePlaybackSlot(first, span, seam);
-  const boundaries = open === close ? [["start", open]] as const : [["start", open], ["end", close]] as const;
+  const boundaries = open === close
+    ? [["start", open]] as const
+    : [["start", open], ["end", close]] as const;
   for (const [side, boundary] of boundaries) {
     if (Math.abs(boundary) === Infinity) continue;
     const leg: number = legAt(boundary);

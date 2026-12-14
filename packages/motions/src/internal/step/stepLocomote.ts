@@ -18,7 +18,8 @@ export function stepLocomote<Instant extends string>(
   props: IAutoMovieMotionHumanStep.ILocomote<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const opening = readHumanValidation(context, () =>
-    props.mode === "shuffle" ? undefined : props.phases.time(props.start));
+    props.mode === "shuffle" ? undefined : props.phases.time(props.start),
+  );
   if (!opening.success) return opening;
   const prepared = prepareLocomotion(context, props, opening.value);
   if (!prepared.success && prepared.value === null) return { ...prepared, value: null };

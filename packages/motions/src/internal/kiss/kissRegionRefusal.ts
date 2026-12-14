@@ -1,5 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanKiss } from "@automovie/interface";
-
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanKiss,
+} from "@automovie/interface";
 
 /**
  * Name a head command's reach refusal on the kiss's own axis.

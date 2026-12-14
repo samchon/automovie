@@ -16,6 +16,7 @@ import type {
 import {
   prepareAlignHumanHandSurface,
 } from "../../hand-kinematics/prepareAlignHumanHandSurface";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { AdmitOverheadSpan } from "./AdmitOverheadSpan";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
@@ -36,7 +37,6 @@ import { prepareBetween } from "./prepare-overhead-path/prepareBetween";
 import { prepareFallArc } from "./prepare-overhead-path/prepareFallArc";
 import { preparePivot } from "./prepare-overhead-path/preparePivot";
 import { settledFall } from "./prepare-overhead-path/settledFall";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Bind the loop to the partner's fixed receiving frames before adding the
@@ -168,17 +168,29 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
     apex: apex.frame,
     path,
     stops: (start, handGap, admit, fit) =>
-      choose(start, ({ keys, lengths, released }: ICourse) => fit({
-        frames: keys.map(({ frame }: IKey): IAutoMovieRigidTransform => frame),
-        lengths,
-        released,
-      }), handGap, admit),
+      choose(
+        start,
+        ({ keys, lengths, released }: ICourse) =>
+          fit({
+            frames: keys.map(
+              ({ frame }: IKey): IAutoMovieRigidTransform => frame,
+            ),
+            lengths,
+            released,
+          }),
+        handGap,
+        admit,
+      ),
   };
   return { success: true, value };
 
   function path(start: IAutoMovieRigidTransform, handGap?: IOverheadHandGap): IAutoMovieResult<IOverheadPath, IAutoMovieMotionError, null> {
     const selected: IAutoMovieResult<ICourse, IAutoMovieMotionError, null> =
-      choose<ICourse>(start, (value: ICourse) => ({ success: true, value }), handGap);
+      choose<ICourse>(
+        start,
+        (value: ICourse) => ({ success: true, value }),
+        handGap,
+      );
     if (!selected.success) return selected;
     const { keys, lengths, released } = selected.value;
     const moves: readonly ReturnType<typeof prepareBetween>[] = keys
@@ -286,10 +298,12 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
       });
     const carried: IAutoMovieResult<T, IAutoMovieMotionError, null> =
       complete(carrierFall, neckKey, true);
-    return carried.success || assisted === undefined ? carried : {
-      ...carried,
-      errors: [...assisted.errors, ...carried.errors],
-    };
+    return carried.success || assisted === undefined
+      ? carried
+      : {
+          ...carried,
+          errors: [...assisted.errors, ...carried.errors],
+        };
 
     function complete(
       fall: number,
@@ -297,7 +311,11 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
       released: boolean,
     ): IAutoMovieResult<T, IAutoMovieMotionError, null> {
       const final: IAutoMovieRigidTransform = atFall(fall);
-      const keys: IKey[] = [{ frame: start, pivot: props.centre }, apex, neckKey];
+      const keys: IKey[] = [
+        { frame: start, pivot: props.centre },
+        apex,
+        neckKey,
+      ];
       if (!released) keys.push({ frame: lowered, pivot: props.wear });
       keys.push({ frame: final, pivot: props.wear });
 

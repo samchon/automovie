@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
+  IAutoMovieConstraintValidation,
   IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieModel,
@@ -8,7 +9,6 @@ import type {
   IAutoMovieSurfaceGraphicImageUse,
   IAutoMovieTextureClosureInput,
   IAutoMovieTextureImageFacts,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

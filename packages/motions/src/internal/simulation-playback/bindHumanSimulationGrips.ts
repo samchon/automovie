@@ -1,12 +1,13 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { personContactSupport } from "../law/personContactSupport";
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { IArm } from "./bind-human-simulation-grips/IArm";
@@ -20,7 +21,6 @@ import { nearest } from "./bind-human-simulation-grips/nearest";
 import { prepareGripping } from "./bind-human-simulation-grips/prepareGripping";
 import { rides } from "./bind-human-simulation-grips/rides";
 import { steps } from "./bind-human-simulation-grips/steps";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * The grips one simulated performer holds on another inside a window, each as

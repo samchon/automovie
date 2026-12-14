@@ -69,7 +69,9 @@ export function* householdActionCases(
   const cup = (): IAutoMovieMotionHumanProp =>
     AutoMovieMotionHumanObject.prop(
       "item",
-      requireArchetypeFixture(AutoMovieArchetypeDrinkware.create({ kind: "cup" })),
+      requireArchetypeFixture(
+        AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
+      ),
       {
         at: shelf,
         yaw: 0,

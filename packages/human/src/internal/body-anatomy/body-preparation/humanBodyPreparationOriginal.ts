@@ -37,7 +37,7 @@ export function humanBodyPreparationOriginal(
       if (!arm.success) return arm;
       const value = name === "arm." + side
         ? arm.value.definition()
-        : arm.value.digit(name)?.definition ?? null;
+        : (arm.value.digit(name)?.definition ?? null);
       return { success: true, value };
     }
     if (name === "leg." + side) return { success: true, value: sources.leg(side).leg.current() };

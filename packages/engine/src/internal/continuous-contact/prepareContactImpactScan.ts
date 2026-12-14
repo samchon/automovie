@@ -6,13 +6,13 @@ import { CONTACT_IMPACT_SCAN_RESOLUTION } from "./CONTACT_IMPACT_SCAN_RESOLUTION
 import type { ContactImpactBodyBounds } from "./ContactImpactBodyBounds";
 import type { ContactImpactBodyFrames } from "./ContactImpactBodyFrames";
 import type { ContactImpactScanReader } from "./ContactImpactScanReader";
+import type { ContactWeaponReader } from "./ContactWeaponReader";
 import type { IContactImpactScan } from "./IContactImpactScan";
 import type { IContactImpactScanEligible } from "./IContactImpactScanEligible";
 import type { IContactImpactScanGapResult } from "./IContactImpactScanGapResult";
 import type { IContactImpactScanOther } from "./IContactImpactScanOther";
 import type { IContactImpactScanState } from "./IContactImpactScanState";
 import type { IContactImpactScanStep } from "./IContactImpactScanStep";
-import type { ContactWeaponReader } from "./ContactWeaponReader";
 import { certifiedContactImpactScan } from "./certifiedContactImpactScan";
 import { contactBoundsDistance } from "./contactBoundsDistance";
 import { contactWeaponFrameBounds } from "./contactWeaponFrameBounds";
@@ -286,7 +286,9 @@ export function prepareContactImpactScan(
 
         // On the grid the gap closes no faster than the two bounds together.
         const spared: number =
-          certify !== undefined && t < limit ? clear(at, t, d, certify, limit) : 0;
+          certify !== undefined && t < limit
+            ? clear(at, t, d, certify, limit)
+            : 0;
         free = Math.min(free, spared);
         if (spared > 0) setAhead(at, t + spared);
         if (initial && d <= 0 && body.departure !== undefined) {

@@ -3,7 +3,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
-
 import { HUMAN_SWORD_SPEED } from "./HUMAN_SWORD_SPEED";
 import { HumanSwordCutAt } from "./HumanSwordCutAt";
 

@@ -1,23 +1,23 @@
 import {
   IAutoMovieGeometryResult,
-  type IAutoMovieGeometryError,
-  type IAutoMovieResult,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieVector3,
   type IAutoMovieGeometryActorReader,
+  type IAutoMovieGeometryError,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryReach,
   type IAutoMoviePose,
   type IAutoMovieResolvedBone,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { prepareValidatePose } from "./pose-admission/prepareValidatePose";
 import { prepareResolvePose } from "./pose-resolution/prepareResolvePose";
 import { prepareReachPose } from "./two-bone-reach/prepareReachPose";
@@ -37,10 +37,7 @@ export function measureGeometryReach(
 
   const sampledTime: number = request.time ?? 0;
 
-  const found = reader.find(
-    request.actor,
-    request.shot,
-  );
+  const found = reader.find(request.actor, request.shot);
   if (!found.success) return found;
   const actor = found.value;
 

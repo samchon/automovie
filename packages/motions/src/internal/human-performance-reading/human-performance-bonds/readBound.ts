@@ -36,5 +36,7 @@ export function readBound(
     }
   const context: IAutoMovieMotionHumanSegment["context"] =
     segment === undefined ? segments[0]!.context : segment.context;
-  return AutoMovieMotionHumanFrame.prepareAt(context, { target })(t - context.offset);
+  return AutoMovieMotionHumanFrame.prepareAt(context, { target })(
+    t - context.offset,
+  );
 }

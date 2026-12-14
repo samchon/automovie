@@ -1,8 +1,8 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanMeeting,
@@ -21,6 +21,8 @@ import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHa
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
@@ -33,9 +35,7 @@ import { admitHumanMeetingLinkHand } from "./admitHumanMeetingLinkHand";
 import { fitHumanMeetingLinkHand } from "./fitHumanMeetingLinkHand";
 import { prepareHumanMeetingBearing } from "./prepareHumanMeetingBearing";
 import { prepareHumanMeetingLinkedFollow } from "./prepareHumanMeetingLinkedFollow";
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { readHumanMeetingLinkTimes } from "./readHumanMeetingLinkTimes";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare one-way hand constraints or a staged segment bearing contact.
@@ -109,10 +109,19 @@ export function prepareHumanMeetingLink<Instant extends string>(
   const follow: IHumanMeetingLinkedFollow | undefined = following?.value;
   const seen: Set<IHumanMeetingLinkHand["bone"]> = new Set();
   const errors: IAutoMovieMotionError[] = [];
-  const warnings: IAutoMovieMotionError[] = [...(partnerRead.warnings ?? []), ...(following?.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(partnerRead.warnings ?? []),
+    ...(following?.warnings ?? []),
+  ];
   const admitted: IHumanMeetingLinkHand[] = [];
   for (const [index, hold] of holds.entries()) {
-    const checked: ReturnType<typeof admitHumanMeetingLinkHand> = admitHumanMeetingLinkHand(context, other, partner, hold, index);
+    const checked: ReturnType<typeof admitHumanMeetingLinkHand> = admitHumanMeetingLinkHand(
+      context,
+      other,
+      partner,
+      hold,
+      index,
+    );
     warnings.push(...(checked.warnings ?? []));
     if (!checked.success) {
       errors.push(...checked.errors);
@@ -200,7 +209,9 @@ export function prepareHumanMeetingLink<Instant extends string>(
     }
     const posture: IAutoMovieMotionHumanPosture = observed.value;
     const { pose }: ReturnType<typeof assemble> = assemble(posture);
-    const received: ReturnType<typeof receiving> = receiving(context.offset + time);
+    const received: ReturnType<typeof receiving> = receiving(
+      context.offset + time,
+    );
     warnings.push(...(received.warnings ?? []));
     if (!received.success) {
       errors.push(...received.errors);
@@ -212,8 +223,9 @@ export function prepareHumanMeetingLink<Instant extends string>(
       posture,
       pose,
       bones: resolve(pose),
-      frames: sites.map(({ bone, place }: IHumanMeetingLinkSite): IAutoMovieRigidTransform =>
-        place(partnerBones[bone]!),
+      frames: sites.map(
+        ({ bone, place }: IHumanMeetingLinkSite): IAutoMovieRigidTransform =>
+          place(partnerBones[bone]!),
       ),
     });
   }
@@ -225,7 +237,13 @@ export function prepareHumanMeetingLink<Instant extends string>(
   const beforeHolds: number = parts.length;
   for (const [index, hand] of admitted.entries()) {
     const fitted: ReturnType<typeof fitHumanMeetingLinkHand> = fitHumanMeetingLinkHand(
-      context, hand, keys, index, assemble, reach, touch.value,
+      context,
+      hand,
+      keys,
+      index,
+      assemble,
+      reach,
+      touch.value,
       props.end === undefined ? Infinity : end,
     );
     warnings.push(...(fitted.warnings ?? []));
@@ -253,25 +271,43 @@ export function prepareHumanMeetingLink<Instant extends string>(
       name: hand.input,
       target: hand.target,
     };
-    parts.push(prepareHumanPart({
-      tracks: [track, ...(shape?.value.tracks ?? [])],
-      inputs: [input],
-      contacts: [{
-        part: hand.bone,
-        kind: hand.kind,
-        ...(hand.region === undefined ? {} : { region: hand.region }),
-        start: start / phases.end,
-        end: end / phases.end,
-        support: { kind: "person", type: "region", subject: partner, region: hand.site },
-        ...(hand.kind === "bear" ? { load: 0 } : {}),
-      }],
-    }));
+    parts.push(
+      prepareHumanPart({
+        tracks: [track, ...(shape?.value.tracks ?? [])],
+        inputs: [input],
+        contacts: [
+          {
+            part: hand.bone,
+            kind: hand.kind,
+            ...(hand.region === undefined ? {} : { region: hand.region }),
+            start: start / phases.end,
+            end: end / phases.end,
+            support: {
+              kind: "person",
+              type: "region",
+              subject: partner,
+              region: hand.site,
+            },
+            ...(hand.kind === "bear" ? { load: 0 } : {}),
+          },
+        ],
+      }),
+    );
   }
   return errors.length === 0
-    ? { success: true, value: joinHumanParts(parts), ...(warnings.length === 0 ? {} : { warnings }) }
+    ? {
+        success: true,
+        value: joinHumanParts(parts),
+        ...(warnings.length === 0 ? {} : { warnings }),
+      }
     : failed(parts.length > beforeHolds ? joinHumanParts(parts) : undefined);
 
   function failed(prepared?: IAutoMovieMotionHumanPreparedPart): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPreparedPart | null, IAutoMovieMotionError> {
-    return { success: false, value: prepared ?? follow?.part ?? null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: false,
+      value: prepared ?? follow?.part ?? null,
+      errors,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
 }

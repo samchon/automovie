@@ -59,7 +59,10 @@ export function prepareTrackPhysicalCoupledTargets(
     }
     return byBody;
   });
-  const completed: IAutoMovieResult.ISuccess<null, IAutoMoviePhysicalCoupledTargetError> = { success: true, value: null };
+  const completed: IAutoMovieResult.ISuccess<null, IAutoMoviePhysicalCoupledTargetError> = {
+    success: true,
+    value: null,
+  };
   return (bodyIndex, moment): IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> => {
     const { step, t } = moment;
     const body = input.bodies[bodyIndex]!;
@@ -87,12 +90,7 @@ export function prepareTrackPhysicalCoupledTargets(
           ReturnType<
             typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget
           >
-        > = prepared.sample(
-          prepared.target,
-          moment.contacts,
-          t,
-          before,
-        );
+        > = prepared.sample(prepared.target, moment.contacts, t, before);
         if (sampled.released && !before) {
           bound.contactReleased[prepared.index] = true;
           bound.contactReleaseOrder.push(prepared.index);

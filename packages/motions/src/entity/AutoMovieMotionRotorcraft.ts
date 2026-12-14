@@ -3,8 +3,8 @@ import {
   type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
-  IAutoMovieEntity,
   IAutoMovieConstraintError,
+  IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieResult,
 } from "@automovie/interface";

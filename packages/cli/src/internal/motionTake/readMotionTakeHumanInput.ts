@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /**
  * Read the Human input a take source registers for a shot, refusing a shot it
@@ -12,7 +15,9 @@ export function readMotionTakeHumanInput<Input>(
   human: Readonly<Record<string, Input>>,
   shot: string,
 ): IAutoMovieResult<Input, IAutoMovieConstraintError, null> {
-  const input: Input | undefined = Object.hasOwn(human, shot) ? human[shot] : undefined;
+  const input: Input | undefined = Object.hasOwn(human, shot)
+    ? human[shot]
+    : undefined;
   if (input === undefined)
     return {
       success: false,

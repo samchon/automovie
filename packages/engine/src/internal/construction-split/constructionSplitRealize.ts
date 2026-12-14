@@ -1,6 +1,4 @@
-import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionNode,
@@ -8,13 +6,14 @@ import type {
   IAutoMovieConstructionSplitCompose,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieConstructionState,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionSplitSeam } from "../../geometry/AutoMovieEngineConstructionSplitSeam";
@@ -26,6 +25,7 @@ import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidV
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
 import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
+import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
 import { prepareSplitForkSkin } from "../solid-construction/prepareSplitForkSkin";
 import { readSplitBandCycle } from "../solid-construction/readSplitBandCycle";
 import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle";
@@ -47,8 +47,11 @@ import { constructionSplitRealizeRailJet } from "./constructionSplitRealizeRailJ
 import { constructionSplitRealizeRailOf } from "./constructionSplitRealizeRailOf";
 import { createConstructionSplitBand } from "./createConstructionSplitBand";
 import { createConstructionSplitSeam } from "./createConstructionSplitSeam";
+import {
+  prepareSplitRailVertices,
+  type ISplitRailVertices,
+} from "./prepareSplitRailVertices";
 import { profileKnotFromValley } from "./profileKnotFromValley";
-import { prepareSplitRailVertices, type ISplitRailVertices } from "./prepareSplitRailVertices";
 import { publishChildRail } from "./publishChildRail";
 import { straightConstructionSplitSeam } from "./straightConstructionSplitSeam";
 
@@ -308,8 +311,7 @@ export function constructionSplitRealize(
         ...(seam === undefined ? {} : { seam }),
       });
       observe(bandResult);
-      if (!bandResult.success)
-        return fail(bandResult, `band ${child.band}: `);
+      if (!bandResult.success) return fail(bandResult, `band ${child.band}: `);
       const band: typeof bandResult.value = bandResult.value;
       // A composed end's band reads its loop from its owners between columns too: the host's ring on the arc, the shared seam on the chord.
       const exact: ReturnType<typeof constructionSplitRealizeChordLoop> | undefined =
@@ -373,10 +375,21 @@ export function constructionSplitRealize(
         if (!station.success) return fail(station, "host cut: ");
         chart.push([station.value, phase]);
         if (index === m) break;
-        const point: ReturnType<typeof nativeHost.jet> = nativeHost.jet(station.value, phase);
+        const point: ReturnType<typeof nativeHost.jet> = nativeHost.jet(
+          station.value,
+          phase,
+        );
         observe(point);
         if (!point.success) return fail(point, "host skin: ");
-        vertices.push(AutoMovieEngineSolidMeshWrite.vertex(mesh, point.value.p, hostOwner, station.value, phase));
+        vertices.push(
+          AutoMovieEngineSolidMeshWrite.vertex(
+            mesh,
+            point.value.p,
+            hostOwner,
+            station.value,
+            phase,
+          ),
+        );
       }
       ring.push(vertices);
       hostChart.push(chart);
@@ -394,7 +407,16 @@ export function constructionSplitRealize(
       const point: ReturnType<typeof chordFace.jet> = chordFace.jet(0, phase);
       observe(point);
       if (!point.success) return fail(point, "split chord: ");
-      chord.set(k, AutoMovieEngineSolidMeshWrite.vertex(mesh, point.value.p, zeroOwner, 0, phase));
+      chord.set(
+        k,
+        AutoMovieEngineSolidMeshWrite.vertex(
+          mesh,
+          point.value.p,
+          zeroOwner,
+          0,
+          phase,
+        ),
+      );
     }
 
     // Each band's loop: its arc (its end corner is the other arc's start),
@@ -411,7 +433,12 @@ export function constructionSplitRealize(
     );
     const rails: ISplitRailVertices[] = [];
     for (const child of children) {
-      const rail: ReturnType<typeof prepareSplitRailVertices> = prepareSplitRailVertices(mesh, child, child.surface, turn);
+      const rail: ReturnType<typeof prepareSplitRailVertices> = prepareSplitRailVertices(
+        mesh,
+        child,
+        child.surface,
+        turn,
+      );
       observe(rail);
       if (!rail.success) return fail(rail, "child rail: ");
       rails.push(rail.value);

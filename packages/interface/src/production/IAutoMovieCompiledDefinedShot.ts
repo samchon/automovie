@@ -1,6 +1,6 @@
-import type { IAutoMovieBeatEndState } from "../harness/IAutoMovieBeatEndState";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieAuthoringDiagnostic } from "../errors/IAutoMovieAuthoringDiagnostic";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieBeatEndState } from "../harness/IAutoMovieBeatEndState";
 import type { IAutoMovieCompiledContractRealization } from "./IAutoMovieCompiledContractRealization";
 import type { IAutoMovieShotPhysicsAdvice } from "./IAutoMovieShotPhysicsAdvice";
 import type { IAutoMovieShotSourceOutput } from "./IAutoMovieShotSourceOutput";

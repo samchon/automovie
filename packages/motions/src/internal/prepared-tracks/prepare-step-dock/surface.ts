@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupportTransfer,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { ISurface } from "./ISurface";
@@ -53,21 +53,25 @@ export function surface(
       propFrame.rotation,
       found.frame.rotation,
     );
-  return { success: true, value: {
-    axis,
-    frame: (seconds: number): IAutoMovieRigidTransform => reader.frame(seconds),
-    propFrame,
-    rests: reader.restsThrough?.(through) ?? false,
-    origin: AutoMovieEngineVector3.add(
-      propFrame.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        propFrame.rotation,
-        found.frame.translation,
+  return {
+    success: true,
+    value: {
+      axis,
+      frame: (seconds: number): IAutoMovieRigidTransform =>
+        reader.frame(seconds),
+      propFrame,
+      rests: reader.restsThrough?.(through) ?? false,
+      origin: AutoMovieEngineVector3.add(
+        propFrame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          propFrame.rotation,
+          found.frame.translation,
+        ),
       ),
-    ),
-    rotation,
-    localRotation: found.frame.rotation,
-    x: found.width / 2,
-    z: found.depth / 2,
-  } };
+      rotation,
+      localRotation: found.frame.rotation,
+      x: found.width / 2,
+      z: found.depth / 2,
+    },
+  };
 }

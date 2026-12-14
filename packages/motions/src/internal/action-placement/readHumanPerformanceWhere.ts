@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
+import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { countPlacedHumanActionOccurrences } from "./countPlacedHumanActionOccurrences";
 import { findHumanPerson } from "./findHumanPerson";
-import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 
 /** Number the next occurrence across both primary and riding placements. */
 export function readHumanPerformanceWhere(

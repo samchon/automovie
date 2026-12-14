@@ -1,8 +1,8 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { createArchetypeError } from "./createArchetypeError";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
+import { createArchetypeError } from "./createArchetypeError";
 import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
 import { reportArchetypeDrawError } from "./reportArchetypeDrawError";
 

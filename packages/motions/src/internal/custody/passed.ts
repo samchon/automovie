@@ -12,6 +12,8 @@ import type {
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareCustodyAxialTurn } from "../prepared-tracks/prepareCustodyAxialTurn";
@@ -20,8 +22,6 @@ import { FOREARM } from "./FOREARM";
 import type { IWindow } from "./IWindow";
 import { defaulted } from "./defaulted";
 import { withTurningProp } from "./withTurningProp";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A held prop passed to the performer's other hand: the receiving hand grips
@@ -94,9 +94,16 @@ export function passed<Instant extends string>(
         "both hands could not hold for the overlap before the action ends",
       fix: "close the receiving grip at least the overlap before the end",
     }, context.offset + window.end);
-  const angle: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("move.turn", move.turn ?? 0, {
-    kind: "range", minimum: -FOREARM, maximum: FOREARM, unit: "degrees",
-  });
+  const angle: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "move.turn",
+    move.turn ?? 0,
+    {
+      kind: "range",
+      minimum: -FOREARM,
+      maximum: FOREARM,
+      unit: "degrees",
+    },
+  );
   if (!angle.success) return angle;
   const degrees: number = angle.value;
   const turned: ReturnType<typeof prepareCustodyAxialTurn> | undefined = degrees === 0
@@ -113,23 +120,34 @@ export function passed<Instant extends string>(
     turn === undefined
       ? context
       : withTurningProp(context, turn, held.prop, motionEnd);
-  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(receivingContext, {
+  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
+    receivingContext,
+    {
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: move.site.site },
       side: receiving,
       start: props.start,
       time: props.end,
       take: true,
-  });
+    },
+  );
   if (!grip.success) return withContactWarnings(grip, contact, angle, turned);
-  return withContactWarnings({ ...grip, value: joinHumanParts([
-    ...(turn === undefined ? [] : [turn]),
-    grip.value,
-    prepareHumanPart({
-      contacts: [
-        humanCustodyGrip(props.side, props.prop, 0, release / motionEnd),
-      ],
-      defaults: [overlap.use],
-    }),
-  ]) }, contact, angle, turned);
+  return withContactWarnings(
+    {
+      ...grip,
+      value: joinHumanParts([
+        ...(turn === undefined ? [] : [turn]),
+        grip.value,
+        prepareHumanPart({
+          contacts: [
+            humanCustodyGrip(props.side, props.prop, 0, release / motionEnd),
+          ],
+          defaults: [overlap.use],
+        }),
+      ]),
+    },
+    contact,
+    angle,
+    turned,
+  );
 }

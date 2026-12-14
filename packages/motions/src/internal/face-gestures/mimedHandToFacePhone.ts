@@ -12,9 +12,9 @@ import { placeHumanActionResult } from "../action-preparation/placeHumanActionRe
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { admitTask } from "../held-prop/hand-to-face/admitTask";
 import { handToFace } from "../held-prop/handToFace";
-import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoring";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoring";
 
 /** Present an implied phone at the ear with the transport-paced task clock. */
 export function mimedHandToFacePhone(
@@ -49,7 +49,10 @@ export function mimedHandToFacePhone(
   });
   if (!free.success) return free;
   const side: AutoMovieHumanSide = free.value;
-  const prepared: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(handToFace.plan(context), context);
+  const prepared: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    handToFace.plan(context),
+    context,
+  );
   if (prepared.value === null) return noHumanMotionValue(prepared);
   const motion: IHumanPlan = {
     ...prepared.value,

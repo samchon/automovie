@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanContactWindowGround,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 /** The three placements shared by both directions of the raised transfer. */

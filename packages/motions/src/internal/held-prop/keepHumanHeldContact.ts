@@ -23,7 +23,9 @@ export function keepHumanHeldContact(
   held: IAutoMovieMotionHumanHeld.IHeld,
 ): IAutoMovieMotionHumanActionPlan {
   const grip: ReturnType<typeof humanHeldGrip> = humanHeldGrip(held);
-  const holds: ReturnType<typeof humanHeldHold>[] = [humanHeldHold(context, held)];
+  const holds: ReturnType<typeof humanHeldHold>[] = [
+    humanHeldHold(context, held),
+  ];
   function keep(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
     const { prepare: _prepare, ...prepared } = source;
     return { ...prepared, contacts: [...source.contacts, grip], holds };

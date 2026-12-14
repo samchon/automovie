@@ -12,6 +12,10 @@ export function dock<Link extends string>(props: AutoMovieMotionSpacecraft.IDock
   const course: ReturnType<typeof AutoMovieEngineMotionOrbit.dock> =
     AutoMovieEngineMotionOrbit.dock(props.course);
   const { from, start, attitude } = props.course;
-  return bindSpacecraftCourse(props.entity, course, { point: from.position, filmTime: start },
-    attitude === undefined ? undefined : () => attitude);
+  return bindSpacecraftCourse(
+    props.entity,
+    course,
+    { point: from.position, filmTime: start },
+    attitude === undefined ? undefined : () => attitude,
+  );
 }

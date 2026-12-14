@@ -8,9 +8,9 @@ import type {
 import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHumanF1Centres";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
+import { humanResultReason } from "../../result/humanResultReason";
 import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import { humanF1CentresSection } from "./humanF1CentresSection";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * A family's turns, measured: each interior centre's stored half length beside the turn's angle, set-back, distance from its centre and

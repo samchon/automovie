@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
 
 import type { IHeld } from "./prepare-initial-prop-holds/IHeld";
 

@@ -22,7 +22,9 @@ export function orderHumanTracks(
   let sources: Map<string, number> | undefined;
   let nextInput: number = 0;
   for (const track of tracks) {
-    const rank: IAutoMovieMotionHumanPreparedTrack[] = ranks[rankHumanTrack(track)]!;
+    const rank: IAutoMovieMotionHumanPreparedTrack[] = ranks[rankHumanTrack(
+      track,
+    )]!;
     if ("input" in track && track.input !== undefined)
       rank.push({ ...track, source: inputSlot(track.input) });
     else if (track.type === "posture")

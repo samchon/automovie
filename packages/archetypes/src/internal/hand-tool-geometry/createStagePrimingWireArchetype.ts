@@ -4,7 +4,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeStagePrimingWire } from "../../props/AutoMovieArchetypeStagePrimingWire";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
 

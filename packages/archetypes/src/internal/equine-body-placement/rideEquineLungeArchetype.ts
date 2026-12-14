@@ -10,17 +10,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeEquineStance } from "../../animals/AutoMovieArchetypeEquineStance";
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { admitQuadrupedRecord } from "../quadruped-placement/admitQuadrupedRecord";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { ZERO } from "../world-axes/ZERO";
 import type { IEquineLungeSegment } from "./IEquineLungeSegment";
 import { endpointEquineLunge } from "./endpointEquineLunge";
@@ -70,7 +70,9 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
         "consecutive reins change sides",
       ));
   });
-  const record: ReturnType<typeof admitQuadrupedRecord> = admitQuadrupedRecord(animal);
+  const record: ReturnType<typeof admitQuadrupedRecord> = admitQuadrupedRecord(
+    animal,
+  );
   if (!record.success) return { ...record, errors: [...errors, ...record.errors] };
   if (errors.length !== 0) return { success: false, value: null, errors };
   const species: AutoMovieArchetypeQuadruped.ISpecies = record.value.species;
@@ -163,17 +165,19 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
       speed = to;
       cursor += length;
     }
-    rein.work.forEach((work: AutoMovieArchetypeEquineLunge.IWork, w: number): void => {
-      shift(speeds[k]![w]!);
-      legs.push({
-        kind: "turn",
-        radius,
-        angle: sign * 360 * work.laps,
-        gait: work.gait,
-      });
-      marks.push(speed);
-      cursor += 2 * Math.PI * radius * work.laps;
-    });
+    rein.work.forEach(
+      (work: AutoMovieArchetypeEquineLunge.IWork, w: number): void => {
+        shift(speeds[k]![w]!);
+        legs.push({
+          kind: "turn",
+          radius,
+          angle: sign * 360 * work.laps,
+          gait: work.gait,
+        });
+        marks.push(speed);
+        cursor += 2 * Math.PI * radius * work.laps;
+      },
+    );
     shift(0);
     const ridden = AutoMovieArchetypeQuadruped.ride(animal, {
       start,

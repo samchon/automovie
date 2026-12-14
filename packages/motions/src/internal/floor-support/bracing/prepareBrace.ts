@@ -118,7 +118,9 @@ export function prepareBrace(
 
   // The force's line: toward the source, on the floor.
   const aimed: ReturnType<ReturnType<typeof context.prepareAim>> | undefined =
-    props.toward === undefined ? undefined : context.prepareAim(props.toward)(context.offset);
+    props.toward === undefined
+      ? undefined
+      : context.prepareAim(props.toward)(context.offset);
   if (aimed?.success === false) return aimed;
   const source: IAutoMovieVector3 =
     aimed === undefined

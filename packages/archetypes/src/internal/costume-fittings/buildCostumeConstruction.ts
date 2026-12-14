@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieBodyMeasure,
   IAutoMovieArchetypeError,
+  IAutoMovieBodyMeasure,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,8 +9,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
 import { ARMOUR_GLANCE } from "./ARMOUR_GLANCE";
 import { ARMOUR_MODELS } from "./ARMOUR_MODELS";
@@ -69,15 +69,22 @@ export function buildCostumeConstruction(
   if (errors.length !== 0) return refusedArchetypeConstruction(errors);
   if (model.name === undefined)
     throw new Error(`Missing armour catalogue for ${kind}`);
-  const fitted: ReturnType<typeof createArmourProfile> = createArmourProfile(kind, model.name, d, m);
+  const fitted: ReturnType<typeof createArmourProfile> = createArmourProfile(
+    kind,
+    model.name,
+    d,
+    m,
+  );
   if (!fitted.success) return fitted;
   const profile: IArmourProfileProfile = fitted.value;
   const formed: ReturnType<typeof cellsOf> = cellsOf(profile);
   if ("success" in formed && !formed.success) return formed;
-  const cells: readonly IArmourProfileCell[] = "success" in formed ? formed.value : formed;
+  const cells: readonly IArmourProfileCell[] = "success" in formed
+    ? formed.value
+    : formed;
   const warnings: readonly IAutoMovieArchetypeError[] = [
     ...(fitted.warnings ?? []),
-    ...("success" in formed ? formed.warnings ?? [] : []),
+    ...("success" in formed ? (formed.warnings ?? []) : []),
   ];
   const steel: ICostumeConstructionSteel = {
     color: "#8f979e",

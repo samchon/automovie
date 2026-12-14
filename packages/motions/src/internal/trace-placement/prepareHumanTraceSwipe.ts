@@ -8,29 +8,29 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-  IAutoMovieMotionError,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanTraceLimits } from "./IHumanTraceLimits";
 import { humanTraceLimits } from "./humanTraceLimits";
 import type { IScreen } from "./prepare-human-trace-swipe/IScreen";
 import type { ISwipe } from "./prepare-human-trace-swipe/ISwipe";
-import { prepareScreen } from "./prepare-human-trace-swipe/prepareScreen";
 import type { ISwipeTracks } from "./prepare-human-trace-swipe/ISwipeTracks";
+import { prepareScreen } from "./prepare-human-trace-swipe/prepareScreen";
 import { prepareSwipeTracks } from "./prepare-human-trace-swipe/prepareSwipeTracks";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the screen, finger posture and a wrist turn that displays contact. */
 export function prepareHumanTraceSwipe(
@@ -124,28 +124,36 @@ export function prepareHumanTraceSwipe(
     inverse,
     surface.normal,
   );
-  const tracks: ReturnType<typeof prepareSwipeTracks> = prepareSwipeTracks(context, props, screen, {
-    pad,
-    digits,
-    offset,
-    normal,
-    readPad,
-  });
+  const tracks: ReturnType<typeof prepareSwipeTracks> = prepareSwipeTracks(
+    context,
+    props,
+    screen,
+    {
+      pad,
+      digits,
+      offset,
+      normal,
+      readPad,
+    },
+  );
   if (!tracks.success) return tracks;
   const { arm, fingers }: ISwipeTracks = tracks.value;
-  return { ...tracks, value: prepareHumanPart({
-    tracks: [arm, ...fingers],
-    contacts: [
-      {
-        kind: "bear",
-        part: hand,
-        region: side === "left" ? "indexPadLeft" : "indexPadRight",
-        support: { kind: "prop", subject: props.screen.entity },
-        load: 0,
-        start: start / duration,
-        end: end / duration,
-      },
-    ],
-    defaults: kinetics.uses,
-  }) };
+  return {
+    ...tracks,
+    value: prepareHumanPart({
+      tracks: [arm, ...fingers],
+      contacts: [
+        {
+          kind: "bear",
+          part: hand,
+          region: side === "left" ? "indexPadLeft" : "indexPadRight",
+          support: { kind: "prop", subject: props.screen.entity },
+          load: 0,
+          start: start / duration,
+          end: end / duration,
+        },
+      ],
+      defaults: kinetics.uses,
+    }),
+  };
 }

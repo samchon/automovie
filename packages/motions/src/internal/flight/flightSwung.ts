@@ -16,5 +16,7 @@ export function flightSwung(
   props: IAutoMovieMotionHumanFlight.IPendulum,
 ): IAutoMovieResult<IAutoMovieMotionHumanFlight.ISwung, IAutoMovieMotionError, null> {
   const measured = prepareHumanFlightSwingPrepare(context, props, 0);
-  return measured.success ? { ...measured, value: measured.value.timing } : { ...measured, value: null };
+  return measured.success
+    ? { ...measured, value: measured.value.timing }
+    : { ...measured, value: null };
 }

@@ -13,8 +13,8 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieHingedChainGeometry,
   IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedChainGeometry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieVector3,
@@ -107,7 +107,10 @@ export function fitSeatedAnkleCross(
     )
   )
     return refuse("the hip and knee ranges do not define a supported hinged leg");
-  const flexedAbduction = AutoMovieEngineKinematics.prepareFlexedRange(range, "abduction");
+  const flexedAbduction = AutoMovieEngineKinematics.prepareFlexedRange(
+    range,
+    "abduction",
+  );
   const startHip = entry.pose.joints.find((joint) => joint.bone === upper);
   const startKnee = entry.pose.joints.find((joint) => joint.bone === lower);
   if (!startHip || !startKnee)
@@ -140,14 +143,21 @@ export function fitSeatedAnkleCross(
     movingReader.shapes,
   );
   const chairBanks = chair?.shapes.map((shape) => ({
-    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(chair.frame),
+    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+      chair.frame,
+    ),
     distance: movingReader.shapes.map((moving) =>
-      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, moving)),
+      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, moving),
+    ),
   }));
   const floorRelative = floor.frame === undefined
-    ? undefined : AutoMovieEngineRigidTransform.prepareRelative(floor.frame);
+    ? undefined
+    : AutoMovieEngineRigidTransform.prepareRelative(floor.frame);
   const lowest = floorRelative === undefined
-    ? undefined : movingReader.shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest);
+    ? undefined
+    : movingReader.shapes.map(
+        AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest,
+      );
   const neutral = readMoving(before);
   const standingFoot = neutral.filter(({ bone }) => bone === foot);
   if (!surface)
@@ -231,7 +241,10 @@ export function fitSeatedAnkleCross(
       }
       nearest = Math.min(nearest, floorGap);
       if (chairBanks !== undefined) for (const fixed of chairBanks) {
-        const separated = seatedAnkleCrossBoundsGap(fixed.bounds, moving.bounds);
+        const separated = seatedAnkleCrossBoundsGap(
+          fixed.bounds,
+          moving.bounds,
+        );
         const gap = (separated > 0 ? separated : fixed.distance[moving.slot]!(chair!.frame, moving.pose)) +
           AutoMovieEngineFilmTolerance.RIGID;
         if (report !== undefined && gap < nearest) {
@@ -296,9 +309,14 @@ export function fitSeatedAnkleCross(
     chain.lowerDomain,
   );
   function prepareAt(target: IAutoMovieVector3): IAutoMovieHingedArmSwivel.IPoseResult | undefined {
-    const aimed: IAutoMovieHingedArmSwivel.IPreparedTarget = swivelOf.target(target, geometry.range);
+    const aimed: IAutoMovieHingedArmSwivel.IPreparedTarget = swivelOf.target(
+      target,
+      geometry.range,
+    );
     const branches: readonly IAutoMovieHingedArmSwivel.IStop[] | null = aimed.branches();
-    const branch: IAutoMovieHingedArmSwivel.IStop | undefined = branches?.find(({ shortfall }: IAutoMovieHingedArmSwivel.IStop): boolean => shortfall <= fitGap);
+    const branch: IAutoMovieHingedArmSwivel.IStop | undefined = branches?.find(
+      ({ shortfall }: IAutoMovieHingedArmSwivel.IStop): boolean => shortfall <= fitGap,
+    );
     if (branch === undefined && report !== undefined && furthest < 1)
       record(1, `the knee hinge cannot reach ${JSON.stringify(target)} (shortfall ${
         branches?.length ? Math.min(...branches.map(({ shortfall }: IAutoMovieHingedArmSwivel.IStop): number => shortfall)) : "unavailable"
@@ -423,8 +441,16 @@ export function fitSeatedAnkleCross(
   ): Generator<ISeatedAnkleCrossLegPose> {
     // A short departure along the bearing normal is also useful near the
     // flexion ceiling. The swept check decides if it clears the thigh.
-    for (const rise of [outlineHeight / 2, outlineHeight, AutoMovieEngineFilmTolerance.SITE]) {
-      const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(ankle, surface!.normal, rise);
+    for (const rise of [
+      outlineHeight / 2,
+      outlineHeight,
+      AutoMovieEngineFilmTolerance.SITE,
+    ]) {
+      const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        ankle,
+        surface!.normal,
+        rise,
+      );
       const close: ReturnType<typeof prepareAt> = prepareAt(target);
       if (close === undefined) continue;
       const sample: number = AutoMovieEngineHingedArmSwivel.STEP;
@@ -503,7 +529,10 @@ export function fitSeatedAnkleCross(
             record(7, `the ankle settles at ${contact} m clearance but no opening pose admits both hip and knee`);
           const openings: ISeatedAnkleCrossLegPose[] = [];
           for (
-            let flexion = Math.min(start.hip.flexion ?? 0, over.hip.flexion ?? 0);
+            let flexion = Math.min(
+              start.hip.flexion ?? 0,
+              over.hip.flexion ?? 0,
+            );
             flexion <= range.flexion.max;
             flexion += AutoMovieEngineHingedArmSwivel.STEP
           ) {

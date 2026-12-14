@@ -74,10 +74,13 @@ export function readHumanFrameWall(
     1 / horizontalLength,
   );
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, axis);
-  const toeFrame: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(context, {
-    type: "link",
-    link: props.side === "left" ? "leftToes" : "rightToes",
-  });
+  const toeFrame: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
+    context,
+    {
+      type: "link",
+      link: props.side === "left" ? "leftToes" : "rightToes",
+    },
+  );
   const placed: ReturnType<typeof toeFrame.at> = toeFrame.at(props.time);
   if (!placed.success) return withContactWarnings(placed, opening);
   const toe: IAutoMovieRigidTransform = placed.value;
@@ -126,5 +129,8 @@ export function readHumanFrameWall(
       reason: `the point at height ${props.height} m and along offset ${props.along ?? 0} m lies off ${props.wall}'s face`,
       fix: "choose a height and along offset within the face",
     }], props.time, position), opening, placed);
-  return withContactWarnings({ ...placed, value: frameHumanSurface(position, normal, up) }, opening);
+  return withContactWarnings(
+    { ...placed, value: frameHumanSurface(position, normal, up) },
+    opening,
+  );
 }

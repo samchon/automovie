@@ -1,11 +1,14 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieArchetypeError, IAutoMovieGaitTable } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGaitTable,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import type { IQuadrupedTimingContactRow } from "./IQuadrupedTimingContactRow";
 import type { IQuadrupedGaitClockAdmission } from "./IQuadrupedGaitClockAdmission";
+import type { IQuadrupedTimingContactRow } from "./IQuadrupedTimingContactRow";
 import { admitQuadrupedGaitArchetype } from "./admitQuadrupedGaitArchetype";
 import { prepareBlendQuadrupedTiming } from "./prepareBlendQuadrupedTiming";
 import { scaleQuadrupedGaitArchetype } from "./scaleQuadrupedGaitArchetype";
@@ -124,14 +127,14 @@ export function admitTimingQuadrupedGaitArchetype(
 
   function finding(speed: number): IAutoMovieArchetypeError {
     return createArchetypeError({
-        kind: "parameter",
-        archetype: species.archetype,
-        axis: "speed",
-        path: "$input.speed",
-        value: speed,
-        feasible: { kind: "range", minimum, maximum, unit: "m/s" },
-        reason: `a ${species.archetype} of ${withers} m has no declared ${gait} at ${speed} m/s`,
-        fix: "choose a speed inside the gait's range, or another gait",
+      kind: "parameter",
+      archetype: species.archetype,
+      axis: "speed",
+      path: "$input.speed",
+      value: speed,
+      feasible: { kind: "range", minimum, maximum, unit: "m/s" },
+      reason: `a ${species.archetype} of ${withers} m has no declared ${gait} at ${speed} m/s`,
+      fix: "choose a speed inside the gait's range, or another gait",
     });
   }
 

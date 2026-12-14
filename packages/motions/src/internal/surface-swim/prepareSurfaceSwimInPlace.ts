@@ -18,7 +18,9 @@ import { prepareBaseSwim } from "./prepareBaseSwim";
 export function prepareSurfaceSwimInPlace(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanAquatic.ISurfaceInPlace>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const entered: ReturnType<typeof admitSurfaceSwimEntry> = admitSurfaceSwimEntry(context);
+  const entered: ReturnType<typeof admitSurfaceSwimEntry> = admitSurfaceSwimEntry(
+    context,
+  );
   if (!entered.success) return entered;
   const { kind, water, cycles }: AutoMovieMotionHumanAquatic.ISurfaceInPlace = context.params;
   const request: IAutoMovieMotionHumanBase.IMeasureSwim = {
@@ -26,7 +28,10 @@ export function prepareSurfaceSwimInPlace(
     water,
     ...(cycles === undefined ? {} : { cycles }),
   };
-  const measured: IAutoMovieMotionHumanBase.ISwimMeasure = measureBaseSwim(context, request);
+  const measured: IAutoMovieMotionHumanBase.ISwimMeasure = measureBaseSwim(
+    context,
+    request,
+  );
   if (!measured.success) return measured;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "surface" | "end">, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -39,22 +44,31 @@ export function prepareSurfaceSwimInPlace(
         },
       ],
     });
-  const warnings: IAutoMovieMotionError[] = [...(measured.warnings ?? []), ...(clock.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(measured.warnings ?? []),
+    ...(clock.warnings ?? []),
+  ];
   if (!clock.success)
     return warnings.length === 0 ? clock : { ...clock, warnings };
   const phases: IAutoMovieMotionHumanPhases<"start" | "surface" | "end"> = clock.value;
-  const stroke: ReturnType<typeof prepareBaseSwim<"start" | "surface" | "end">> = prepareBaseSwim(context, {
+  const stroke: ReturnType<typeof prepareBaseSwim<"start" | "surface" | "end">> = prepareBaseSwim(
+    context,
+    {
       ...request,
       cycles: measured.value.cycles,
       phases,
       start: "start",
       end: "end",
-  });
+    },
+  );
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: warnings.length === 0 ? stroke : {
-      ...stroke, warnings: [...warnings, ...(stroke.warnings ?? [])],
-    },
+    base: warnings.length === 0
+      ? stroke
+      : {
+          ...stroke,
+          warnings: [...warnings, ...(stroke.warnings ?? [])],
+        },
     parts: [],
     family: "swim",
     interrupts: SURFACE_SWIM_CUTS,

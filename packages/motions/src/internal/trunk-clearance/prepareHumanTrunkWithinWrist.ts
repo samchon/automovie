@@ -5,10 +5,10 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -79,10 +79,13 @@ export function prepareHumanTrunkWithinWrist(
       rotation,
       reach,
     };
-    return { ...target, value: (posture: IAutoMovieMotionHumanPosture): IHumanTrunkPoseWrist => ({
-      ...fixed,
-      ...(surfacePoint === undefined ? {} : { from: surfacePoint(posture) }),
-      ...(held === undefined ? {} : { point: held.read(posture, t).point }),
-    }) };
+    return {
+      ...target,
+      value: (posture: IAutoMovieMotionHumanPosture): IHumanTrunkPoseWrist => ({
+        ...fixed,
+        ...(surfacePoint === undefined ? {} : { from: surfacePoint(posture) }),
+        ...(held === undefined ? {} : { point: held.read(posture, t).point }),
+      }),
+    };
   };
 }

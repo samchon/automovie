@@ -3,10 +3,10 @@ import {
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_SKELETON_CHAIN_PHASES } from "./HUMAN_SKELETON_CHAIN_PHASES";

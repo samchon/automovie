@@ -1,14 +1,14 @@
 import {
   AutoMovieEngineMotionChain,
+  type IAutoMovieEngineKernelError,
   type IAutoMovieEngineMotionChainHinges,
   type IAutoMovieEngineMotionChainWaveSerpenoid,
-  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { serpentine as serpentineImplementation } from "../internal/nonhuman-propulsion/snake-motion/serpentine";

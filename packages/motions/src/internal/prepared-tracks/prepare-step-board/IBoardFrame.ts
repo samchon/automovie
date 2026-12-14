@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionFrameSample, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { Support } from "./Support";
 

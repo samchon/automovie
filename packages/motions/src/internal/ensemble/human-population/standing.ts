@@ -10,11 +10,11 @@ import type {
 
 import { prepareFindEnteredHumanSegment } from "../../action-placement/prepareFindEnteredHumanSegment";
 import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanFrameHeading } from "../../reference-frames/humanFrameHeading";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import type { IPerformance as IHumanPopulationPerformance } from "./IPerformance";
 import type { ISegment as IHumanPopulationSegment } from "./ISegment";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Hold the displayed pose at the chosen stand's `settled` event. Every phase
@@ -105,10 +105,13 @@ export function standing(
             ),
           },
         };
-  return { success: true, value: {
-    gait: "stand",
-    period: segment.end - segment.entryTime,
-    strideMeters: 0,
-    poses: new Array<IAutoMoviePose>(samples).fill(held),
-  } };
+  return {
+    success: true,
+    value: {
+      gait: "stand",
+      period: segment.end - segment.entryTime,
+      strideMeters: 0,
+      poses: new Array<IAutoMoviePose>(samples).fill(held),
+    },
+  };
 }

@@ -2,13 +2,12 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanHostageHold,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -20,6 +19,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { walkOrigin } from "../step-authoring/prepare-step-locomotion/walkOrigin";
 
 /**
@@ -47,25 +47,31 @@ export function hostageHold(
       to: { type: "site", entity: partner, site: "sternum" },
     })(0);
   if (!distance.success) return distance;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"reach" | "held" | "loosed">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      {
-        name: "reach",
-        length: {
-          type: "transport",
-          reach: distance.value,
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"reach" | "held" | "loosed">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        {
+          name: "reach",
+          length: {
+            type: "transport",
+            reach: distance.value,
+          },
+          event: false,
         },
-        event: false,
-      },
-      { name: "held", length: duration ?? 3, still: true, fixed: true },
-      { name: "loosed", length: 0.5 },
-    ],
-  });
+        { name: "held", length: duration ?? 3, still: true, fixed: true },
+        { name: "loosed", length: 0.5 },
+      ],
+    },
+  );
   if (!clock.success) return withContactWarnings(clock, distance);
   const phases: IAutoMovieMotionHumanPhases<"start" | "reach" | "held" | "loosed" | "end"> = clock.value;
   const support: Parameters<typeof prepareHumanSupportedAction>[2] =
     back === undefined || back === 0
-      ? { success: true as const, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
+      ? {
+          success: true as const,
+          value: AutoMovieMotionHumanBase.entered(context, { phases }),
+        }
       : AutoMovieMotionHumanStep.locomote(context, {
           phases,
           mode: "backpedal",

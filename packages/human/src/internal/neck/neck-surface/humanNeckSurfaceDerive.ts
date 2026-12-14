@@ -4,15 +4,15 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanNeckSurface,
   IAutoMovieHumanSurfacePole,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanNeckSurfaceSamplingSection } from "../neck-surface-sampling/humanNeckSurfaceSamplingSection";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanNeckSurfaceSamplingSection } from "../neck-surface-sampling/humanNeckSurfaceSamplingSection";
 import { humanNeckSurfacePath } from "./humanNeckSurfacePath";
 
 /**
@@ -88,7 +88,14 @@ export function humanNeckSurfaceDerive(
   if (!placement.success) return placement;
   const lowerHeight: number = placement.value.axis[1];
   const base: ReturnType<typeof humanNeckSurfaceSamplingSection> =
-    humanNeckSurfaceSamplingSection(upper, lowerStation, lowerHeight, phases, scale, placement);
+    humanNeckSurfaceSamplingSection(
+      upper,
+      lowerStation,
+      lowerHeight,
+      phases,
+      scale,
+      placement,
+    );
   if (!base.success) return base;
   const lower: IAutoMovieHumanNeckSurface.ISection = base.value;
   const warnings: IAutoMovieGeometryError[] = [...(base.warnings ?? [])];
@@ -96,11 +103,20 @@ export function humanNeckSurfaceDerive(
     sources: readonly IAutoMovieLoftChain[],
     height: number,
   ): ReturnType<typeof humanNeckSurfaceSamplingSection> {
-    const at: ReturnType<typeof humanNeckSurfacePath> = humanNeckSurfacePath(sources, height);
+    const at: ReturnType<typeof humanNeckSurfacePath> = humanNeckSurfacePath(
+      sources,
+      height,
+    );
     if (at.warnings !== undefined) warnings.push(...at.warnings);
     if (!at.success) return { ...at, warnings };
     const ring: ReturnType<typeof humanNeckSurfaceSamplingSection> =
-      humanNeckSurfaceSamplingSection(at.value.chain, at.value.station, height, phases, scale);
+      humanNeckSurfaceSamplingSection(
+        at.value.chain,
+        at.value.station,
+        height,
+        phases,
+        scale,
+      );
     if (ring.warnings !== undefined) warnings.push(...ring.warnings);
     return ring.success ? ring : { ...ring, warnings };
   }
@@ -145,7 +161,10 @@ export function humanNeckSurfaceDerive(
     measure(headChains, neckTopHeight + (crown.point[1] - neckTopHeight) / 3);
   if (!one.success) return one;
   const two: ReturnType<typeof measure> =
-    measure(headChains, neckTopHeight + ((crown.point[1] - neckTopHeight) * 2) / 3);
+    measure(
+      headChains,
+      neckTopHeight + ((crown.point[1] - neckTopHeight) * 2) / 3,
+    );
   if (!two.success) return two;
   const value: IAutoMovieHumanNeckSurface.IOutput = {
     units: "metres",

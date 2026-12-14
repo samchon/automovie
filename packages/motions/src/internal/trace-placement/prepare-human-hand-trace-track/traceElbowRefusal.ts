@@ -1,6 +1,12 @@
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanActionContext, IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Report the displayed pose that prevented an explicit elbow admission. */
 export function traceElbowRefusal(

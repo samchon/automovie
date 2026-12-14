@@ -17,9 +17,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ILeggedPosePreparation } from "./ILeggedPosePreparation";
 
 import { ORIGIN } from "../reference-frames/ORIGIN";
+import type { ILeggedPosePreparation } from "./ILeggedPosePreparation";
 import type { IPostureFoot } from "./IPostureFoot";
 import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimbReader } from "./IPostureLimbReader";
@@ -328,7 +328,14 @@ export function prepareLeggedPosture<
     ));
     if (!curve.success) {
       const fix = "Give turns that a rotation curve can read.";
-      return refuseLeggedPosture("keys.turns", link, fix, fix, null, curve.errors);
+      return refuseLeggedPosture(
+        "keys.turns",
+        link,
+        fix,
+        fix,
+        null,
+        curve.errors,
+      );
     }
     linkReaders.push({ link, rotation: curve.value.at });
   }

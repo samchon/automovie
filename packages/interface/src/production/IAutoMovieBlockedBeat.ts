@@ -1,7 +1,7 @@
 import type { IAutoMovieBlocking } from "../authoring/IAutoMovieBlocking";
-import type { IAutoMovieBeatEndState } from "../harness/IAutoMovieBeatEndState";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieBeatEndState } from "../harness/IAutoMovieBeatEndState";
 
 /** A beat plan coherent with the script, staged world and timeline. */
 export type IAutoMovieBlockedBeat = IAutoMovieResult<IAutoMovieBlockedBeat.IData, IAutoMovieConstraintError, null>;

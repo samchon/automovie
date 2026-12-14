@@ -30,9 +30,19 @@ export function prepareHumanFrameDifference(
     const center: ReturnType<HumanFrameAtResult> = at(film, t, input);
     if (!center.success) return center;
     const here: IAutoMovieRigidTransform = copy(center.value);
-    const earlier: ReturnType<HumanFrameAtResult> = at(film - step, t - step, input);
-    const prior: IAutoMovieRigidTransform | undefined = earlier.success ? copy(earlier.value) : undefined;
-    const later: ReturnType<HumanFrameAtResult> = at(film + step, t + step, input);
+    const earlier: ReturnType<HumanFrameAtResult> = at(
+      film - step,
+      t - step,
+      input,
+    );
+    const prior: IAutoMovieRigidTransform | undefined = earlier.success
+      ? copy(earlier.value)
+      : undefined;
+    const later: ReturnType<HumanFrameAtResult> = at(
+      film + step,
+      t + step,
+      input,
+    );
     if (prior === undefined || !later.success)
       return withContactWarnings({
         success: false,
@@ -42,6 +52,10 @@ export function prepareHumanFrameDifference(
           ...(later.success ? [] : later.errors),
         ],
       }, center, earlier, later);
-    return withContactWarnings({ ...later, value: difference(prior, here, later.value) }, center, earlier);
+    return withContactWarnings(
+      { ...later, value: difference(prior, here, later.value) },
+      center,
+      earlier,
+    );
   };
 }

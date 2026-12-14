@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieRigidTransform,
@@ -11,12 +8,12 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { prepareArchetypeOperation } from "../seeded-parameters/prepareArchetypeOperation";
-import type { IArchetypeTowedLineTail } from "../towing-geometry/IArchetypeTowedLineTail";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeTowedCartDriver } from "../../vehicles/AutoMovieArchetypeTowedCartDriver";
+import { prepareArchetypeOperation } from "../seeded-parameters/prepareArchetypeOperation";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
+import type { IArchetypeTowedLineTail } from "../towing-geometry/IArchetypeTowedLineTail";
 
 /**
  * Bind a towed cart's driver to its placement, footboard, seat and driving

@@ -52,17 +52,27 @@ export function prepareHumanKeyedSelfSupportSeed(
       const bones: IAutoMovieResolvedBones = frames(pose);
       const anchor: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[on]]!;
       const current: IAutoMovieQuaternion = bones[AutoMovieEngineBoneIndex[target.bone]]!.worldRotation;
-      const rotation: IAutoMovieQuaternion = target.normal === undefined ? current :
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineMath.rotationBetween(
-            AutoMovieEngineQuaternion.rotateVector(current, target.normal.local),
-            AutoMovieEngineQuaternion.rotateVector(anchor.worldRotation, target.normal.world),
-          ),
-          current,
-        );
+      const rotation: IAutoMovieQuaternion = target.normal === undefined
+        ? current
+        : AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineMath.rotationBetween(
+              AutoMovieEngineQuaternion.rotateVector(
+                current,
+                target.normal.local,
+              ),
+              AutoMovieEngineQuaternion.rotateVector(
+                anchor.worldRotation,
+                target.normal.world,
+              ),
+            ),
+            current,
+          );
       const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         anchor.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(anchor.worldRotation, target.goal),
+        AutoMovieEngineQuaternion.rotateVector(
+          anchor.worldRotation,
+          target.goal,
+        ),
       );
       const { chain } = body.chains[limb]!;
       pose = resolve({

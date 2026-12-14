@@ -1,4 +1,3 @@
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -13,6 +12,7 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { SIDES } from "../../reference-frames/SIDES";
 import type { IMartialArtArmKey } from "../IMartialArtArmKey";
 import type { IMartialArtArms } from "../IMartialArtArms";
@@ -66,7 +66,9 @@ export function template(
   const placed: ReturnType<typeof placeHumanActionResult> =
     placeHumanActionResult({ ...planned, value: planned.value.plan }, context);
   if (placed.value === null) return noHumanMotionValue(placed);
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(placed.value);
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(
+    placed.value,
+  );
   if (!placed.success || !planned.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: { end, events: () => [] },

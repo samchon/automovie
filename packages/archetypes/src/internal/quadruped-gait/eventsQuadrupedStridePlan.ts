@@ -1,7 +1,7 @@
-import { QUADRUPED_LEADED_GAITS } from "./QUADRUPED_LEADED_GAITS";
 import type { IQuadrupedStridePlanEvent } from "./IQuadrupedStridePlanEvent";
 import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanStride } from "./IQuadrupedStridePlanStride";
+import { QUADRUPED_LEADED_GAITS } from "./QUADRUPED_LEADED_GAITS";
 import { QUADRUPED_STRIDE_PLAN_LIMBS } from "./QUADRUPED_STRIDE_PLAN_LIMBS";
 
 /**

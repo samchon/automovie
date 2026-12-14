@@ -27,12 +27,17 @@ export function prepareLiveHumanFrame(
   target: IAutoMovieMotionFrameTarget,
   delay?: HumanFrameDelay,
 ): IHumanLiveFrameReader {
-  const bind: ReturnType<typeof prepareFrame> = prepareFrame(context, target, delay);
-  const read: () => IPreparedHumanFrameReader = prepareFirstHumanBinding((): IPreparedHumanFrameReader =>
-    bind("live"),
+  const bind: ReturnType<typeof prepareFrame> = prepareFrame(
+    context,
+    target,
+    delay,
+  );
+  const read: () => IPreparedHumanFrameReader = prepareFirstHumanBinding(
+    (): IPreparedHumanFrameReader => bind("live"),
   );
   return {
-    pose: (before: HumanPostureAt, t: number): IAutoMovieRigidTransform => read().pose(t, before),
+    pose: (before: HumanPostureAt, t: number): IAutoMovieRigidTransform =>
+      read().pose(t, before),
     at: (before: HumanPostureAt, t: number): ReturnType<IHumanLiveFrameReader["at"]> =>
       read().at(t, before),
     sample: (before: HumanPostureAt, t: number): ReturnType<IHumanLiveFrameReader["sample"]> =>

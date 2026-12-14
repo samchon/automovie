@@ -24,7 +24,9 @@ export function directField(
     );
     if (distance <= ANALYSIS_EPSILON) {
       errors.push({
-        domain: "constraint", kind: "range", severity: "error",
+        domain: "constraint",
+        kind: "range",
+        severity: "error",
         path: `$input.request.receivers[${receiverIndex}].position`,
         value: { source: source.id, distance },
         expected: `A distance greater than ${ANALYSIS_EPSILON} m from the source`,

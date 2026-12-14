@@ -10,17 +10,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
-import { readRopeEntryPair } from "../readRopeEntryPair";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { prepareBaseRopeStations } from "../../jump-rope/prepareBaseRopeStations";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { UP } from "../../reference-frames/UP";
 import { prepareRopeFastSlide } from "../prepareRopeFastSlide";
 import { prepareRopeRappel } from "../prepareRopeRappel";
+import { readRopeEntryPair } from "../readRopeEntryPair";
 import type { IClock as IRopeHoldsClock } from "../rope-holds/IClock";
 import type { IOn as IRopeHoldsOn } from "../rope-holds/IOn";
 import type { IStep as IRopeHoldsStep } from "../rope-holds/IStep";
@@ -92,7 +92,11 @@ export function upright(
   const split: number = splitRead.value;
   const standOff: number = standOffRead.value;
   const spread: number = spreadRead.value;
-  const preparedLine: ReturnType<typeof ropeLineRead> = ropeLineRead(context, p.rope, p.line);
+  const preparedLine: ReturnType<typeof ropeLineRead> = ropeLineRead(
+    context,
+    p.rope,
+    p.line,
+  );
   if (!preparedLine.success) return preparedLine;
   const line: IRopeLineLine = preparedLine.value;
   const arm: number = measure.upperArm + measure.forearm;
@@ -109,7 +113,9 @@ export function upright(
   const start: number = floor + measure.shoulderHeight + 0.5 * arm;
   type EnteredPair = Record<AutoMovieHumanSide, IAutoMovieVector3>;
   // A descent starts from where the entering hands hold the rope.
-  const gripping: ReturnType<typeof readRopeEntryPair> | undefined = p.kind === "descend" ? readRopeEntryPair(context, "Hand") : undefined;
+  const gripping: ReturnType<typeof readRopeEntryPair> | undefined = p.kind === "descend"
+    ? readRopeEntryPair(context, "Hand")
+    : undefined;
   if (gripping?.success === false) return withContactWarnings(gripping, preparedLine);
   const hands: EnteredPair | undefined = gripping?.value;
   const rise: number = p.kind === "climb" ? Math.max(0, p.rise) : 0;
@@ -129,7 +135,11 @@ export function upright(
   const lateral: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw + 90,
   );
-  const bound: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(context, p.rope, p.line);
+  const bound: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(
+    context,
+    p.rope,
+    p.line,
+  );
   if (!bound.success) return withContactWarnings(bound, preparedLine, gripping);
   const holds: IRopeHoldsOn = bound.value;
   const atHeight: ReturnType<typeof prepareAtHeight> =
@@ -210,7 +220,9 @@ export function upright(
   }
 
   // A climb stands on the floor where it stood: its feet's places at entry.
-  const planted: ReturnType<typeof readRopeEntryPair> | undefined = p.kind === "climb" ? readRopeEntryPair(context, "Toes") : undefined;
+  const planted: ReturnType<typeof readRopeEntryPair> | undefined = p.kind === "climb"
+    ? readRopeEntryPair(context, "Toes")
+    : undefined;
   if (planted?.success === false) return withContactWarnings(planted, preparedLine, gripping, bound);
   const toes: EnteredPair | undefined = planted?.value;
   const steps: IRopeHoldsStep[] = [];
@@ -342,7 +354,12 @@ export function upright(
   if (!timed.success) return withContactWarnings(timed, preparedLine, gripping, bound, planted);
   const clock: IRopeHoldsClock = timed.value;
   const hanging: ReturnType<typeof AutoMovieMotionHumanBase.hang> = withContactWarnings(
-    AutoMovieMotionHumanBase.hang(context, clock), preparedLine, gripping, bound, planted, timed,
+    AutoMovieMotionHumanBase.hang(context, clock),
+    preparedLine,
+    gripping,
+    bound,
+    planted,
+    timed,
   );
   const base: typeof hanging.value = hanging.value;
   if (base === null) return noHumanMotionValue(hanging);

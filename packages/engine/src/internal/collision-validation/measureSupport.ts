@@ -32,8 +32,7 @@ export function measureSupport(
     Infinity,
     "tangential slip limit",
   );
-  if (collector.items.length !== 0)
-    return refusePlacedContact(collector.items);
+  if (collector.items.length !== 0) return refusePlacedContact(collector.items);
 
   const local: IAutoMovieVector3 = localPosition(
     sample.point,
@@ -76,6 +75,13 @@ export function measureSupport(
   );
   return {
     success: true,
-    value: { type: "measured", kind: "support", local, gap, slip, violations: collector.items },
+    value: {
+      type: "measured",
+      kind: "support",
+      local,
+      gap,
+      slip,
+      violations: collector.items,
+    },
   };
 }

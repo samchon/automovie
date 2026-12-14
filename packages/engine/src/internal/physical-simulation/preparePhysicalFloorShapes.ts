@@ -11,8 +11,10 @@ export function preparePhysicalFloorShapes(
   shapes: readonly IAutoMoviePhysicalShape[],
   floor: IAutoMoviePhysicalSimulationInput.IInput["floorBounds"],
 ): IPhysicalFloorShape[] {
-  return shapes.map((shape): IPhysicalFloorShape => ({
-    id: shape.id,
-    escape: prepareReadPhysicalFloorEscape(shape, floor),
-  }));
+  return shapes.map(
+    (shape): IPhysicalFloorShape => ({
+      id: shape.id,
+      escape: prepareReadPhysicalFloorEscape(shape, floor),
+    }),
+  );
 }

@@ -6,9 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type prepareHumanArmObstacleShapes, prepareObstacleShape } from "./prepareHumanArmObstacleShapes";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
+import {
+  prepareObstacleShape,
+  type prepareHumanArmObstacleShapes,
+} from "./prepareHumanArmObstacleShapes";
 
 /**
  * The room of a reading's colliders, read by every candidate: the chest, its

@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeKendoArmour } from "../../sport/AutoMovieArchetypeKendoArmour";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IKendoArmourPaint } from "./IKendoArmourPaint";
 import { KENDO_ARMOUR_BANDS } from "./KENDO_ARMOUR_BANDS";
 import { KENDO_ARMOUR_PAD } from "./KENDO_ARMOUR_PAD";
 import { KENDO_ARMOUR_UNITS } from "./KENDO_ARMOUR_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A piece of kendo armour (bogu), worn on one body region: the helmet (`men`),

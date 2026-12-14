@@ -3,6 +3,7 @@ import {
   IAutoMovieEnvironmentInstant,
   IAutoMovieVector3,
   type IAutoMovieAnalysisSolid,
+  type IAutoMovieConstraintValidation,
   type IAutoMovieHemisphereDirections,
   type IAutoMovieRayObstruction,
   type IAutoMovieReferenceGround,
@@ -11,7 +12,6 @@ import {
   type IAutoMovieSunDirection,
   type IAutoMovieSunPosition,
   type IAutoMovieValidateEnvironmentContext,
-  type IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { environmentContextSolids as environmentContextSolidsInternal } from "../internal/environment-context/environmentContextSolids";

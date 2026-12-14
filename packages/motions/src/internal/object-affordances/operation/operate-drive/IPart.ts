@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionHumanOperateDrive,
-  IAutoMovieRigidTransform,
-  IAutoMovieResult,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 /** The operated surface and its full contact frame on the same stroke. */

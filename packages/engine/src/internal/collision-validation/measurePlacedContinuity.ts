@@ -52,5 +52,8 @@ export function measurePlacedContinuity(
         props.holder,
       );
   }
-  return { success: true, value: { type: "checked", violations: collector.items } };
+  return {
+    success: true,
+    value: { type: "checked", violations: collector.items },
+  };
 }

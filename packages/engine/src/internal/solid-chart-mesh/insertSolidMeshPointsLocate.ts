@@ -1,11 +1,11 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
-  IAutoMovieSolidMeshPlan,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { orientSolidChart } from "./orientSolidChart";
 

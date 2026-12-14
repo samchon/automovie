@@ -5,10 +5,10 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanWeb,
   IAutoMovieHumanWebCrests,
   IAutoMovieHumanWebInput,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
@@ -64,10 +64,15 @@ export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieResul
       const left: ReturnType<typeof outward> = outward(input.phase.get(first)!);
       if (left.warnings !== undefined) warnings.push(...left.warnings);
       if (!left.success) return { ...left, warnings };
-      const right: ReturnType<typeof outward> = outward(input.phase.get(second)!);
+      const right: ReturnType<typeof outward> = outward(
+        input.phase.get(second)!,
+      );
       if (right.warnings !== undefined) warnings.push(...right.warnings);
       if (!right.success) return { ...right, warnings };
-      const mean: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(left.value, right.value);
+      const mean: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+        left.value,
+        right.value,
+      );
       const ea: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
         AutoMovieEngineSolidVector.sub(
           mean,
@@ -101,5 +106,9 @@ export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieResul
     return webs.get(key(a, b))!;
   }
 
-  return { success: true, value: { webs, webOf, position, outward, parentJet, sample }, warnings };
+  return {
+    success: true,
+    value: { webs, webOf, position, outward, parentJet, sample },
+    warnings,
+  };
 }

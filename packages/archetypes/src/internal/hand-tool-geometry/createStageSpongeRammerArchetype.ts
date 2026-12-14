@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageSpongeRammer } from "../../props/AutoMovieArchetypeStageSpongeRammer";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-
 import { buildSpongeRammerFieldImplement } from "./buildSpongeRammerFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 

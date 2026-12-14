@@ -1,9 +1,9 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodySurfaceWriteRing } from "./humanBodySurfaceWriteRing";
@@ -22,5 +22,14 @@ export function humanBodySurfaceReadRingVertices(
   const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> =
     AutoMovieEngineLoftChain.ring(target, station, phases);
   if (!ring.success) return ring;
-  return { ...ring, value: humanBodySurfaceWriteRing(context, target, station, phases, ring.value) };
+  return {
+    ...ring,
+    value: humanBodySurfaceWriteRing(
+      context,
+      target,
+      station,
+      phases,
+      ring.value,
+    ),
+  };
 }

@@ -7,8 +7,8 @@ import type {
 import type { IMotionTrajectoryPathLeg } from "../geometry/IMotionTrajectoryPathLeg";
 import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
 import { prepareSmoothMotionTrajectoryJerk } from "./prepareSmoothMotionTrajectoryJerk";
-import { readMotionTrajectoryJerkWindow } from "./readMotionTrajectoryJerkWindow";
 import { readMotionTrajectoryError } from "./readMotionTrajectoryError";
+import { readMotionTrajectoryJerkWindow } from "./readMotionTrajectoryJerkWindow";
 
 /**
  * Average an admitted rest-to-rest profile. Every pause must outlast the
@@ -34,5 +34,8 @@ export function prepareJerkedMotionTrajectory(
       ));
   });
   if (errors.length !== 0) return { success: false, value: null, errors };
-  return { success: true, value: prepareSmoothMotionTrajectoryJerk(profile, window) };
+  return {
+    success: true,
+    value: prepareSmoothMotionTrajectoryJerk(profile, window),
+  };
 }

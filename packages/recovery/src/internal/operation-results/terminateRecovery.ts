@@ -17,9 +17,8 @@ export function terminateRecovery(
     operator,
     type,
     value: null,
-    errors: diagnostics.map(
-      (reason: string): IAutoMovieRecoveryError =>
-        recoveryFinding(operator, type, reason),
+    errors: diagnostics.map((reason: string): IAutoMovieRecoveryError =>
+      recoveryFinding(operator, type, reason),
     ),
   };
 }

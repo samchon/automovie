@@ -7,12 +7,12 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
@@ -23,9 +23,9 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanBodySurfaceFrame } from "../../reference-frames/readHumanBodySurfaceFrame";
 import type { INearestPatch } from "./human-hand-contact-verification/INearestPatch";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Bind a contact check to its displayed hand and target readers. */
 export function prepareHumanHandContactVerification(

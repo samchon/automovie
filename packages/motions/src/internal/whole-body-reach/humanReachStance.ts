@@ -70,17 +70,21 @@ export function humanReachStance(
   // beyond (`NEARER`); the turn and the step go toward it too.
   const arm: number =
     context.body.measure.upperArm + context.body.measure.forearm;
-  const chosen: ReturnType<typeof humanReachStanceChoose<boolean>> = humanReachStanceChoose(context, side, {
-    lower: farthest,
-    nearer: NEARER.map((ratio: number): number => ratio * arm),
-    entry: {
-      stance: humanReachStanceEntered(context.entry.posture),
-      result: false,
+  const chosen: ReturnType<typeof humanReachStanceChoose<boolean>> = humanReachStanceChoose(
+    context,
+    side,
+    {
+      lower: farthest,
+      nearer: NEARER.map((ratio: number): number => ratio * arm),
+      entry: {
+        stance: humanReachStanceEntered(context.entry.posture),
+        result: false,
+      },
+      probe: (stance: IPickUpPostureStance): boolean =>
+        reachesAll(stance.posture),
+      toward: (): IAutoMovieVector3 => farthest,
+      reaches: (tested: boolean): boolean => tested,
     },
-    probe: (stance: IPickUpPostureStance): boolean =>
-      reachesAll(stance.posture),
-    toward: (): IAutoMovieVector3 => farthest,
-    reaches: (tested: boolean): boolean => tested,
-  });
+  );
   return chosen.success ? { ...chosen, value: chosen.value.stance } : chosen;
 }

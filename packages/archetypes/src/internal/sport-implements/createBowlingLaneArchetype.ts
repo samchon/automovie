@@ -1,15 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBowlingLane } from "../../sport/AutoMovieArchetypeBowlingLane";
-import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
 
 /**
  * A ten-pin lane with the foul line at Z=0, the approach along −Z and the first
@@ -21,7 +21,13 @@ export function createBowlingLaneArchetype(
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeBowlingLane.Affordance, "width"> {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<"width"> =
-    new AutoMovieArchetypeDrawSession("bowlingLane", { width: "m" }, seed, {}, errors);
+    new AutoMovieArchetypeDrawSession(
+      "bowlingLane",
+      { width: "m" },
+      seed,
+      {},
+      errors,
+    );
   const { width }: Record<"width", number> = draw.dimensions({
     width: AutoMovieArchetypeBand.metres(
       41 * AutoMovieArchetypeUnits.INCH,

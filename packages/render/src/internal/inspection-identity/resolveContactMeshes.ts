@@ -38,8 +38,7 @@ export function resolveContactMeshes(
       return [];
     return [direct];
   }
-  if (!isDisplayed(scene, socket) || readCollisionIntangible(socket))
-    return [];
+  if (!isDisplayed(scene, socket) || readCollisionIntangible(socket)) return [];
   const meshes: Mesh[] = [];
   const stack: Object3D[] = [socket];
   while (stack.length > 0) {

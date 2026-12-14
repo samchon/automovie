@@ -1,11 +1,10 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResult,
   IAutoMovieProjectileFirstContact,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
 import {
   addMotionKeyFractions,
@@ -18,6 +17,8 @@ import {
   toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import { addScaled, length } from "../vectors/vector3";
 import type { IFirstProjectilePlaneContactPlaneCandidate } from "./IFirstProjectilePlaneContactPlaneCandidate";
 import type { IFirstProjectilePlaneContactPlaneCrossing } from "./IFirstProjectilePlaneContactPlaneCrossing";
@@ -27,7 +28,6 @@ import { enteringPlaneRoot } from "./enteringPlaneRoot";
 import { planeFirstProjectilePlaneContactGap } from "./planeFirstProjectilePlaneContactGap";
 import { planeFirstProjectilePlaneContactVector } from "./planeFirstProjectilePlaneContactVector";
 import { rationalPlaneRoot } from "./rationalPlaneRoot";
-import { refuseKernel } from "../motion-validation/refuseKernel";
 import { samePlaneGap } from "./samePlaneGap";
 import { valueFirstProjectilePlaneContactAt } from "./valueFirstProjectilePlaneContactAt";
 

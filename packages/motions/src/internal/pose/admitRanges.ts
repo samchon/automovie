@@ -12,10 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../body-kinematics/readHumanBone";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IKeyed } from "./IKeyed";
 import type { IViaPoints } from "./IViaPoints";
 import { RANGE_TOLERANCE } from "./RANGE_TOLERANCE";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a key path whose joint coordinate passes its joint's range between

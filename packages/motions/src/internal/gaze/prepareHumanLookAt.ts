@@ -1,4 +1,7 @@
-import { type AutoMovieEngineMotionKeyCurve, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -20,10 +23,12 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
@@ -35,8 +40,6 @@ import { prepareHumanGazeRequest as gaze } from "./prepareHumanGazeRequest";
 import { prepareHumanGazeShift as prepareShift } from "./prepareHumanGazeShift";
 import { prepareHumanLiveGazeKeys } from "./prepareHumanLiveGazeKeys";
 import { quietLook } from "./quietLook";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Prepare the recruited gaze tracks against a live or fixed target. */
 export function prepareHumanLookAt<Instant extends string>(
@@ -82,7 +85,12 @@ export function prepareHumanLookAt<Instant extends string>(
   if (!first.success) return withContactWarnings(first, timed);
   // A quiet eye moves the window to hold the gaze before and through the
   // aimed movement; the shift is measured again where the window opens.
-  const quiet: ILookQuieted = quietLook(context, props, given, first.value.measured.eyes);
+  const quiet: ILookQuieted = quietLook(
+    context,
+    props,
+    given,
+    first.value.measured.eyes,
+  );
   const window: IAutoMovieMotionInfluence = quiet.window;
   const adjusted: ReturnType<typeof shift> | undefined =
     window.start === given.start ? undefined : measureShift(window.start);
@@ -151,8 +159,12 @@ export function prepareHumanLookAt<Instant extends string>(
       : { success: true, value: landmark.posture };
     if (!pose.success) return pose;
     const entry: IAutoMovieMotionHumanPosture = pose.value;
-    const measured: IShift | undefined = props.delay === undefined ? landmark : undefined;
-    const frame: ReturnType<Frame> | undefined = measured === undefined ? readFrame(t) : undefined;
+    const measured: IShift | undefined = props.delay === undefined
+      ? landmark
+      : undefined;
+    const frame: ReturnType<Frame> | undefined = measured === undefined
+      ? readFrame(t)
+      : undefined;
     if (frame?.success === false) return withContactWarnings(frame, pose);
     const point: IAutoMovieVector3 = measured?.point ?? frame!.value.position;
     const now: IAutoMovieMotionHumanGaze.IDirectionResult = measured?.measured ?? direction(entry, point);
@@ -197,7 +209,8 @@ export function prepareHumanLookAt<Instant extends string>(
       (hangsRight && channel === "rightArm");
   });
   const absolute: readonly AutoMovieHumanoidBone[] = [
-    "leftEye", "rightEye",
+    "leftEye",
+    "rightEye",
     ...(recruit === "eyes" ? [] : (["neck", "head"] as const)),
     ...arms,
   ];
@@ -205,7 +218,9 @@ export function prepareHumanLookAt<Instant extends string>(
     turnsTrunk ? ["spine", "chest"] : [];
   function value(bone: AutoMovieHumanoidBone, key: Key): IAutoMovieVector3 {
     const to: IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone] = key.posture.joints[bone];
-    const from: typeof to = additive.includes(bone) ? key.base.joints[bone] : undefined;
+    const from: typeof to = additive.includes(bone)
+      ? key.base.joints[bone]
+      : undefined;
     return {
       x: (to?.[0] ?? 0) - (from?.[0] ?? 0),
       y: (to?.[1] ?? 0) - (from?.[1] ?? 0),
@@ -214,13 +229,24 @@ export function prepareHumanLookAt<Instant extends string>(
   }
   const fitted: ReturnType<typeof prepareHumanLiveGazeKeys<Key>> = withContactWarnings(
     live
-      ? prepareHumanLiveGazeKeys<Key>([...absolute, ...additive], times, fit, value, [firstFit])
+      ? prepareHumanLiveGazeKeys<Key>(
+          [...absolute, ...additive],
+          times,
+          fit,
+          value,
+          [firstFit],
+        )
       : { success: true, value: { times: [firstFit.time], keys: [firstFit] } },
-    timed, first, adjusted, initial,
+    timed,
+    first,
+    adjusted,
+    initial,
   );
   if (fitted.value === null) return noHumanMotionValue(fitted);
   const keys: readonly Key[] = fitted.value.keys;
-  const certifiedEnd: number = fitted.success ? props.phases.end : fitted.value.times.at(-1)!;
+  const certifiedEnd: number = fitted.success
+    ? props.phases.end
+    : fitted.value.times.at(-1)!;
   // The trunk follows minimum jerk but the arm's clearance need not.
   // Refine only a ramp whose interpolated arms miss the fitted clearance.
   function hangingTracks(): IAutoMovieResult<IAutoMovieMotionHumanPreparedJoint[], IAutoMovieMotionError, null> {
@@ -231,7 +257,10 @@ export function prepareHumanLookAt<Instant extends string>(
     const end: number = Math.max(start, trunk.end - trunk.fall);
     const held: Key[] = live
       ? keys.filter((key: Key): boolean => key.time >= start && key.time <= end)
-      : [{ ...firstFit, time: start }, ...(end > start ? [{ ...firstFit, time: end }] : [])];
+      : [
+          { ...firstFit, time: start },
+          ...(end > start ? [{ ...firstFit, time: end }] : []),
+        ];
     const clear: NonNullable<typeof swing> = swing;
     const first: Key = held[0]!;
     const last: Key = held.at(-1)!;
@@ -240,9 +269,11 @@ export function prepareHumanLookAt<Instant extends string>(
     function ramp(time: number): IAutoMovieResult<Key, IAutoMovieMotionError, null> {
       const rising: boolean = time < start;
       const key: Key = rising ? first : last;
-      const weight: number = share(rising
-        ? (time - trunk.start) / trunk.rise
-        : (trunk.end - time) / trunk.fall);
+      const weight: number = share(
+        rising
+          ? (time - trunk.start) / trunk.rise
+          : (trunk.end - time) / trunk.fall,
+      );
       const base: IAutoMovieMotionHumanPosture = key.base;
       const posture: IAutoMovieMotionHumanPosture = clear({
         ...base,
@@ -263,23 +294,34 @@ export function prepareHumanLookAt<Instant extends string>(
     }
     const placed: ReturnType<typeof prepareHumanLiveGazeKeys<Key>> =
       prepareHumanLiveGazeKeys<Key>(
-        arms, held.map((key: Key): number => key.time), ramp, value, held, stop,
+        arms,
+        held.map((key: Key): number => key.time),
+        ramp,
+        value,
+        held,
+        stop,
         (time: number): boolean => time >= start && time <= end,
       );
     if (!placed.success) return noHumanMotionValue(placed);
-    return { success: true, value: arms.map((bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
-      prepareHumanJointTrack({
-        start: trunk.start,
-        end: trunk.end,
-        bone,
-        blend: "replace",
-        angles: placed.value.keys.map((key: Key): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-          type: stop(key) ? "stop" : "pass",
-          time: key.time,
-          value: value(bone, key),
-        })),
-      }),
-    ) };
+    return {
+      success: true,
+      value: arms.map(
+        (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
+          prepareHumanJointTrack({
+            start: trunk.start,
+            end: trunk.end,
+            bone,
+            blend: "replace",
+            angles: placed.value.keys.map(
+              (key: Key): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                type: stop(key) ? "stop" : "pass",
+                time: key.time,
+                value: value(bone, key),
+              }),
+            ),
+          }),
+      ),
+    };
   }
   // The trunk's change is relative to the actual posture at each fitted key.
   function tracks(

@@ -15,7 +15,10 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { admitObstacles } from "./admitObstacles";
 import { clearanceFinding } from "./clearanceFinding";
 import { inflateBox } from "./inflateBox";
-import { isFiniteClearanceBox, isFiniteClearancePoint } from "./isFiniteClearanceBox";
+import {
+  isFiniteClearanceBox,
+  isFiniteClearancePoint,
+} from "./isFiniteClearanceBox";
 import { rotationArcMargin } from "./rotationArcMargin";
 import { segmentIntersectsBox } from "./segmentIntersectsBox";
 import { sphereCenter } from "./sphereCenter";
@@ -145,9 +148,14 @@ export function evaluateCameraClearanceOutcome(
           obstacleMaps[previous]!.get(node)!,
           obstacleMaps[index]!.get(node)!,
         );
-        const inflated: IAutoMovieEvaluateCameraClearanceBox = inflateBox(obstacle, radius);
+        const inflated: IAutoMovieEvaluateCameraClearanceBox = inflateBox(
+          obstacle,
+          radius,
+        );
         if (!isFiniteClearanceBox(inflated)) {
-          const obstacleIndex: number = second.obstacles.findIndex((item) => item.node === node);
+          const obstacleIndex: number = second.obstacles.findIndex(
+            (item) => item.node === node,
+          );
           return failure({ ...clearanceFinding("range", `$input.samples[${index}].obstacles[${obstacleIndex}].bounds`, { obstacle, radius },
             `camera clearance inflated bounds for obstacle "${node}" overflow`,
             "Reduce the obstacle's bounds or the camera's swept radius."),

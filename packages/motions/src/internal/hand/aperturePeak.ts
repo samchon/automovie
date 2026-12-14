@@ -7,9 +7,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { DigitAngles } from "./DigitAngles";
 import { digitTravel } from "./digitTravel";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The instant an aperture peaks: the digits open from their entry angles to

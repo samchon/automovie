@@ -25,14 +25,14 @@ export function prepareInitialPhysicalContactTargets(
     "targets" | "actual"
   >,
 ) => IAutoMovieResult<Record<string, IAutoMovieRigidTransform>, IAutoMoviePhysicalSimulationError, null> {
-    const root: string | undefined = profile.segments.find(
+  const root: string | undefined = profile.segments.find(
       (segment: IAutoMoviePhysicalSegment): boolean =>
         !profile.joints.some(
           (joint: IAutoMoviePhysicalJoint): boolean =>
             joint.child === segment.bone,
         ),
     )?.bone;
-    if (root === undefined)
+  if (root === undefined)
       return () => refusePhysicalSimulation({
         kind: "body", path: "$input.profile", value: profile.id,
         expected: "a rooted physical profile",
@@ -40,14 +40,14 @@ export function prepareInitialPhysicalContactTargets(
         fix: "Declare a root segment and give each child a reachable parent.",
         location: { subject: body },
       });
-    const project: ReturnType<typeof prepareProjectPhysicalTargets> =
+  const project: ReturnType<typeof prepareProjectPhysicalTargets> =
       prepareProjectPhysicalTargets(profile);
-    const rebase = prepareRebasePhysicalTargets(root);
-    return ({ targets, actual }) => {
-      const projected = project(targets);
-      if (!projected.success) return { ...projected, value: null };
-      const pose = actual[body]?.[root];
-      if (pose === undefined)
+  const rebase = prepareRebasePhysicalTargets(root);
+  return ({ targets, actual }) => {
+    const projected = project(targets);
+    if (!projected.success) return { ...projected, value: null };
+    const pose = actual[body]?.[root];
+    if (pose === undefined)
         return refusePhysicalSimulation({
           kind: "target", path: "$input.actual", value: root,
           expected: "the displayed world pose of the target body's root",
@@ -55,6 +55,6 @@ export function prepareInitialPhysicalContactTargets(
           fix: "Provide the target body and its root in the actual scene snapshot.",
           location: { subject: body },
         });
-      return { success: true, value: rebase(projected.value.targets, pose) };
-    };
+    return { success: true, value: rebase(projected.value.targets, pose) };
+  };
 }

@@ -1,6 +1,6 @@
-import type { IFixtureFinding } from "./IFixtureFinding";
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
 
+import type { IFixtureFinding } from "./IFixtureFinding";
 import { admitFixtureRange } from "./admitFixtureRange";
 
 /*

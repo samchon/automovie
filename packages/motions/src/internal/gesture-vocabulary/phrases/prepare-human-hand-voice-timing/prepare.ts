@@ -1,11 +1,15 @@
-import type { IAutoMovieMotionHumanHand, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IHumanVoiceTiming } from "./IHumanVoiceTiming";
-import type { Note as PrepareHumanHandVoiceTimingNote } from "./Note";
-import { badTiming as prepareHumanHandVoiceTimingBadTiming } from "./badTiming";
 import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { locateHumanFrameFailure } from "../../../reference-frames/locateHumanFrameFailure";
+import type { IHumanVoiceTiming } from "./IHumanVoiceTiming";
+import type { Note as PrepareHumanHandVoiceTimingNote } from "./Note";
+import { badTiming as prepareHumanHandVoiceTimingBadTiming } from "./badTiming";
 
 /** Admit explicit physical boundaries and keep the inferred timing for ordinary notes. */
 export function prepare(
@@ -29,9 +33,16 @@ export function prepare(
     index: number,
   ): IAutoMovieResult<IHumanVoiceTiming, IAutoMovieMotionError, null> {
     const path: string = `notes[${index}]`;
-    const beat: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(`${path}.time`, note.time, {
-      kind: "range", minimum: notes[index - 1]?.time ?? 0, maximum: null, unit: "s",
-    });
+    const beat: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      `${path}.time`,
+      note.time,
+      {
+        kind: "range",
+        minimum: notes[index - 1]?.time ?? 0,
+        maximum: null,
+        unit: "s",
+      },
+    );
     if (!beat.success) return beat;
     const at: number = beat.value;
     const { duration, keyTiming, fretTiming } = note;
@@ -42,9 +53,17 @@ export function prepare(
     if (fretTiming !== undefined && instrument.type !== "fretted")
       return prepareHumanHandVoiceTimingBadTiming(`${path}.fretTiming`, [fretTiming.stop], "an explicit stop requires a fretted note");
     if (keyTiming === undefined) {
-      const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(`${path}.duration`, duration, {
-        kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-      });
+      const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+        `${path}.duration`,
+        duration,
+        {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+      );
       if (!span.success) return span;
       if (release <= at)
         return refuseHumanMotion({
@@ -56,7 +75,17 @@ export function prepare(
       if (attack < 0 || attack >= at || at > release || release >= released)
         return prepareHumanHandVoiceTimingBadTiming(`${path}.keyTiming`, [attack, at, release, released],
           "key travel needs an increasing attack, bottom, release and return with an optional hold");
-      return { success: true, value: { at, release, contact: attack, clear: released, attack, released } };
+      return {
+        success: true,
+        value: {
+          at,
+          release,
+          contact: attack,
+          clear: released,
+          attack,
+          released,
+        },
+      };
     }
     if (fretTiming !== undefined) {
       const { stop, sound, site } = fretTiming;
@@ -64,12 +93,21 @@ export function prepare(
           (instrument.type !== "fretted" || instrument.sound === "none" || sound < at || sound >= release)))
         return prepareHumanHandVoiceTimingBadTiming(`${path}.fretTiming`, [stop, at, sound ?? at, release],
           "fret the string by the beat and sound it before the stopping finger releases");
-      return { success: true, value: {
-        at, release, contact: stop, clear: release,
-        ...(sound === undefined ? {} : { sound }),
-        ...(site === undefined ? {} : { site }),
-      } };
+      return {
+        success: true,
+        value: {
+          at,
+          release,
+          contact: stop,
+          clear: release,
+          ...(sound === undefined ? {} : { sound }),
+          ...(site === undefined ? {} : { site }),
+        },
+      };
     }
-    return { success: true, value: { at, release, contact: at, clear: release } };
+    return {
+      success: true,
+      value: { at, release, contact: at, clear: release },
+    };
   }
 }

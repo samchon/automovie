@@ -1,10 +1,6 @@
 import { sameHumanArmFitInput } from "../arm-targeting/sameHumanArmFitInput";
 import type { SwivelFitSnapshot } from "./SwivelFitSnapshot";
 
-const POS_EPS: number = 1e-5;
-const ROT_EPS: number = 1e-4;
-const DEG_EPS: number = 1e-5;
-
 /**
  * Compare two immutable swivel-fit snapshots in root-local coordinates.
  */
@@ -75,6 +71,10 @@ export function sameSwivelFitSnapshot(
   }
   return true;
 }
+const POS_EPS: number = 1e-5;
+const ROT_EPS: number = 1e-4;
+
+const DEG_EPS: number = 1e-5;
 
 function sameTuples(
   keysA: readonly string[],

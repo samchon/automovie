@@ -4,12 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { interpolateHumanSoftCoordinate } from "./interpolateHumanSoftCoordinate";
 import { prepareHumanSoftTrajectorySample } from "./prepareHumanSoftTrajectorySample";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Bind an opening's material vertices to the prepared soft trajectory. */
 export function prepareHumanSoftRim(
@@ -32,7 +32,11 @@ export function prepareHumanSoftRim(
       reason: `the prop ${subject} has no prepared rim named ${name}`,
       fix: "name an opening on the indexed cloth",
     });
-    return { ...refusal, errors: [...(!solved.success ? solved.errors : []), ...refusal.errors], warnings: solved.warnings };
+    return {
+      ...refusal,
+      errors: [...(!solved.success ? solved.errors : []), ...refusal.errors],
+      warnings: solved.warnings,
+    };
   }
   const value = prepareHumanSoftTrajectorySample(
     solved.value,

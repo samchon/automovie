@@ -11,65 +11,98 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanConditioning,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieVector3,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
-import { admitHumanEntryFreeHand } from "../../action-entry/requireHumanEntryFreeHand";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { SIDES } from "../../reference-frames/SIDES";
 import { UP } from "../../reference-frames/UP";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
 import { standingExerciseFeet } from "./standingExerciseFeet";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 
 /** Synchronize the cable's measured underpass and the simultaneous-foot ballistic hop. */
 export function prepareRopeTurns(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IRope>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!standing.success) return standing;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   for (const side of SIDES) {
-    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "rope" });
+    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+      context,
+      { side, axis: "rope" },
+    );
     if (!free.success) return free;
   }
   const { count, period, flight, enter, prop, rotation, leftGrip, rightGrip, cord }: typeof context.params = context.params;
-  const cycles: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
-    kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
-  });
+  const cycles: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "count",
+    count,
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: null,
+      whole: true,
+      unit: "",
+    },
+  );
   if (!cycles.success) return cycles;
-  for (const [axis, value, minimum] of [["flight", flight, 0], ["period", period, flight], ["enter", enter, 0]] as const) {
-    const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum, maximum: null, open: "minimum", unit: "s",
-    });
+  for (const [axis, value, minimum] of [
+    ["flight", flight, 0],
+    ["period", period, flight],
+    ["enter", enter, 0],
+  ] as const) {
+    const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!span.success) return span;
   }
   const read: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> = readHumanValidation(
-    context, (): IAutoMovieMotionHumanPropReader => context.prop(prop),
+    context,
+    (): IAutoMovieMotionHumanPropReader => context.prop(prop),
   );
   if (!read.success) return read;
   const rope: IAutoMovieMotionHumanPropReader = read.value;
-  const crank: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === rotation);
-  const rest: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === cord);
+  const crank: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(
+    ({ id }: IAutoMovieAffordance): boolean => id === rotation,
+  );
+  const rest: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(
+    ({ id }: IAutoMovieAffordance): boolean => id === cord,
+  );
   if (rope.prop.fixed !== true || crank?.kind !== "crank" || crank.radius === undefined || rest?.rides !== rotation)
     return refuseHumanMotion({
       kind: "affordance", axis: "rope", value: prop,
@@ -77,7 +110,9 @@ export function prepareRopeTurns(
       fix: "stage the swing profile of a rope with both grips on its axis",
     });
   function frame(site: string): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
-    return AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", entity: prop, site } })(0);
+    return AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", entity: prop, site } })(
+      0,
+    );
   }
   const pivot: ReturnType<typeof frame> = frame(rotation);
   if (!pivot.success) return pivot;
@@ -85,11 +120,20 @@ export function prepareRopeTurns(
   if (!arc.success) return withContactWarnings(arc, pivot);
   const axle: IAutoMovieRigidTransform = pivot.value;
   const crown: IAutoMovieRigidTransform = arc.value;
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(axle.rotation, UP);
-  const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(crown.position, axle.position);
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    axle.rotation,
+    UP,
+  );
+  const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    crown.position,
+    axle.position,
+  );
   const lower: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     axle.position,
-    AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.prepareAxisAngle(axis)(180), relative),
+    AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(180),
+      relative,
+    ),
   );
   const contact: ReturnType<typeof frame> = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: AutoMovieMotionHumanFoot.entryContact(context, "left", "ball").target,
@@ -107,7 +151,10 @@ export function prepareRopeTurns(
       reason: "the cable cannot clear the floor, feet and head at these staged heights",
       fix: "level the axle and size its visible arch to the cast and hop",
     }), pivot, arc, contact);
-  const reps: number[] = Array.from({ length: cycles.value }, (_: unknown, index: number): number => index + 1);
+  const reps: number[] = Array.from(
+    { length: cycles.value },
+    (_: unknown, index: number): number => index + 1,
+  );
   const ground: number = (period - flight) / 4;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
     phases: [
@@ -127,15 +174,34 @@ export function prepareRopeTurns(
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const depth: number = AutoMovieEngineGravity.STANDARD * flight * ground / 4;
   const bend: number = 2 * Math.acos(1 - depth / (context.body.measure.thigh + context.body.measure.shank)) * 180 / Math.PI;
-  const tall: ReturnType<typeof standingWorkoutUpright> = standingWorkoutUpright(context.entry.posture.joints);
-  const low: ReturnType<typeof standingWorkoutUpright> = standingWorkoutUpright({
-    ...tall.joints,
-    leftUpperLeg: [bend / 2, 0, 0], leftLowerLeg: [bend, 0, 0], leftFoot: [bend / 2, 0, 0],
-    rightUpperLeg: [bend / 2, 0, 0], rightLowerLeg: [bend, 0, 0], rightFoot: [bend / 2, 0, 0],
-  });
-  const contacts: ReturnType<typeof standingExerciseFeet> = SIDES.flatMap((side: AutoMovieHumanSide): ReturnType<typeof standingExerciseFeet> => standingExerciseFeet(
-    context, side, reps.map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({ leave: `takeoff${n}`, time: `landed${n}` })), "ball",
-  ));
+  const tall: ReturnType<typeof standingWorkoutUpright> = standingWorkoutUpright(
+    context.entry.posture.joints,
+  );
+  const low: ReturnType<typeof standingWorkoutUpright> = standingWorkoutUpright(
+    {
+      ...tall.joints,
+      leftUpperLeg: [bend / 2, 0, 0],
+      leftLowerLeg: [bend, 0, 0],
+      leftFoot: [bend / 2, 0, 0],
+      rightUpperLeg: [bend / 2, 0, 0],
+      rightLowerLeg: [bend, 0, 0],
+      rightFoot: [bend / 2, 0, 0],
+    },
+  );
+  const contacts: ReturnType<typeof standingExerciseFeet> = SIDES.flatMap(
+    (side: AutoMovieHumanSide): ReturnType<typeof standingExerciseFeet> =>
+      standingExerciseFeet(
+        context,
+        side,
+        reps.map(
+          (n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({
+            leave: `takeoff${n}`,
+            time: `landed${n}`,
+          }),
+        ),
+        "ball",
+      ),
+  );
   return withContactWarnings(prepareHumanSupportedAction(
     context,
     phases,

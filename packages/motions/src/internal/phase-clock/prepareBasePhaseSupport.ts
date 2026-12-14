@@ -24,12 +24,26 @@ export function prepareBasePhaseSupport(
       reason: "the transition starts on two foot plants",
       fix: "plant both feet before the transition",
     }]);
-  const left: IAutoMovieMotionHumanContactWindow.ISupport = humanSupportFrameContact(context, "leftFoot");
-  const right: IAutoMovieMotionHumanContactWindow.ISupport = humanSupportFrameContact(context, "rightFoot");
-  const first: ReturnType<typeof admitBaseFootSupport> = admitBaseFootSupport(context, end, left);
+  const left: IAutoMovieMotionHumanContactWindow.ISupport = humanSupportFrameContact(
+    context,
+    "leftFoot",
+  );
+  const right: IAutoMovieMotionHumanContactWindow.ISupport = humanSupportFrameContact(
+    context,
+    "rightFoot",
+  );
+  const first: ReturnType<typeof admitBaseFootSupport> = admitBaseFootSupport(
+    context,
+    end,
+    left,
+  );
   if (!first.success) return first;
   if (left.kind !== right.kind || (left.kind !== "ground" && right.kind !== "ground" && left.subject !== right.subject)) {
-    const second: ReturnType<typeof admitBaseFootSupport> = admitBaseFootSupport(context, end, right);
+    const second: ReturnType<typeof admitBaseFootSupport> = admitBaseFootSupport(
+      context,
+      end,
+      right,
+    );
     if (!second.success) return second;
   }
   return { success: true, value: { left, right } };

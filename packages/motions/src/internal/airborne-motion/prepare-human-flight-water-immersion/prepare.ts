@@ -24,10 +24,16 @@ export function prepare(
       stop: phases.time(props.stop),
       end: phases.end,
     };
-    return prepareImmersion(release, entry, clock, {
-      lead: "wrist",
-      markers,
-      wristHeight,
-    }, offset);
+    return prepareImmersion(
+      release,
+      entry,
+      clock,
+      {
+        lead: "wrist",
+        markers,
+        wristHeight,
+      },
+      offset,
+    );
   };
 }

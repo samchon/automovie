@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -12,6 +11,7 @@ import type {
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { planSelectiveSetDown } from "../prehension/planSelectiveSetDown";
 
 /**
@@ -21,10 +21,14 @@ export function custodyPrepareSelectivePlacement(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.ISelectivePlacement,
 ): IAutoMovieResult<Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "phases" | "base">, IAutoMovieMotionError, null> {
-  const planned: ReturnType<typeof planSelectiveSetDown> = planSelectiveSetDown(context, props);
+  const planned: ReturnType<typeof planSelectiveSetDown> = planSelectiveSetDown(
+    context,
+    props,
+  );
   if (!planned.success) return planned;
   const placed: ReturnType<typeof readHumanActionPlan> = withContactWarnings(
-    readHumanActionPlan(planned.value, context), planned,
+    readHumanActionPlan(planned.value, context),
+    planned,
   );
   if (!placed.success) return { ...placed, value: null };
   const motion: typeof placed.value = placed.value;

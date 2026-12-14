@@ -2,21 +2,21 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanBody,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { HumanLimbFitPolicy } from "../limb-chain-placement/HumanLimbFitPolicy";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { readHumanLimbFit } from "../limb-chain-placement/readHumanLimbFit";
-import { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
 import { prepareAdmitHumanLimbGoal } from "../limb-chain-placement/prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "../limb-chain-placement/prepareAdmitHumanLimbReach";
+import { readHumanLimbFit } from "../limb-chain-placement/readHumanLimbFit";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
 
 /**
  * The fit of one limb by the engine's two-bone solver; with a contact, the
@@ -66,7 +66,11 @@ export function prepareFitHumanLimb(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
   policy: HumanLimbFitPolicy = "ordinary",
-  project: ReturnType<typeof prepareProjectHumanLimb> = prepareProjectHumanLimb(body, limb, policy),
+  project: ReturnType<typeof prepareProjectHumanLimb> = prepareProjectHumanLimb(
+    body,
+    limb,
+    policy,
+  ),
 ): (
   pose: IAutoMoviePose,
   attached: IAutoMovieHumanLimbGoal,
@@ -89,9 +93,23 @@ export function prepareFitHumanLimb(
   ): IAutoMovieResult<IAutoMovieSeededChainFit, IAutoMovieMotionError, null> => {
     const valid: ReturnType<typeof admitGoal> = admitGoal(attached, filmTime);
     if (!valid.success) return valid;
-    const reachable: ReturnType<typeof admitReach> = admitReach(pose, valid.value, filmTime);
+    const reachable: ReturnType<typeof admitReach> = admitReach(
+      pose,
+      valid.value,
+      filmTime,
+    );
     if (!reachable.success) return withContactWarnings(reachable, valid);
-    const fit: IAutoMovieSeededChainFit = project(pose, reachable.value, placed, rival, near);
-    return withContactWarnings(readHumanLimbFit(limb, fit, filmTime), valid, reachable);
+    const fit: IAutoMovieSeededChainFit = project(
+      pose,
+      reachable.value,
+      placed,
+      rival,
+      near,
+    );
+    return withContactWarnings(
+      readHumanLimbFit(limb, fit, filmTime),
+      valid,
+      reachable,
+    );
   };
 }

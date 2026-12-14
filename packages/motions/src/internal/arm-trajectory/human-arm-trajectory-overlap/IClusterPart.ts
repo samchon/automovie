@@ -1,6 +1,6 @@
-import type { IContext } from "../human-arm-trajectory-model/IContext";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
+import type { IContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * What a waypoint fixes of one cluster's part: its audit offset, whether it is

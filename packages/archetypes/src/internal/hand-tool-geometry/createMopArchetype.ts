@@ -4,7 +4,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeMop } from "../../props/AutoMovieArchetypeMop";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-
 import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
 import { MOP_PAD } from "./MOP_PAD";
 import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";

@@ -1,16 +1,16 @@
-import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
-import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import { AutoMovieEngineMotionProfile } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFixture,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionFixture,
   IAutoMovieMotionPose,
   IAutoMovieMotionProfile,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import { admitFixtureJoint } from "../fixtureAdmission-operations/admitFixtureJoint";
 import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
+import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
 
 /**
  * Push a turntable through an angle profile and let it coast at release.
@@ -55,10 +55,13 @@ export function turntable<Link extends string>(
       ? push.at(t).value
       : released.value + released.rate * (t - props.release);
   }
-  return { success: true, value: place(angle, [
-    { name: "push", time: push.start },
-    { name: "release", time: props.release },
-  ]) };
+  return {
+    success: true,
+    value: place(angle, [
+      { name: "push", time: push.start },
+      { name: "release", time: props.release },
+    ]),
+  };
 
   function place(
     at: (t: number) => number,

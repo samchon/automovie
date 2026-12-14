@@ -1,11 +1,11 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropDrive,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
@@ -30,7 +30,11 @@ export function prepareHeldStrokeDrives(
   start: number,
   end: number,
 ): IAutoMovieResult<IAutoMovieMotionPropDrive[], IAutoMovieMotionError, null> {
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, tool, start);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    tool,
+    start,
+  );
   if (!binding.success) return binding;
   const reader: IAutoMovieMotionHumanPropReader = binding.value;
   const state: Readonly<Record<string, number>> =

@@ -45,7 +45,10 @@ export function walkWindowsStance(
     end: number,
   ): IAutoMovieMotionHumanContactWindow[] => {
     const windows: IAutoMovieMotionHumanContactWindow[] = [];
-    const initial: IAutoMovieMotionHumanWalkFoot.IScheduled = steps.foot(side, first);
+    const initial: IAutoMovieMotionHumanWalkFoot.IScheduled = steps.foot(
+      side,
+      first,
+    );
     const forefoot: boolean = initial.forefoot === true;
     let start: number = first;
     let spinning: boolean = spins(first, initial);

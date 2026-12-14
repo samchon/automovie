@@ -2,8 +2,8 @@ import { AutoMovieEnginePopulationFormation } from "@automovie/engine";
 import type {
   IAutoMovieFormationLayout,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanFormation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,7 +38,13 @@ export function local(
       kind: "parameter",
       axis: "slot",
       value: index,
-      feasible: { kind: "range", minimum: 0, maximum: slots, open: "maximum", unit: "" },
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: slots,
+        open: "maximum",
+        unit: "",
+      },
       reason: `slot ${index} lies outside a formation of ${slots} slots`,
       fix: "choose a whole slot index from zero to one less than the number of members",
     });

@@ -1,5 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import {
   AutoMovieEngineLoftViewFullSource,
   AutoMovieEngineMath,
@@ -11,6 +9,8 @@ import type {
 
 import { AutoMovieHumanNativeScaleProfile as Profile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import { AutoMovieHumanNativeSourceLaw } from "../../../generation/AutoMovieHumanNativeSourceLaw";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanThighSeparationParams } from "./IHumanThighSeparationParams";
 import { humanSmoothPositiveJet } from "./humanSmoothPositiveJet";
 
@@ -116,7 +116,9 @@ function measureMedialSupport(
 ): number {
   const count: number = params.angularSamples;
   const step: number = (2 * Math.PI) / count;
-  const point: (phase: number) => readonly number[] = humanCalibratedSection(source.pointAt(station));
+  const point: (phase: number) => readonly number[] = humanCalibratedSection(
+    source.pointAt(station),
+  );
   function at(phase: number): number {
     return point(phase)[2]!;
   }

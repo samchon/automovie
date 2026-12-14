@@ -19,6 +19,8 @@ import type {
 } from "@automovie/interface";
 
 import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceFrame";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../../reference-frames/UP";
 import { fastenSite as prepareHumanFastenGeometryFastenSite } from "../prepare-human-fasten-geometry/fastenSite";
 import { fixedFastenProp } from "../prepare-human-fasten-geometry/fixedFastenProp";
@@ -28,8 +30,6 @@ import { admitFaces as prepareHumanHandTurningButtonAdmitFaces } from "./admitFa
 import { blocked as prepareHumanHandTurningButtonBlocked } from "./blocked";
 import { buttonAffordance } from "./buttonAffordance";
 import { certifyOpening as prepareHumanHandTurningButtonCertifyOpening } from "./certifyOpening";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit the continuous passage of a box on a hinge carried by a slider. */
 export function prepare(
@@ -95,7 +95,13 @@ export function prepare(
   if (box?.kind !== "box" || box.halfExtents.y <= 0 || box.halfExtents.y >= Math.min(box.halfExtents.x, box.halfExtents.z) ||
       prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.id !== hinge.id && site.parts?.includes(box.id) === true))
     return buttonAffordance(turn.hinge, "the hinge must own one flat box collider", film);
-  const faces: ReturnType<typeof prepareHumanHandTurningButtonAdmitFaces> = prepareHumanHandTurningButtonAdmitFaces(box, hinge, thumb, index, film);
+  const faces: ReturnType<typeof prepareHumanHandTurningButtonAdmitFaces> = prepareHumanHandTurningButtonAdmitFaces(
+    box,
+    hinge,
+    thumb,
+    index,
+    film,
+  );
   if (!faces.success) return faces;
   const aperture: ReturnType<typeof prepareHumanFastenGeometryFastenSite> = prepareHumanFastenGeometryFastenSite(
     reader,
@@ -112,7 +118,11 @@ export function prepare(
       prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.parts?.includes(materialPart) === true))
     return prepareHumanHandTurningButtonBlocked(opening.id, "the opening needs a stationary rectangular placket aperture on the same prop", film);
 
-  const displayed: ReturnType<typeof readHumanValidation<Readonly<Record<string, number>>>> = readHumanValidation(context, () => reader.state?.(film) ?? {}, time);
+  const displayed: ReturnType<typeof readHumanValidation<Readonly<Record<string, number>>>> = readHumanValidation(
+    context,
+    () => reader.state?.(film) ?? {},
+    time,
+  );
   if (!displayed.success) return displayed;
   const state: Readonly<Record<string, number>> = displayed.value;
   const sites: readonly IAutoMovieAffordance[] = prop.affordances!;
@@ -178,7 +188,11 @@ export function prepare(
       rotation,
     };
   }
-  const located: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(context, () => reader.frame(film), time);
+  const located: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(
+    context,
+    () => reader.frame(film),
+    time,
+  );
   if (!located.success) return located;
   const world: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
     AutoMovieEngineRigidTransform.prepareCompose(located.value);

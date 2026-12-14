@@ -63,14 +63,16 @@ export function leg(
           }),
     };
   });
-  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-    ...window,
-    body: context.body,
-    limb: left ? "leftLeg" : "rightLeg",
-    command: "AutoMovieMotionHumanBase.stand",
-    ...(context.work === undefined ? {} : { work: context.work }),
-    keys: goals,
-  });
+  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
+      ...window,
+      body: context.body,
+      limb: left ? "leftLeg" : "rightLeg",
+      command: "AutoMovieMotionHumanBase.stand",
+      ...(context.work === undefined ? {} : { work: context.work }),
+      keys: goals,
+    },
+  );
   if (!track.success || foot.type !== "planted") return track;
   const pivot: IAutoMovieVector3 = goals[0]!.goal.contact!;
   if (goals.some(({ goal }): boolean =>
@@ -85,11 +87,13 @@ export function leg(
       pivot,
       position: prepareHumanCurve({
         type: "vector",
-        keys: [{
-          type: "stop",
-          time: window.start,
-          value: framed?.local(foot.pivot.point) ?? foot.pivot.point,
-        }],
+        keys: [
+          {
+            type: "stop",
+            time: window.start,
+            value: framed?.local(foot.pivot.point) ?? foot.pivot.point,
+          },
+        ],
       }),
     },
   };

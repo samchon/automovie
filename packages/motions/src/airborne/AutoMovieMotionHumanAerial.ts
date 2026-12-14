@@ -6,10 +6,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
-  IAutoMovieResult,
-  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
@@ -20,6 +19,7 @@ import type {
   IAutoMovieMotionHumanSalto,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFli
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { aerialCanopyDescent } from "../internal/aerial/aerialCanopyDescent";
+import { aerialPlatformDive } from "../internal/aerial/aerialPlatformDive";
 import { FLIGHT_ROTATION_SIDEWAYS } from "../internal/airborne-motion/FLIGHT_ROTATION_SIDEWAYS";
 import { FLIGHT_ROTATION_SOMERSAULT } from "../internal/airborne-motion/FLIGHT_ROTATION_SOMERSAULT";
 import { FLIGHT_ROTATION_TWIST } from "../internal/airborne-motion/FLIGHT_ROTATION_TWIST";
@@ -36,7 +37,6 @@ import { prepareAssembleHumanPosture } from "../internal/body-kinematics/prepare
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../internal/reference-frames/prepareHumanBeneathObservation";
-import { aerialPlatformDive } from "../internal/aerial/aerialPlatformDive";
 
 /** Airborne action templates that use the performer's current exit frame. */
 export namespace AutoMovieMotionHumanAerial {
@@ -157,23 +157,38 @@ export namespace AutoMovieMotionHumanAerial {
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     const solved: ReturnType<typeof solve> = solve(context);
     if (!solved.success) return solved;
-    const clock: ReturnType<typeof sequence> = sequence(context, solved.value.duration);
+    const clock: ReturnType<typeof sequence> = sequence(
+      context,
+      solved.value.duration,
+    );
     if (!clock.success) return withContactWarnings(clock, solved);
     const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
     const propelled: ReturnType<typeof AutoMovieMotionHumanFlight.velocityFromPush> =
-      AutoMovieMotionHumanFlight.velocityFromPush(solved.value, phases.time("flight"));
+      AutoMovieMotionHumanFlight.velocityFromPush(
+        solved.value,
+        phases.time("flight"),
+      );
     if (!propelled.success) return withContactWarnings(propelled, solved, clock);
-    const launched: ReturnType<typeof push> = push(context, phases, propelled.value);
+    const launched: ReturnType<typeof push> = push(
+      context,
+      phases,
+      propelled.value,
+    );
     if (!launched.success) return withContactWarnings(launched, solved, clock, propelled);
     const moved: ReturnType<typeof AutoMovieMotionHumanFlight.arc> = AutoMovieMotionHumanFlight.arc(
       AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),
       { phases, start: "flight", end: "end", velocity: propelled.value },
     );
-    return withContactWarnings(launched.value.compose({
-      phases,
-      parts: [moved],
-      decisive: "takeoff",
-    }), solved, clock, propelled);
+    return withContactWarnings(
+      launched.value.compose({
+        phases,
+        parts: [moved],
+        decisive: "takeoff",
+      }),
+      solved,
+      clock,
+      propelled,
+    );
   }
 
   /**
@@ -204,7 +219,10 @@ export namespace AutoMovieMotionHumanAerial {
     const p: ISalto = context.params;
     const solved: ReturnType<typeof solve> = solve(context);
     if (!solved.success) return solved;
-    const initial: ReturnType<typeof sequence> = sequence(context, solved.value.duration);
+    const initial: ReturnType<typeof sequence> = sequence(
+      context,
+      solved.value.duration,
+    );
     if (!initial.success) return withContactWarnings(initial, solved);
     const phases: IAutoMovieMotionHumanPhases<Instant> = initial.value;
     const release: number = phases.time("flight");
@@ -224,7 +242,9 @@ export namespace AutoMovieMotionHumanAerial {
       p.shape !== "straight" &&
       Math.hypot(velocity.x, velocity.z) > 1e-6
     ) {
-      const targetAt = AutoMovieMotionHumanFrame.prepareAt(context, { target: p.to })(release);
+      const targetAt = AutoMovieMotionHumanFrame.prepareAt(context, { target: p.to })(
+        release,
+      );
       if (targetAt.success) {
         const target: IAutoMovieVector3 = targetAt.value.position;
         const body = context.body;
@@ -349,15 +369,23 @@ export namespace AutoMovieMotionHumanAerial {
       return withContactWarnings(launched.value.compose({
         phases, parts: [rotation],
       }), solved, initial, propelled);
-    const clock: ReturnType<typeof sequence> = sequence(context, rotation.value.measure.duration);
-    return withContactWarnings(launched.value.compose({
-      phases: clock.success ? clock.value : phases,
-      parts: [
-        { ...rotation, value: rotation.value.part },
-        ...(clock.success ? [] : [clock]),
-      ],
-      decisive: "takeoff",
-    }), solved, initial, propelled);
+    const clock: ReturnType<typeof sequence> = sequence(
+      context,
+      rotation.value.measure.duration,
+    );
+    return withContactWarnings(
+      launched.value.compose({
+        phases: clock.success ? clock.value : phases,
+        parts: [
+          { ...rotation, value: rotation.value.part },
+          ...(clock.success ? [] : [clock]),
+        ],
+        decisive: "takeoff",
+      }),
+      solved,
+      initial,
+      propelled,
+    );
   }
 
   /**
@@ -402,7 +430,9 @@ export namespace AutoMovieMotionHumanAerial {
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"absorb">> =
       AutoMovieMotionHumanPhases.sequenceResult<"absorb">(context, {
-      phases: [{ name: "absorb", length: context.params.recover, event: false }],
+        phases: [
+          { name: "absorb", length: context.params.recover, event: false },
+        ],
       });
     if (!clock.success) return clock;
     const phases: IAutoMovieMotionHumanPhases<"start" | "absorb" | "end"> = clock.value;

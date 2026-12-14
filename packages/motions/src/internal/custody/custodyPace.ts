@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyPaced,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { measureCustodyPace } from "../prop-custody/measureCustodyPace";
@@ -16,5 +16,10 @@ export function custodyPace(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IPace,
 ): IAutoMovieResult<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError, null> {
-  return measureCustodyPace(context.body.profile.mass, props, context, context.entry.posture.root);
+  return measureCustodyPace(
+    context.body.profile.mass,
+    props,
+    context,
+    context.entry.posture.root,
+  );
 }

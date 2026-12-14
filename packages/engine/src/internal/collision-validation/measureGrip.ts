@@ -42,8 +42,7 @@ export function measureGrip(
     "grip separation limit",
   );
   collector.range(`${path}.maxAngle`, maxAngle, 0, Math.PI, "grip angle limit");
-  if (collector.items.length !== 0)
-    return refusePlacedContact(collector.items);
+  if (collector.items.length !== 0) return refusePlacedContact(collector.items);
 
   const inverseHand: IAutoMovieQuaternion = inverse(sample.hand.rotation);
   const position: IAutoMovieVector3 = localPosition(
@@ -84,6 +83,12 @@ export function measureGrip(
   collector.range(`${path}.angle`, angle, 0, maxAngle, "grip angle in radians");
   return {
     success: true,
-    value: { type: "measured", kind: "grip", distance, angle, violations: collector.items },
+    value: {
+      type: "measured",
+      kind: "grip",
+      distance,
+      angle,
+      violations: collector.items,
+    },
   };
 }

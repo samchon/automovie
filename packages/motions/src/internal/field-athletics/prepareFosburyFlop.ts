@@ -18,13 +18,29 @@ export function prepareFosburyFlop(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSport.IFosburyFlop>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const p: AutoMovieMotionHumanSport.IFosburyFlop = context.params;
-  const pushTime: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("push", p.push, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const pushTime: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "push",
+    p.push,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!pushTime.success) return pushTime;
-  const absorption: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("absorb", p.absorb, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const absorption: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "absorb",
+    p.absorb,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!absorption.success) return absorption;
   return prepareSportFlight(context, {
     family: "fosburyFlop",

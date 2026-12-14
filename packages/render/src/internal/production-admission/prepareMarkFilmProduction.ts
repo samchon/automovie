@@ -73,7 +73,8 @@ export function prepareMarkFilmProduction(
     if (!prepared.success) return prepared;
     const result: MarkResult = prepared.value(seconds);
     const warnings: IAutoMovieConstraintError[] = [
-      ...(prepared.warnings ?? []), ...(result.warnings ?? []),
+      ...(prepared.warnings ?? []),
+      ...(result.warnings ?? []),
     ];
     return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
   }
@@ -111,14 +112,20 @@ export function prepareMarkFilmProduction(
         markSkeleton === undefined ? [] : markSkeleton(performance.frame());
       const contacts: MarkResult | undefined = markContacts?.(t);
       const support: Prepared | undefined =
-        liveSupports === undefined ? markSupports : prepareSupports(liveSupports);
-      const supports: MarkResult | undefined = support === undefined ? undefined : read(support, t);
+        liveSupports === undefined
+          ? markSupports
+          : prepareSupports(liveSupports);
+      const supports: MarkResult | undefined = support === undefined
+        ? undefined
+        : read(support, t);
       const findings: IAutoMovieConstraintError[] = [contacts, supports].flatMap(
         (result): readonly IAutoMovieConstraintError[] =>
-          result === undefined ? [] : [
-            ...(result.success ? [] : result.errors),
-            ...(result.warnings ?? []),
-          ],
+          result === undefined
+            ? []
+            : [
+                ...(result.success ? [] : result.errors),
+                ...(result.warnings ?? []),
+              ],
       );
       if (findings.length > 0) report?.(findings);
       return [

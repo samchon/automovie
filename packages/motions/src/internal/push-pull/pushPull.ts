@@ -1,12 +1,11 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPushPull,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,13 +15,14 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { releasedCuts } from "../carrier/releasedCuts";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { releasedCuts } from "../carrier/releasedCuts";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * The force a declared load resists a push with, newtons: the three cable-stack
@@ -56,21 +56,35 @@ export function pushPull(
       reason: "the stationary load needs a push or pull direction",
       fix: "choose push or pull for a planted bearing",
     });
-    const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", params.duration ?? 0, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+    const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "duration",
+      params.duration ?? 0,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!timed.success) return timed;
     const duration: typeof timed.value = timed.value;
-    const planned: ReturnType<typeof AutoMovieMotionHumanCustody.press> = AutoMovieMotionHumanCustody.press(context, { ...placement, direction });
+    const planned: ReturnType<typeof AutoMovieMotionHumanCustody.press> = AutoMovieMotionHumanCustody.press(
+      context,
+      { ...placement, direction },
+    );
     if (!planned.success) return withContactWarnings(planned, timed);
     const press: IAutoMovieMotionHumanCustody.IPreparedPress = planned.value;
-    const stationary: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "press" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "approach", length: press.aim },
-        { name: "press", length: duration, fixed: true },
-        { name: "release", length: press.aim },
-      ],
-    });
+    const stationary: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "press" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(
+      context,
+      {
+        phases: [
+          { name: "approach", length: press.aim },
+          { name: "press", length: duration, fixed: true },
+          { name: "release", length: press.aim },
+        ],
+      },
+    );
     if (!stationary.success) return withContactWarnings(stationary, timed, planned);
     const phases: typeof stationary.value = stationary.value;
     // As in ozz RawAnimation::Validate, distinct motion keys must advance
@@ -108,9 +122,14 @@ export function pushPull(
       reason: "a moved load needs the walk's destination",
       fix: "give `to`, world metres",
     });
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!entered.success) return entered;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const measured: IAutoMovieMotionHumanCustody.IMeasurePush = {
     ...placement,
@@ -155,30 +174,40 @@ export function pushPull(
     start: "roll",
     end: "release",
   });
-  const warnings: readonly IAutoMovieMotionError[] = [...(effort.warnings ?? []), ...(planned.warnings ?? []), ...(clock.warnings ?? []), ...(placed.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(effort.warnings ?? []),
+    ...(planned.warnings ?? []),
+    ...(clock.warnings ?? []),
+    ...(placed.warnings ?? []),
+  ];
   const metadata = warnings.length === 0 ? {} : { warnings };
   const support = planned.success
     ? { ...placed, ...metadata }
-    : { ...planned, value: placed.value, errors: [
-        ...planned.errors, ...(placed.success ? [] : placed.errors),
-      ], ...metadata };
-  return prepareHumanSupportedAction(context, phases, support, (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      AutoMovieMotionHumanCustody.push(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        {
-          ...measured,
-          phases,
-          start: "roll",
-          end: "release",
-          release: "release",
-        },
-      ),
-    ],
-    decisive: "release",
-    family: "pushCarrier",
-    interrupts: releasedCuts,
-  }));
+    : {
+        ...planned,
+        value: placed.value,
+        errors: [...planned.errors, ...(placed.success ? [] : placed.errors)],
+        ...metadata,
+      };
+  return prepareHumanSupportedAction(context, phases, support, (base) =>
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [
+        AutoMovieMotionHumanCustody.push(
+          AutoMovieMotionHumanAuthoring.over(context, [base]),
+          {
+            ...measured,
+            phases,
+            start: "roll",
+            end: "release",
+            release: "release",
+          },
+        ),
+      ],
+      decisive: "release",
+      family: "pushCarrier",
+      interrupts: releasedCuts,
+    }),
+  );
 }

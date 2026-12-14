@@ -1,6 +1,6 @@
 import type {
-  IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSimulationError,
+  IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalTargetInterval,
   IAutoMoviePoses,
   IAutoMovieResult,
@@ -55,11 +55,14 @@ export function preparePhysicalContactTargetSeed(
         });
       const preceding = project(previous.segments);
       if (!preceding.success) return { ...preceding, value: null };
-      return { success: true, value: {
-        targets: target.segments,
-        actual: { ...scene[body.id], [root]: target.segments[root]! },
-        initial: preceding.value.targets,
-      } };
+      return {
+        success: true,
+        value: {
+          targets: target.segments,
+          actual: { ...scene[body.id], [root]: target.segments[root]! },
+          initial: preceding.value.targets,
+        },
+      };
     }
 
     // Root forces already used these plans earlier in the same substep.
@@ -74,6 +77,9 @@ export function preparePhysicalContactTargetSeed(
         : balance?.step === step && balance.revision === revision
           ? balance.targets
           : target.segments;
-    return { success: true, value: { targets, actual: scene[body.id]!, initial: scene[body.id]! } };
+    return {
+      success: true,
+      value: { targets, actual: scene[body.id]!, initial: scene[body.id]! },
+    };
   };
 }

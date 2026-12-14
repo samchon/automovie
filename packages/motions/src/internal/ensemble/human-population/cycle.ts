@@ -9,13 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { WALK_LANDING_EVENT } from "../../walk-step-schedule/WALK_LANDING_EVENT";
 import type { ICycleNextS } from "./ICycleNextS";
 import type { ICycleStrikesB } from "./ICycleStrikesB";
 import type { IPerformance as IHumanPopulationPerformance } from "./IPerformance";
 import type { ISegment as IHumanPopulationSegment } from "./ISegment";
 import { prepareTravelled } from "./prepareTravelled";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Background members handed to the instanced population layer: their places as
@@ -122,10 +122,13 @@ export function cycle(
     const ratio: number = i / samples;
     poses.push(travelled(ratio, shown(start.time + ratio * period)));
   }
-  return { success: true, value: {
-    gait: segment.name,
-    period: period,
-    strideMeters: stride,
-    poses,
-  } };
+  return {
+    success: true,
+    value: {
+      gait: segment.name,
+      period: period,
+      strideMeters: stride,
+      poses,
+    },
+  };
 }

@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRange,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanLimitsNarrowing } from "../internal/reach-range/prepareHumanLimitsNarrowing";

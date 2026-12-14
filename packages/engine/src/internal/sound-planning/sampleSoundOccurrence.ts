@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieResolvedCamera,
   IAutoMovieConstraintError,
+  IAutoMovieResolvedCamera,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,16 +41,19 @@ export function sampleSoundOccurrence(
     distanceMeters,
     spreadRadiusMeters,
   );
-  return { success: true, value: {
-    emitter: mass.centroid,
-    listener: listener.position,
-    distanceMeters,
-    memberCount: mass.count,
-    spreadRadiusMeters,
-    rmsDistanceMeters,
-    densityGain: Math.sqrt(mass.count),
-    pan: clamp(local.x / Math.max(rmsDistanceMeters, 1e-9), -1, 1),
-    attenuation: 1 / (1 + 0.08 * rmsDistanceMeters * rmsDistanceMeters),
-    ...(contact === undefined ? {} : { contact: contact() }),
-  } };
+  return {
+    success: true,
+    value: {
+      emitter: mass.centroid,
+      listener: listener.position,
+      distanceMeters,
+      memberCount: mass.count,
+      spreadRadiusMeters,
+      rmsDistanceMeters,
+      densityGain: Math.sqrt(mass.count),
+      pan: clamp(local.x / Math.max(rmsDistanceMeters, 1e-9), -1, 1),
+      attenuation: 1 / (1 + 0.08 * rmsDistanceMeters * rmsDistanceMeters),
+      ...(contact === undefined ? {} : { contact: contact() }),
+    },
+  };
 }

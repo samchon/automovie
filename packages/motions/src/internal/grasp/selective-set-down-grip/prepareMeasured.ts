@@ -11,8 +11,8 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBox,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -200,7 +200,9 @@ function hasFace(
     for (const segment of part.shapes) {
       if (segment.kind !== "capsule") continue;
       const capsule: IAutoMovieRigidTransform =
-        AutoMovieEngineRigidTransform.prepareCompose(part.pose)(segment.transform);
+        AutoMovieEngineRigidTransform.prepareCompose(part.pose)(
+          segment.transform,
+        );
       const span: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         capsule.rotation,
         { x: 0, y: segment.halfLength, z: 0 },
@@ -226,7 +228,9 @@ function hasFace(
       // pad can still bear on the stipulated finite face within the gap.
       face ??= prepareGripFace(shape, frame, axis);
       if (!face.success) return face;
-      const onFace: ReturnType<ReturnType<typeof face.value>> = face.value(segment)(part.pose);
+      const onFace: ReturnType<ReturnType<typeof face.value>> = face.value(segment)(
+        part.pose,
+      );
       if (
         onFace !== undefined &&
         onFace.clearance >= -ROUNDING &&
@@ -234,7 +238,11 @@ function hasFace(
       ) return { ...face, value: true };
     }
   }
-  return { success: true, value: false, ...(face?.warnings === undefined ? {} : { warnings: face.warnings }) };
+  return {
+    success: true,
+    value: false,
+    ...(face?.warnings === undefined ? {} : { warnings: face.warnings }),
+  };
 }
 
 /** Bind the finite material face, with face-local Y directed out of the box. */

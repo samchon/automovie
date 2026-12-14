@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
@@ -60,8 +60,15 @@ export function keyHumanShuffleFoot(
       keys.push({ type, time, ankle: point, rotation });
     }
   }
-  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   return errors.length === 0
     ? { success: true, value: keys, ...notes }
-    : { success: false, value: keys.length === 0 ? null : keys, errors, ...notes };
+    : {
+        success: false,
+        value: keys.length === 0 ? null : keys,
+        errors,
+        ...notes,
+      };
 }

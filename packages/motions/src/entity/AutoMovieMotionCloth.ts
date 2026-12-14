@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieEntity,
   IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieConstraintError,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyResolvedAnchor,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

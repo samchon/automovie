@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,13 +9,13 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LARIAT_BANDS } from "./LARIAT_BANDS";
 import { LARIAT_COIL } from "./LARIAT_COIL";
 import { LARIAT_COIL_SLACK } from "./LARIAT_COIL_SLACK";
 import { LARIAT_HONDO } from "./LARIAT_HONDO";
 import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
 import { LARIAT_UNITS } from "./LARIAT_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A lariat, a roper's catch rope: a loop running through the hondo, the eye

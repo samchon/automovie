@@ -1,5 +1,10 @@
 import { AutoMovieEngineLoftJet } from "@automovie/engine";
-import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieLoftSurfaceJet, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSurfaceJet,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanBodyStripClamp } from "./humanBodyStripClamp";
 

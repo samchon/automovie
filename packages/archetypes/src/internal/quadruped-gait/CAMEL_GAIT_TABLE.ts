@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { CAMEL_COHORTS_DEFAULT } from "../quadruped-anatomy/CAMEL_COHORTS_DEFAULT";
@@ -9,6 +8,7 @@ import { CAMEL_WALK_FORE_PHASE } from "./CAMEL_WALK_FORE_PHASE";
 import { CAMEL_WALK_HIND_DUTY } from "./CAMEL_WALK_HIND_DUTY";
 import { CAMEL_WALK_OPPOSITE_FORE_PHASE } from "./CAMEL_WALK_OPPOSITE_FORE_PHASE";
 import { CAMEL_WALK_STRIDE } from "./CAMEL_WALK_STRIDE";
+import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 
 /*
  * A provisional dromedary walk from an observed Bactrian walking point.

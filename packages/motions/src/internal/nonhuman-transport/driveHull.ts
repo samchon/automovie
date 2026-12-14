@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
-
 import { prepareVehicleOars, type IPreparedVehicleOars } from "./vehicleOars";
 import {
   readVehicleFittedRide,

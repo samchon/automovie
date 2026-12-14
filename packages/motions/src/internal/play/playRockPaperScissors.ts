@@ -1,11 +1,9 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -16,11 +14,13 @@ import {
   AutoMovieMotionHumanRepeat,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanPlay } from "../../play/AutoMovieMotionHumanPlay";
-import { PUMPS } from "./PUMPS";
-import { SIGNS } from "./SIGNS";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { PUMPS } from "./PUMPS";
+import { SIGNS } from "./SIGNS";
 
 /**
  * Pump a fist three times, then show a selected rock-paper-scissors sign.
@@ -29,13 +29,33 @@ export function playRockPaperScissors(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanPlay.IRockPaperScissors>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, sign, flexion, pump } = context.params;
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing", "seated"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing", "seated"],
+  );
   if (!entered.success) return entered;
-  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side, axis: "side" },
+  );
   if (!hand.success) return hand;
-  const range = { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" } as const;
-  const beatTime: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("beat", context.params.beat, range);
-  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold, range);
+  const range = {
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
+  } as const;
+  const beatTime: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "beat",
+    context.params.beat,
+    range,
+  );
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    context.params.hold,
+    range,
+  );
   if (!beatTime.success || !held.success)
     return {
       success: false, value: null,
@@ -53,17 +73,20 @@ export function playRockPaperScissors(
     | "reveal"
     | "relax"
     | "end"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "prepare", length: beat, fixed: true, event: false },
-      { name: "pump1", length: beat, fixed: true },
-      { name: "pump2", length: beat, fixed: true },
-      { name: "pump3", length: beat, fixed: true },
-      { name: "present", length: beat, fixed: true, event: false },
-      { name: "reveal", length: hold, fixed: true },
-      { name: "relax", length: beat, fixed: true },
-    ],
-  });
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "prepare", length: beat, fixed: true, event: false },
+        { name: "pump1", length: beat, fixed: true },
+        { name: "pump2", length: beat, fixed: true },
+        { name: "pump3", length: beat, fixed: true },
+        { name: "present", length: beat, fixed: true, event: false },
+        { name: "reveal", length: hold, fixed: true },
+        { name: "relax", length: beat, fixed: true },
+      ],
+    },
+  );
   if (!timing.success) return withContactWarnings(timing, entered, hand, beatTime, held);
   const phases: IAutoMovieMotionHumanPhases<
     | "start"

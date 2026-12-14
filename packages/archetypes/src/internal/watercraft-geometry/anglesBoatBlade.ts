@@ -16,5 +16,9 @@ export function anglesBoatBlade(
   function angle(height: number): number {
     return (Math.asin((height - pivot) / tipRadius) + crest) / AutoMovieArchetypeUnits.DEGREE;
   }
-  return { working: working / AutoMovieArchetypeUnits.DEGREE, touch: angle(0), clear: angle(clearance) };
+  return {
+    working: working / AutoMovieArchetypeUnits.DEGREE,
+    touch: angle(0),
+    clear: angle(clearance),
+  };
 }

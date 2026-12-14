@@ -49,21 +49,24 @@ export function attitudePrepareSlew(
     });
   if (!planned.success) return planned;
   const profile: IAutoMovieMotionProfile.IPlan = planned.value;
-  return { ...planned, value: {
-    start: profile.start,
-    end: profile.end,
-    angle,
-    at: (t: number): AutoMovieEngineMotionAttitude.IState => {
-      const state: IAutoMovieMotionProfile.IState = profile.at(t);
-      return {
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(about(state.value), start),
-        ),
-        angularVelocity: AutoMovieEngineVector3.scale(
-          axis,
-          state.rate * AutoMovieEngineQuaternion.DEG2RAD,
-        ),
-      };
+  return {
+    ...planned,
+    value: {
+      start: profile.start,
+      end: profile.end,
+      angle,
+      at: (t: number): AutoMovieEngineMotionAttitude.IState => {
+        const state: IAutoMovieMotionProfile.IState = profile.at(t);
+        return {
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(about(state.value), start),
+          ),
+          angularVelocity: AutoMovieEngineVector3.scale(
+            axis,
+            state.rate * AutoMovieEngineQuaternion.DEG2RAD,
+          ),
+        };
+      },
     },
-  } };
+  };
 }

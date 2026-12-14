@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedLimb,
@@ -16,8 +16,8 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
-import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
+import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
@@ -44,7 +44,11 @@ export function prepareHumanShuffle<Instant extends string>(
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
   clearance: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const planned: IAutoMovieResult<IHumanShuffle, IAutoMovieMotionError, null> = planHumanShuffle(context, props, clearance);
+  const planned: IAutoMovieResult<IHumanShuffle, IAutoMovieMotionError, null> = planHumanShuffle(
+    context,
+    props,
+    clearance,
+  );
   if (!planned.success) return planned;
   const requested: IHumanShuffle = planned.value;
   const errors: IAutoMovieMotionError[] = [];
@@ -92,9 +96,13 @@ export function prepareHumanShuffle<Instant extends string>(
   }
   if (completed === 0) return failure(errors);
   // Both feet and the pelvis share the last step whose swings landed.
-  const shuffle: IHumanShuffle = completed === requested.count ? requested : {
-    ...requested, count: completed, end: requested.lift + completed * requested.span,
-  };
+  const shuffle: IHumanShuffle = completed === requested.count
+    ? requested
+    : {
+        ...requested,
+        count: completed,
+        end: requested.lift + completed * requested.span,
+      };
   const feetWindows: readonly IHumanShuffleFootWindows[] = shuffle === requested
     ? requestedWindows
     : requestedWindows.map(({ side, windows }: IHumanShuffleFootWindows): IHumanShuffleFootWindows =>
@@ -103,8 +111,11 @@ export function prepareHumanShuffle<Instant extends string>(
   for (const { side, windows } of feetWindows) {
     if (windows.length === 0 && !context.entry.feet[side].planted) continue;
     const path: IHumanLegKey[] | undefined = paths[side];
-    const keys: IHumanLegKey[] | undefined = shuffle === requested ? path
-      : path?.filter((key: IHumanLegKey): boolean => key.time <= windows.at(-1)!.end);
+    const keys: IHumanLegKey[] | undefined = shuffle === requested
+      ? path
+      : path?.filter(
+          (key: IHumanLegKey): boolean => key.time <= windows.at(-1)!.end,
+        );
     const track: IAutoMovieResult<ReturnType<typeof prepareHumanLegTrack>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
       prepareHumanLegTrack(context, {
         side,
@@ -138,7 +149,13 @@ export function prepareHumanShuffle<Instant extends string>(
       ranged.push(leg);
       continue;
     }
-    const fitted: ReturnType<typeof prepareRangedShuffleFoot> = prepareRangedShuffleFoot(context, side, initial.value, leg, windows);
+    const fitted: ReturnType<typeof prepareRangedShuffleFoot> = prepareRangedShuffleFoot(
+      context,
+      side,
+      initial.value,
+      leg,
+      windows,
+    );
     warnings.push(...(fitted.warnings ?? []));
     if (fitted.success) ranged.push(fitted.value);
     else errors.push(...fitted.errors);
@@ -200,7 +217,12 @@ export function prepareHumanShuffle<Instant extends string>(
     : { success: false, value, errors: pathErrors, ...notes };
 
   function failure(findings: readonly IAutoMovieMotionError[]): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return { success: false, value: null, errors: [...pathErrors, ...findings], ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: false,
+      value: null,
+      errors: [...pathErrors, ...findings],
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
 }
 

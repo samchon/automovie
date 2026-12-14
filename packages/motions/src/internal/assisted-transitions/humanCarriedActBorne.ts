@@ -9,13 +9,13 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { Instant } from "./Instant";
 import type { Rows } from "./Rows";
 import { humanCarriedCouplingKey } from "./humanCarriedCouplingKey";
 import { paired } from "./paired";
 import { timed } from "./timed";
 import { window } from "./window";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /*
  * The acts of a named carry, one per role: the borne person (`HumanCarried.
@@ -61,11 +61,7 @@ export function humanCarriedActBorne(
     params.with === undefined ? undefined : paired(carry, params.with, "with");
   if (pairedCarry?.success === false) return pairedCarry;
   const other: IAutoMovieMotionHumanCarried.Carry | undefined = pairedCarry?.value;
-  const clock: ReturnType<typeof timed> = timed(
-    context,
-    params,
-    take,
-  );
+  const clock: ReturnType<typeof timed> = timed(context, params, take);
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {

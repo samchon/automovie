@@ -9,7 +9,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -17,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,6 +25,9 @@ import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { HUMAN_FOOT_SOCKETS } from "../../foot-support/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { UP } from "../../reference-frames/UP";
 import type { ISlideTranslation } from "./step-slip/ISlideTranslation";
@@ -36,9 +39,6 @@ import { entryRefusal } from "./step-slip/entryRefusal";
 import { planeRefusal } from "./step-slip/planeRefusal";
 import { prepareTranslation } from "./step-slip/prepareTranslation";
 import { readSlipKernel } from "./step-slip/readSlipKernel";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /** Carry an already flat-footed stance along the Engine's slip. */
 export function prepareStepSlip<Instant extends string>(
@@ -50,9 +50,16 @@ export function prepareStepSlip<Instant extends string>(
   const duration: number = props.phases.end;
   const sliding: boolean = props.entry === "sliding";
   const friction: number = props.friction;
-  const coefficient: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("friction", friction, {
-    kind: "range", minimum: 0, maximum: null, unit: "",
-  });
+  const coefficient: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "friction",
+    friction,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "",
+    },
+  );
   if (!coefficient.success) return humanValidationFailure(context, coefficient.errors);
   if (duration <= 0)
     return clockRefusal("the slip needs a positive action window", duration, offset, entry.posture.root);
@@ -114,21 +121,27 @@ export function prepareStepSlip<Instant extends string>(
   }
 
   const centre: IAutoMovieVector3 = solePoint("left", "sole");
-  const inverse: ReturnType<typeof AutoMovieEngineQuaternion.inverse> = AutoMovieEngineQuaternion.inverse(entry.feet.left.rotation);
+  const inverse: ReturnType<typeof AutoMovieEngineQuaternion.inverse> = AutoMovieEngineQuaternion.inverse(
+    entry.feet.left.rotation,
+  );
   const fit: IAutoMovieResult<AutoMovieEngineMotionFoothold.IFoothold, IAutoMovieMotionError, null> = readSlipKernel(
     AutoMovieEngineMotionFoothold.find({
       near: centre,
       heading: humanFootHeading(entry.feet.left.rotation),
-      sole: HUMAN_FOOT_SOCKETS.map((socket: typeof HUMAN_FOOT_SOCKETS[number]): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(solePoint("left", socket), centre),
-        ),
+      sole: HUMAN_FOOT_SOCKETS.map(
+        (socket: typeof HUMAN_FOOT_SOCKETS[number]): IAutoMovieVector3 =>
+          AutoMovieEngineQuaternion.rotateVector(
+            inverse,
+            AutoMovieEngineVector3.subtract(solePoint("left", socket), centre),
+          ),
       ),
       ground: { height, normal: (): IAutoMovieVector3 => normal },
       friction,
       radius: 0,
-    }), offset, centre);
+    }),
+    offset,
+    centre,
+  );
   if (!fit.success) return fit;
   if (!fit.value.slips)
     return withContactWarnings(humanValidationFailure(context, [{
@@ -139,14 +152,17 @@ export function prepareStepSlip<Instant extends string>(
       fix: "give the slip a grade steeper than this coefficient allows",
     }], 0, centre), fit);
   const root: IAutoMovieVector3 = entry.pose.root?.translation ?? entry.posture.root;
-  const translation: ReturnType<typeof prepareTranslation> = withContactWarnings(prepareTranslation(
-    fit.value,
-    duration,
-    friction,
-    root,
-    sliding ? entry.velocity.linear : undefined,
-    offset,
-  ), fit);
+  const translation: ReturnType<typeof prepareTranslation> = withContactWarnings(
+    prepareTranslation(
+      fit.value,
+      duration,
+      friction,
+      root,
+      sliding ? entry.velocity.linear : undefined,
+      offset,
+    ),
+    fit,
+  );
   if (!translation.success) return translation;
   const { position, turn }: ISlideTranslation = translation.value;
   const support: IAutoMovieMotionHumanPreparedContact["support"] = {

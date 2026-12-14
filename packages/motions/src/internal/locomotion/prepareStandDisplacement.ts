@@ -18,7 +18,11 @@ export function prepareStandDisplacement(
   stand: IHumanStandSettle,
   side: AutoMovieHumanSide,
 ): IAutoMovieResult<(duration: number) => (t: number) => IAutoMovieVector3, IAutoMovieMotionError, null> {
-  const measured: ReturnType<typeof prepareSwayStand> = prepareSwayStand(context, stand, side);
+  const measured: ReturnType<typeof prepareSwayStand> = prepareSwayStand(
+    context,
+    stand,
+    side,
+  );
   if (!measured.success) return measured;
   const displace: typeof measured.value = measured.value;
   const across: IAutoMovieRandom = context.random("swayX");

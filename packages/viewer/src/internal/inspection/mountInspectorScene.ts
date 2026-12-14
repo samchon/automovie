@@ -160,7 +160,10 @@ export function mountInspectorScene(
     let seconds: number;
     try {
       assertInspectorRaster(props.name, instance);
-      const first: ReturnType<typeof firstSecond> = firstSecond(wanted, instance);
+      const first: ReturnType<typeof firstSecond> = firstSecond(
+        wanted,
+        instance,
+      );
       if (!first.success) {
         if (!disposed) report.error(first.errors.map(({ reason }) => reason).join("\n"), first.errors);
         instance.dispose();
@@ -419,7 +422,10 @@ export function mountInspectorScene(
       } else now.inspection.update(now.readMarks?.(snapshot.seconds));
       const diagnostics: IAutoMovieInspectionDiagnostics | undefined =
         AutoMovieRenderDraw.reportMarkFindings(
-          authoredDiagnostics, props.name, { filmTime: snapshot.seconds }, markFindings,
+          authoredDiagnostics,
+          props.name,
+          { filmTime: snapshot.seconds },
+          markFindings,
         );
 
       const camera: THREE.Camera = filmCamera(now, snapshot.seconds);

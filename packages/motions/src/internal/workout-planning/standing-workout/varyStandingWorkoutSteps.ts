@@ -24,24 +24,25 @@ export function varyStandingWorkoutSteps<Key>(
     ...IAutoMovieMotionHumanPhases.IRepeatedStep<Key>[],
   ],
 ): [IAutoMovieMotionHumanPhases.IRepeatedStep<Key>, ...IAutoMovieMotionHumanPhases.IRepeatedStep<Key>[]] {
-  return steps.map((step: IAutoMovieMotionHumanPhases.IRepeatedStep<Key>): IAutoMovieMotionHumanPhases.IRepeatedStep<Key> =>
-    typeof step.seconds !== "number" || step.seconds === 0
-      ? step
-      : {
-          ...step,
-          seconds: {
-            type: "range",
-            range: {
-              key: `workout.${kind}.${step.leave}`,
-              novice: step.seconds,
-              elite: step.seconds,
-              unit: "s",
-              axis: "timing",
-              scatter: SCATTER,
-              source: SOURCE,
+  return steps.map(
+    (step: IAutoMovieMotionHumanPhases.IRepeatedStep<Key>): IAutoMovieMotionHumanPhases.IRepeatedStep<Key> =>
+      typeof step.seconds !== "number" || step.seconds === 0
+        ? step
+        : {
+            ...step,
+            seconds: {
+              type: "range",
+              range: {
+                key: `workout.${kind}.${step.leave}`,
+                novice: step.seconds,
+                elite: step.seconds,
+                unit: "s",
+                axis: "timing",
+                scatter: SCATTER,
+                source: SOURCE,
+              },
             },
           },
-        },
   ) as [IAutoMovieMotionHumanPhases.IRepeatedStep<Key>, ...IAutoMovieMotionHumanPhases.IRepeatedStep<Key>[]];
 }
 

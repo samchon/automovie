@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageAtlatl } from "../../props/AutoMovieArchetypeStageAtlatl";
 import { atlatlThrowers } from "../handheld-accessories/atlatlThrowers";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 /** Inert atlatl prop with its original display grip and end locator. */

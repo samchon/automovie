@@ -1,4 +1,7 @@
-import type { IAutoMovieResult, IAutoMovieSemanticMaskCapacityError } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSemanticMaskCapacityError,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSemanticMaskMaxEntries } from "../../render/AutoMovieEngineSemanticMaskMaxEntries";
 

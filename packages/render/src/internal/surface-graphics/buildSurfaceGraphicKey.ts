@@ -1,4 +1,8 @@
-import type { IAutoMovieConstraintError, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
@@ -78,14 +82,18 @@ export function buildSurfaceGraphicKey(
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
 
   for (const [index, layer] of graphic.layers.entries()) {
-      let drawn: ISurfaceGraphicMesh;
-      if (layer.kind === "text") {
-        const text: ReturnType<typeof surfaceGraphicTextMesh> =
-          surfaceGraphicTextMesh(layer, props, `${props.path}.layers[${index}]`);
-        if (!text.success) errors.push(...text.errors);
-        if (text.value === null) continue;
-        drawn = text.value;
-      } else drawn =
+    let drawn: ISurfaceGraphicMesh;
+    if (layer.kind === "text") {
+      const text: ReturnType<typeof surfaceGraphicTextMesh> =
+          surfaceGraphicTextMesh(
+            layer,
+            props,
+            `${props.path}.layers[${index}]`,
+          );
+      if (!text.success) errors.push(...text.errors);
+      if (text.value === null) continue;
+      drawn = text.value;
+    } else drawn =
         layer.kind === "rect"
           ? surfaceGraphicMesh(
               createSurfaceGraphicQuad(width, depth, layer),
@@ -110,13 +118,13 @@ export function buildSurfaceGraphicKey(
                   owned,
                 )
               : surfaceGraphicImageMesh(layer, props);
-      if (layer.kind === "feed") {
-        props.feeds?.push(drawn);
-        fed.add(drawn);
-      }
-      drawn.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + index;
-      group.add(drawn);
-      layered.push(drawn);
+    if (layer.kind === "feed") {
+      props.feeds?.push(drawn);
+      fed.add(drawn);
+    }
+    drawn.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + index;
+    group.add(drawn);
+    layered.push(drawn);
   }
 
   // Nothing paints past the surface's outline, in any pass.

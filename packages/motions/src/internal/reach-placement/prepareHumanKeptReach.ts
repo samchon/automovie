@@ -14,22 +14,22 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanClearanceSubjectsPerformerOf } from "../pose-clearance/humanClearanceSubjectsPerformerOf";
 import { prepareHumanClearanceSubjectsEntityMissing } from "../pose-clearance/prepareHumanClearanceSubjectsEntityMissing";
 import { prepareHumanClearanceSubjectsKeeper } from "../pose-clearance/prepareHumanClearanceSubjectsKeeper";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import type { IPartnerOverlap } from "./prepare-human-kept-reach-admission/IPartnerOverlap";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { observeStrokeGoal } from "../repeat-placement/observeStrokeGoal";
+import type { IPartnerOverlap } from "./prepare-human-kept-reach-admission/IPartnerOverlap";
 import type { IKeptReach } from "./prepare-human-kept-reach/IKeptReach";
 import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Plan clearance over the swept arm, then play the joints that were checked. */
 export function prepareHumanKeptReach(
@@ -45,7 +45,9 @@ export function prepareHumanKeptReach(
     prepareHumanClearanceSubjectsKeeper(context, props.keep);
   const { onPartner }: IKeptReach["keep"] = props.keep;
   const performer: IAutoMovieMotionHumanPerformerReader | undefined =
-    onPartner === undefined ? undefined : humanClearanceSubjectsPerformerOf(context, onPartner.subject);
+    onPartner === undefined
+      ? undefined
+      : humanClearanceSubjectsPerformerOf(context, onPartner.subject);
   if (onPartner !== undefined && (performer === undefined || performer.body.colliders.segments.length === 0))
     return prepareHumanClearanceSubjectsEntityMissing(onPartner.subject, context.subject, context.offset + span.start);
   const partner: ReturnType<typeof prepareHumanReachPartnerClearance> | undefined =
@@ -63,11 +65,17 @@ export function prepareHumanKeptReach(
     const goal: IAutoMovieHumanLimbGoal = measured.value;
     if (partner === undefined) return withContactWarnings(keep(goal, t), measured);
     const { clear, rests }: ReturnType<typeof partner.at> = partner.at(t);
-    return withContactWarnings(keep({
-      ...goal,
-      clear: goal.clear === undefined ? clear : [...goal.clear, ...clear],
-      rests: goal.rests === undefined ? rests : [...goal.rests, ...rests],
-    }, t), measured);
+    return withContactWarnings(
+      keep(
+        {
+          ...goal,
+          clear: goal.clear === undefined ? clear : [...goal.clear, ...clear],
+          rests: goal.rests === undefined ? rests : [...goal.rests, ...rests],
+        },
+        t,
+      ),
+      measured,
+    );
   }
   // The synchronous solver starts with the goal family at ready. Keep that
   // observation for its first read and abandon the whole candidate on loss
@@ -75,7 +83,10 @@ export function prepareHumanKeptReach(
   const opening: Observation = lower(span.ready);
   if (!opening.success) return opening;
   const prefix: IAutoMovieMotionHumanPosture = opening.value;
-  const target: Goal = withContactWarnings(checked(prefix, span.ready), opening);
+  const target: Goal = withContactWarnings(
+    checked(prefix, span.ready),
+    opening,
+  );
   if (!target.success) return target;
   const warnings: IAutoMovieMotionError[] = [...(target.warnings ?? [])];
   let refusal: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
@@ -145,18 +156,22 @@ export function prepareHumanKeptReach(
       partner.bones,
     );
     for (let attempt = 0; ; ++attempt) {
-      const admitted: ReturnType<typeof admit> = admit(refined, (t: number): Observation => {
-        const measured: Observation = stations.get(t) ?? lower(t);
-        if (!measured.success) return measured;
-        const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
-        return { ...measured, value: write(measured.value, arm, arm.digits) };
-      });
+      const admitted: ReturnType<typeof admit> = admit(
+        refined,
+        (t: number): Observation => {
+          const measured: Observation = stations.get(t) ?? lower(t);
+          if (!measured.success) return measured;
+          const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
+          return { ...measured, value: write(measured.value, arm, arm.digits) };
+        },
+      );
       if (!admitted.success) return withContactWarnings(admitted, { warnings });
       if (admitted.warnings !== undefined) warnings.push(...admitted.warnings);
       const overlap: readonly IPartnerOverlap[] = admitted.value;
       if (overlap.length === 0) break;
       const worst: IPartnerOverlap = overlap.reduce(
-        (a: IPartnerOverlap, b: IPartnerOverlap): IPartnerOverlap => a.depth >= b.depth ? a : b,
+        (a: IPartnerOverlap, b: IPartnerOverlap): IPartnerOverlap =>
+          a.depth >= b.depth ? a : b,
       );
       // Insert only the deepest sample per contiguous overlap run (AutoKnots,
       // Vitenti et al. 2024) rather than every quarter-frame sample, preventing

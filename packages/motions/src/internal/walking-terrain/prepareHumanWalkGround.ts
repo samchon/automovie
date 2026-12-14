@@ -14,13 +14,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { UP } from "../reference-frames/UP";
 import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
 import type { IHumanWalkGround } from "./IHumanWalkGround";
 import type { IHumanWalkGroundFoot } from "./IHumanWalkGroundFoot";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Bind the walk's sole samples and admit each print against the terrain.
@@ -60,7 +60,10 @@ export function prepareHumanWalkGround(
       value: null,
       errors: [...(left.success ? [] : left.errors), ...(right.success ? [] : right.errors)],
     };
-  return { success: true, value: { height, left: left.value, right: right.value } };
+  return {
+    success: true,
+    value: { height, left: left.value, right: right.value },
+  };
 
   function prepareSide(side: AutoMovieHumanSide): IAutoMovieResult<IHumanWalkGroundFoot, IAutoMovieMotionError, null> {
     const { body, entry }: IAutoMovieMotionHumanActionContext = context;
@@ -120,7 +123,9 @@ export function prepareHumanWalkGround(
           performer: context.subject,
           source: finding,
         }, context.offset + time, near, finding.severity);
-      const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = fit.warnings === undefined ? {} : { warnings: fit.warnings.map(report) };
+      const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = fit.warnings === undefined
+        ? {}
+        : { warnings: fit.warnings.map(report) };
       if (!fit.success)
         return { success: false, value: null, errors: fit.errors.map(report), ...notes };
       if (fit.value.slips)

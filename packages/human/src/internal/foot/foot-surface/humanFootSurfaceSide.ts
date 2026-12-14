@@ -2,15 +2,15 @@ import {
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
   AutoMovieHumanSide,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanFootPath,
   IAutoMovieHumanFootSurface,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
@@ -39,7 +39,10 @@ export function humanFootSurfaceSide(
         ),
         warnings,
       };
-    return { success: true, value: [vector[0] / length, vector[1] / length, vector[2] / length] };
+    return {
+      success: true,
+      value: [vector[0] / length, vector[1] / length, vector[2] / length],
+    };
   }
   function joint(
     name: "Foot" | "Midfoot" | "HalluxProximal" | "Toe5Proximal",
@@ -90,7 +93,10 @@ export function humanFootSurfaceSide(
         station: layer.y,
       }),
     );
-  const seam: IAutoMovieHumanFootPath.IAddress = { chain: foot, station: split };
+  const seam: IAutoMovieHumanFootPath.IAddress = {
+    chain: foot,
+    station: split,
+  };
   hind.push(seam);
   const front: IAutoMovieHumanFootPath.IAddress[] = [
     seam,
@@ -122,8 +128,10 @@ export function humanFootSurfaceSide(
     if (best === undefined) throw new Error(`Canonical ${own} foot has no source paths`);
     return { success: true, value: best };
   }
-  const heel: ReturnType<typeof lowest> = lowest(hind,
-    (point: AutoMovieVector3Tuple): number => along(point) <= 0 ? point[1] : Infinity,
+  const heel: ReturnType<typeof lowest> = lowest(
+    hind,
+    (point: AutoMovieVector3Tuple): number =>
+      along(point) <= 0 ? point[1] : Infinity,
   );
   if (!heel.success) return heel;
   if (along(heel.value.result.point) > 0)
@@ -135,11 +143,17 @@ export function humanFootSurfaceSide(
       warnings,
     };
   function plantar(centre: AutoMovieVector3Tuple): ReturnType<typeof lowest> {
-    const chosen: ReturnType<typeof lowest> = lowest(front, (point: AutoMovieVector3Tuple): number => {
-      if (point[1] > centre[1]) return Infinity;
-      const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(point, centre);
-      return AutoMovieEngineSolidVector.dot(v, v);
-    });
+    const chosen: ReturnType<typeof lowest> = lowest(
+      front,
+      (point: AutoMovieVector3Tuple): number => {
+        if (point[1] > centre[1]) return Infinity;
+        const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+          point,
+          centre,
+        );
+        return AutoMovieEngineSolidVector.dot(v, v);
+      },
+    );
     if (!chosen.success || chosen.value.result.point[1] <= centre[1]) return chosen;
     return {
       ...humanResultFailure(
@@ -149,9 +163,13 @@ export function humanFootSurfaceSide(
       warnings,
     };
   }
-  const inside: ReturnType<typeof plantar> = plantar(joint("HalluxProximal").position);
+  const inside: ReturnType<typeof plantar> = plantar(
+    joint("HalluxProximal").position,
+  );
   if (!inside.success) return inside;
-  const outside: ReturnType<typeof plantar> = plantar(joint("Toe5Proximal").position);
+  const outside: ReturnType<typeof plantar> = plantar(
+    joint("Toe5Proximal").position,
+  );
   if (!outside.success) return outside;
   const medialPath: number = inside.value.path;
   const lateralPath: number = outside.value.path;
@@ -203,13 +221,22 @@ export function humanFootSurfaceSide(
   }
   const paths: IAutoMovieHumanFootSurface.IPath[] = [];
   for (const address of all) {
-    const path: ReturnType<typeof humanFootPath> = humanFootPath(address, phases, scale);
+    const path: ReturnType<typeof humanFootPath> = humanFootPath(
+      address,
+      phases,
+      scale,
+    );
     if (path.warnings !== undefined) warnings.push(...path.warnings);
     if (!path.success) return { ...path, warnings };
     paths.push(path.value);
   }
-  const hindPaths: IAutoMovieHumanFootSurface.IPath[] = paths.slice(0, hind.length);
-  const frontPaths: IAutoMovieHumanFootSurface.IPath[] = paths.slice(hind.length - 1);
+  const hindPaths: IAutoMovieHumanFootSurface.IPath[] = paths.slice(
+    0,
+    hind.length,
+  );
+  const frontPaths: IAutoMovieHumanFootSurface.IPath[] = paths.slice(
+    hind.length - 1,
+  );
   const landmarks: Record<
     IAutoMovieHumanFootSurface.Landmark,
     IAutoMovieHumanFootSurface.ILandmark
@@ -231,11 +258,17 @@ export function humanFootSurfaceSide(
     },
   };
   const rear: ReturnType<typeof unit> = unit(
-    AutoMovieEngineSolidVector.sub(hindPaths.at(-1)!.centre, hindPaths[0]!.centre),
+    AutoMovieEngineSolidVector.sub(
+      hindPaths.at(-1)!.centre,
+      hindPaths[0]!.centre,
+    ),
   );
   if (!rear.success) return rear;
   const toe: ReturnType<typeof unit> = unit(
-    AutoMovieEngineSolidVector.sub(frontPaths.at(-1)!.centre, frontPaths[0]!.centre),
+    AutoMovieEngineSolidVector.sub(
+      frontPaths.at(-1)!.centre,
+      frontPaths[0]!.centre,
+    ),
   );
   if (!toe.success) return toe;
   const modules: Record<

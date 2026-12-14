@@ -26,11 +26,17 @@ export function bindHumanFrameSelector(
     };
   }
   const selector: ReturnType<typeof prepareHumanBoneSelector> =
-    prepareHumanBoneSelector(provider.entity, provider.type === "body" ? provider.body : undefined, target);
+    prepareHumanBoneSelector(
+      provider.entity,
+      provider.type === "body" ? provider.body : undefined,
+      target,
+    );
   if (!selector.success)
     return (film: number): ReturnType<HumanFrameAtResult> =>
       locateHumanFrameFailure(selector, actor, film);
-  const read: ReturnType<typeof provider.link> = provider.link(selector.value.bone);
+  const read: ReturnType<typeof provider.link> = provider.link(
+    selector.value.bone,
+  );
   return (film: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> => {
     const bone: IAutoMovieRigidTransform = read(film, input);
     return { success: true, value: selector.value.place(bone) };

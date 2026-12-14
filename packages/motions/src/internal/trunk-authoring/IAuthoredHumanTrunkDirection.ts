@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPosture, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /**
  * A direction over a window, as data.

@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBase,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { readMotionManner } from "../../phase-clock/readMotionManner";
@@ -18,7 +18,10 @@ export function measure(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IMeasureSit,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.ISitMeasure, IAutoMovieMotionError, null> {
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, props.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    props.manner,
+  );
   if (!manner.success) return manner;
   const floor: number = humanSeatingSeatFloor(context);
   const ratio: number = seatedRatio(context.body, props.seat, floor);

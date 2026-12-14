@@ -69,7 +69,11 @@ export function supportTransition(
        (contact.target !== "on" && contact.target.kind === "point" && contact.target.frame === "world")),
     );
   return {
-    added, kept, moved, previous, stationary,
+    added,
+    kept,
+    moved,
+    previous,
+    stationary,
     from: (contact: ISupportContactPlaced): ISupportContactPlaced => from[contact.limb]!,
   };
 }

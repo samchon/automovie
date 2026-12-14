@@ -8,12 +8,12 @@ import { cast as humanPerformanceMeetingCast } from "../../human-performance-rea
 import { place as humanPerformanceMeetingPlace } from "../../human-performance-reading/human-performance-meeting/place";
 import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
 import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "../../human-performance-reading/human-performance-meeting/prepareSetsOut";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { IAgreeMotionJointTimingRole } from "../IAgreeMotionJointTimingRole";
 import { agreeMotionJointTiming } from "../agreeMotionJointTiming";
 import type { IJointTimingRecord } from "./IJointTimingRecord";
 import type { IPartner } from "./IPartner";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * The action context's timing reader (`IAutoMovieMotionHumanActionContext.timing`):

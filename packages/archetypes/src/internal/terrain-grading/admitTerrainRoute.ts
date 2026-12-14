@@ -101,7 +101,12 @@ export function admitTerrainRoute(
     point?: IAutoMovieVector3,
   ): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
     return refuseArchetypeOperation({
-      kind: "site", archetype: path.id, axis, value, reason, fix,
+      kind: "site",
+      archetype: path.id,
+      axis,
+      value,
+      reason,
+      fix,
       ...(point === undefined ? {} : { location: { point } }),
     });
   }

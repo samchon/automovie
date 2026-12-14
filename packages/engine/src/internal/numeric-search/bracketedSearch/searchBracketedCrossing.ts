@@ -22,11 +22,17 @@ export function searchBracketedCrossing<ErrorT extends IAutoMovieError>(
   function read(x: number): Reading {
     const reading: Reading = props.f(x);
     warnings.push(...(reading.warnings ?? []));
-    return reading.success || !warnings.length ? reading : { ...reading, warnings };
+    return reading.success || !warnings.length
+      ? reading
+      : { ...reading, warnings };
   }
-  const initial: Reading = props.known === undefined ? read(props.low) : { success: true, value: props.known.low };
+  const initial: Reading = props.known === undefined
+    ? read(props.low)
+    : { success: true, value: props.known.low };
   if (!initial.success) return initial;
-  const terminal: Reading = props.known === undefined ? read(props.high) : { success: true, value: props.known.high };
+  const terminal: Reading = props.known === undefined
+    ? read(props.high)
+    : { success: true, value: props.known.high };
   if (!terminal.success) return terminal;
   const first: number = initial.value;
   const last: number = terminal.value;
@@ -79,5 +85,9 @@ export function searchBracketedCrossing<ErrorT extends IAutoMovieError>(
     if (props.past(sampled.value)) high = mid;
     else low = mid;
   }
-  return { success: true, value: { low, high }, ...(warnings.length ? { warnings } : {}) };
+  return {
+    success: true,
+    value: { low, high },
+    ...(warnings.length ? { warnings } : {}),
+  };
 }

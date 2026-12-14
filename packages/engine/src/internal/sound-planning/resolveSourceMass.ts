@@ -5,8 +5,8 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import { add } from "../vectors/vector3/add";
 import { create } from "../vectors/vector3/create";
 import { length } from "../vectors/vector3/length";

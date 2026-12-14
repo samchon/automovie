@@ -1,14 +1,17 @@
-import type { IAutoMoviePlacedPixelsError, IAutoMovieResult } from "@automovie/interface";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type {
+  IAutoMoviePlacedPixelsError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { ICameraOcclusionMasks } from "./ICameraOcclusionMasks";
-import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 import type { IRenderCameraOcclusionMasksProps } from "./IRenderCameraOcclusionMasksProps";
 import { countCameraOcclusionPixels } from "./countCameraOcclusionPixels";
+import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 
 export function renderMasks(
   props: IRenderCameraOcclusionMasksProps,
@@ -121,14 +124,21 @@ export function renderMasks(
       return unavailable("composite pixels fall outside the isolated subject");
     return {
       success: true,
-      value: { passes, pixels: { isolated: isolated.count, visible: composite.count } },
+      value: {
+        passes,
+        pixels: { isolated: isolated.count, visible: composite.count },
+      },
     };
   }
 
   function unavailable(reason: string): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
     return refuseCameraMeasurement(
-      "placed-pixels", "unmeasured", "$input.auditRaster", { width: region.width, height: region.height },
-      reason, "Use a delivery raster whose isolated and composite masks share the same depth and coverage.",
+      "placed-pixels",
+      "unmeasured",
+      "$input.auditRaster",
+      { width: region.width, height: region.height },
+      reason,
+      "Use a delivery raster whose isolated and composite masks share the same depth and coverage.",
     );
   }
 }

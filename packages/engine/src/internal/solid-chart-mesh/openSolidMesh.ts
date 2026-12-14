@@ -1,16 +1,16 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieOpenSolidMeshResult,
+  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
   IAutoMovieSolidMeshPlan,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSolidMeshIncidence } from "../../geometry/AutoMovieEngineSolidMeshIncidence";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IOpenSolidMeshEdge } from "./IOpenSolidMeshEdge";
 
 export function openSolidMesh(

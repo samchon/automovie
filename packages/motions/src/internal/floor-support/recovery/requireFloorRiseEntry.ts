@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit floor stances, including a seat bearing on the floor plane. */
 export function requireFloorRiseEntry(

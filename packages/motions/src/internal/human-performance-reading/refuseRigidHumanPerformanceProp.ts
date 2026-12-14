@@ -1,5 +1,5 @@
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Report the available soft props for one that declares none.

@@ -61,15 +61,15 @@ export function preparePhysicalPropRollPhase(
     const first = preparePhysicalPropRollPhase(phase, turn);
     if (!first.success) return first;
     const second = preparePhysicalPropRollPhase(
-        {
-          ...phase,
-          from: first.value.at(turn),
-          driver: { x: 0, y: 0, z: 0 },
-          spin: (v: IAutoMovieVector3, t: number): IAutoMovieVector3 =>
-            spin(v, t + turn),
-        },
-        duration - turn,
-      );
+      {
+        ...phase,
+        from: first.value.at(turn),
+        driver: { x: 0, y: 0, z: 0 },
+        spin: (v: IAutoMovieVector3, t: number): IAutoMovieVector3 =>
+          spin(v, t + turn),
+      },
+      duration - turn,
+    );
     return {
       ...second,
       value: {

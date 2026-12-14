@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { planarRegionFailure } from "../planar-region/planarRegionFailure";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
+import { planarRegionFailure } from "../planar-region/planarRegionFailure";
 import { cornerTriangle } from "./cornerTriangle";
 import { coverAt } from "./coverAt";
 import { inTriangle } from "./inTriangle";

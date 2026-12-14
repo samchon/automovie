@@ -10,8 +10,10 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError, type VehicleDriveRefusal } from "../refuseVehicleDrive";
-
+import {
+  refuseVehicleDriveError,
+  type VehicleDriveRefusal,
+} from "../refuseVehicleDrive";
 import type { IPreparedVehicleOars } from "./IPreparedVehicleOars";
 import { prepareRhythm } from "./prepareVehicleOars-operations/prepareRhythm";
 import { prepareSlip } from "./prepareVehicleOars-operations/prepareSlip";
@@ -151,6 +153,12 @@ export function prepareVehicleOars<Link extends string>(
     reason: string,
     fix: string,
   ): VehicleDriveRefusal {
-    return refuseVehicleDriveError({ axis: `vehicle.oars.slide.${field}`, value, feasible: null, reason, fix });
+    return refuseVehicleDriveError({
+      axis: `vehicle.oars.slide.${field}`,
+      value,
+      feasible: null,
+      reason,
+      fix,
+    });
   }
 }

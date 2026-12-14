@@ -1,8 +1,8 @@
 import type { IAutoMovieLoftChain } from "../construction/IAutoMovieLoftChain";
-import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { IAutoMovieLoftRelief } from "../construction/IAutoMovieLoftRelief";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieHumanArmRootOval } from "./IAutoMovieHumanArmRootOval";
 import type { IAutoMovieHumanShoulderOutline } from "./IAutoMovieHumanShoulderOutline";
 import type { IAutoMovieHumanTrunkColumn } from "./IAutoMovieHumanTrunkColumn";

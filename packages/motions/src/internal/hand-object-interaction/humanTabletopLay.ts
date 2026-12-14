@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieMotionHumanTabletop } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanTabletop,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanTabletopPick } from "./humanTabletopPick";
 import { humanTabletopPut } from "./humanTabletopPut";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Lay cards at given places and attitudes, such as revealing them face up.

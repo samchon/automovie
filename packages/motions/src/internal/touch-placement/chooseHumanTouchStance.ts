@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IHumanTouchStanceChoice } from "./IHumanTouchStanceChoice";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanTouchStanceChoice } from "./IHumanTouchStanceChoice";
 
 /**
  * Choose among a law's stances, steps, strategies or grips as Algorithm 1 of
@@ -44,5 +47,10 @@ export function chooseHumanTouchStance<Candidate, Stance>(
     if (tried.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach"))
       break;
   }
-  return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: false,
+    value: null,
+    errors,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

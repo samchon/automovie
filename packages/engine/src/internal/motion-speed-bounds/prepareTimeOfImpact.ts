@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieResult,
   IAutoMoviePhysicalShape,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { prepareRoundImpact } from "../motion-bounds/prepareRoundImpact";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 
 /**
  * Bind two colliders' fixed geometry for continuous time of impact, refusing

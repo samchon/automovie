@@ -1,9 +1,9 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanChainRings,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_BINDING_INPUTS_PHASES } from "./HUMAN_BINDING_INPUTS_PHASES";
@@ -37,7 +37,12 @@ export function humanBindingInputsRings(
       stations.push(layer.y);
       for (const p of ring.value) points.push(p[0], p[1], p[2]);
     }
-    rings.push({ chain: chain.name, phases: HUMAN_BINDING_INPUTS_PHASES, stations, points });
+    rings.push({
+      chain: chain.name,
+      phases: HUMAN_BINDING_INPUTS_PHASES,
+      stations,
+      points,
+    });
   }
   return { success: true, value: rings, warnings };
 }

@@ -89,10 +89,13 @@ export function humanCoupledSupportedWalk(
   if (!left.success) return left;
   const right: ReturnType<typeof drawn> = drawn("right", second);
   if (!right.success) return withContactWarnings(right, left);
-  const transport: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(context, {
-    distance: Math.max(left.value.travel, right.value.travel),
-    target: 0,
-  });
+  const transport: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(
+    context,
+    {
+      distance: Math.max(left.value.travel, right.value.travel),
+      target: 0,
+    },
+  );
   if (!transport.success) return withContactWarnings(transport, left, right);
   const support: ReturnType<typeof prepareSupportWalk> = prepareSupportWalk(
     context,
@@ -123,16 +126,19 @@ export function humanCoupledSupportedWalk(
       recourse: [],
     };
   }
-  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: walk,
-    parts: [
-      AutoMovieMotionHumanReach.both(context, {
-        left: arm("left", left.value.goal),
-        right: arm("right", right.value.goal),
-      }),
-    ],
-    interrupts: {},
-  });
+  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base: walk,
+      parts: [
+        AutoMovieMotionHumanReach.both(context, {
+          left: arm("left", left.value.goal),
+          right: arm("right", right.value.goal),
+        }),
+      ],
+      interrupts: {},
+    },
+  );
   return withContactWarnings(composed, left, right, transport, support);
 }

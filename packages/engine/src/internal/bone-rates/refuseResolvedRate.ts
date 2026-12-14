@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsTypes } from "../../kinematics/AutoMovieEngineKinematicsTypes";
 
@@ -37,6 +40,8 @@ export function refuseResolvedRate(
   return {
     success: false,
     value: { type },
-    errors: [{ domain: "constraint", severity: "error", value: observed, ...detail }],
+    errors: [
+      { domain: "constraint", severity: "error", value: observed, ...detail },
+    ],
   };
 }

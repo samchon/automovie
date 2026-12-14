@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
   IAutoMovieBlendCrossJet,
@@ -7,8 +6,9 @@ import type {
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandTrace,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { createConstructionSplitBand } from "../internal/construction-split/createConstructionSplitBand";

@@ -3,8 +3,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -27,7 +27,9 @@ export function readGripArrival(
     4 * Number.EPSILON * Math.max(1, Math.abs(context.offset + closed));
   const lookBack: number = AutoMovieEngineMotionFrame.STEP + margin;
   const reader: ReturnType<ReturnType<typeof prepareHumanFrame>> = prepareHumanFrame(context, target)();
-  const sample: ReturnType<typeof reader.sample> = reader.sample(closed - lookBack);
+  const sample: ReturnType<typeof reader.sample> = reader.sample(
+    closed - lookBack,
+  );
   if (!sample.success) return sample;
   // Advance the central derivative to closure with its acceleration. This
   // gives the three-point endpoint derivative for a quadratic path.

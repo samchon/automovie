@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
@@ -6,23 +5,24 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
   IAutoMovieAffordance,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanMeasure } from "../../body/AutoMovieMotionHumanMeasure";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { UP } from "../reference-frames/UP";
 import type { IMeasuredPush } from "./measure-custody-push/IMeasuredPush";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Measure a horizontal handle load on level footing. */
 export function measureCustodyPush(
@@ -50,14 +50,21 @@ export function measureCustodyPush(
       reason: "a push needs one handle per hand, with at least one hand",
       fix: "give one handle or one for each hand",
     });
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.carrier);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.carrier,
+  );
   warnings.push(...(binding.warnings ?? []));
   if (!binding.success) errors.push(...binding.errors);
   const reader: IAutoMovieMotionHumanPropReader | null = binding.value;
   const sites: readonly IAutoMovieAffordance[] = reader?.prop.affordances ?? [];
-  const entry: IAutoMovieRigidTransform | undefined = reader?.frame(context.offset);
+  const entry: IAutoMovieRigidTransform | undefined = reader?.frame(
+    context.offset,
+  );
   const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> | undefined =
-    entry === undefined ? undefined : AutoMovieEngineRigidTransform.preparePoint(entry);
+    entry === undefined
+      ? undefined
+      : AutoMovieEngineRigidTransform.preparePoint(entry);
   const heading: IAutoMovieVector3 | undefined = reader !== null && props.direction === "drag"
     ? AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.prepareAxisAngle(UP)(posture.yaw),

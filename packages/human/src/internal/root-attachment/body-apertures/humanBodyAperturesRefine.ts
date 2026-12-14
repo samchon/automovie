@@ -1,9 +1,9 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanBodyApertures,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanLoftApertureSigned } from "../../loft-sampling/loft-aperture/humanLoftApertureSigned";
@@ -31,7 +31,11 @@ export function humanBodyAperturesRefine(
   const REACH: number = 2;
   if (!apertures.length) return { success: true, value: [...heights] };
   function near(s: number): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
-    const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> = AutoMovieEngineLoftChain.ring(target, s, phases);
+    const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> = AutoMovieEngineLoftChain.ring(
+      target,
+      s,
+      phases,
+    );
     if (!ring.success) return ring;
     const value: boolean = ring.value.some(
       (p: [number, number, number]): boolean =>

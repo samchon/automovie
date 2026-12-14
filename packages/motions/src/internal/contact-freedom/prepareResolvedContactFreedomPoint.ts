@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,7 +18,12 @@ export function prepareResolvedContactFreedomPoint(
   contact: IAutoMovieVector3,
   hand: IAutoMovieQuaternion,
 ) => IAutoMovieVector3, IAutoMovieMotionError, null> {
-  const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(freedom);
+  const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(
+    freedom,
+  );
   if (!admitted.success) return admitted;
-  return { ...admitted, value: prepareHumanContactFreedomPoint(site, asked, freedom) };
+  return {
+    ...admitted,
+    value: prepareHumanContactFreedomPoint(site, asked, freedom),
+  };
 }

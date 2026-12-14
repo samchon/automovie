@@ -6,8 +6,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -58,7 +58,11 @@ export function readGroupContactMargin(
   const separation: number = edges.length === 0 ? 0 : site;
   for (const x of left.shapes) {
     if (placedRanges.length === 0) {
-      const failure: ReturnType<typeof readRange> = readRange(x, 0, right.shapes.length);
+      const failure: ReturnType<typeof readRange> = readRange(
+        x,
+        0,
+        right.shapes.length,
+      );
       if (failure !== undefined) return failure;
       continue;
     }

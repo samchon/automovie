@@ -26,11 +26,11 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
-import type { MountOffInterval } from "./MountOffInterval";
 import type { IKnot } from "./IKnot";
 import type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";
-import type { PrepareMountOffFloorRead } from "./PrepareMountOffFloorRead";
 import type { JointRead } from "./JointRead";
+import type { MountOffInterval } from "./MountOffInterval";
+import type { PrepareMountOffFloorRead } from "./PrepareMountOffFloorRead";
 
 /**
  * The ground plant after a dismount. At touchdown a leg acquires its own

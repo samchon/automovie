@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { SelectWardrobeSleeveRoll } from "../../wardrobe/SelectWardrobeSleeveRoll";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type { SelectWardrobeSleeveRoll } from "../../wardrobe/SelectWardrobeSleeveRoll";
 import { prepareWardrobeArmGrip } from "./prepareWardrobeArmGrip";
 import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 import { wardrobeFinding } from "./wardrobeFinding";
@@ -22,8 +22,14 @@ export function prepareHumanThreadRoll(
   { body, entry }: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): SelectWardrobeSleeveRoll {
-  const put: ReturnType<typeof prepareWardrobeArmGrip> = prepareWardrobeArmGrip(body, side);
-  const read: ReturnType<typeof prepareWardrobeGrip> = prepareWardrobeGrip(body, side);
+  const put: ReturnType<typeof prepareWardrobeArmGrip> = prepareWardrobeArmGrip(
+    body,
+    side,
+  );
+  const read: ReturnType<typeof prepareWardrobeGrip> = prepareWardrobeGrip(
+    body,
+    side,
+  );
   return (
     points: readonly IAutoMovieVector3[],
     rotations: readonly IAutoMovieQuaternion[],

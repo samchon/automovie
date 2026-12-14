@@ -1,20 +1,19 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandover,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
-
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HANDOVER_INTERRUPTS } from "./HANDOVER_INTERRUPTS";
 import { RETAINED_OFFER_CUTS } from "./RETAINED_OFFER_CUTS";

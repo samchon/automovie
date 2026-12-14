@@ -27,8 +27,7 @@ export function prepareReadHumanSupports(
   const takeoff: number | undefined =
     segment.motion.ends?.kind === "airborne" ? offset + total : undefined;
   const clock: Map<number, number> = new Map();
-  for (const { time } of events)
-    clock.set(time / total, offset + time);
+  for (const { time } of events) clock.set(time / total, offset + time);
   // A named cut and the contact at its event share the same film second,
   // even when converting that contact's share back to seconds rounds away
   // from the event. Unnamed boundaries keep their authored shares.

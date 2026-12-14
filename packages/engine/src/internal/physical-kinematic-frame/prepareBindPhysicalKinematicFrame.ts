@@ -25,6 +25,9 @@ import {
 import {
   preparePhysicalTargetVelocity,
 } from "../physical-contact-targets/preparePhysicalTargetVelocity";
+import type {
+  IFitPhysicalCoupledTargetGroupResult,
+} from "../physical-contact-tracking/IFitPhysicalCoupledTargetGroupResult";
 import {
   prepareFitPhysicalCoupledTargetGroup,
 } from "../physical-contact-tracking/prepareFitPhysicalCoupledTargetGroup";
@@ -43,9 +46,6 @@ import {
   preparePlanPhysicalContactTargets,
 } from "../physical-support-planning/preparePlanPhysicalContactTargets";
 import type {
-  IFitPhysicalCoupledTargetGroupResult,
-} from "../physical-contact-tracking/IFitPhysicalCoupledTargetGroupResult";
-import type {
   IBindPhysicalKinematicFrameBody,
 } from "./IBindPhysicalKinematicFrameBody";
 import type {
@@ -58,7 +58,9 @@ import type {
 export function prepareBindPhysicalKinematicFrame(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
-  profiles: Record<string, IAutoMoviePhysicalProfile> = indexPhysicalSimulationProfiles(input),
+  profiles: Record<string, IAutoMoviePhysicalProfile> = indexPhysicalSimulationProfiles(
+    input,
+  ),
   coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun,
 ): (
   step: number,
@@ -233,7 +235,9 @@ export function prepareBindPhysicalKinematicFrame(
           };
         planned = outcome.value.targets;
       }
-      const segments: Record<string, IAutoMoviePhysicalSegmentState> = Object.create(null);
+      const segments: Record<string, IAutoMoviePhysicalSegmentState> = Object.create(
+        null,
+      );
       for (const [bone, pose] of Object.entries(planned)) {
         const sampled: ReturnType<typeof velocityBetween> =
           velocityBetween(previous?.bodies[body.id]?.[bone] ?? pose, pose);
@@ -276,9 +280,19 @@ export function prepareBindPhysicalKinematicFrame(
       return {
         success: false,
         value: { frame, contacts: [] },
-        errors: [reportPhysicalCoupledTargetError({
-          step, group, members, kind: "refused", reason: "declaration", detail,
-        }, t)],
+        errors: [
+          reportPhysicalCoupledTargetError(
+            {
+              step,
+              group,
+              members,
+              kind: "refused",
+              reason: "declaration",
+              detail,
+            },
+            t,
+          ),
+        ],
       };
     }
   };

@@ -50,20 +50,27 @@ export function certifyHumanArmTracks(
       undefined,
       HUMAN_ARM_TRAJECTORY_TOLERANCE,
     );
-  const coordinates: number[][][] = tracks.map(
-    (track, arm): number[][] =>
-      context.times.map((t, index): number[] =>
-        index === 0
-          ? [...context.rest[arm]!]
-          : index === context.n - 1 && !context.open
-            ? [...context.back[arm]!]
-            : ranged[arm]!(encode[arm]!(track(t))),
-      ),
+  const coordinates: number[][][] = tracks.map((track, arm): number[][] =>
+    context.times.map((t, index): number[] =>
+      index === 0
+        ? [...context.rest[arm]!]
+        : index === context.n - 1 && !context.open
+          ? [...context.back[arm]!]
+          : ranged[arm]!(encode[arm]!(track(t))),
+    ),
   );
   if (evaluate(coordinates).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
     return undefined;
-  const rates: IHumanArmTrajectoryKnotRates = prepareBoundedHumanArmKnotRates(context)(coordinates);
+  const rates: IHumanArmTrajectoryKnotRates = prepareBoundedHumanArmKnotRates(context)(
+    coordinates,
+  );
   return tracks.map((_, arm) =>
-    prepareHumanArmTrajectoryPlayback(context.setups, context.times, coordinates, arm, rates),
+    prepareHumanArmTrajectoryPlayback(
+      context.setups,
+      context.times,
+      coordinates,
+      arm,
+      rates,
+    ),
   );
 }

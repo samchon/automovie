@@ -72,7 +72,10 @@ export function admitEquineLateral(
       yaw = sign * technique.angle;
     }
   }
-  return { success: true, value: { kind: technique.kind, from, to, blend: technique.blend, yaw } };
+  return {
+    success: true,
+    value: { kind: technique.kind, from, to, blend: technique.blend, yaw },
+  };
 
   /**
    * Report the leg that cannot carry the figure.

@@ -277,10 +277,14 @@ export function prepareStaggerAdmission(
           // Match prepareStaggerFeet at the incoming endpoint. Swing-only
           // limits fade out as the stance takes over at a share of one.
           if (schedule[side].touching(t) !== undefined) {
-            const swung: IWalkFootEnd = swing[side](ground, {
-              placement: { ankle: foot.ankle, rotation: foot.rotation },
-              toes: foot.toes,
-            }, 1);
+            const swung: IWalkFootEnd = swing[side](
+              ground,
+              {
+                placement: { ankle: foot.ankle, rotation: foot.rotation },
+                toes: foot.toes,
+              },
+              1,
+            );
             if (
               AutoMovieEngineVector3.distance(swung.ankle, foot.ankle) >
               STAGGER_SETTLING_DISTANCE

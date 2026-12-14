@@ -2,12 +2,12 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -15,8 +15,8 @@ import { findHumanPersonSlot } from "../../action-placement";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadAuthoredHumanDisplay } from "../../frame-composition/prepareReadAuthoredHumanDisplay";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { refuseHumanMissing } from "../refuseHumanMissing";
 import type { IPackedHumanDisplay } from "./IPackedHumanDisplay";
 import type { IPackedHumanDisplayDemand } from "./IPackedHumanDisplayDemand";

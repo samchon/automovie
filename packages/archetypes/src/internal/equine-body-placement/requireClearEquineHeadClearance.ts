@@ -1,5 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IEquineHeadClearanceSegment } from "./IEquineHeadClearanceSegment";

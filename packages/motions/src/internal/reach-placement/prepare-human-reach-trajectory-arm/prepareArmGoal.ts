@@ -1,14 +1,14 @@
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
+  IAutoMovieQuaternion,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
@@ -16,12 +16,12 @@ import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHuman
 import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
-import type { IHumanReachTrajectoryGoal } from "../IHumanReachTrajectoryGoal";
 import type { HumanReachTrajectoryRead } from "../HumanReachTrajectoryRead";
 import type { IHumanReachSample } from "../IHumanReachSample";
+import type { IHumanReachTrajectoryGoal } from "../IHumanReachTrajectoryGoal";
+import { prepareFreeHumanReach } from "../prepareFreeHumanReach";
 import { prepareHumanReachGoalSample } from "../prepareHumanReachGoalSample";
 import { prepareHint } from "./prepareHint";
-import { prepareFreeHumanReach } from "../prepareFreeHumanReach";
 import { rested } from "./rested";
 
 /**
@@ -37,8 +37,12 @@ export function prepareArmGoal(
   offset: IAutoMovieVector3,
   turn: (at: IAutoMovieRigidTransform) => IAutoMovieQuaternion,
 ): HumanReachTrajectoryRead {
-  const place: ReturnType<typeof preparePlaceHumanHandSurface> = preparePlaceHumanHandSurface(offset);
-  const goalOf: ReturnType<typeof prepareHumanArmTargetFromWrist> = prepareHumanArmTargetFromWrist(offset);
+  const place: ReturnType<typeof preparePlaceHumanHandSurface> = preparePlaceHumanHandSurface(
+    offset,
+  );
+  const goalOf: ReturnType<typeof prepareHumanArmTargetFromWrist> = prepareHumanArmTargetFromWrist(
+    offset,
+  );
   const fixed: IAutoMovieMotionHumanHand.IWrist | undefined = frame.fixed === undefined
     ? undefined
     : place(frame.fixed.position, turn(frame.fixed));
@@ -46,7 +50,10 @@ export function prepareArmGoal(
     return fixed ?? place(at.position, turn(at));
   }
   const own: ReturnType<typeof rested> = rested(context, props);
-  const free: ReturnType<typeof prepareFreeHumanReach> = prepareFreeHumanReach(context, props);
+  const free: ReturnType<typeof prepareFreeHumanReach> = prepareFreeHumanReach(
+    context,
+    props,
+  );
   const rule: IAutoMovieMotionHumanReach.IElbow["type"] | undefined = props.bend?.type;
   if (rule === "level" || rule === "forearmLevel") {
     const bend: ReturnType<typeof AutoMovieMotionHumanBend.prepareLevel> = (

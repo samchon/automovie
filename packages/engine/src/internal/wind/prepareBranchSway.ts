@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type { IPreparedWindField } from "./IPreparedWindField";

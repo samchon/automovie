@@ -1,17 +1,17 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanTrace,
-  IAutoMovieVector3,
-  IAutoMovieMotionError,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { aperture } from "./human-trace-path-layout/aperture";
 import { humanTracePathPoints } from "./human-trace-path-layout/humanTracePathPoints";
 import { humanTracePathRepeated } from "./human-trace-path-layout/humanTracePathRepeated";
 import { nearest } from "./human-trace-path-layout/nearest";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A path's via points in its frame for an action, metres: a circle's radius
@@ -61,7 +61,10 @@ export function humanTracePathLayout(
   if (path.type === "circle") {
     if (typeof path.radius === "number") radius = path.radius;
     else {
-      const opening: ReturnType<typeof aperture> = aperture(context, path.radius.site);
+      const opening: ReturnType<typeof aperture> = aperture(
+        context,
+        path.radius.site,
+      );
       if (!opening.success) return opening;
       radius = opening.value / 2;
     }

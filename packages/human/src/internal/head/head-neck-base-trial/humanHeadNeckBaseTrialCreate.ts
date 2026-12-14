@@ -18,9 +18,9 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanHeadNeckScalarsHeight } from "../head-neck-scalars/humanHeadNeckScalarsHeight";
 import { humanHeadNeckBaseTrialPrepareNative } from "./humanHeadNeckBaseTrialPrepareNative";
-import { humanResultFailure } from "../../result/humanResultFailure";
 
 /**
  * ISO 8559-1 3.1.7 identifies an anterior trapezius border, not a fixed
@@ -134,8 +134,7 @@ export function humanHeadNeckBaseTrialCreate(
         if (middle === lo || middle === hi) break;
         const heightAt = read(preparedHeight.value, middle);
         if (!heightAt.success) return heightAt;
-        if (heightAt.value.value < y === a.value < b.value)
-          lo = middle;
+        if (heightAt.value.value < y === a.value < b.value) lo = middle;
         else hi = middle;
       }
       cuts.push((lo + hi) / 2);

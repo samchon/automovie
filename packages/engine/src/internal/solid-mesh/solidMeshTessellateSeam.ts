@@ -64,12 +64,12 @@ export function solidMeshTessellateSeam(
     const blendOwner: number = solidMeshWriteOwner(mesh, seam.blend);
     const grid: number[][] = [];
     for (let k: number = 0; k < count; ++k) {
-        const phase: number = phases[k]!;
-        const host: AutoMovieVector2Tuple = seam.hostLoop.chart[k]!;
-        const part: AutoMovieVector2Tuple = seam.partLoop.chart[k]!;
-        const hostPoint = solidMeshTessellatePoint(seam.host, host[0], host[1]);
-        if (!hostPoint.success) return hostPoint;
-        const ids: number[] = [
+      const phase: number = phases[k]!;
+      const host: AutoMovieVector2Tuple = seam.hostLoop.chart[k]!;
+      const part: AutoMovieVector2Tuple = seam.partLoop.chart[k]!;
+      const hostPoint = solidMeshTessellatePoint(seam.host, host[0], host[1]);
+      if (!hostPoint.success) return hostPoint;
+      const ids: number[] = [
           solidMeshWriteVertex(
             mesh,
             hostPoint.value,
@@ -78,23 +78,17 @@ export function solidMeshTessellateSeam(
             host[1],
           ),
         ];
-        for (let i: number = 1; i < seam.rows; i++) {
-          const station: number = (seam.length * i) / seam.rows;
-          const blend = solidMeshTessellatePoint(seam.blend, station, phase);
-          if (!blend.success) return blend;
-          ids.push(
-            solidMeshWriteVertex(
-              mesh,
-              blend.value,
-              blendOwner,
-              station,
-              phase,
-            ),
-          );
-        }
-        const partPoint = solidMeshTessellatePoint(seam.part, part[0], part[1]);
-        if (!partPoint.success) return partPoint;
+      for (let i: number = 1; i < seam.rows; i++) {
+        const station: number = (seam.length * i) / seam.rows;
+        const blend = solidMeshTessellatePoint(seam.blend, station, phase);
+        if (!blend.success) return blend;
         ids.push(
+          solidMeshWriteVertex(mesh, blend.value, blendOwner, station, phase),
+        );
+      }
+      const partPoint = solidMeshTessellatePoint(seam.part, part[0], part[1]);
+      if (!partPoint.success) return partPoint;
+      ids.push(
           solidMeshWriteVertex(
             mesh,
             partPoint.value,
@@ -103,7 +97,7 @@ export function solidMeshTessellateSeam(
             part[1],
           ),
         );
-        grid.push(ids);
+      grid.push(ids);
     }
     const triangles: AutoMovieVector3Tuple[] = [];
     for (let k: number = 0; k < count; k++)

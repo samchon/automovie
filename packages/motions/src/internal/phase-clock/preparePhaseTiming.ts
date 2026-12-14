@@ -105,20 +105,22 @@ export function preparePhaseTiming(
   // Opaque cycle callbacks still read each provisional opening in order.
   const first: IPhaseTimingMeasured[] = [];
   for (const [i, axis] of lengths.entries()) {
-      const anchor: IPhaseTimingAnchor | undefined = anchors[i];
-      if (pins !== undefined && anchor?.pin !== undefined) {
-        const time: number = anchor.pin.time;
-        pins.set(i, time);
-        first.push({ duration: Math.max(0, time), uses: [] });
-        continue;
-      }
-      if (anchor !== undefined) {
-        const measured: ReturnType<IPhaseTimingAnchor["measure"]> = anchor.measure(0);
-        warnings.push(...(measured.warnings ?? []));
-        if (!measured.success) return { ...measured, ...notices() };
-        first.push({ duration: measured.value, uses: [] });
-      } else {
-        const measured: ReturnType<typeof measurePhaseLength> = measurePhaseLength(
+    const anchor: IPhaseTimingAnchor | undefined = anchors[i];
+    if (pins !== undefined && anchor?.pin !== undefined) {
+      const time: number = anchor.pin.time;
+      pins.set(i, time);
+      first.push({ duration: Math.max(0, time), uses: [] });
+      continue;
+    }
+    if (anchor !== undefined) {
+      const measured: ReturnType<IPhaseTimingAnchor["measure"]> = anchor.measure(
+        0,
+      );
+      warnings.push(...(measured.warnings ?? []));
+      if (!measured.success) return { ...measured, ...notices() };
+      first.push({ duration: measured.value, uses: [] });
+    } else {
+      const measured: ReturnType<typeof measurePhaseLength> = measurePhaseLength(
             context,
             axis.axis,
             axis.length as Exclude<
@@ -127,10 +129,10 @@ export function preparePhaseTiming(
             >,
             repeats[i],
           );
-        warnings.push(...(measured.warnings ?? []));
-        if (!measured.success) return { ...measured, ...notices() };
-        first.push(measured.value);
-      }
+      warnings.push(...(measured.warnings ?? []));
+      if (!measured.success) return { ...measured, ...notices() };
+      first.push(measured.value);
+    }
   }
   let durations: readonly number[] = first.map(
     (phase: IPhaseTimingMeasured): number => phase.duration,
@@ -159,20 +161,22 @@ export function preparePhaseTiming(
     for (let pass: number = 0; pass < count; ++pass) {
       const next: number[] = [];
       for (const [i, duration] of durations.entries()) {
-          const anchor: IPhaseTimingAnchor | undefined = anchors[i];
-          if (anchor === undefined) {
-            next.push(duration);
-            continue;
-          }
-          const at: number = openings[i]!;
-          if (!Object.is(read[i], at)) {
-            read[i] = at;
-            const sampled: ReturnType<IPhaseTimingAnchor["measure"]> = anchor.measure(at);
-            warnings.push(...(sampled.warnings ?? []));
-            if (!sampled.success) return { ...sampled, ...notices() };
-            measured[i] = sampled.value;
-          }
-          next.push(measured[i]!);
+        const anchor: IPhaseTimingAnchor | undefined = anchors[i];
+        if (anchor === undefined) {
+          next.push(duration);
+          continue;
+        }
+        const at: number = openings[i]!;
+        if (!Object.is(read[i], at)) {
+          read[i] = at;
+          const sampled: ReturnType<IPhaseTimingAnchor["measure"]> = anchor.measure(
+            at,
+          );
+          warnings.push(...(sampled.warnings ?? []));
+          if (!sampled.success) return { ...sampled, ...notices() };
+          measured[i] = sampled.value;
+        }
+        next.push(measured[i]!);
       }
       const changed: boolean = next.some(
         (value: number, i: number): boolean => value !== durations[i],
@@ -202,7 +206,9 @@ export function preparePhaseTiming(
     } else clock = built;
   }
   for (const [i, anchor] of anchors.entries()) {
-    const refusal: IAutoMovieMotionError | undefined = anchor?.check?.(clock.time(lengths[i]!.opening));
+    const refusal: IAutoMovieMotionError | undefined = anchor?.check?.(
+      clock.time(lengths[i]!.opening),
+    );
     if (refusal !== undefined)
       return { success: false, value: null, errors: [refusal], ...notices() };
   }

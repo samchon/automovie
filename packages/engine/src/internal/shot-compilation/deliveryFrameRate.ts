@@ -14,8 +14,11 @@ export function deliveryFrameRate(
   format: IAutoMovieCompilePerformShotCameras.IProps["frameFormat"],
 ): IAutoMovieResult<IAutoMovieProductionFrameRate | undefined, IAutoMovieConstraintError, null> {
   if (format?.fps === undefined) return { success: true, value: undefined };
-  return prepareProductionFrameRate({
-    fps: format.fps,
-    frameRate: format.frameRate,
-  }, "$input.frameFormat");
+  return prepareProductionFrameRate(
+    {
+      fps: format.fps,
+      frameRate: format.frameRate,
+    },
+    "$input.frameFormat",
+  );
 }

@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

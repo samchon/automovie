@@ -20,17 +20,20 @@ export function prepareAuthoredTrampolineBounce(
       names: { end: "relax" },
     });
   if (!clock.success) return clock;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: clock.value,
-    base: AutoMovieMotionHumanFlight.bounce(context, {
-      ...bed,
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: clock.value,
-      start: "start",
-      end: "end",
+      base: AutoMovieMotionHumanFlight.bounce(context, {
+        ...bed,
+        phases: clock.value,
+        start: "start",
+        end: "end",
+      }),
+      parts: [],
+      family: "trampolineBounce",
+      decisive: "relax",
+      interrupts: BOUNCE_CUTS,
     }),
-    parts: [],
-    family: "trampolineBounce",
-    decisive: "relax",
-    interrupts: BOUNCE_CUTS,
-  }), clock);
+    clock,
+  );
 }

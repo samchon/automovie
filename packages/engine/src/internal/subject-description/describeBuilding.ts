@@ -1,10 +1,10 @@
 import {
   IAutoMovieBuildingUnit,
   IAutoMovieBuiltElement,
-  type IAutoMovieConstraintError,
   IAutoMovieSubjectBox,
   IAutoMovieSubjectDescription,
   type IAutoMovieBuiltEnvironment,
+  type IAutoMovieConstraintError,
 } from "@automovie/interface";
 
 import { instanceSetPlacementBounds } from "../built-placement/instanceSetPlacementBounds";

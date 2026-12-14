@@ -9,9 +9,9 @@ import { conflictsPassageArchetype } from "../internal/path-clearance/conflictsP
 import { envelopePassageArchetype } from "../internal/path-clearance/envelopePassageArchetype";
 import { footprintPassageArchetype } from "../internal/path-clearance/footprintPassageArchetype";
 import { obstaclePassageArchetype } from "../internal/path-clearance/obstaclePassageArchetype";
+import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 
 /**
  * Clearance between bodies that pass one another on planned trajectories: ridden or

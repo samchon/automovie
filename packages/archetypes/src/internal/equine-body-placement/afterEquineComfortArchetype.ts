@@ -1,13 +1,16 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import { AutoMovieArchetypeEquineExpression } from "../../animals/AutoMovieArchetypeEquineExpression";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { expandEquineComfortArchetype } from "./expandEquineComfortArchetype";
 
 /** Play acts over a horse's ride after it halts. */
@@ -68,12 +71,18 @@ export function afterEquineComfortArchetype<Id extends string, D extends string>
   if (!stood.success) return stood;
   const layered: AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineExpression.IRide<Id, D>> =
     AutoMovieArchetypeEquineExpression.layer(animal, stood.value, cues);
-  const warnings: IAutoMovieArchetypeError[] = [...(stood.warnings ?? []), ...(layered.warnings ?? [])];
+  const warnings: IAutoMovieArchetypeError[] = [
+    ...(stood.warnings ?? []),
+    ...(layered.warnings ?? []),
+  ];
   const advisory = warnings.length === 0 ? {} : { warnings };
   if (!layered.success) return { ...layered, value: stood.value, ...advisory };
   return {
     success: true,
-    value: { ...layered.value, duration: Math.max(layered.value.duration, last) },
+    value: {
+      ...layered.value,
+      duration: Math.max(layered.value.duration, last),
+    },
     ...advisory,
   };
 }

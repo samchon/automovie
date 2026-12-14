@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFirstHumanBinding } from "../reference-frames/prepareFirstHumanBinding";
-import { prepareHumanClearanceSubjectsEntityMissing as missing } from "./prepareHumanClearanceSubjectsEntityMissing";
 import {
   type IHumanClearanceObstacleReader,
 } from "./IHumanClearanceObstacleReader";
@@ -13,6 +12,7 @@ import type {
   IHumanClearanceSubjectReader,
 } from "./IHumanClearanceSubjectReader";
 import { prepareHumanClearanceSubjectsEntity } from "./prepareHumanClearanceSubjectsEntity";
+import { prepareHumanClearanceSubjectsEntityMissing as missing } from "./prepareHumanClearanceSubjectsEntityMissing";
 import {
   prepareHumanClearanceSubjectsObstacles,
 } from "./prepareHumanClearanceSubjectsObstacles";
@@ -47,7 +47,9 @@ export function prepareHumanClearanceSubjectsLay(
       }),
     };
   }
-  const id: string = subject.type === "entity" ? subject.entity : subject.subject;
+  const id: string = subject.type === "entity"
+    ? subject.entity
+    : subject.subject;
   let bound: IHumanClearanceSubjectReader | undefined;
   return {
     get profile(): IHumanClearanceSubjectReader["profile"] {
@@ -55,7 +57,9 @@ export function prepareHumanClearanceSubjectsLay(
     },
     read(t: number): ReturnType<IHumanClearanceSubjectReader["read"]> {
       bound ??= prepareHumanClearanceSubjectsEntity(context, id);
-      return bound === undefined ? missing(id, context.subject, t) : bound.read(t);
+      return bound === undefined
+        ? missing(id, context.subject, t)
+        : bound.read(t);
     },
   };
 }

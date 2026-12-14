@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IPrepareSplitForkSkinReading } from "./IPrepareSplitForkSkinReading";
 import type { PrepareSplitForkSkinJet } from "./PrepareSplitForkSkinJet";

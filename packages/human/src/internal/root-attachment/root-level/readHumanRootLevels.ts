@@ -31,25 +31,27 @@ export function readHumanRootLevels(
   );
   const levels: number[] = points.map(field.value);
   const derivatives: IAutoMovieHumanF1NativeRoot.ILevelOriginal["derivatives"] =
-    charts.map((at: readonly [number, number], k: number): IAutoMovieHumanF1NativeRoot.ILevelOriginal["derivatives"][number] => {
-      const sampled: ReturnType<typeof reader.jet> = reader.jet(at[0], at[1]);
-      if (!sampled.success) return sampled;
-      const jet: IAutoMovieSolidSurface.IJet = sampled.value;
-      const c: number = (2 * Math.PI * k) / input.count;
-      const ray: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-        AutoMovieEngineSolidVector.scale(
-          jet.u,
-          input.loop.semi.stationMetres * 1000 * Math.cos(c),
-        ),
-        AutoMovieEngineSolidVector.scale(
-          jet.v,
-          input.loop.sense * input.loop.semi.phaseRadians * Math.sin(c),
-        ),
-      );
-      return {
-        ...sampled,
-        value: AutoMovieEngineSolidVector.dot(field.gradient(points[k]!), ray),
-      };
-    });
+    charts.map(
+      (at: readonly [number, number], k: number): IAutoMovieHumanF1NativeRoot.ILevelOriginal["derivatives"][number] => {
+        const sampled: ReturnType<typeof reader.jet> = reader.jet(at[0], at[1]);
+        if (!sampled.success) return sampled;
+        const jet: IAutoMovieSolidSurface.IJet = sampled.value;
+        const c: number = (2 * Math.PI * k) / input.count;
+        const ray: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(
+            jet.u,
+            input.loop.semi.stationMetres * 1000 * Math.cos(c),
+          ),
+          AutoMovieEngineSolidVector.scale(
+            jet.v,
+            input.loop.sense * input.loop.semi.phaseRadians * Math.sin(c),
+          ),
+        );
+        return {
+          ...sampled,
+          value: AutoMovieEngineSolidVector.dot(field.gradient(points[k]!), ray),
+        };
+      },
+    );
   return { metric, levels, derivatives };
 }

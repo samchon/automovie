@@ -166,13 +166,15 @@ export function prepareNavigationMesh(
       : undefined;
     const cost: number | undefined = link.cost ?? length;
     if (cost !== undefined && (!Number.isFinite(cost) || cost < 0)) {
-      errors.push(navigationConstraintError(
-        `$input.links[${index}].cost`,
-        "range",
-        cost,
-        "A finite nonnegative link cost",
-        "Use a finite nonnegative link cost.",
-      ));
+      errors.push(
+        navigationConstraintError(
+          `$input.links[${index}].cost`,
+          "range",
+          cost,
+          "A finite nonnegative link cost",
+          "Use a finite nonnegative link cost.",
+        ),
+      );
       continue;
     }
     if (cost === undefined || length === undefined) continue;
@@ -185,7 +187,10 @@ export function prepareNavigationMesh(
   }
   if (mesh === null || holds === null || errors.length !== 0)
     return { success: false, value: null, errors };
-  const clear: AutoMovieEngineNavigationMesh.IPrepared["clear"] = prepareClear(mesh.cells, y);
+  const clear: AutoMovieEngineNavigationMesh.IPrepared["clear"] = prepareClear(
+    mesh.cells,
+    y,
+  );
   const corridor: ReturnType<typeof prepareWalkingCorridor> = crossings.length === 0
     ? prepareWalkingCorridor(mesh.cells, y)
     : null;
@@ -455,8 +460,16 @@ function nearestProjection(
   let budget: number = within;
   const dy: number = point.y - y;
   for (const cell of cells) {
-    const x: number = AutoMovieEngineMath.clamp(point.x, cell.min.x, cell.max.x);
-    const z: number = AutoMovieEngineMath.clamp(point.z, cell.min.z, cell.max.z);
+    const x: number = AutoMovieEngineMath.clamp(
+      point.x,
+      cell.min.x,
+      cell.max.x,
+    );
+    const z: number = AutoMovieEngineMath.clamp(
+      point.z,
+      cell.min.z,
+      cell.max.z,
+    );
     const reach: number = Math.hypot(x - point.x, dy, z - point.z);
     if (reach < budget || (reach === budget && best === null)) {
       const projected: IAutoMovieVector3 = { x, y, z };
@@ -526,8 +539,14 @@ function prepareRoute(
       let length: number = 0;
       for (let i: number = 1; i < waypoints.length; ++i)
         length += distance(waypoints[i - 1]!, waypoints[i]!);
-      const value: AutoMovieEngineNavigationMesh.IRoute = { waypoints, length, links: [] };
-      return toOnMesh ? { success: true, value: { type: "complete", route: value } } : refused(value);
+      const value: AutoMovieEngineNavigationMesh.IRoute = {
+        waypoints,
+        length,
+        links: [],
+      };
+      return toOnMesh
+        ? { success: true, value: { type: "complete", route: value } }
+        : refused(value);
     }
     const queue: IBinaryMinHeap<IQueueEntry> = createBinaryMinHeap(
       (a: IQueueEntry, b: IQueueEntry): boolean =>
@@ -607,7 +626,9 @@ function prepareRoute(
         return best < Infinity;
       },
     );
-    return endpoint === null ? refused() : refused(buildRoute(nodes, previous, from, endpoint, goal));
+    return endpoint === null
+      ? refused()
+      : refused(buildRoute(nodes, previous, from, endpoint, goal));
   };
 }
 

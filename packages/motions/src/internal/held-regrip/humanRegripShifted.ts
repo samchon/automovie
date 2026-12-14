@@ -28,7 +28,11 @@ export function prepareHumanRegripShift(
   socket: IAutoMovieVector3,
   filmTime: number = context.offset,
 ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-  const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop, site, filmTime);
+  const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
+    prop,
+    site,
+    filmTime,
+  );
   if (!grasp.success) return grasp;
   const wrist: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(
     context.body,

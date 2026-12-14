@@ -16,6 +16,11 @@ export function baseCrabWalk<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const planned: ReturnType<typeof planHumanCrabWalk<Instant>> = planHumanCrabWalk(context, props);
-  return planned.success ? { ...planned, value: prepareHumanPlan(planned.value) } : planned;
+  const planned: ReturnType<typeof planHumanCrabWalk<Instant>> = planHumanCrabWalk(
+    context,
+    props,
+  );
+  return planned.success
+    ? { ...planned, value: prepareHumanPlan(planned.value) }
+    : planned;
 }

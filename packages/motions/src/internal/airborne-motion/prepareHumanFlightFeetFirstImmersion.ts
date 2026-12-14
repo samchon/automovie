@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
@@ -9,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { measureHumanFlightFeetFirstImmersion } from "./measureHumanFlightFeetFirstImmersion";
 import { prepareHumanFlightMeasuredLineup } from "./prepare-human-flight-dive-lineup/prepareHumanFlightMeasuredLineup";
 import { prepareHumanFlightMeasuredImmersion } from "./prepare-human-flight-water-immersion/prepareHumanFlightMeasuredImmersion";
@@ -20,7 +20,11 @@ export function prepareHumanFlightFeetFirstImmersion(
   resolveSupportHeight: () => IAutoMovieResult<number, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IPreparedFeetFirstWaterEntry, IAutoMovieMotionError, null> {
   const { release } = props;
-  const measured = measureHumanFlightFeetFirstImmersion(context, props, resolveSupportHeight);
+  const measured = measureHumanFlightFeetFirstImmersion(
+    context,
+    props,
+    resolveSupportHeight,
+  );
   if (!measured.success) return measured;
   const { entry, takeoff, certifyLineup, highestGap, admitPatch } = measured.value;
   const rootFromHips: IAutoMovieVector3 =
@@ -56,12 +60,12 @@ export function prepareHumanFlightFeetFirstImmersion(
     );
     if (!dry.success) return dry;
     const wet = prepareHumanFlightMeasuredImmersion(
-        release,
-        entry,
-        { start, stop, end: phases.end },
-        { highestGap, startHips, rootFromHips, admitStop: admitPatch },
-        context.offset,
-      );
+      release,
+      entry,
+      { start, stop, end: phases.end },
+      { highestGap, startHips, rootFromHips, admitStop: admitPatch },
+      context.offset,
+    );
     if (!wet.success) return withContactWarnings({ ...wet, value: dry.value }, dry);
     const warnings = [...(dry.warnings ?? []), ...(wet.warnings ?? [])];
     return {

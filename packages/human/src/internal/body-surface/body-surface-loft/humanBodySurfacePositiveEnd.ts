@@ -1,5 +1,9 @@
 import { AutoMovieEngineLoftSection } from "@automovie/engine";
-import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanBodySurfaceReadEndHeight } from "../body-surface-read/humanBodySurfaceReadEndHeight";
 

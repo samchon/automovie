@@ -11,8 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
 import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
@@ -20,7 +21,6 @@ import type { IPlaceRideFeetSupports } from "./IPlaceRideFeetSupports";
 import { placeRideFeetRetain } from "./placeRideFeetRetain";
 import { enteringBall } from "./placeRideFeetSupports-operations/enteringBall";
 import { placeRideFeetPlacedRideFoot } from "./placeRideFeetSupports-operations/placeRideFeetPlacedRideFoot";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Distinguish acquired supports from an existing plant or pedal.

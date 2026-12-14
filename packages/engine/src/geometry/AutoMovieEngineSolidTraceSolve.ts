@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieGeometryError,
   AutoMovieSolidChartVector4,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,

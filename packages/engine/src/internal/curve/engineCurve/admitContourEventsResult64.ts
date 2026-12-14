@@ -34,8 +34,8 @@ export function admitContourEventsResult64(
   const events: IAutoMovieContourLoft64.IEvent[] = [];
   for (const [index, event] of input.events.entries()) {
     const before: IAutoMovieContourLoft64.ISection | undefined = sections.get(
-        event?.beforeMm,
-      ),
+      event?.beforeMm,
+    ),
       after: IAutoMovieContourLoft64.ISection | undefined = sections.get(
         event?.afterMm,
       );

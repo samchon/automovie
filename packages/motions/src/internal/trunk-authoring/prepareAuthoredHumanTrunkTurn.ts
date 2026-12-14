@@ -11,10 +11,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
-
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanJointChange } from "../prepared-tracks/prepareHumanJointChange";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
@@ -24,8 +24,7 @@ import { prepareHumanTrunkPoseTwistRoom } from "../trunk-pose/prepareHumanTrunkP
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
 
 /**
  * Turns the trunk about the vertical by a yaw, or toward a target.
@@ -39,7 +38,9 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.ITurn<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const timed: ReturnType<typeof props.phases.influence> = props.phases.influence(props);
+  const timed: ReturnType<typeof props.phases.influence> = props.phases.influence(
+    props,
+  );
   if (!timed.success) return timed;
   const influence: IAutoMovieMotionInfluence = timed.value;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
@@ -51,7 +52,10 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
   const opening: IAutoMovieMotionHumanPosture = initial.value;
   const oriented: ReturnType<typeof prepareAuthoredHumanTrunkDirection> =
     prepareAuthoredHumanTrunkDirection(
-      context, props.by.type === "yaw" ? undefined : props.by, opening, influence.start,
+      context,
+      props.by.type === "yaw" ? undefined : props.by,
+      opening,
+      influence.start,
     );
   if (!oriented.success) return withContactWarnings(oriented, timed, initial);
   const direction: IAuthoredHumanTrunkDirection = oriented.value;
@@ -74,7 +78,10 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
   const yaw: IAuthoredHumanTrunkDirection["azimuth"] =
     degrees === undefined
       ? direction.azimuth
-      : (): ReturnType<IAuthoredHumanTrunkDirection["azimuth"]> => ({ success: true, value: degrees });
+      : (): ReturnType<IAuthoredHumanTrunkDirection["azimuth"]> => ({
+          success: true,
+          value: degrees,
+        });
   const first: ReturnType<typeof yaw> = yaw(opening, influence.start);
   if (!first.success) return withContactWarnings(first, timed, initial, oriented);
   const initialYaw: number = first.value;

@@ -14,19 +14,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { FIT_CLEAR_ARM_POSE_STEP } from "../arm-pose-planning/FIT_CLEAR_ARM_POSE_STEP";
 import type { IFitClearArmPoseProps } from "../arm-pose-planning/IFitClearArmPoseProps";
 import type { IFitClearArmPoseReach } from "../arm-pose-planning/IFitClearArmPoseReach";
-import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanHandOf } from "./humanHandOf";
 import type { Live } from "./prepare-fit-clear-arm-pose/Live";
 import { prepareGoal } from "./prepare-fit-clear-arm-pose/prepareGoal";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-
-type IArmPoseResult = IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>;
 
 /**
  * Whether one posture's arm goals have a clear arm pose, judged by the arm
@@ -65,7 +63,9 @@ export function prepareFitClearArmPose(
   const { body, side, second, grasp }: typeof fixed = fixed;
   const sides: readonly AutoMovieHumanSide[] =
     second === undefined ? [side] : [side, second];
-  const selected: readonly ReturnType<typeof prepareGoal>[] = sides.map(prepareGoal);
+  const selected: readonly ReturnType<typeof prepareGoal>[] = sides.map(
+    prepareGoal,
+  );
   const hands: readonly AutoMovieHumanoidBone[] = sides.map(humanHandOf);
   const requested: readonly AutoMovieHumanoidBone[] =
     second === side ? [humanHandOf(side)] : hands;
@@ -87,7 +87,9 @@ export function prepareFitClearArmPose(
     }
     if (errors.length !== 0) return { success: false, value: null, errors };
     const reach: IFitClearArmPoseReach | undefined = props.reach;
-    const opening: ReturnType<typeof resolve> | undefined = reach === undefined ? resolve(props.posture) : undefined;
+    const opening: ReturnType<typeof resolve> | undefined = reach === undefined
+      ? resolve(props.posture)
+      : undefined;
     if (opening?.admission?.success === false) return opening.admission;
     const seed: IAutoMoviePose = reach?.entry ?? opening!.pose;
     const ready: number = reach?.seconds ?? 0;
@@ -133,7 +135,9 @@ export function prepareFitClearArmPose(
               ],
             }),
     });
-    const prepared: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(traced);
+    const prepared: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+      traced,
+    );
     return withContactWarnings(
       prepared.success
         ? { ...prepared, value: prepared.value.posture(relax) }
@@ -142,3 +146,5 @@ export function prepareFitClearArmPose(
     );
   };
 }
+
+type IArmPoseResult = IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>;

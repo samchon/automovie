@@ -18,11 +18,14 @@ export function planHammerTurnHeld(
   release: boolean,
 ): IAutoMovieResult<IHammerTurnHeldPlan, IAutoMovieMotionError, null> {
   const { prop, support, freedom }: IAutoMovieMotionHumanHammerTurn.IImplement = implement;
-  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
-    prop,
-    ...(implement.hand === undefined ? {} : { side: implement.hand }),
-    axis: "implement.prop",
-  });
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    {
+      prop,
+      ...(implement.hand === undefined ? {} : { side: implement.hand }),
+      axis: "implement.prop",
+    },
+  );
   if (!held.success) return held;
   const lead: AutoMovieHumanSide = held.value;
   const value: IHammerTurnHeldPlan = {

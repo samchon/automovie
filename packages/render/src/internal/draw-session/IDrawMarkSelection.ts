@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieMark } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieMark,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 

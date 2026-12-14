@@ -1,5 +1,3 @@
-import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
-import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionProfile,
@@ -12,10 +10,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import { admitFixtureLanding } from "../fixtureAdmission-operations/admitFixtureLanding";
 import { admitFixturePrismaticJoint } from "../fixtureAdmission-operations/admitFixturePrismaticJoint";
 import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 import { admitFixtureSlide } from "../fixtureAdmission-operations/admitFixtureSlide";
+import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
 import type { IDoorMove } from "./elevator-operations/IDoorMove";
 import { prepareDoorShare } from "./elevator-operations/prepareDoorShare";
 
@@ -169,5 +169,7 @@ export function elevator<Link extends string>(
       cycles: [],
       instants,
   };
-  return failure === null ? { success: true, value } : refuseFixture(props, "elevator", refusalTime, failure, value);
+  return failure === null
+    ? { success: true, value }
+    : refuseFixture(props, "elevator", refusalTime, failure, value);
 }

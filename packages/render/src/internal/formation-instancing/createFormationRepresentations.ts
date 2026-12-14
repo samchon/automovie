@@ -38,8 +38,11 @@ export function createFormationRepresentations(
       );
       if (model === undefined) {
         errors.push({
-          domain: "constraint", kind: "type", severity: "error",
-          path: `$input.formation.lod[${index}].runtimeModel`, value: lod.runtimeModel,
+          domain: "constraint",
+          kind: "type",
+          severity: "error",
+          path: `$input.formation.lod[${index}].runtimeModel`,
+          value: lod.runtimeModel,
           expected: "A declared runtime model for the formation tier",
           reason: `Formation "${input.formation.id}" LOD "${lod.tier}" references missing runtime model "${lod.runtimeModel}".`,
           fix: "Supply a runtime model for this tier or name a different supplied model.",

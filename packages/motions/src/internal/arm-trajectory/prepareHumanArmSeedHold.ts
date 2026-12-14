@@ -12,6 +12,8 @@ import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 import { HumanArmWristShell } from "../arm-shape/HumanArmWristShell";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "./HUMAN_ARM_SEED_RESTARTS_RESTARTS";
 import type { IProblem as IHumanArmSeedProblem } from "./clearance/human-arm-seed/IProblem";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
@@ -33,8 +35,6 @@ import {
 import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";
 import { prepareHumanArmTrajectoryEvaluate } from "./solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareOptimise } from "./timing/human-arm-optimiser/prepareOptimise";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * The arms' configuration at one waypoint of the hold with every hand on its
@@ -86,7 +86,7 @@ export function prepareHumanArmSeedHold(
   );
   const errors: IAutoMovieMotionError[] = [];
   for (const [a, envelope] of envelopes.entries()) {
-      if (envelope !== undefined && envelope.beyond > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+    if (envelope !== undefined && envelope.beyond > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         errors.push(toHumanMotionError({
           kind: "reach",
           axis: "region",

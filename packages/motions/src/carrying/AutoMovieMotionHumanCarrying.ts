@@ -7,8 +7,8 @@ import type {
 
 import { carryingCarry } from "../internal/carrying/carryingCarry";
 import { carryingCarryBox } from "../internal/carrying/carryingCarryBox";
-import { carryingCarryTray } from "../internal/carrying/carryingCarryTray";
 import { carryingCarryHang } from "../internal/carrying/carryingCarryHang";
+import { carryingCarryTray } from "../internal/carrying/carryingCarryTray";
 import { carryingTurn } from "../internal/carrying/carryingTurn";
 import type { AutoMovieMotionHumanLocomotion } from "../locomotion/AutoMovieMotionHumanLocomotion";
 
@@ -46,7 +46,8 @@ export namespace AutoMovieMotionHumanCarrying {
 
   /** The held prop, its two gripped sites and the turn's heading and window. */
   export interface ITurn
-    extends Pick<IParams, "prop" | "leftSite" | "rightSite">,
+    extends
+      Pick<IParams, "prop" | "leftSite" | "rightSite">,
       Omit<AutoMovieMotionHumanLocomotion.ITurnInPlace, "wait"> {}
 
   /** The loads hanging from the hands and the carry's seconds. */

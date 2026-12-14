@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { fastenAffordance } from "./fastenAffordance";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { fastenAffordance } from "./fastenAffordance";
 
 /** Admit a stationary rigid prop for the straight, world-space stroke. */
 export function fixedFastenProp(
@@ -13,7 +13,11 @@ export function fixedFastenProp(
   axis: string,
   time: number = 0,
 ): ReturnType<typeof readHumanPropBinding> {
-  const read: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject, time);
+  const read: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+    time,
+  );
   if (!read.success) return read;
   const reader: IAutoMovieMotionHumanPropReader = read.value;
   const prop: IAutoMovieMotionHumanPropReader["prop"] = reader.prop;

@@ -5,9 +5,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import type { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
 import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
-import type { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
 import type { Floor } from "./Floor";
 import type { ISupportPinFloor } from "./ISupportPinFloor";

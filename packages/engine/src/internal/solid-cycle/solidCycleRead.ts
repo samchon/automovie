@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidCycle } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidCycle,
+} from "@automovie/interface";
 
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import { solidCycleOn } from "./solidCycleOn";
@@ -17,7 +21,12 @@ export function solidCycleRead(
   if (curve === undefined || cycle.kind === "hole" || cycle.kind === "island")
     return { success: true, value: solidCycleReadPolyline(cycle, u, v, period, prepared) };
   let count: number = 0;
-  for (const crossing of solidCycleWindingCrossings(cycle, v, period, prepared)) {
+  for (const crossing of solidCycleWindingCrossings(
+    cycle,
+    v,
+    period,
+    prepared,
+  )) {
     let on = prepared?.on?.[crossing.index];
     if (on === undefined) {
       const at = solidCycleOn(

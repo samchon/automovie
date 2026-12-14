@@ -1,22 +1,22 @@
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanClimbStairsFlight,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   prepareHumanFootPoint,
 } from "../dance-choreography/prepareHumanFootPoint";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import {
   prepareHumanFrameLocal,
 } from "../reference-frames/prepareHumanFrameLocal";
 import type { FlightBody } from "./prepare-climb-stairs-flight-flight/FlightBody";
 import type { IFlightToe } from "./prepare-climb-stairs-flight-flight/IFlightToe";
 import { footOf } from "./prepare-climb-stairs-flight-flight/footOf";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /*
  * The flight of stairs a climb is planned on: its shape as the author gives it,
@@ -55,10 +55,20 @@ export function prepareClimbStairsFlightFlight(
     const riser: number = params.riser ?? 0.17;
     const tread: number = params.tread ?? 0.28;
     const height: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-      "riser", riser, { kind: "range", minimum: 0, maximum: highest, unit: "m", open: "minimum" },
+      "riser",
+      riser,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: highest,
+        unit: "m",
+        open: "minimum",
+      },
     );
     const depth: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-      "tread", tread, { kind: "range", minimum: shallowest, maximum: null, unit: "m" },
+      "tread",
+      tread,
+      { kind: "range", minimum: shallowest, maximum: null, unit: "m" },
     );
     if (!height.success || !depth.success)
       return {

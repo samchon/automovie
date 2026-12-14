@@ -1,16 +1,16 @@
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionFrameSample,
-  IAutoMovieResult,
   IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";

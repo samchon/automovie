@@ -102,7 +102,9 @@ async function readCheckout(
   checkout: string,
   folders: string[],
 ): Promise<readonly [string, readonly (readonly [string, string | null])[]]> {
-  const selected: string[] = [...folders].sort(AutoMovieEngineText.compareCodeUnits);
+  const selected: string[] = [...folders].sort(
+    AutoMovieEngineText.compareCodeUnits,
+  );
   let revision: string;
   try {
     revision = git(checkout, ["rev-parse", "--verify", "HEAD"]).trim();

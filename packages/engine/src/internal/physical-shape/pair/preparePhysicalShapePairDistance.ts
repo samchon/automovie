@@ -135,7 +135,9 @@ function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
       hz < 1e140 &&
       boundRadius > 1e-140;
   } else {
-    const hull: IAutoMoviePhysicalHullFaces.IHull = readPhysicalShapeHull(shape);
+    const hull: IAutoMoviePhysicalHullFaces.IHull = readPhysicalShapeHull(
+      shape,
+    );
     wires = readPhysicalShapeWires(shape);
     const vertices: readonly IAutoMovieVector3[] = hull.vertices;
     const count: number = vertices.length;
@@ -474,8 +476,7 @@ function solveConvexPairGjk(
       if (duplicate) return vDotW > 0 ? vLen - radiusSum : Number.NaN;
 
       simplex.vertices[simplex.size++] = next;
-      if (!reduceHullSegmentSimplex(simplex, reduced, work))
-        return Number.NaN;
+      if (!reduceHullSegmentSimplex(simplex, reduced, work)) return Number.NaN;
       const u: IAutoMovieVector3 = combineHullSegmentSimplex(reduced, work.ray);
       const uu: number = u.x * u.x + u.y * u.y + u.z * u.z;
       if (uu >= vv) return vDotW > 0 ? vLen - radiusSum : Number.NaN;

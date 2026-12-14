@@ -35,9 +35,15 @@ export function admitProductionFrameRate(
         fix: "Use positive integers for both terms of the frame rate.",
       });
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const divisor: number = greatestCommonDivisor(input.numerator, input.denominator);
+  const divisor: number = greatestCommonDivisor(
+    input.numerator,
+    input.denominator,
+  );
   return {
     success: true,
-    value: { numerator: input.numerator / divisor, denominator: input.denominator / divisor },
+    value: {
+      numerator: input.numerator / divisor,
+      denominator: input.denominator / divisor,
+    },
   };
 }

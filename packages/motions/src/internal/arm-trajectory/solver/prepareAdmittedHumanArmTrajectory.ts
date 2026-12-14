@@ -70,7 +70,12 @@ export function prepareAdmittedHumanArmTrajectory(
       ),
     );
   return prepareLaidHumanArmTrajectory(
-    { problem: read, of, context: of(read), ...(mirrored ? { mirrored: true } : {}) },
+    {
+      problem: read,
+      of,
+      context: of(read),
+      ...(mirrored ? { mirrored: true } : {}),
+    },
     held,
     tempo,
     inheritedPace,

@@ -8,5 +8,14 @@ export function clearanceFinding(
   reason: string,
   fix: string,
 ): IAutoMovieConstraintError {
-  return { domain: "constraint", kind, severity: "error", path, value, expected: reason, reason, fix };
+  return {
+    domain: "constraint",
+    kind,
+    severity: "error",
+    path,
+    value,
+    expected: reason,
+    reason,
+    fix,
+  };
 }

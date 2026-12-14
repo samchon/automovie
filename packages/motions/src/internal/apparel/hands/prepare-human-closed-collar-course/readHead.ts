@@ -3,8 +3,8 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieResult,
   IAutoMovieRigidTransform,

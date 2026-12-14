@@ -12,6 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { PUSH as STEP_OVER_PUSH } from "../body-kinematics/step-over/PUSH";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IObstacle as IHumanObstacleObstacle } from "../obstacle-clearance/human-obstacle/IObstacle";
 import type { ILanding as IStepOverLandingLanding } from "../obstacle-clearance/step-over-landing/ILanding";
 import type { ISwing as IStepOverPathSwingSwing } from "../obstacle-clearance/step-over-path-swing/ISwing";
@@ -26,7 +27,6 @@ import type { IOfFootAtResult } from "./step-over-path/IOfFootAtResult";
 import type { IPlan as IStepOverPathPlan } from "./step-over-path/IPlan";
 import type { IWindow } from "./step-over-path/IWindow";
 import { measureStart } from "./step-over-path/measureStart";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The footprints, timing and swings of a step over.
@@ -52,7 +52,11 @@ export function stepOverPath(
   );
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const yaw: number = context.entry.posture.yaw;
-  const measured: ReturnType<typeof measureStart> = measureStart(context, obstacle, lead);
+  const measured: ReturnType<typeof measureStart> = measureStart(
+    context,
+    obstacle,
+    lead,
+  );
   if (!measured.success) return measured;
   const { feet, origin, framed, leg, heelRoom, farthestLanding: farthest, standOff } = measured.value;
   const { minimum: toes, actual: near } = standOff;

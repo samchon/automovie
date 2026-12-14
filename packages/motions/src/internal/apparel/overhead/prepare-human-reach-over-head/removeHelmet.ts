@@ -35,7 +35,10 @@ export function removeHelmet<Instant extends string>(
     },
     route,
   );
-  const warnings: readonly IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(bearing.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(prepared.warnings ?? []),
+    ...(bearing.warnings ?? []),
+  ];
   if (!bearing.success) return { ...bearing, warnings };
   const value: IAutoMovieMotionHumanPreparedPart = {
     ...bearing.value,
@@ -45,5 +48,7 @@ export function removeHelmet<Instant extends string>(
       { name: "carried", time: route.carried },
     ],
   };
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

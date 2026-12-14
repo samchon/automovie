@@ -5,11 +5,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { readHumanPerformanceWhere } from "../action-placement/readHumanPerformanceWhere";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { createHumanScheduleRefusal } from "../performance-schedule/createHumanScheduleRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { DemandAxis } from "./prepare-place-demanded-human-performer/DemandAxis";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { readHumanPerformanceWhere } from "../action-placement/readHumanPerformanceWhere";
-import { createHumanScheduleRefusal } from "../performance-schedule/createHumanScheduleRefusal";
 
 /**
  * Place a person a waiting part of an open parallel group holds before a read
@@ -70,14 +70,19 @@ export function preparePlaceDemandedHumanPerformer(
         );
       if (diagnosed !== undefined)
         return { ...diagnosed, severity: error.severity, source: error };
-      return toHumanMotionError({
-        kind: "participant",
-        axis: axis(),
-        value: subject,
-        reason: error.reason,
-        fix: error.fix,
-        source: error,
-      }, error.location?.filmTime ?? t, error.location?.point, error.severity);
+      return toHumanMotionError(
+        {
+          kind: "participant",
+          axis: axis(),
+          value: subject,
+          reason: error.reason,
+          fix: error.fix,
+          source: error,
+        },
+        error.location?.filmTime ?? t,
+        error.location?.point,
+        error.severity,
+      );
     }
     function unplaced(): boolean {
       return (
@@ -116,10 +121,19 @@ export function preparePlaceDemandedHumanPerformer(
           reason: `reading ${subject} at ${t.toFixed(2)} s needs ${subject}'s next actions placed, and those read this action in turn: the two read each other`,
           fix: "put the two performers' actions in one parallel group, where each reads the other as far as the other's actions are placed, or let one read the other a reaction time earlier",
         }, t, segments.at(-1)?.context.entry.posture.root ?? person.initial.root);
-        return { success: false, value: null, errors: [error], ...(warnings.length === 0 ? {} : { warnings }) };
+        return {
+          success: false,
+          value: null,
+          errors: [error],
+          ...(warnings.length === 0 ? {} : { warnings }),
+        };
       }
       break;
     }
-    return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value: undefined,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   };
 }

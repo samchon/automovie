@@ -11,5 +11,7 @@ import { bindSpacecraftCourse } from "./bindSpacecraftCourse";
 export function orbit<Link extends string>(props: AutoMovieMotionSpacecraft.IOrbit<Link>): AutoMovieMotionSpacecraft.IResult<Link> {
   const course: ReturnType<typeof AutoMovieEngineMotionOrbit.prepare> =
     AutoMovieEngineMotionOrbit.prepare(props.course);
-  return bindSpacecraftCourse(props.entity, course, { filmTime: props.course.epoch });
+  return bindSpacecraftCourse(props.entity, course, {
+    filmTime: props.course.epoch,
+  });
 }

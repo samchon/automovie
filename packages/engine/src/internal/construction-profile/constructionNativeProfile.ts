@@ -1,16 +1,16 @@
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieConstructionNativeProfile,
   IAutoMovieConstructionProfile,
   IAutoMovieConstructionProfileGuide,
   IAutoMovieConstructionProfileSource,
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
   IAutoMovieViewPart,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftSectionNative } from "../../geometry/AutoMovieEngineLoftSectionNative";

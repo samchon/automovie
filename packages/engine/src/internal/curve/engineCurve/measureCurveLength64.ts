@@ -6,8 +6,8 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { measure as measureCurveLengthQuadrature64 } from "../engineCurveLengthQuadrature64/measure";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { measure as measureCurveLengthQuadrature64 } from "../engineCurveLengthQuadrature64/measure";
 
 /**
  * Estimate a curve's length and panel discrepancy in millimetres.
@@ -34,7 +34,12 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
     if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a || b - a === Infinity)
       return reject("Curve length needs increasing representable domains", "$input.pieces.domain", piece.domain);
   }
-  const estimate = measureCurveLengthQuadrature64(pieces, subdivisions, true, true);
+  const estimate = measureCurveLengthQuadrature64(
+    pieces,
+    subdivisions,
+    true,
+    true,
+  );
   if (!estimate.success) return estimate;
   const warnings = estimate.warnings;
   const measured = estimate.value;
@@ -74,7 +79,10 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
     observed?: unknown,
     warnings?: readonly ErrorT[],
   ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError | ErrorT> {
-    const failure = refuseGeometry("measurement", reason, { path, value: observed });
+    const failure = refuseGeometry("measurement", reason, {
+      path,
+      value: observed,
+    });
     return warnings === undefined ? failure : { ...failure, warnings };
   }
 }

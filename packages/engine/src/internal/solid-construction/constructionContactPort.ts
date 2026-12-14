@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionPort,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -87,26 +87,29 @@ export function constructionContactPort(
     clearance,
   );
   if (rail === null) return { success: true, value: null };
-  return { success: true, value: {
-    type: "port",
-    name: node.name,
-    band: node.name,
-    host: node.host,
-    hostFace: node.seed.hostFace,
-    part: node.part,
-    partFace: node.seed.partFace,
-    partEnd: "bottom",
-    loop: {
-      centre: { station: pole[0] / 1000, phase: pole[1] / metric },
-      semi: { stationMetres: 0.001, phaseRadians: 1 / metric },
-      sense: 1,
-      shape,
+  return {
+    success: true,
+    value: {
+      type: "port",
+      name: node.name,
+      band: node.name,
+      host: node.host,
+      hostFace: node.seed.hostFace,
+      part: node.part,
+      partFace: node.seed.partFace,
+      partEnd: "bottom",
+      loop: {
+        centre: { station: pole[0] / 1000, phase: pole[1] / metric },
+        semi: { stationMetres: 0.001, phaseRadians: 1 / metric },
+        sense: 1,
+        shape,
+      },
+      rail: rail[0]! / 1000,
+      rails: rail.map((value: number): number => value / 1000),
+      count: outline.length,
+      rows: node.rows,
+      correspondence: "length",
+      ribbons: "column",
     },
-    rail: rail[0]! / 1000,
-    rails: rail.map((value: number): number => value / 1000),
-    count: outline.length,
-    rows: node.rows,
-    correspondence: "length",
-    ribbons: "column",
-  } };
+  };
 }

@@ -31,5 +31,7 @@ export function flightRotate<Instant extends string>(
   if (!clock.success) return clock;
   const prepared: ReturnType<typeof flightPrepareRotate> =
     flightPrepareRotate(context, props, clock.value);
-  return prepared.success ? { ...prepared, value: prepared.value.part } : prepared;
+  return prepared.success
+    ? { ...prepared, value: prepared.value.part }
+    : prepared;
 }

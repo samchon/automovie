@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanArmFrame,
   IAutoMovieHumanArmHandControls,
   IAutoMovieHumanArmSources,
@@ -9,7 +10,6 @@ import type {
   IAutoMovieHumanHandBones,
   IAutoMovieHumanHandParent,
   IAutoMovieHumanSourceDefinition,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -19,6 +19,7 @@ import { humanDigitInterimFinger } from "../../digit/digit-interim/humanDigitInt
 import { humanDigitWalkDefine } from "../../digit/digit-walk/humanDigitWalkDefine";
 import { humanHandAttachmentAttach } from "../../hand/hand-attachment/humanHandAttachmentAttach";
 import { humanHandParentFromControls } from "../../hand/hand-parent/humanHandParentFromControls";
+import { humanResultReason } from "../../result/humanResultReason";
 import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 import { humanArmFrameCreate } from "../arm-frame/humanArmFrameCreate";
 import { humanArmHandControlsCreate } from "../arm-hand-controls/humanArmHandControlsCreate";
@@ -26,7 +27,6 @@ import { humanArmInterimSites } from "../arm-interim/humanArmInterimSites";
 import { HUMAN_ARM_WALK_ORDER } from "../arm-walk/HUMAN_ARM_WALK_ORDER";
 import { humanArmWalkPrepare } from "../arm-walk/humanArmWalkPrepare";
 import { HUMAN_ARM_SOURCES_FINGERS } from "./HUMAN_ARM_SOURCES_FINGERS";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Prepare this side's actual arm laws once; no leg, foot, trunk or opposite

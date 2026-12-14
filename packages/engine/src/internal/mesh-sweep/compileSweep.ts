@@ -1,4 +1,7 @@
-import type { IAutoMovieSweep, IAutoMovieSweepSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSweep,
+  IAutoMovieSweepSurface,
+} from "@automovie/interface";
 
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { compileSweepResult } from "./compileSweepResult";

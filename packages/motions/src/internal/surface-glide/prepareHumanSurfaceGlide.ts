@@ -22,8 +22,8 @@ import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPo
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
 import { UP } from "../reference-frames/UP";
@@ -56,17 +56,33 @@ export function prepareHumanSurfaceGlide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const { body, entry, params }: typeof context = context;
-  const timed: ReturnType<typeof prepareSurfaceGlideClock> = prepareSurfaceGlideClock(params);
+  const timed: ReturnType<typeof prepareSurfaceGlideClock> = prepareSurfaceGlideClock(
+    params,
+  );
   if (!timed.success) return timed;
   const motionClock: ISurfaceGlideClock = timed.value;
   const { end, speed, braking } = motionClock;
-  const turned: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("turn", params.turn ?? 0, {
-    kind: "range", minimum: -180, maximum: 180, unit: "deg",
-  });
+  const turned: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "turn",
+    params.turn ?? 0,
+    {
+      kind: "range",
+      minimum: -180,
+      maximum: 180,
+      unit: "deg",
+    },
+  );
   if (!turned.success) return turned;
-  const graded: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("grade", params.grade ?? 0, {
-    kind: "range", minimum: -20, maximum: 20, unit: "deg",
-  });
+  const graded: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "grade",
+    params.grade ?? 0,
+    {
+      kind: "range",
+      minimum: -20,
+      maximum: 20,
+      unit: "deg",
+    },
+  );
   if (!graded.success) return graded;
   const turn: number = turned.value;
   const grade: number = graded.value;
@@ -119,7 +135,9 @@ export function prepareHumanSurfaceGlide(
     AutoMovieEngineQuaternion.prepareAxisAngle(LEFT)(grade),
   );
   const surface: IAutoMovieResult<IGlideSlope | undefined, IAutoMovieMotionError, null> =
-    slope === undefined ? { success: true, value: undefined } : prepareGlideSlope(context, slope, desired);
+    slope === undefined
+      ? { success: true, value: undefined }
+      : prepareGlideSlope(context, slope, desired);
   if (!surface.success) return surface;
   const deck: IGlideSlope | undefined = surface.value;
   const origin: IAutoMovieRigidTransform = {
@@ -170,17 +188,22 @@ export function prepareHumanSurfaceGlide(
             ),
           );
     if (!contact.success) return contact;
-    return { ...contact, value: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(contact.value, origin.position),
-    ) };
+    return {
+      ...contact,
+      value: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(contact.value, origin.position),
+      ),
+    };
   }
   const left: ReturnType<typeof foot> = foot(entry.feet.left, leftOffset);
   if (!left.success) return withContactWarnings(left, surface);
   const right: ReturnType<typeof foot> = foot(entry.feet.right, rightOffset);
   if (!right.success) return withContactWarnings(right, surface, left);
   const warnings: IAutoMovieMotionError[] = [
-    ...(surface.warnings ?? []), ...(left.warnings ?? []), ...(right.warnings ?? []),
+    ...(surface.warnings ?? []),
+    ...(left.warnings ?? []),
+    ...(right.warnings ?? []),
   ];
   const leftLocal: IAutoMovieVector3 = left.value;
   const rightLocal: IAutoMovieVector3 = right.value;

@@ -4,11 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  inverse,
-  multiply,
-  rotateVector,
-} from "../../rotation/quaternion";
+import { inverse, multiply, rotateVector } from "../../rotation/quaternion";
 import { axisAngle } from "../../rotation/quaternion/axisAngle";
 import {
   add,

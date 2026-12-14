@@ -22,11 +22,11 @@ import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
 import { GAMMA } from "./GAMMA";
-import { axisSlot } from "./axisSlot";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "./IJointProjectionScorer";
+import { axisSlot } from "./axisSlot";
 
 interface IScoreScratch {
   capacity: number;
@@ -82,8 +82,6 @@ let sharedBusy: boolean = false;
 const HALF_DEG2RAD: number = DEG2RAD * 0.5;
 const ONE_MINUS_GAMMA: number = 1 - GAMMA;
 const ERROR_FLOOR: number = 4 * Number.MIN_VALUE;
-const SCREEN_MARGIN: number = 1e-9;
-
 /**
  * Rank the analytic box projector's admitted candidates under the
  * normalized-dot, summation-error and nearest-reference tie policy. The query
@@ -1737,6 +1735,8 @@ export function prepareJointProjectionScores(
 
   return scorer;
 }
+
+const SCREEN_MARGIN: number = 1e-9;
 
 function sameDouble(a: number, b: number): boolean {
   return a === b

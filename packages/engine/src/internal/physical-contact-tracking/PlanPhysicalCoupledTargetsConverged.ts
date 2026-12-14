@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalCoupledTargetFit, IAutoMoviePoses } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalCoupledTargetFit,
+  IAutoMoviePoses,
+} from "@automovie/interface";
 
 export interface PlanPhysicalCoupledTargetsConverged extends Omit<
   IAutoMoviePhysicalCoupledTargetFit.IConverged,

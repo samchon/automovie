@@ -48,8 +48,13 @@ export async function precheckCamera(
         await shot.sample(filmTime);
       if (targets.length === 0) {
         const finding: IAutoMovieCameraError = {
-          domain: "camera", kind: "occlusion", severity: "warning", shot: shot.id,
-          path: shot.id, value: 0, expected: "One or more declared focus targets",
+          domain: "camera",
+          kind: "occlusion",
+          severity: "warning",
+          shot: shot.id,
+          path: shot.id,
+          value: 0,
+          expected: "One or more declared focus targets",
           reason: `No target was available for this camera sample in ${shot.id}`,
           fix: "Supply the active camera targets through the film's inspectionCamera reader",
           location: { filmTime },
@@ -62,16 +67,34 @@ export async function precheckCamera(
         scene.updateMatrixWorld();
         camera.updateWorldMatrix(true, false);
       }
-      const cameraScene: ICameraRayScene = prepareCameraRayScene(scene, camera, three);
+      const cameraScene: ICameraRayScene = prepareCameraRayScene(
+        scene,
+        camera,
+        three,
+      );
       for (const requirement of distinctCameraRequirements(targets)) {
-        const prepared: IPreparedCameraSubject = { readScreenBox: true, worldCurrent: true, three, cameraScene };
+        const prepared: IPreparedCameraSubject = {
+          readScreenBox: true,
+          worldCurrent: true,
+          three,
+          cameraScene,
+        };
         const result: IAutoMovieCameraInspection.IResult = observeCameraSubject(
-          { scene, camera, triangleBudget, ...requirement }, prepared,
+          { scene, camera, triangleBudget, ...requirement },
+          prepared,
         );
         const subject: string = requirement.path;
         const screenBox: IAutoMovieCameraError.IScreenBox | undefined = prepared.screenBox;
-        const screen: Pick<IAutoMovieCameraError, "screenBox"> = screenBox === undefined ? {} : { screenBox };
-        observations.push({ shot: shot.id, subject, filmTime, result, ...screen });
+        const screen: Pick<IAutoMovieCameraError, "screenBox"> = screenBox === undefined
+          ? {}
+          : { screenBox };
+        observations.push({
+          shot: shot.id,
+          subject,
+          filmTime,
+          result,
+          ...screen,
+        });
         if (result.occlusion.status === "witnesses" || result.occlusion.status === "not-applicable")
           measured.add(subject);
         if (result.occlusion.status === "witnesses") {
@@ -103,11 +126,17 @@ export async function precheckCamera(
             });
         } else if (result.occlusion.status === "unmeasured") {
           const finding: IAutoMovieCameraError = {
-            domain: "camera", kind: "occlusion", severity: "warning", shot: shot.id,
-            path: subject, value: result.occlusion.status, expected: "Visibility witnesses from the CPU check",
+            domain: "camera",
+            kind: "occlusion",
+            severity: "warning",
+            shot: shot.id,
+            path: subject,
+            value: result.occlusion.status,
+            expected: "Visibility witnesses from the CPU check",
             reason: `In ${shot.id}, the CPU check could not measure the target or its occlusion`,
             fix: "Inspect the subject path and verify the delivery pixels if the view is supported only by the renderer",
-            location: { subject, filmTime }, ...screen,
+            location: { subject, filmTime },
+            ...screen,
           };
           if (!unmeasured.has(subject)) unmeasured.set(subject, finding);
           warnings.push(finding);
@@ -160,6 +189,10 @@ export async function precheckCamera(
           reason: `No camera sample could grade visibility for ${subject} in ${shot.id}`,
         });
   }
-  const value: AutoMovieRenderInspectionCamera.IPrecheckReport = { observations };
-  return errors.length === 0 ? { success: true, value, warnings } : { success: false, value, errors, warnings };
+  const value: AutoMovieRenderInspectionCamera.IPrecheckReport = {
+    observations,
+  };
+  return errors.length === 0
+    ? { success: true, value, warnings }
+    : { success: false, value, errors, warnings };
 }

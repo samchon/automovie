@@ -17,13 +17,13 @@ import { captureMetricFrame as captureMetricFrameInternal } from "../internal/sc
 import { createMetricOrthographicCamera as createMetricOrthographicCameraInternal } from "../internal/scene-assembly/createMetricOrthographicCamera";
 import { createRenderSphereGeometry } from "../internal/scene-assembly/createRenderSphereGeometry";
 import { buildSceneSoftProps } from "../internal/soft-surface/buildSceneSoftProps";
+import type { AutoMovieRenderTextureResolver } from "./AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderBuildPropArticulationProps } from "./IAutoMovieRenderBuildPropArticulationProps";
 import type { IAutoMovieRenderBuiltPropArticulation } from "./IAutoMovieRenderBuiltPropArticulation";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPixelPoint } from "./IAutoMovieRenderPixelPoint";
 import type { IAutoMovieRenderPlantingObject } from "./IAutoMovieRenderPlantingObject";
 import type { IAutoMovieRenderSceneObject } from "./IAutoMovieRenderSceneObject";
-import type { AutoMovieRenderTextureResolver } from "./AutoMovieRenderTextureResolver";
 
 /** Public operations for Auto Movie Render Scene Layout. */
 export namespace AutoMovieRenderSceneLayout {

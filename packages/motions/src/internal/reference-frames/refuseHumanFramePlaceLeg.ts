@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTargetPlace } from "@automovie/interface";
+
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** A leg can use only the hanging place. */

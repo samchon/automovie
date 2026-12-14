@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
@@ -176,17 +176,20 @@ export function createConstructionWidthsLaw(
           : createConstructionWidthsPeriodic(width.caps, 0);
       const values: number[] = [];
       for (const p of curve.curve.points) {
-          const sampled =
+        const sampled =
             side === "part"
               ? curve.part.jet(p.s, p.phi)
               : curve.host.faces[p.face]!.jet(p.y, p.theta);
-          if (!sampled.success) return sampled;
-          const k: number = createConstructionWidthsAcross(sampled.value, p.tangent);
+        if (!sampled.success) return sampled;
+        const k: number = createConstructionWidthsAcross(
+          sampled.value,
+          p.tangent,
+        );
           // The end bound: a share of the station distance to the rail surface's nearer end, so a rail near a pole stays on the surface.
-          const surface: IAutoMovieSolidSurface =
+        const surface: IAutoMovieSolidSurface =
             side === "part" ? curve.part : curve.host.faces[p.face]!;
-          const station: number = side === "part" ? p.s : p.y;
-          const reach: number =
+        const station: number = side === "part" ? p.s : p.y;
+        const reach: number =
             surface.domain === undefined || width.end === null
               ? Infinity
               : width.end *
@@ -194,7 +197,7 @@ export function createConstructionWidthsLaw(
                   station - surface.domain[0],
                   surface.domain[1] - station,
                 );
-          const cap: number = Math.min(
+        const cap: number = Math.min(
             capAt(width.clock === "phase" ? p.phi : p.t) *
               CONSTRUCTION_VIEWS_SCALE,
             Math.max(0, reach),
@@ -202,10 +205,14 @@ export function createConstructionWidthsLaw(
 
           // The tighter of the two radii the rail must stay inside: the surface's turn across the curve and, for a square
           // offset, the curve's own turn toward the rail. Where the curve's is not the tighter, `bend` is `k` itself.
-          const inward = square ? createConstructionWidthsToward(curve, p, side) : undefined;
-          if (inward !== undefined && !inward.success) return inward;
-          const bend: number = inward === undefined ? k : Math.max(k, inward.value);
-          values.push(bend > 0 ? Math.min(cap, width.share / bend) : cap);
+        const inward = square
+          ? createConstructionWidthsToward(curve, p, side)
+          : undefined;
+        if (inward !== undefined && !inward.success) return inward;
+        const bend: number = inward === undefined
+          ? k
+          : Math.max(k, inward.value);
+        values.push(bend > 0 ? Math.min(cap, width.share / bend) : cap);
       }
       return {
         success: true,

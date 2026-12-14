@@ -1,8 +1,8 @@
 import type { IAutoMovieStageSupportWindow } from "../authoring/IAutoMovieStageSupportWindow";
-import type { IAutoMovieMountBinding } from "../harness/IAutoMovieMountBinding";
-import type { IAutoMovieScene } from "../scene/IAutoMovieScene";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieMountBinding } from "../harness/IAutoMovieMountBinding";
+import type { IAutoMovieScene } from "../scene/IAutoMovieScene";
 
 /**
  * A set composed by `stageScene`, including its persistent mount couplings.

@@ -40,5 +40,7 @@ export function kick(
     discipline: STRIKING_DISCIPLINE,
   };
   const planned: ReturnType<typeof planKick> = planKick(context);
-  return planned.success ? AutoMovieMotionHumanAuthoring.prepareResult(context, planned.value) : planned;
+  return planned.success
+    ? AutoMovieMotionHumanAuthoring.prepareResult(context, planned.value)
+    : planned;
 }

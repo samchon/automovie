@@ -18,10 +18,14 @@ export function toolTwoHanded(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanLongTool.IParams,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const plan: ReturnType<typeof motionHumanLongTool> = motionHumanLongTool({ ...context, params: props });
+  const plan: ReturnType<typeof motionHumanLongTool> = motionHumanLongTool({
+    ...context,
+    params: props,
+  });
   if (!plan.success) return plan;
   const placed: ReturnType<typeof readHumanActionPlan> = withContactWarnings(
-    readHumanActionPlan(plan.value, context), plan,
+    readHumanActionPlan(plan.value, context),
+    plan,
   );
   if (!placed.success) return { ...placed, value: null };
   return { ...placed, value: prepareHumanPlan(placed.value) };

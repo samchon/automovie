@@ -1,6 +1,6 @@
+import type { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSnake";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSnake";
 
 /** The adult corn snake's (Pantherophis guttatus) total length. */
 export const SNAKE_BANDS: Readonly<

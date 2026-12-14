@@ -7,8 +7,8 @@ import type {
 
 import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
-import { humanToePartSource } from "./humanToePartSource";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanToePartSource } from "./humanToePartSource";
 
 /**
  * Prepare the actual original once, leaving realization to the caller.

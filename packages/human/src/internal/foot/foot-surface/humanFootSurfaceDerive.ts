@@ -32,10 +32,21 @@ export function humanFootSurfaceDerive(
     return humanResultFailure("Foot exterior requires a positive metre scale", "scale", scale, "a positive metre scale");
   if (body.skeleton === undefined)
     throw new Error("Foot exterior requires a calibrated skeleton");
-  const left: ReturnType<typeof humanFootSurfaceSide> = humanFootSurfaceSide(body, scale, "left");
+  const left: ReturnType<typeof humanFootSurfaceSide> = humanFootSurfaceSide(
+    body,
+    scale,
+    "left",
+  );
   if (!left.success) return left;
-  const right: ReturnType<typeof humanFootSurfaceSide> = humanFootSurfaceSide(body, scale, "right");
-  const warnings: IAutoMovieGeometryError[] = [...(left.warnings ?? []), ...(right.warnings ?? [])];
+  const right: ReturnType<typeof humanFootSurfaceSide> = humanFootSurfaceSide(
+    body,
+    scale,
+    "right",
+  );
+  const warnings: IAutoMovieGeometryError[] = [
+    ...(left.warnings ?? []),
+    ...(right.warnings ?? []),
+  ];
   if (!right.success) return { ...right, warnings };
   const output: IAutoMovieHumanFootSurface.IOutput = {
     units: "metres",

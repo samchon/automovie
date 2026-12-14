@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCover,
   IAutoMovieMotionHumanCoverPeek,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,11 +18,11 @@ import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ICoverFace } from "./ICoverFace";
 import { readCoverWall } from "./readCoverWall";
 import { refuseCoverWall } from "./refuseCoverWall";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A quick peek past a wall's end: from the standing entry the body above the
@@ -54,7 +54,11 @@ export function coverPeek(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
   p: IAutoMovieMotionHumanCoverPeek,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const wall: ReturnType<typeof readCoverWall> = readCoverWall(context, p.wall, p.face);
+  const wall: ReturnType<typeof readCoverWall> = readCoverWall(
+    context,
+    p.wall,
+    p.face,
+  );
   if (!wall.success) return wall;
   const face: ICoverFace = wall.value;
   const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -107,7 +111,11 @@ export function coverPeek(
   if (!left.success) return withContactWarnings(left, { warnings }, crown);
   const right: ReturnType<typeof entered> = entered("rightUpperLeg");
   if (!right.success) return withContactWarnings(right, { warnings }, crown, left);
-  warnings.push(...(crown.warnings ?? []), ...(left.warnings ?? []), ...(right.warnings ?? []));
+  warnings.push(
+    ...(crown.warnings ?? []),
+    ...(left.warnings ?? []),
+    ...(right.warnings ?? []),
+  );
   const head: IAutoMovieVector3 = crown.value.position;
   // The tilt turns about the line through the hip joints, the thighs' origins.
   const hips: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(

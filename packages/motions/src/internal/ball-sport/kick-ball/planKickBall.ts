@@ -20,8 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
@@ -29,13 +27,14 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanWeapon } from "../../../authoring/AutoMovieMotionHumanWeapon";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { readBallStrikeDirection } from "../readBallStrikeDirection";
 import { KICK_FOOT_PEAK } from "./KICK_FOOT_PEAK";
 import { KICK_IMPACT } from "./KICK_IMPACT";
 import { KICK_SWING } from "./KICK_SWING";
 import { UPRIGHT } from "./UPRIGHT";
-import { readBallStrikeDirection } from "../readBallStrikeDirection";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a standing instep kick of a lying ball: the kicking foot's instep is
@@ -122,7 +121,12 @@ export function planKickBall(
     },
   };
   const direction: ReturnType<typeof readBallStrikeDirection> = readBallStrikeDirection(
-    context, centre, p.target, 0, shape.radius, "kick",
+    context,
+    centre,
+    p.target,
+    0,
+    shape.radius,
+    "kick",
   );
   if (!direction.success) return withContactWarnings(direction, read);
   const line: IAutoMovieVector3 = direction.value;
@@ -171,16 +175,19 @@ export function planKickBall(
     | "end"
     | "ready"
     | "relax"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    ...(p.manner === undefined ? {} : { manner: p.manner }),
-    phases: [
-      { name: "backswing", length: p.backswing, event: false },
-      { name: "strokeStart", length: KICK_SWING },
-      { name: "stroke", length: p.followThrough },
-      { name: "strokeEnd", length: p.recovery },
-    ],
-    names: { start: "ready", end: "relax" },
-  });
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      phases: [
+        { name: "backswing", length: p.backswing, event: false },
+        { name: "strokeStart", length: KICK_SWING },
+        { name: "stroke", length: p.followThrough },
+        { name: "strokeEnd", length: p.recovery },
+      ],
+      names: { start: "ready", end: "relax" },
+    },
+  );
   if (!clock.success) return withContactWarnings(clock, read, direction);
   const phases: typeof clock.value = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
@@ -256,7 +263,10 @@ export function planKickBall(
         },
       },
     });
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [support, motion];
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
+    support,
+    motion,
+  ];
   if (motion.success && p.speed !== undefined)
     parts.push(
       AutoMovieMotionHumanCustody.strike(context, {
@@ -274,13 +284,16 @@ export function planKickBall(
         },
       }),
     );
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts,
-    family: "kickBall",
-    decisive: "stroke",
-    interrupts: {},
-  });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base,
+      parts,
+      family: "kickBall",
+      decisive: "stroke",
+      interrupts: {},
+    },
+  );
   return withContactWarnings(prepared, read, direction, clock, reach);
 }

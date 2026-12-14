@@ -26,14 +26,21 @@ export function prepareVehicleRollGrid(
     const end: number = knots.at(-1)!;
     const nodes: readonly INode[] = [];
     return {
-      trajectory, start, end, straight: true,
+      trajectory,
+      start,
+      end,
+      straight: true,
       pieces: [],
       sample(t: number, state?: IAutoMovieMotionTrajectory.IState): IVehicleRollSample {
         const clamped: number = Math.min(end, Math.max(start, t));
         const { distance, progress } = state ?? trajectory.at(clamped);
         return {
-          piece: 0, distance, progress, terminal: clamped === end,
-          half: (clamped - start) / 2, nodes,
+          piece: 0,
+          distance,
+          progress,
+          terminal: clamped === end,
+          half: (clamped - start) / 2,
+          nodes,
         };
       },
     };

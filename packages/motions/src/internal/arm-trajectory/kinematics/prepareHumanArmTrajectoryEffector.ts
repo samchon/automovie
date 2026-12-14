@@ -149,11 +149,18 @@ export function prepareHumanArmTrajectoryEffector(
       worldRotation: restRotation,
     });
     const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      from.frame.parent.rotation, FORWARD,
+      from.frame.parent.rotation,
+      FORWARD,
     );
-    const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(DOWN, ahead);
+    const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      DOWN,
+      ahead,
+    );
     function shoulderPath(): ReturnType<typeof prepareShoulderRadialPath> {
-      const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(start.wrist, start.shoulder);
+      const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        start.wrist,
+        start.shoulder,
+      );
       const destination: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         carryTurn,
         AutoMovieEngineVector3.subtract(finish.wrist, finish.shoulder),
@@ -163,13 +170,19 @@ export function prepareHumanArmTrajectoryEffector(
       const risingOrFalling: boolean = origin.y * destination.y < 0 &&
         (origin.x * ahead.z - origin.z * ahead.x) *
         (destination.x * ahead.z - destination.z * ahead.x) > 0;
-      return prepareShoulderRadialPath(origin, destination, ahead, paired || risingOrFalling);
+      return prepareShoulderRadialPath(
+        origin,
+        destination,
+        ahead,
+        paired || risingOrFalling,
+      );
     }
     const radial: ReturnType<typeof prepareShoulderRadialPath> | undefined =
       contact === undefined ? shoulderPath() : undefined;
     const line: (ratio: number) => IAutoMovieVector3 = radial === undefined
       ? AutoMovieEngineVector3.prepareLerp(startPoint, endPoint)
-      : (ratio: number): IAutoMovieVector3 => AutoMovieEngineVector3.add(start.shoulder, radial(ratio));
+      : (ratio: number): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(start.shoulder, radial(ratio));
     const swing: ((ratio: number) => IAutoMovieQuaternion) | undefined =
       contact === undefined
         ? undefined
@@ -232,18 +245,25 @@ export function prepareHumanArmTrajectoryEffector(
       for (const root of reached) {
         const pose = root.turn.pose();
         const match = (2 * Math.atan2(root.sin, root.cos)) / rad;
-        const axis = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(wrist, start.shoulder));
-        const around = radial === undefined ? match : hangingSwivel(
-          axis,
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.multiply(restRotation, pose(match).upper),
-            setup.rest.lower.translation,
-          ),
-          pole,
-          match,
-          4 * ratio * (1 - ratio),
-          precision,
+        const axis = AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(wrist, start.shoulder),
         );
+        const around = radial === undefined
+          ? match
+          : hangingSwivel(
+              axis,
+              AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieEngineQuaternion.multiply(
+                  restRotation,
+                  pose(match).upper,
+                ),
+                setup.rest.lower.translation,
+              ),
+              pole,
+              match,
+              4 * ratio * (1 - ratio),
+              precision,
+            );
         const upper: IAutoMovieQuaternion = pose(around).upper;
         const arm: IAutoMovieMotionHumanArmClearance.IArm = decode(
           reference,

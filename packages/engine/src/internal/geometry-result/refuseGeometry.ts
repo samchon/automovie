@@ -24,16 +24,18 @@ export function refuseGeometry(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "geometry",
-      kind,
-      severity: "error",
-      path: "$input",
-      value: undefined,
-      expected,
-      reason,
-      fix,
-      ...evidence,
-    }],
+    errors: [
+      {
+        domain: "geometry",
+        kind,
+        severity: "error",
+        path: "$input",
+        value: undefined,
+        expected,
+        reason,
+        fix,
+        ...evidence,
+      },
+    ],
   };
 }

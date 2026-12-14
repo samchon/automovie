@@ -9,9 +9,9 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { STAND_SECONDS } from "../locomotion/STAND_SECONDS";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
@@ -25,9 +25,17 @@ export function everydayStand(
   side: AutoMovieHumanSide,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { hold = STAND_SECONDS, sway, on }: IAutoMovieMotionHumanStand.IParams = context.params;
-  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", hold, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-  });
+  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    hold,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
+    },
+  );
   if (!duration.success) return duration;
   const settle: IAutoMovieMotionHumanPhases.IFittedDuration =
     AutoMovieMotionHumanPhases.fit(hold, STAND_SETTLE);

@@ -76,11 +76,15 @@ export function prepareHumanWalkFootTracks(
     prepareHumanFootOffset(body, side, "toe");
   const ball: ReturnType<typeof prepareHumanFootOffset> =
     prepareHumanFootOffset(body, side, "ball");
-  const toeSocket = body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"];
+  const toeSocket = body.surfaces.sockets[side === "left"
+    ? "toeLeft"
+    : "toeRight"];
   // With counter-rotating toes the socket's vector beyond the toe joint is
   // stationary in world space. Only the ankle-to-joint lever turns.
   const toeLever: IAutoMovieVector3 =
-    toeSocket.bone === `${side}Foot` ? toe(0) : prepareHumanFootOffset(body, side, "mtp")(0);
+    toeSocket.bone === `${side}Foot`
+      ? toe(0)
+      : prepareHumanFootOffset(body, side, "mtp")(0);
   const offsets: Record<IAutoMovieMotionHumanFoot.Socket, (toes: number) => IAutoMovieVector3> =
     { heel, ball, toe };
   const lever: number = Math.max(

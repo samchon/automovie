@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -10,9 +9,10 @@ import type {
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { propOf } from "./propOf";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Closes both hands on distinct points of one prop handle, then releases them
@@ -25,15 +25,21 @@ export function gripTogether<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.ITogether<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const subject: ReturnType<typeof propOf> = propOf(props.target, context.offset);
+  const subject: ReturnType<typeof propOf> = propOf(
+    props.target,
+    context.offset,
+  );
   if (!subject.success) return subject;
   const entity: string = subject.value;
   const site: string = props.target.site;
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, entity);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    entity,
+  );
   if (!bound.success) return bound;
   const length: number | undefined = bound.value.prop.affordances?.find(
-      (a: IAutoMovieAffordance): boolean => a.id === site,
-    )?.length;
+    (a: IAutoMovieAffordance): boolean => a.id === site,
+  )?.length;
   if (length === undefined || length <= 0)
     return humanValidationFailure(context, [{
       kind: "affordance",
@@ -77,7 +83,9 @@ export function gripTogether<Instant extends string>(
     ...(left.warnings ?? []),
     ...(right.warnings ?? []),
   ];
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!left.success || !right.success)
     return {
       success: false,

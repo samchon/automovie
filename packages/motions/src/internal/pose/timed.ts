@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPhases, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IKeyed } from "./IKeyed";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IKeyed } from "./IKeyed";
 
 /** Read the ordered authored key times and their first rejected key. */
 export function preparePoseKeyTimes<Instant extends string>(

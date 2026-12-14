@@ -1,5 +1,5 @@
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieConstructionDiagnostic } from "./IAutoMovieConstructionDiagnostic";
 import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
 import type { IAutoMovieConstructionRealization } from "./IAutoMovieConstructionRealization";

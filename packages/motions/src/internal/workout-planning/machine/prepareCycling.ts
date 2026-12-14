@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { prepareMachineRide } from "./prepareMachineRide";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { prepareMachineRide } from "./prepareMachineRide";
 
 /** Count complete turns of the actual crank. */
 export function prepareCycling(
@@ -16,16 +16,35 @@ export function prepareCycling(
 ): ReturnType<typeof prepareMachineRide> {
   const { count, period, ready, crank, feet } = context.params;
   for (const [axis, seconds] of Object.entries({ period, ready })) {
-    const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, seconds, {
-      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-    });
+    const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      seconds,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+        open: "minimum",
+      },
+    );
     if (!duration.success) return humanValidationFailure(context, duration.errors);
   }
-  const quantity: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
-    kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
-  });
+  const quantity: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "count",
+    count,
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: null,
+      unit: "",
+      whole: true,
+    },
+  );
   if (!quantity.success) return humanValidationFailure(context, quantity.errors);
-  const reps: number[] = Array.from({ length: quantity.value }, (_, index: number): number => index + 1);
+  const reps: number[] = Array.from(
+    { length: quantity.value },
+    (_, index: number): number => index + 1,
+  );
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "acquire", length: ready, fixed: true },
@@ -47,8 +66,21 @@ export function prepareCycling(
       value: 360 * n,
     })),
   ];
-  const motion: ReturnType<typeof prepareMachineRide> = prepareMachineRide(context, context.params, phases, [{
-    id: crank, kind: "crank", keys, followers: [feet.left, feet.right],
-  }], "pedalled");
-  return clock.warnings === undefined ? motion : { ...motion, warnings: [...clock.warnings, ...(motion.warnings ?? [])] };
+  const motion: ReturnType<typeof prepareMachineRide> = prepareMachineRide(
+    context,
+    context.params,
+    phases,
+    [
+      {
+        id: crank,
+        kind: "crank",
+        keys,
+        followers: [feet.left, feet.right],
+      },
+    ],
+    "pedalled",
+  );
+  return clock.warnings === undefined
+    ? motion
+    : { ...motion, warnings: [...clock.warnings, ...(motion.warnings ?? [])] };
 }

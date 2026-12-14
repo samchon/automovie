@@ -1,8 +1,9 @@
-import { place } from "../human-formation/place";
 import type {
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
 } from "@automovie/interface";
+
+import { place } from "../human-formation/place";
 
 /**
  * A slot as a starting place.

@@ -118,7 +118,12 @@ export function refineRecoveryChartBoundaryChords(
   triangles = output;
   return {
     success: true,
-    value: { verticesMm, triangles, vertexKeys, subdividedChords: midpoints.size },
+    value: {
+      verticesMm,
+      triangles,
+      vertexKeys,
+      subdividedChords: midpoints.size,
+    },
   };
 }
 

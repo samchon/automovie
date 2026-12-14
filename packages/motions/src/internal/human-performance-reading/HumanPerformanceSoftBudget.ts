@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanProp, IAutoMovieResult } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Admit and return the number of native soft steps for a film duration.

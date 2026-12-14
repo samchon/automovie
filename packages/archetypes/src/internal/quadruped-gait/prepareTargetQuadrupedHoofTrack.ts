@@ -27,8 +27,8 @@ export function prepareTargetQuadrupedHoofTrack(
   footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
 ): AutoMovieArchetype.IAdmission<QuadrupedHoofTrackTarget> {
   const warnings: readonly IAutoMovieArchetypeError[] = [
-    ...(from.kind === "straight" ? [] : from.warnings ?? []),
-    ...(to === undefined || to.kind === "straight" ? [] : to.warnings ?? []),
+    ...(from.kind === "straight" ? [] : (from.warnings ?? [])),
+    ...(to === undefined || to.kind === "straight" ? [] : (to.warnings ?? [])),
   ];
   const advisory = warnings.length === 0 ? {} : { warnings };
   if (from.kind === "uncovered" || to?.kind === "uncovered")

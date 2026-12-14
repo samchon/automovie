@@ -192,5 +192,8 @@ export function createHumanBody(
     left: prepareBendFloorThumb(thumbless, "left")(ORIGIN_POSTURE),
     right: prepareBendFloorThumb(thumbless, "right")(ORIGIN_POSTURE),
   };
-  return { ...hung, value: record({ upright, relaxed, tangle, hanging, flatThumb }) };
+  return {
+    ...hung,
+    value: record({ upright, relaxed, tangle, hanging, flatThumb }),
+  };
 }

@@ -8,12 +8,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
-import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
-import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
-import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
+import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
+import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 
 /**
  * A target resolved to a place.

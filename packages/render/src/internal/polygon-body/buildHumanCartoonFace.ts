@@ -241,16 +241,28 @@ export function buildHumanCartoonFace(
         eyeY + Math.sin(THREE.MathUtils.degToRad(gaze?.vertical ?? 0)) * extent.y * 0.055 * aperture,
         eyeZ + Math.sin(THREE.MathUtils.degToRad(gaze?.horizontal ?? 0)) * extent.z * 0.085,
       );
-      pupil.scale.set(extent.x * 0.012, extent.y * 0.048 * Math.min(1.3, aperture), extent.z * 0.05);
+      pupil.scale.set(
+        extent.x * 0.012,
+        extent.y * 0.048 * Math.min(1.3, aperture),
+        extent.z * 0.05,
+      );
     }
     placePupil(pose?.eyes);
-    const raw: THREE.TypedArray = readBufferAttribute(CARTOON_PUPIL_SPHERE_TEMPLATE, "position").array;
-    const vertices: THREE.BufferAttribute = readBufferAttribute(pupil.geometry, "position");
-    pupils.push((eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined): void => {
-      vertices.copyArray(raw);
-      placePupil(eyes);
-      mountHumanCartoonMark(pupil, head);
-    });
+    const raw: THREE.TypedArray = readBufferAttribute(
+      CARTOON_PUPIL_SPHERE_TEMPLATE,
+      "position",
+    ).array;
+    const vertices: THREE.BufferAttribute = readBufferAttribute(
+      pupil.geometry,
+      "position",
+    );
+    pupils.push(
+      (eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined): void => {
+        vertices.copyArray(raw);
+        placePupil(eyes);
+        mountHumanCartoonMark(pupil, head);
+      },
+    );
     const browPoints: THREE.Vector3[] = Array.from(
       { length: 5 },
       (_: unknown, i: number): THREE.Vector3 => {
@@ -381,7 +393,11 @@ export function buildHumanCartoonFace(
         if (i !== 15) indices.push(a + 1, a + 3, a + 2);
       }
     }
-    mesh("mouth.open", closeCartoonMouth(positions, indices, extent.x * 0.012), ink);
+    mesh(
+      "mouth.open",
+      closeCartoonMouth(positions, indices, extent.x * 0.012),
+      ink,
+    );
   } else {
     const points: THREE.Vector3[] = Array.from(
       { length: 13 },
@@ -404,7 +420,9 @@ export function buildHumanCartoonFace(
     throw error;
   }
   return {
-    object, unsupported, dispose,
+    object,
+    unsupported,
+    dispose,
     look: (eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined): void => {
       for (const pupil of pupils) pupil(eyes);
     },

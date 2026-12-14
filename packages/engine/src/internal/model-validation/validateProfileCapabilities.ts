@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieValidateProfileCapabilities,
   IAutoMovieConstraintValidation,
+  IAutoMovieValidateProfileCapabilities,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

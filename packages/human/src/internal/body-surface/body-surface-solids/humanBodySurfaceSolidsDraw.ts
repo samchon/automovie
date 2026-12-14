@@ -55,7 +55,13 @@ export function humanBodySurfaceSolidsDraw(
       reason: detail,
       fix: "Correct the named body surface or its boundary.",
     };
-    diagnostics.push({ producer: "body.solids", level: 7, contract, detail, findings: [error] });
+    diagnostics.push({
+      producer: "body.solids",
+      level: 7,
+      contract,
+      detail,
+      findings: [error],
+    });
     errors.push(error);
   }
 
@@ -74,7 +80,9 @@ export function humanBodySurfaceSolidsDraw(
   for (const name of names) {
     const chain: IAutoMovieLoftChain | undefined = context.chains.get(name);
     const made: ReturnType<typeof AutoMovieEngineSolidChain.surface> | undefined =
-      chain === undefined ? undefined : AutoMovieEngineSolidChain.surface(chain);
+      chain === undefined
+        ? undefined
+        : AutoMovieEngineSolidChain.surface(chain);
     if (made?.warnings !== undefined) warnings.push(...made.warnings);
     if (made === undefined) report("solid chains", `${name} is missing`);
     else if (!made.success)
@@ -128,14 +136,20 @@ export function humanBodySurfaceSolidsDraw(
       (source: IAutoMovieSolidBody.IPublished["points"][number]): IHumanBodySurfaceSolidsPoint | null => {
         const s: IAutoMovieSolidSurface | null = surfaces.get(source.chain) ?? null;
         if (s === null) return null;
-        const point: ReturnType<NonNullable<typeof s.point>> | undefined = s.point?.(source.chart[0], source.chart[1]);
+        const point: ReturnType<NonNullable<typeof s.point>> | undefined = s.point?.(
+          source.chart[0],
+          source.chart[1],
+        );
         if (point !== undefined) {
           if (point.warnings !== undefined) warnings.push(...point.warnings);
           if (point.success) return { point: point.value, source, surface: s };
           for (const error of point.errors) report("solid boundary", `${source.chain}: ${error.reason}`, error);
           return null;
         }
-        const jet: ReturnType<typeof s.jet> = s.jet(source.chart[0], source.chart[1]);
+        const jet: ReturnType<typeof s.jet> = s.jet(
+          source.chart[0],
+          source.chart[1],
+        );
         if (jet.warnings !== undefined) warnings.push(...jet.warnings);
         if (jet.success) return { point: jet.value.p, source, surface: s };
         for (const error of jet.errors) report("solid boundary", `${source.chain}: ${error.reason}`, error);
@@ -218,11 +232,11 @@ export function humanBodySurfaceSolidsDraw(
     // boundaries do not restore an end that assembly already cut away.
     const generated: ReturnType<typeof AutoMovieEngineLoftStations.bisect> | null = chain.solid === undefined
       ? AutoMovieEngineLoftStations.bisect(
-        chain,
-        grid?.stations[0] ?? bottomTip ?? first,
-        grid?.stations[1] ?? topTip ?? last,
-        context.tolerance,
-      )
+          chain,
+          grid?.stations[0] ?? bottomTip ?? first,
+          grid?.stations[1] ?? topTip ?? last,
+          context.tolerance,
+        )
       : null;
     if (generated?.warnings !== undefined) warnings.push(...generated.warnings);
     if (generated !== null && !generated.success) {

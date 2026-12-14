@@ -10,8 +10,8 @@ import type {
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Read the local strike direction of a nominal ball release at fixed speed.

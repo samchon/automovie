@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
@@ -14,15 +15,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../prepared-tracks/IHumanLimbTrackKeys";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
@@ -37,9 +40,6 @@ import { prepareFixedToolCourse } from "./prepare-human-tool-trace/prepareFixedT
 import { prepareToolTraceElbow } from "./prepare-human-tool-trace/prepareToolTraceElbow";
 import { prepareToolTracePosition } from "./prepare-human-tool-trace/prepareToolTracePosition";
 import { prepareToolTraceTimes } from "./prepare-human-tool-trace/prepareToolTraceTimes";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Bind a held material point, its distance clock and the arm's keys. */
 export function prepareHumanToolTrace(
@@ -95,7 +95,11 @@ export function prepareHumanToolTrace(
   const times: readonly number[] = clock.value;
   const end: number = times[times.length - 1]!;
 
-  const holder: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, effector, start);
+  const holder: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(
+    context,
+    effector,
+    start,
+  );
   if (!holder.success) return holder;
   const side: AutoMovieHumanSide = holder.value;
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
@@ -108,8 +112,12 @@ export function prepareHumanToolTrace(
       reason: `the holding hand has no ${limb} chain to trace with`,
       fix: "use the hand of a body with a prepared arm chain",
     }, context.offset + start);
-  const hand: "leftHand" | "rightHand" = side === "left" ? "leftHand" : "rightHand";
-  const forearm: "leftLowerArm" | "rightLowerArm" = side === "left" ? "leftLowerArm" : "rightLowerArm";
+  const hand: "leftHand" | "rightHand" = side === "left"
+    ? "leftHand"
+    : "rightHand";
+  const forearm: "leftLowerArm" | "rightLowerArm" = side === "left"
+    ? "leftLowerArm"
+    : "rightLowerArm";
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
     context.body,
     props.elbow === undefined ? [hand, forearm] : [hand],
@@ -123,7 +131,12 @@ export function prepareHumanToolTrace(
   const readFrame: ReturnType<typeof prepareLiveHumanFrame> =
     prepareLiveHumanFrame(context, frame);
   const elbow: IAutoMovieResult<ReturnType<typeof prepareToolTraceElbow>, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): ReturnType<typeof prepareToolTraceElbow> => prepareToolTraceElbow(context, side, props.elbow), start);
+    readHumanValidation(
+      context,
+      (): ReturnType<typeof prepareToolTraceElbow> =>
+        prepareToolTraceElbow(context, side, props.elbow),
+      start,
+    );
   if (!elbow.success) return elbow;
   const bindElbow: ReturnType<typeof prepareToolTraceElbow> = elbow.value;
   const entryBones: IAutoMovieResolvedBones = posed(context.entry.pose);
@@ -166,7 +179,9 @@ export function prepareHumanToolTrace(
   const warnings: IAutoMovieMotionError[] = [...(tip.warnings ?? [])];
   for (const [i, tip] of points.entries()) {
     const time: number = times[i]!;
-    const observed: ReturnType<typeof beneath> = i === 0 ? first : beneath(time);
+    const observed: ReturnType<typeof beneath> = i === 0
+      ? first
+      : beneath(time);
     if (!observed.success) return withContactWarnings(observed, { warnings });
     if (observed.warnings !== undefined) warnings.push(...observed.warnings);
     const under: IAutoMovieMotionHumanPosture = observed.value;
@@ -180,7 +195,13 @@ export function prepareHumanToolTrace(
       point: AutoMovieEngineVector3.subtract(tip, lever),
       rotation,
     };
-    const bend: ReturnType<typeof bindElbow> = bindElbow(under, time, target, goal, openingBend);
+    const bend: ReturnType<typeof bindElbow> = bindElbow(
+      under,
+      time,
+      target,
+      goal,
+      openingBend,
+    );
     if (!bend.success) return withContactWarnings(bend, { warnings });
     if (bend.warnings !== undefined) warnings.push(...bend.warnings);
     keys.push({
@@ -212,8 +233,14 @@ export function prepareHumanToolTrace(
       ? prepareFixedToolCourse(course, posture, localTip, lever, context.offset)
       : prepareHumanLimbTrackResult(course);
   if (!track.success) return withContactWarnings(track, { warnings });
-  return withContactWarnings({ ...track, value: prepareHumanPart({
-    tracks: [track.value],
-    inputs: [{ name: input, target: frame }],
-  }) }, { warnings });
+  return withContactWarnings(
+    {
+      ...track,
+      value: prepareHumanPart({
+        tracks: [track.value],
+        inputs: [{ name: input, target: frame }],
+      }),
+    },
+    { warnings },
+  );
 }

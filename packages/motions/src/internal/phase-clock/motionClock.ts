@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionClock, IAutoMovieMotionClockInstant } from "@automovie/interface";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionClockInstant,
+} from "@automovie/interface";
 
 import { motionClockResult } from "./motionClockResult";
 
@@ -7,7 +10,10 @@ export function motionClock(
   end: number,
   instants: readonly IAutoMovieMotionClockInstant[],
 ): IAutoMovieMotionClock {
-  const result: ReturnType<typeof motionClockResult> = motionClockResult(end, instants);
+  const result: ReturnType<typeof motionClockResult> = motionClockResult(
+    end,
+    instants,
+  );
   if (!result.success) throw new Error(result.errors[0]!.reason, { cause: result });
   return result.value;
 }

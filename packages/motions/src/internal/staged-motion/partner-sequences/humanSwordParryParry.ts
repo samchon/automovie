@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanProp,
@@ -14,14 +14,17 @@ import type {
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordParry,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../contact-freedom/HUMAN_FREEDOM_CHOICE_EXACT";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanContactSeconds } from "../../human-contact-windows/humanContactSeconds";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareMotionIntervalProgress } from "../../phase-clock/prepareMotionIntervalProgress";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
@@ -31,6 +34,7 @@ import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingRea
 import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
+import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
 import { HUMAN_SWORD_GAP } from "./HUMAN_SWORD_GAP";
 import { HUMAN_SWORD_LANDS } from "./HUMAN_SWORD_LANDS";
 import { HUMAN_SWORD_PARRY_LEAN } from "./HUMAN_SWORD_PARRY_LEAN";
@@ -41,15 +45,11 @@ import { HUMAN_SWORD_SPEED } from "./HUMAN_SWORD_SPEED";
 import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
 import { HUMAN_SWORD_TIMING_UNIT } from "./HUMAN_SWORD_TIMING_UNIT";
 import { humanSwordHeld } from "./humanSwordHeld";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { humanSwordSetup } from "./humanSwordSetup";
 import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
 import { isTakenSwordAttack } from "./isTakenSwordAttack";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { prepareStagedPhrase } from "./prepareStagedPhrase";
 import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
-import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
+import { prepareStagedPhrase } from "./prepareStagedPhrase";
 
 /**
  * Parry: the strong of the blade brought across an incoming blade where its
@@ -315,7 +315,10 @@ function prepareHumanSwordParryMeet(
   )?.time;
   const stays: number =
     relax === undefined ? 0 : Math.max(0, relax - decisive);
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, theirs);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    theirs,
+  );
   if (!binding.success) return withContactWarnings(binding, placed);
   const held: IAutoMovieMotionHumanPropReader = binding.value;
   const tip: IAutoMovieMotionHumanProp["points"][string] | undefined =

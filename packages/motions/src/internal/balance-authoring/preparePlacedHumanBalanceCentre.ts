@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -22,13 +22,21 @@ export function preparePlacedHumanBalanceCentre(
   const place: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(
-    context.body, undefined, undefined, undefined, "planted",
+    context.body,
+    undefined,
+    undefined,
+    undefined,
+    "planted",
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3[]], IAutoMovieMotionError, null> => {
     const placed: IHumanBalanceReadingPlaced = place(posture);
     if (placed.admission?.success === false) return placed.admission;
-    return { ...placed.admission, success: true, value: [placed.centre, placed.base] };
+    return {
+      ...placed.admission,
+      success: true,
+      value: [placed.centre, placed.base],
+    };
   };
 }

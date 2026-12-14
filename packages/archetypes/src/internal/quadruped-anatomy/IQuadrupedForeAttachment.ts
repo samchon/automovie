@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 import type { IQuadrupedScapulaJoint } from "./IQuadrupedScapulaJoint";

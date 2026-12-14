@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /** One standing exercise's repetition, the feet's support and its balance. */

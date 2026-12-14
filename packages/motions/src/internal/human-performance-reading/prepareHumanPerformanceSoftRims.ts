@@ -2,11 +2,11 @@ import { AutoMovieEngineSoftBody } from "@automovie/engine";
 import type {
   IAutoMovieMeshPiece,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Bind selected boundary cycles to stable material indices before playback. */
 export function prepareHumanPerformanceSoftRims(

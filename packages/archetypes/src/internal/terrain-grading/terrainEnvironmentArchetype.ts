@@ -1,6 +1,12 @@
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineProductionValidation,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 import type {
-  IAutoMovieEnvironmentItem,
+  IAutoMovieConstraintValidation,
   IAutoMovieEnvironmentContribution,
+  IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
   IAutoMovieFootprint,
@@ -9,16 +15,10 @@ import type {
   IAutoMovieSurface,
   IAutoMovieTerrainRecipe,
   IAutoMovieTransform,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieWorldRoute,
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineProductionValidation,
-  AutoMovieEngineSpace,
-} from "@automovie/engine";
 
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
@@ -65,7 +65,10 @@ export function terrainEnvironmentArchetype(
         fix: "Choose a positive tolerance and a parcel extent representable at its world origin.",
       });
 
-    const relief: ReturnType<typeof prepareTerrainBase> = prepareTerrainBase(context, recipe);
+    const relief: ReturnType<typeof prepareTerrainBase> = prepareTerrainBase(
+      context,
+      recipe,
+    );
     if (!relief.success) return relief;
     const base: ITerrainBase = relief.value;
     const prepared: ReturnType<typeof prepareTerrainGrades> = prepareTerrainGrades(
@@ -179,25 +182,25 @@ export function terrainEnvironmentArchetype(
     const errors: IAutoMovieError[] = [];
     const routes: IAutoMovieWorldRoute[] = [];
     for (const path of grades.paths) {
-        const admitted = admitTerrainRoute(path, land, rule);
-        warnings.push(...(admitted.warnings ?? []));
-        if (!admitted.success) {
-          errors.push(...admitted.errors);
-          continue;
-        }
-        anchors[`paths/${path.name}/start`] = frameTerrainRouteEnd(
+      const admitted = admitTerrainRoute(path, land, rule);
+      warnings.push(...(admitted.warnings ?? []));
+      if (!admitted.success) {
+        errors.push(...admitted.errors);
+        continue;
+      }
+      anchors[`paths/${path.name}/start`] = frameTerrainRouteEnd(
           path,
           rule,
           0,
           1,
         );
-        anchors[`paths/${path.name}/end`] = frameTerrainRouteEnd(
+      anchors[`paths/${path.name}/end`] = frameTerrainRouteEnd(
           path,
           rule,
           path.points.length - 1,
           -1,
         );
-        routes.push({
+      routes.push({
           id: path.id,
           waypoints: path.points.map(
             ({
@@ -256,14 +259,16 @@ export function terrainEnvironmentArchetype(
       routes,
       surfaces: surfaces.flatMap(
         (surface: ITerrainSurface): IAutoMovieWorldSurface[] =>
-          splitTerrainWorldSurface(
-            surface,
-            space.walkable.includes(surface.id),
-          ),
+          splitTerrainWorldSurface(surface, space.walkable.includes(surface.id)),
       ),
-      instanceSets: [...(trees.value?.instanceSets ?? []), ...(woods.value?.instanceSets ?? [])],
+      instanceSets: [
+        ...(trees.value?.instanceSets ?? []),
+        ...(woods.value?.instanceSets ?? []),
+      ],
       models: [...(trees.value?.models ?? []), ...(woods.value?.models ?? [])],
     };
-    return errors.length === 0 ? { success: true, value, warnings } : { success: false, value, errors, warnings };
+    return errors.length === 0
+      ? { success: true, value, warnings }
+      : { success: false, value, errors, warnings };
   };
 }

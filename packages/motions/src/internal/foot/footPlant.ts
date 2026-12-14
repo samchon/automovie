@@ -37,7 +37,12 @@ export function footPlant<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
-  const window: ReturnType<typeof forward> = forward(context, props.end, start, end);
+  const window: ReturnType<typeof forward> = forward(
+    context,
+    props.end,
+    start,
+    end,
+  );
   if (!window.success) return window;
   const offset: IAutoMovieVector3 = prepareHumanFootOffset(
     context.body,
@@ -114,5 +119,11 @@ export function footPlant<Instant extends string>(
       },
     ],
   });
-  return withContactWarnings({ ...track, value }, opened, reachable, closed, influence);
+  return withContactWarnings(
+    { ...track, value },
+    opened,
+    reachable,
+    closed,
+    influence,
+  );
 }

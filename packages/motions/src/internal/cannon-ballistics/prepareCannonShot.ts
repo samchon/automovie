@@ -50,7 +50,13 @@ export function prepareCannonShot<Link extends string>(
       {
         axis: "duration",
         value: duration,
-        feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" },
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "s",
+        },
         reason: "shot flight duration must be positive",
         fix: "supply a positive flight duration in seconds",
       },
@@ -68,7 +74,13 @@ export function prepareCannonShot<Link extends string>(
       {
         axis,
         value: speed,
-        feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m/s" },
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "m/s",
+        },
         reason: "muzzle speed must be positive",
         fix: "supply a positive launch speed in metres per second",
       },
@@ -84,14 +96,22 @@ export function prepareCannonShot<Link extends string>(
       {
         axis: "launch.calibre",
         value: launch.calibre,
-        feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m" },
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "m",
+        },
         reason: "round-shot calibre must be positive",
         fix: "supply a positive shot diameter in metres",
       },
       { filmTime: start, point: placement.position },
     );
   }
-  const directionLength: number = AutoMovieEngineVector3.length(launch.direction);
+  const directionLength: number = AutoMovieEngineVector3.length(
+    launch.direction,
+  );
   if (directionLength <= 0) {
     return refusePropMotion(
       entity.id,
@@ -149,7 +169,13 @@ export function prepareCannonShot<Link extends string>(
       {
         axis: "gravity",
         value: gravity.y,
-        feasible: { kind: "range", minimum: null, maximum: 0, open: "maximum", unit: "m/s^2" },
+        feasible: {
+          kind: "range",
+          minimum: null,
+          maximum: 0,
+          open: "maximum",
+          unit: "m/s^2",
+        },
         reason: "gravity must act downward against the level ground plane",
         fix: "supply gravity with negative y component",
       },
@@ -166,7 +192,13 @@ export function prepareCannonShot<Link extends string>(
       {
         axis: "mass",
         value: shotMass ?? 0,
-        feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "kg" },
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "kg",
+        },
         reason: "positive shot mass is required when ground friction is nonzero",
         fix: "supply a positive shot mass in kilograms or use an entity with body mass",
       },

@@ -1,8 +1,8 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieFontGlyph,
   IAutoMovieFontKerning,
   IAutoMovieLayoutText,
-  IAutoMovieConstraintError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -21,7 +21,16 @@ export function layoutText(
     reason: string,
     fix: string,
   ): IAutoMovieConstraintError {
-    return { domain: "constraint", kind, severity: "error", path: `$input.${field}`, value, expected, reason, fix };
+    return {
+      domain: "constraint",
+      kind,
+      severity: "error",
+      path: `$input.${field}`,
+      value,
+      expected,
+      reason,
+      fix,
+    };
   }
   const errors: IAutoMovieConstraintError[] = [];
   const { font, box }: IAutoMovieLayoutText.IProps = props;
@@ -109,24 +118,40 @@ export function layoutText(
       const space: number = line.lastIndexOf(SPACE);
       if (space < 0) {
         const word: string = String.fromCodePoint(...line);
-        return { success: false, value: null, errors: [finding("range", "text",
-          { word, width: measured, paragraph: paragraphIndex },
-          `A word at most ${box.width} m wide`,
-          `The word "${word}" is wider than the ${box.width} m box`,
-          "Use a wider box, a smaller font size or a shorter word.",
-        )] };
+        return {
+          success: false,
+          value: null,
+          errors: [
+            finding(
+              "range",
+              "text",
+              { word, width: measured, paragraph: paragraphIndex },
+              `A word at most ${box.width} m wide`,
+              `The word "${word}" is wider than the ${box.width} m box`,
+              "Use a wider box, a smaller font size or a shorter word.",
+            ),
+          ],
+        };
       }
       lines.push(line.slice(0, space));
       line = line.slice(space + 1);
       measured = width(line);
       if (measured > box.width + FIT) {
         const word: string = String.fromCodePoint(...line);
-        return { success: false, value: null, errors: [finding("range", "text",
-          { word, width: measured, paragraph: paragraphIndex },
-          `A word at most ${box.width} m wide`,
-          `The word "${word}" is wider than the ${box.width} m box`,
-          "Use a wider box, a smaller font size or a shorter word.",
-        )] };
+        return {
+          success: false,
+          value: null,
+          errors: [
+            finding(
+              "range",
+              "text",
+              { word, width: measured, paragraph: paragraphIndex },
+              `A word at most ${box.width} m wide`,
+              `The word "${word}" is wider than the ${box.width} m box`,
+              "Use a wider box, a smaller font size or a shorter word.",
+            ),
+          ],
+        };
       }
     }
     lines.push(line);

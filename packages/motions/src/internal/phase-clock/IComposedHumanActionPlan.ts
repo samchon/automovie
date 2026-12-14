@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** A composition can supply its outgoing posture to another plan. */
 export interface IComposedHumanActionPlan extends IAutoMovieMotionHumanActionPlan {

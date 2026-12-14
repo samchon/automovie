@@ -1,14 +1,13 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanEffectorProp } from "./readHumanEffectorProp";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
@@ -20,6 +19,7 @@ import { prepareHumanReachLaidEnd } from "./prepareHumanReachLaidEnd";
 import {
   prepareHumanReachMeasuredPoint as prepareMeasuredPoint,
 } from "./prepareHumanReachMeasuredPoint";
+import { readHumanEffectorProp } from "./readHumanEffectorProp";
 
 /**
  * `AutoMovieMotionHumanReach.prepareMeasure` with its defaults' uses, by the
@@ -40,19 +40,34 @@ export function prepareHumanReachMeasuredTarget(
       ? readHumanEffectorProp(context, props.effector)
       : undefined;
   if (held?.success === false) return (): ((t: number) => IMeasuredResult) => (): IMeasuredResult => held;
-  const measure: ReturnType<typeof prepareMeasuredPoint> = prepareMeasuredPoint(context, props, held);
+  const measure: ReturnType<typeof prepareMeasuredPoint> = prepareMeasuredPoint(
+    context,
+    props,
+    held,
+  );
   if (!measure.success) return (): ((t: number) => IMeasuredResult) => (): IMeasuredResult => measure;
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> | undefined =
-    context.beneath?.length ? prepareHumanBeneathObservation(context) : undefined;
-  const laid: ReturnType<typeof prepareHumanReachLaidEnd> = prepareHumanReachLaidEnd(context, props, held?.value);
+    context.beneath?.length
+      ? prepareHumanBeneathObservation(context)
+      : undefined;
+  const laid: ReturnType<typeof prepareHumanReachLaidEnd> = prepareHumanReachLaidEnd(
+    context,
+    props,
+    held?.value,
+  );
   if (laid?.success === false)
     return (): ((t: number) => IMeasuredResult) => (): IMeasuredResult => withContactWarnings(laid, measure);
   const offset: IAutoMovieVector3 | undefined = laid?.value;
   return (target: IAutoMovieMotionFrameTarget): ((t: number) => IMeasuredResult) => {
-    const live: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(context, target);
+    const live: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
+      context,
+      target,
+    );
     return (t: number): IMeasuredResult => {
       // Only a target that actually reads the actor changes with a trial lean.
-      const under: ReturnType<NonNullable<typeof beneath>> | undefined = beneath?.(t);
+      const under: ReturnType<NonNullable<typeof beneath>> | undefined = beneath?.(
+        t,
+      );
       if (under?.success === false) return withContactWarnings(under, measure, laid);
       let carried: boolean = false;
       function carrier(): IAutoMovieMotionHumanPosture {
@@ -63,9 +78,17 @@ export function prepareHumanReachMeasuredTarget(
       if (!frame.success) return withContactWarnings(frame, measure, laid, under);
       type IEndRead = IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
       function place(posture: IAutoMovieMotionHumanPosture): IEndRead {
-        const posed: ReturnType<typeof live.at> = live.at((): IAutoMovieMotionHumanPosture => posture, t);
+        const posed: ReturnType<typeof live.at> = live.at(
+          (): IAutoMovieMotionHumanPosture => posture,
+          t,
+        );
         return posed.success
-          ? { ...posed, value: AutoMovieEngineRigidTransform.preparePoint(posed.value)(offset!) }
+          ? {
+              ...posed,
+              value: AutoMovieEngineRigidTransform.preparePoint(posed.value)(
+                offset!,
+              ),
+            }
           : posed;
       }
       const opening: IAutoMovieVector3 | undefined = offset === undefined
@@ -78,9 +101,15 @@ export function prepareHumanReachMeasuredTarget(
         opening,
         carried && offset !== undefined ? place : undefined,
       );
-      return withContactWarnings(reading.success
-        ? { ...reading, value: { ...reading.value, frame: frame.value } }
-        : reading, measure, laid, under, frame);
+      return withContactWarnings(
+        reading.success
+          ? { ...reading, value: { ...reading.value, frame: frame.value } }
+          : reading,
+        measure,
+        laid,
+        under,
+        frame,
+      );
     };
   };
 }

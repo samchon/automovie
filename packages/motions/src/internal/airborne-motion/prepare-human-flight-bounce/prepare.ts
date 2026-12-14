@@ -3,10 +3,14 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineMath,
 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanFlight, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IHumanFlightBounceSpan as IPrepareHumanFlightBounceHumanFlightBounceSpan } from "./IHumanFlightBounceSpan";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import type { IHumanFlightBounceSpan as IPrepareHumanFlightBounceHumanFlightBounceSpan } from "./IHumanFlightBounceSpan";
 
 /**
  * Measure the spring and projectile stages from AutoMovie
@@ -20,22 +24,35 @@ export function prepare(
 ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IBounced, IAutoMovieMotionError, null> {
   const { keep, push, apex, count, stiffness } = props;
   for (const [axis, value, maximum, unit, open] of [
-    ["keep", keep, 1, "", "minimum"], ["push", push, null, "m", "minimum"],
-    ["apex", apex, null, "m", "minimum"], ["stiffness.linear", stiffness.linear, null, "N/m", "minimum"],
+    ["keep", keep, 1, "", "minimum"],
+    ["push", push, null, "m", "minimum"],
+    ["apex", apex, null, "m", "minimum"],
+    ["stiffness.linear", stiffness.linear, null, "N/m", "minimum"],
     ["stiffness.cubic", stiffness.cubic, null, "N/m³", undefined],
   ] as const) {
     const admitted = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum: 0, maximum, unit, ...(open === undefined ? {} : { open }),
+      kind: "range",
+      minimum: 0,
+      maximum,
+      unit,
+      ...(open === undefined ? {} : { open }),
     });
     if (!admitted.success) return admitted;
   }
   const repetitions = admitHumanNumericRange("count", count, {
-    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
+    kind: "range",
+    minimum: 1,
+    maximum: Number.MAX_SAFE_INTEGER,
+    whole: true,
+    unit: "",
   });
   if (!repetitions.success) return repetitions;
   const ceiling: number = push / (1 - keep);
   const attainable = admitHumanNumericRange("apex", apex, {
-    kind: "range", minimum: 0, maximum: Number.isFinite(ceiling) ? ceiling : null, unit: "m",
+    kind: "range",
+    minimum: 0,
+    maximum: Number.isFinite(ceiling) ? ceiling : null,
+    unit: "m",
   });
   if (!attainable.success) return attainable;
 
@@ -89,7 +106,10 @@ export function prepare(
       cosine(0, 0.2, 0, 0);
     }
   }
-  return { success: true, value: { duration: cursor, takeoffs, apexes, touchdowns, heights } };
+  return {
+    success: true,
+    value: { duration: cursor, takeoffs, apexes, touchdowns, heights },
+  };
 
   function cosine(
     depth: number,

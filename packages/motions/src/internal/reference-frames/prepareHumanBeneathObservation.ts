@@ -17,5 +17,10 @@ export function prepareHumanBeneathObservation(
   function posture(value: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
     return value;
   }
-  return prepareHumanBeneathProjection(context, (): typeof posture => posture, end, channels);
+  return prepareHumanBeneathProjection(
+    context,
+    (): typeof posture => posture,
+    end,
+    channels,
+  );
 }

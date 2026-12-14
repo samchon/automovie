@@ -7,10 +7,10 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
-  IAutoMovieMotionInterval,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
 import { humanTrackChannels } from "../action-channels/humanTrackChannels";
@@ -77,10 +77,12 @@ export function prepareHumanLivingIdle(
   const rate: number = restingRate(seed.stream("rate")) / 60;
   const phase: number = seed.stream("phase").float(0);
   const across: (time: number) => number = AutoMovieEngineMotionSampling.prepareQuietMotionNoise(
-    seed.stream("swayX"), STAND_SWAY_FREQUENCY,
+    seed.stream("swayX"),
+    STAND_SWAY_FREQUENCY,
   );
   const along: (time: number) => number = AutoMovieEngineMotionSampling.prepareQuietMotionNoise(
-    seed.stream("swayZ"), STAND_SWAY_FREQUENCY,
+    seed.stream("swayZ"),
+    STAND_SWAY_FREQUENCY,
   );
   // Reuse the stand's quiet displacement over this body's spine-to-head lever.
   // The spine carries the upper body; the feet and the seat keep their frame.

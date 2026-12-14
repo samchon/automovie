@@ -54,7 +54,10 @@ export function prepareSupportTranslation(
         if (axes.length !== 3 || new Set(axes).size !== 3) return undefined;
         const local: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
         for (const [j, axis] of axes.entries()) local[axis] = -error[j]!;
-        const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(target.frame.rotation, local);
+        const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          target.frame.rotation,
+          local,
+        );
         for (const axis of all) if (!accept(axis, world[axis])) return undefined;
       }
     }

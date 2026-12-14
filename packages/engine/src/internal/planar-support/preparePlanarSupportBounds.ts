@@ -9,9 +9,15 @@ export function preparePlanarSupportBounds(
   angleRoundoff: number,
 ): (box: PlanarSupportBox) => boolean {
   const { first: upper, second: lower, third: middle, fourth: terminal } = props.links;
-  const first: AutoMovieEnginePlanarSupport.IBounds = widened(props.joints.first);
-  const firstTurn: AutoMovieEnginePlanarSupport.IBounds = widened(props.joints.second);
-  const middleTurn: AutoMovieEnginePlanarSupport.IBounds = widened(props.joints.third);
+  const first: AutoMovieEnginePlanarSupport.IBounds = widened(
+    props.joints.first,
+  );
+  const firstTurn: AutoMovieEnginePlanarSupport.IBounds = widened(
+    props.joints.second,
+  );
+  const middleTurn: AutoMovieEnginePlanarSupport.IBounds = widened(
+    props.joints.third,
+  );
   const fullTurn: number = 2 * Math.PI;
   const floor: number = props.floor - props.root.y;
   const contact: number = floor + (props.terminal.lift ?? 0);
@@ -20,7 +26,10 @@ export function preparePlanarSupportBounds(
   );
   const ratio: number = Math.sqrt(upper.length) * Math.sqrt(lower.length);
   const difference: number = upper.length - lower.length;
-  const near: number = Math.hypot(difference, ratio * (2 * reachCosine.minimum));
+  const near: number = Math.hypot(
+    difference,
+    ratio * (2 * reachCosine.minimum),
+  );
   const far: number = Math.hypot(difference, ratio * (2 * reachCosine.maximum));
   const floorLimit: number = floor - roundoff;
   const firstEndRadius: number = Math.max(
@@ -35,13 +44,28 @@ export function preparePlanarSupportBounds(
   const secondEndMinimum: number = floorLimit + (lower.type === "capsule" ? lower.radius : 0);
   const reach: IPlanarSupportProximalReach[] = [];
   for (const span of firstSpans) {
-    const firstY: AutoMovieEnginePlanarSupport.IBounds = multiply(boundPlanarSupportCosine(span), -upper.length);
-    const firstZ: AutoMovieEnginePlanarSupport.IBounds = multiply(sine(span), upper.length);
-    for (const second of headings(add(span, firstTurn), (firstY.maximum - secondEndMinimum) / lower.length)) {
-      const y: AutoMovieEnginePlanarSupport.IBounds = add(firstY, multiply(boundPlanarSupportCosine(second), -lower.length));
+    const firstY: AutoMovieEnginePlanarSupport.IBounds = multiply(
+      boundPlanarSupportCosine(span),
+      -upper.length,
+    );
+    const firstZ: AutoMovieEnginePlanarSupport.IBounds = multiply(
+      sine(span),
+      upper.length,
+    );
+    for (const second of headings(
+      add(span, firstTurn),
+      (firstY.maximum - secondEndMinimum) / lower.length,
+    )) {
+      const y: AutoMovieEnginePlanarSupport.IBounds = add(
+        firstY,
+        multiply(boundPlanarSupportCosine(second), -lower.length),
+      );
       if (y.maximum < secondEndMinimum) continue;
       reach.push({
-        y: { minimum: Math.max(y.minimum, secondEndMinimum), maximum: y.maximum },
+        y: {
+          minimum: Math.max(y.minimum, secondEndMinimum),
+          maximum: y.maximum,
+        },
         z: add(firstZ, multiply(sine(second), lower.length)),
         second,
       });
@@ -49,11 +73,19 @@ export function preparePlanarSupportBounds(
   }
 
   return ({ z: z4, heading: fourth, turn }: PlanarSupportBox): boolean => {
-    const third: AutoMovieEnginePlanarSupport.IBounds = add(fourth, multiply(turn, -1));
-    const fourthCosine: AutoMovieEnginePlanarSupport.IBounds = boundPlanarSupportCosine(fourth);
+    const third: AutoMovieEnginePlanarSupport.IBounds = add(
+      fourth,
+      multiply(turn, -1),
+    );
+    const fourthCosine: AutoMovieEnginePlanarSupport.IBounds = boundPlanarSupportCosine(
+      fourth,
+    );
     const fourthSine: AutoMovieEnginePlanarSupport.IBounds = sine(fourth);
     const thirdSine: AutoMovieEnginePlanarSupport.IBounds = sine(third);
-    const shell: AutoMovieEnginePlanarSupport.IBounds = radial(terminal, fourthSine);
+    const shell: AutoMovieEnginePlanarSupport.IBounds = radial(
+      terminal,
+      fourthSine,
+    );
     const y3: AutoMovieEnginePlanarSupport.IBounds = {
       minimum: contact + shell.minimum + terminal.length * Math.max(0, fourthCosine.minimum),
       maximum: contact + shell.maximum + terminal.length * Math.max(0, fourthCosine.maximum),
@@ -88,7 +120,10 @@ export function preparePlanarSupportBounds(
   };
 
   function widened(bounds: AutoMovieEnginePlanarSupport.IBounds): AutoMovieEnginePlanarSupport.IBounds {
-    return { minimum: bounds.minimum - angleRoundoff, maximum: bounds.maximum + angleRoundoff };
+    return {
+      minimum: bounds.minimum - angleRoundoff,
+      maximum: bounds.maximum + angleRoundoff,
+    };
   }
 
   function headings(
@@ -105,7 +140,10 @@ export function preparePlanarSupportBounds(
     for (let offset: number = 0; offset < windows; offset++) {
       const revolution: number = (original + offset) * fullTurn;
       const minimum: number = Math.max(bounds.minimum, revolution + arc);
-      const maximum: number = Math.min(bounds.maximum, revolution + fullTurn - arc);
+      const maximum: number = Math.min(
+        bounds.maximum,
+        revolution + fullTurn - arc,
+      );
       if (minimum <= maximum) spans.push({ minimum, maximum });
     }
     return spans;
@@ -119,7 +157,10 @@ export function preparePlanarSupportBounds(
     left: AutoMovieEnginePlanarSupport.IBounds,
     right: AutoMovieEnginePlanarSupport.IBounds,
   ): AutoMovieEnginePlanarSupport.IBounds {
-    return { minimum: left.minimum + right.minimum, maximum: left.maximum + right.maximum };
+    return {
+      minimum: left.minimum + right.minimum,
+      maximum: left.maximum + right.maximum,
+    };
   }
 
   function multiply(

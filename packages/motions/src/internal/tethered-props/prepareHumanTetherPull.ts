@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { humanTetherReach } from "./humanTetherReach";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Apply active tether constraints to rested prop frames in declaration order. */
 export function prepareHumanTetherPull(
@@ -56,7 +56,9 @@ export function prepareHumanTetherPull(
     let placed: IAutoMovieRigidTransform = rested;
     for (const { line, paid } of pulling) {
       const length: number = line.out(paid ?? 0);
-      const near: IAutoMovieVector3 = line.near(line.fromFrame(t, own, visited));
+      const near: IAutoMovieVector3 = line.near(
+        line.fromFrame(t, own, visited),
+      );
       const far: IAutoMovieVector3 = line.far(placed);
       if (AutoMovieEngineVector3.distance(near, far) <= length) continue;
       const moved: IAutoMovieVector3 = humanTetherReach(near, far, length);

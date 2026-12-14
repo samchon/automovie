@@ -1,7 +1,11 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-
 
 /** Explain the material-frame requirement. */
 export function siteRefusal(

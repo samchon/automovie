@@ -43,9 +43,15 @@ export function prepareSupportDescent(
     rows: ReturnType<typeof prepareHumanBodyFitRows> | undefined,
     targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
     opening?: IHumanBodyFitMeritEvaluation,
-    limits: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[] = bounds(seed, Infinity),
+    limits: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[] = bounds(
+      seed,
+      Infinity,
+    ),
   ): IHumanBodyFitMeritEvaluation | undefined => {
-    const startFull: number[] = Array.from(seed, (v: number, i: number): number => v / units[i]!);
+    const startFull: number[] = Array.from(
+      seed,
+      (v: number, i: number): number => v / units[i]!,
+    );
     const activeIndices: number[] = [];
     for (let i: number = 0; i < units.length; ++i)
       if (limits[i]!.l < limits[i]!.u) activeIndices.push(i);

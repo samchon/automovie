@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";

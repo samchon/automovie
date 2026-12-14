@@ -38,11 +38,11 @@ export function humanHeadPoseCreate(
     layout.vertex -
     humanHeadArcsTragionDrop(inputs.head, sex) * layout.scale;
   const placement = humanHeadNeckLayoutCreate(
-      layout,
-      source.bottom[1],
-      HUMAN_HEAD_MASS_PART_SPACING,
-      tragion,
-    );
+    layout,
+    source.bottom[1],
+    HUMAN_HEAD_MASS_PART_SPACING,
+    tragion,
+  );
   if (!placement.success) return { ...placement, value: null };
   const neck = placement.value;
   function top(ear: IAutoMovieHumanEar): number {

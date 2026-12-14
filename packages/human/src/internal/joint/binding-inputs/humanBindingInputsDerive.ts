@@ -1,11 +1,11 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanBindingInputs,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanChainRings,
   IAutoMovieHumanJointCentres,
   IAutoMovieHumanNeutral,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanCrotchBindingHeight } from "../../anatomical-support/crotch-binding/humanCrotchBindingHeight";
@@ -26,14 +26,25 @@ export function humanBindingInputsDerive(
   calibration: IAutoMovieHumanBodyCalibration,
   scale: number,
 ): IAutoMovieResult<IAutoMovieHumanBindingInputs.IInputs, IAutoMovieGeometryError, null> {
-  const centres: ReturnType<typeof humanJointCentresDerive> = humanJointCentresDerive(calibration);
+  const centres: ReturnType<typeof humanJointCentresDerive> = humanJointCentresDerive(
+    calibration,
+  );
   if (!centres.success) return centres;
   const joints: IAutoMovieHumanJointCentres.IJoint[] = centres.value;
-  const sampled: ReturnType<typeof humanBindingInputsRings> = humanBindingInputsRings(calibration, null);
-  const warnings: IAutoMovieGeometryError[] = [...(centres.warnings ?? []), ...(sampled.warnings ?? [])];
+  const sampled: ReturnType<typeof humanBindingInputsRings> = humanBindingInputsRings(
+    calibration,
+    null,
+  );
+  const warnings: IAutoMovieGeometryError[] = [
+    ...(centres.warnings ?? []),
+    ...(sampled.warnings ?? []),
+  ];
   if (!sampled.success) return { ...sampled, warnings };
   const skin: IAutoMovieHumanChainRings[] = sampled.value;
-  const height: ReturnType<typeof humanCrotchBindingHeight> = humanCrotchBindingHeight(calibration, scale);
+  const height: ReturnType<typeof humanCrotchBindingHeight> = humanCrotchBindingHeight(
+    calibration,
+    scale,
+  );
   if (height.warnings !== undefined) warnings.push(...height.warnings);
   if (!height.success) return { ...height, warnings };
 

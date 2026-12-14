@@ -1,18 +1,17 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { GOAL_BANDS } from "../sport-implements/GOAL_BANDS";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { GOAL_BUILD_NETS } from "./GOAL_BUILD_NETS";
 import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
 import type { IGoalBuildDrawResult } from "./IGoalBuildDrawResult";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Draw the supplied profile with its original goal seed and prepare a
@@ -27,7 +26,13 @@ export function drawGoalBuild<Id extends AutoMovieArchetypeGoal.Affordance>(
     return refuseArchetypeVariant("goal", "kind", kind, GOAL_BANDS);
   const errors: IAutoMovieArchetypeError[] = [];
   const drawGoalBuild: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGoal.Dimension> =
-    new AutoMovieArchetypeDrawSession("goal", GOAL_BUILD_UNITS, seed, params, errors);
+    new AutoMovieArchetypeDrawSession(
+      "goal",
+      GOAL_BUILD_UNITS,
+      seed,
+      params,
+      errors,
+    );
   const net: AutoMovieArchetypeDrawSession.IModel<
     AutoMovieArchetypeGoal.Net,
     AutoMovieArchetypeGoal.Dimension

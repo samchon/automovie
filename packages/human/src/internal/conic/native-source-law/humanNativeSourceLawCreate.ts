@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanNativeScaleProfileConstant } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import { humanNativeSourceLawVarying } from "./humanNativeSourceLawVarying";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /** Build an actual native source under the requested directional scale. */
 export function humanNativeSourceLawCreate(

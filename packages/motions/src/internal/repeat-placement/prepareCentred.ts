@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { BeneathFrame } from "./BeneathFrame";
+import { observeStrokeGoal } from "./observeStrokeGoal";
 import { prepareAim } from "./prepareAim";
 import { prepareBeneathFrame } from "./prepareBeneathFrame";
-import { observeStrokeGoal } from "./observeStrokeGoal";
 import { prepareStrokeGoal } from "./prepareStrokeGoal";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Prepare a centered sweep's goal, aimed at a target that moves.
@@ -22,11 +22,20 @@ export function prepareCentred(
   aim: ReturnType<typeof prepareAim>,
 ): HumanReachTrajectoryRead {
   const frame: BeneathFrame = prepareBeneathFrame(context, target);
-  return prepareStrokeGoal((posture: IAutoMovieMotionHumanPosture, t: number): ReturnType<typeof observeStrokeGoal> => {
-    const goal: ReturnType<typeof observeStrokeGoal> = observeStrokeGoal(base, posture, t);
-    if (!goal.success) return goal;
-    const placed: ReturnType<BeneathFrame> = frame(posture, t);
-    if (!placed.success) return withContactWarnings(placed, goal);
-    return withContactWarnings({ ...placed, value: aim(goal.value, placed.value.position) }, goal);
-  });
+  return prepareStrokeGoal(
+    (posture: IAutoMovieMotionHumanPosture, t: number): ReturnType<typeof observeStrokeGoal> => {
+      const goal: ReturnType<typeof observeStrokeGoal> = observeStrokeGoal(
+        base,
+        posture,
+        t,
+      );
+      if (!goal.success) return goal;
+      const placed: ReturnType<BeneathFrame> = frame(posture, t);
+      if (!placed.success) return withContactWarnings(placed, goal);
+      return withContactWarnings(
+        { ...placed, value: aim(goal.value, placed.value.position) },
+        goal,
+      );
+    },
+  );
 }

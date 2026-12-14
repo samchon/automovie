@@ -6,8 +6,8 @@ import type {
   IAutoMovieRecoveryChartBoundaryChordsRefinement,
   IAutoMovieRecoveryChartInventory,
   IAutoMovieRecoveryDiskChart,
-  IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryError,
+  IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryMultiBoundaryChart,
   IAutoMovieRecoveryPendingChartObservation,
   IAutoMovieRecoverySourceComponent,
@@ -106,23 +106,23 @@ export function observeRecoveryAtlasChart(
   if (annular) {
     const cycles: IRecoveryAtlasObservationChartCycle[] = [];
     for (const [index, cycle] of component.cycles.entries()) {
-        const labels: Set<string> = new Set(
+      const labels: Set<string> = new Set(
           cycle.occurrences.map(
             (row: (typeof cycle.occurrences)[number]): string =>
               occurrences.get(row.id)!.side,
           ),
         );
-        if (
+      if (
           labels.size !== 1 ||
           (!labels.has("before") && !labels.has("after"))
         )
           return refuseRecoveryAdmission(`$input.component.cycles[${index}]`, [...labels],
             "One complete boundary cycle on either cut plane.", "An ordinary annulus requires one complete boundary on each cut plane",
             "Keep the registered lower and upper cut cycles distinct.");
-        cycles.push({
-          side: labels.has("before") ? "before" : "after",
-          nodes: cycle.nodes.map((id: string): number => slots.get(id)!),
-        });
+      cycles.push({
+        side: labels.has("before") ? "before" : "after",
+        nodes: cycle.nodes.map((id: string): number => slots.get(id)!),
+      });
     }
     const before: (typeof cycles)[number] | undefined = cycles.find(
       (cycle: (typeof cycles)[number]): boolean => cycle.side === "before",

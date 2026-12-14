@@ -6,8 +6,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import { CONSTRUCTION_SEEDS_STEPS } from "./CONSTRUCTION_SEEDS_STEPS";
 import { CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS } from "./CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS";
 import { CREATE_CONSTRUCTION_SEEDS_DECREASE } from "./CREATE_CONSTRUCTION_SEEDS_DECREASE";
@@ -31,8 +31,16 @@ export function createConstructionSeedsMeet(
   trace?: IAutoMovieConstructionSeedTrace.Sink,
 ): IAutoMovieResult<AutoMovieVector3Tuple | null, IAutoMovieGeometryError, null> {
   let x: AutoMovieVector3Tuple = [...x0];
-  const initialPart: ReturnType<typeof solidDomainJet> = solidDomainJet(part, x[0], phase);
-  const initialHost: ReturnType<typeof solidDomainJet> = solidDomainJet(host, x[1], x[2]);
+  const initialPart: ReturnType<typeof solidDomainJet> = solidDomainJet(
+    part,
+    x[0],
+    phase,
+  );
+  const initialHost: ReturnType<typeof solidDomainJet> = solidDomainJet(
+    host,
+    x[1],
+    x[2],
+  );
   if (initialPart.value === null || initialHost.value === null) {
     if (trace !== undefined)
       emitConstructionSeedTrace(trace, {
@@ -44,9 +52,11 @@ export function createConstructionSeedsMeet(
         iteration: 0,
         reason: "unavailable-jet",
       });
-    return !initialPart.success ? initialPart
-      : !initialHost.success ? initialHost
-      : { success: true, value: null };
+    return !initialPart.success
+      ? initialPart
+      : !initialHost.success
+        ? initialHost
+        : { success: true, value: null };
   }
   let p: IAutoMovieSolidSurface.IJet = initialPart.value;
   let h: IAutoMovieSolidSurface.IJet = initialHost.value;
@@ -94,12 +104,20 @@ export function createConstructionSeedsMeet(
         x[1] + weight * dx[1],
         x[2] + weight * dx[2],
       ];
-      const partRead: ReturnType<typeof solidDomainJet> = solidDomainJet(part, next[0], phase);
+      const partRead: ReturnType<typeof solidDomainJet> = solidDomainJet(
+        part,
+        next[0],
+        phase,
+      );
       if (!partRead.success) {
         failure ??= partRead;
         continue;
       }
-      const hostRead: ReturnType<typeof solidDomainJet> = solidDomainJet(host, next[1], next[2]);
+      const hostRead: ReturnType<typeof solidDomainJet> = solidDomainJet(
+        host,
+        next[1],
+        next[2],
+      );
       if (!hostRead.success) {
         failure ??= hostRead;
         continue;

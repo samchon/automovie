@@ -25,12 +25,12 @@ import { prepareHumanArmReachAttitude } from "../arm-joint-range/prepareHumanArm
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up-posture/prepareReaches";
 import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
 import type { IPutDownWrist } from "./IPutDownWrist";
 import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
 import { preparePutDownTarget } from "./preparePutDownTarget";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The wrist a put down lays its prop with: the rigid hand-to-prop offset the
@@ -62,7 +62,10 @@ export function preparePutDownWrist(
   const hand: IAutoMovieResolvedBone = preparePoseBones(body, [handBone])(
     context.entry.pose,
   )[AutoMovieEngineBoneIndex[handBone]]!;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, context.params.prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    context.params.prop,
+  );
   if (!binding.success) return binding;
   const reader: IAutoMovieMotionHumanPropReader = binding.value;
   const prop: IAutoMovieRigidTransform = reader.frame(context.offset);
@@ -121,9 +124,13 @@ export function preparePutDownWrist(
   const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
   const onto: IAutoMovieMotionHumanPutDown.IParams["onto"] =
     context.params.onto;
-  const target: ReturnType<typeof preparePutDownTarget> = preparePutDownTarget(context);
+  const target: ReturnType<typeof preparePutDownTarget> = preparePutDownTarget(
+    context,
+  );
   if (!target.success) return target;
-  const socket: IAutoMovieRigidTransform | undefined = target.value((): IAutoMoviePose => context.entry.pose);
+  const socket: IAutoMovieRigidTransform | undefined = target.value(
+    (): IAutoMoviePose => context.entry.pose,
+  );
   const wearing: IAutoMovieRigidTransform | undefined =
     socket === undefined || rested === undefined
       ? socket
@@ -233,8 +240,13 @@ export function preparePutDownWrist(
     return { ...fitted, value };
   }
   const initial: ReturnType<typeof atPosture> = atPosture(held, firstBend);
-  const warnings: readonly IAutoMovieMotionError[] = [...(target.warnings ?? []), ...(initial.warnings ?? [])];
-  const metadata: Pick<typeof initial, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(target.warnings ?? []),
+    ...(initial.warnings ?? []),
+  ];
+  const metadata: Pick<typeof initial, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!initial.success) return { ...initial, ...metadata };
   const value: IPreparedPutDownWrist = {
     first: initial.value,

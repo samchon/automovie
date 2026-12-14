@@ -72,7 +72,8 @@ export function floorReader(
     const serving: IConnectorGeometry[] = connectorsBySpace.get(space) ?? [];
     function raisedRuns(ground: (x: number, z: number) => number): IAutoMovieVector3[][] {
       return serving.flatMap(
-        (route: IConnectorGeometry): IAutoMovieVector3[][] => flights(route, ground),
+        (route: IConnectorGeometry): IAutoMovieVector3[][] =>
+          flights(route, ground),
       );
     }
     for (const entry of surfaces

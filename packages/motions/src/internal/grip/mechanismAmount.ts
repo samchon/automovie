@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanGrip, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IDriven } from "./IDriven";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IDriven } from "./IDriven";
 
 /**
  * A mechanism's signed amount in its unit: a press's or a slide's metres, a

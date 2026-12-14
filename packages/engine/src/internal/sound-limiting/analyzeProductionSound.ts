@@ -46,7 +46,9 @@ export function analyzeProductionSound(
     measured = meter.measure();
   }
   const sampleFrames: number = pcm.length / 2;
-  const radius: number = plan.events.length === 0 ? 0 : Math.max(1, clock.at(1));
+  const radius: number = plan.events.length === 0
+    ? 0
+    : Math.max(1, clock.at(1));
   const { numerator, denominator } = clock.frameRate;
   return {
     version: 2,

@@ -26,14 +26,20 @@ export function everydayTypeText(
         { name: "typing", length: typing.end, fixed: true, event: false },
       ],
     });
-  const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(timed.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(prepared.warnings ?? []),
+    ...(timed.warnings ?? []),
+  ];
   if (!timed.success) return warnings.length === 0 ? timed : { ...timed, warnings };
   const phases: IAutoMovieMotionHumanPhases<"start" | "typing" | "end"> = timed.value;
-  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: { ...phases, events: () => [] },
-    base: typing.part,
-    parts: [],
-  });
+  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases: { ...phases, events: () => [] },
+      base: typing.part,
+      parts: [],
+    },
+  );
   warnings.push(...(composed.warnings ?? []));
   return warnings.length === 0 ? composed : { ...composed, warnings };
 }

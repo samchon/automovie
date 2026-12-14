@@ -57,7 +57,9 @@ export function preparePoseArticulationArchetype(
       state: ReadonlyMap<string, number>,
     ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeArticulation.IResult> => {
       if (state.size > 0) {
-        const refused = prepareModelArticulation(archetype, rest).project(state);
+        const refused = prepareModelArticulation(archetype, rest).project(
+          state,
+        );
         if (!refused.success) return refused;
       }
       return {
@@ -71,7 +73,9 @@ export function preparePoseArticulationArchetype(
     };
     const project: AutoMovieArchetypeArticulation.Project = (state) => {
       if (state.size > 0) {
-        const refused = prepareModelArticulation(archetype, rest).project(state);
+        const refused = prepareModelArticulation(archetype, rest).project(
+          state,
+        );
         if (!refused.success) return refused;
       }
       const value: AutoMovieArchetypeArticulation.IProjection = {
@@ -90,7 +94,11 @@ export function preparePoseArticulationArchetype(
     };
     return Object.assign(pose, { project });
   }
-  const upright: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });
+  const upright: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
+    x: 0,
+    y: 0,
+    z: 0,
+  });
   let prepared:
     | {
         readonly model: ReturnType<typeof prepareModelArticulation>;
@@ -161,7 +169,10 @@ export function preparePoseArticulationArchetype(
               ),
             },
     );
-    return { success: true, value: { parts, affordances, travels: selected.travels } };
+    return {
+      success: true,
+      value: { parts, affordances, travels: selected.travels },
+    };
   };
   const project: AutoMovieArchetypeArticulation.Project = (state) =>
     ensurePrepared().project(state);

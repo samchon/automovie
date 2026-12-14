@@ -9,16 +9,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTransitionPart";
 import { admitSeatTransitionTimes } from "../assisted-transitions/seat/admitSeatTransitionTimes";
 import { admitStationarySeat } from "../assisted-transitions/seat/admitStationarySeat";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
 import { plan as risePlan } from "../floor-support/recovery/rise/plan";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { preparePerched as seatedPreparePerched } from "../seated-placement/seated/preparePerched";
 import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Stand up from a fixed seat over the feet, keeping the entry heading.
@@ -27,7 +27,10 @@ export function baseStandUp<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IStandUp<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "seated");
+  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
+    context,
+    "seated",
+  );
   if (!admitted.success) return admitted;
   const { phases, times, push = "thighs", to = "front" } = props;
   const seatOff: number = phases.time(times.seatOff);
@@ -84,7 +87,10 @@ export function baseStandUp<Instant extends string>(
           },
         }
       : context;
-  const planned: ReturnType<typeof risePlan> = risePlan({ ...rising, params: {} });
+  const planned: ReturnType<typeof risePlan> = risePlan({
+    ...rising,
+    params: {},
+  });
   if (!planned.success) return planned;
   const transition: ReturnType<typeof prepareSeatTransitionPart> = prepareSeatTransitionPart(
     rising,

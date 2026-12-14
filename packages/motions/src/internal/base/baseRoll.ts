@@ -16,6 +16,11 @@ export function baseRoll<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRoll<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const planned: ReturnType<typeof planHumanRoll<Instant>> = planHumanRoll(context, props);
-  return planned.success ? { ...planned, value: prepareHumanPlan(planned.value) } : planned;
+  const planned: ReturnType<typeof planHumanRoll<Instant>> = planHumanRoll(
+    context,
+    props,
+  );
+  return planned.success
+    ? { ...planned, value: prepareHumanPlan(planned.value) }
+    : planned;
 }

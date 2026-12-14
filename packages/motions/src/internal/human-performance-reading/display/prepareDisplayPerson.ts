@@ -5,11 +5,11 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformer,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
@@ -18,6 +18,8 @@ import { prepareReadHumanBones } from "../../frame-composition/prepareReadHumanB
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
 import { prepareReadSettledHumanPose } from "../../frame-composition/prepareReadSettledHumanPose";
 import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import type { Hand } from "../Hand";
 import type { HumanPerformanceFrameReader } from "../HumanPerformanceFrameReader";
 import type { IHumanFrame } from "../IHumanFrame";
 import type { IPersonDemand } from "./IPersonDemand";
@@ -26,8 +28,6 @@ import type { Show } from "./Show";
 import type { DisplayedFrame } from "./prepare-display-person/DisplayedFrame";
 import type { IDisplayPersonReader } from "./prepare-display-person/IDisplayPersonReader";
 import { canonicalBoneSlots } from "./prepare-display-person/canonicalBoneSlots";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
-import type { Hand } from "../Hand";
 
 /** Bind a person's requested pose, bones and hand geometry to their displayed frame. */
 export function prepareDisplayPerson(
@@ -180,5 +180,7 @@ export function prepareDisplayPerson(
       };
     },
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

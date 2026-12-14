@@ -14,5 +14,7 @@ export function standEntry(
 ): IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
   const standing: ReturnType<typeof prepareStandKeys> =
     prepareStandKeys(context, STAND_SETTLE);
-  return standing.success ? { ...standing, value: standing.value.entry() } : standing;
+  return standing.success
+    ? { ...standing, value: standing.value.entry() }
+    : standing;
 }

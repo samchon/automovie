@@ -1,8 +1,8 @@
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
-import type { ISplitRailVertices } from "./prepareSplitRailVertices";
 import { constructionSplitRealizeEnds } from "./constructionSplitRealizeEnds";
+import type { ISplitRailVertices } from "./prepareSplitRailVertices";
 
 /*
  * The band's end cycle over its own copy of the child-rail vertices: charted
@@ -30,7 +30,6 @@ export function bandRailCycle(
         const from = chart[k]!;
         const to = chart[k + 1] ?? closing;
         return { face: child.index, from: [...from], to: [...to] };
-
       },
     ),
     ...constructionSplitRealizeEnds(child.edge, n, band.length).band,

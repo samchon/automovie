@@ -1,10 +1,10 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieFluidDomain,
   IAutoMovieFluidDrain,
   IAutoMovieFluidSource,
   IAutoMovieFluidSpray,
   IAutoMovieValidateFluidDomain,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

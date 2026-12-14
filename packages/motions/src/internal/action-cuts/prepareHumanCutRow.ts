@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieMotionHumanCut,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanCut,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { HUMAN_CUT_WINDOWS } from "./HUMAN_CUT_WINDOWS";
 import { readHumanCutBlendSeconds } from "./readHumanCutBlendSeconds";
 import { requireHumanCutShare } from "./requireHumanCutShare";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Validate and default one declared interrupt row. */
 export function prepareHumanCutRow(

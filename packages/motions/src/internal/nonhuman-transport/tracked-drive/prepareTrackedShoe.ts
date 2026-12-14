@@ -8,8 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
-import { refuseVehicleDrive, type VehicleDriveRefusal } from "../refuseVehicleDrive";
+import {
+  refuseVehicleDrive,
+  type VehicleDriveRefusal,
+} from "../refuseVehicleDrive";
 import { VEHICLE_FORWARD } from "../vehicleRide";
 import { prepareVehicleWheelTravel } from "../vehicleWheels";
 import type { ITrackedLink } from "./ITrackedLink";

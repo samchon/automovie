@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieFamily,
-  IAutoMovieLoftChain,
   IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftSectionConnect } from "../../geometry/AutoMovieEngineLoftSectionConnect";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import { constructionBoundaryClose } from "./constructionBoundaryClose";
 import { constructionBoundaryEnd } from "./constructionBoundaryEnd";

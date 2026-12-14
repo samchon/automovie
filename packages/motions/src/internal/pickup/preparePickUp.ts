@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
@@ -7,9 +6,9 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
@@ -30,11 +29,12 @@ import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareArm as auditArmTangle } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
@@ -91,35 +91,50 @@ export function preparePickUp(
     context,
     params.hand,
   );
-  const lifted: ReturnType<typeof resolvePickUpLift> = resolvePickUpLift(context, side);
+  const lifted: ReturnType<typeof resolvePickUpLift> = resolvePickUpLift(
+    context,
+    side,
+  );
   if (!lifted.success) return lifted;
   const liftPlan: IPickUpLift = lifted.value;
   const calibrated: ReturnType<typeof planCalibratedPickUpGrasp> =
     planCalibratedPickUpGrasp(context, side, liftPlan);
-  const warnings: readonly IAutoMovieMotionError[] = [...(lifted.warnings ?? []), ...(calibrated.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(lifted.warnings ?? []),
+    ...(calibrated.warnings ?? []),
+  ];
   if (!calibrated.success) return warnings.length === 0 ? calibrated : { ...calibrated, warnings };
   if (calibrated.value !== undefined) {
     const action: NonNullable<typeof calibrated.value> = calibrated.value;
-    const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(action, context);
-    const findings: readonly IAutoMovieMotionError[] = [...warnings, ...(placed.warnings ?? [])];
+    const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+      action,
+      context,
+    );
+    const findings: readonly IAutoMovieMotionError[] = [
+      ...warnings,
+      ...(placed.warnings ?? []),
+    ];
     if (!placed.success) return { ...placed, value: null, warnings: findings };
     const plan: typeof placed.value = placed.value;
     const pickup: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"pickup">> =
       AutoMovieMotionHumanPhases.sequenceResult(context, {
-          phases: [
-            { name: "pickup", length: plan.end, fixed: true, event: false },
-          ],
-        });
+        phases: [
+          { name: "pickup", length: plan.end, fixed: true, event: false },
+        ],
+      });
     if (!pickup.success) return withContactWarnings(pickup, { warnings: findings });
-    return withContactWarnings({
-      ...pickup,
-      value: {
-        phases: pickup.value,
-        base: prepareHumanPlan(plan),
-        parts: [],
-        decisive: "gripClosed",
+    return withContactWarnings(
+      {
+        ...pickup,
+        value: {
+          phases: pickup.value,
+          base: prepareHumanPlan(plan),
+          parts: [],
+          decisive: "gripClosed",
+        },
       },
-    }, { warnings: findings });
+      { warnings: findings },
+    );
   }
   const lift: number = liftPlan.height;
   const loading: IAutoMovieMotionHumanDefault.INumbered =
@@ -138,7 +153,10 @@ export function preparePickUp(
       side,
       target: grip,
     })(0);
-  const prefix: readonly IAutoMovieMotionError[] = [...warnings, ...(opening.warnings ?? [])];
+  const prefix: readonly IAutoMovieMotionError[] = [
+    ...warnings,
+    ...(opening.warnings ?? []),
+  ];
   if (!opening.success) return prefix.length === 0 ? opening : { ...opening, warnings: prefix };
   const { measured, frame: taken }: IAutoMovieMotionHumanReach.IMeasuredFrame = opening.value;
   const reach: number = measured.travel;
@@ -146,7 +164,10 @@ export function preparePickUp(
     target: grip,
     side,
   });
-  const beforeCarry: readonly IAutoMovieMotionError[] = [...prefix, ...(width.warnings ?? [])];
+  const beforeCarry: readonly IAutoMovieMotionError[] = [
+    ...prefix,
+    ...(width.warnings ?? []),
+  ];
   if (!width.success) return beforeCarry.length === 0 ? width : { ...width, warnings: beforeCarry };
   // Where the grip lies as the action enters, the lifted place straight above
   // it, and how far the carrying place lies from there.
@@ -161,8 +182,13 @@ export function preparePickUp(
     side,
   };
   const placement: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> | undefined =
-    lifting ? AutoMovieMotionHumanFrame.prepareAt(context, { target: carry })(0) : undefined;
-  const findings: readonly IAutoMovieMotionError[] = [...beforeCarry, ...(placement?.warnings ?? [])];
+    lifting
+      ? AutoMovieMotionHumanFrame.prepareAt(context, { target: carry })(0)
+      : undefined;
+  const findings: readonly IAutoMovieMotionError[] = [
+    ...beforeCarry,
+    ...(placement?.warnings ?? []),
+  ];
   if (placement?.success === false) return findings.length === 0 ? placement : { ...placement, warnings: findings };
   const carrying: IAutoMovieRigidTransform | undefined = placement?.value;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =

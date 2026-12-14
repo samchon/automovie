@@ -8,7 +8,10 @@ import type {
 } from "@automovie/interface";
 
 /** A supported release, a ballistic turn and the receiver of that turn. */
-export interface ISportFlight extends Pick<IAutoMovieMotionHumanFlight.ITakeoff, "feet" | "arms"> {
+export interface ISportFlight extends Pick<
+  IAutoMovieMotionHumanFlight.ITakeoff,
+  "feet" | "arms"
+> {
   /** Motion family retained even on an incomplete flight. */
   family: "fosburyFlop" | "goalkeeperDive" | "slidingTackle";
 

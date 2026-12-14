@@ -73,7 +73,10 @@ export function prepareSitHandSpans(
       // the hand follows the thigh as a moving hold, so the arm planner
       // samples the target's own motion as the shoulders rise.
       const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-        start: 0, ready: contact, relax: duration, end: duration,
+        start: 0,
+        ready: contact,
+        relax: duration,
+        end: duration,
         knots: [descent],
       };
       const hand: ISitHandSpansHand = { span, progress: prepareProgress(span) };
@@ -119,5 +122,8 @@ export function prepareSitHandSpans(
       : { start: contact, ready: descent, relax: duration, end: duration };
   }
   const [left, right] = hands as [IBraced, IBraced];
-  return { ...seeded, value: { legs, left: prepareHand(left), right: prepareHand(right) } };
+  return {
+    ...seeded,
+    value: { legs, left: prepareHand(left), right: prepareHand(right) },
+  };
 }

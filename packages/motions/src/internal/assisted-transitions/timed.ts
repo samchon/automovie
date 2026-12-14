@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import type { Instant } from "./Instant";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { Instant } from "./Instant";
 
 /**
  * The carry's phases inside its seconds: the lift (`take` when unstated), the
@@ -20,14 +20,23 @@ export function timed(
   params: { hold?: number } & IAutoMovieMotionHumanCarriedLift.IParams,
   take: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPhases<Instant>, IAutoMovieMotionError, null> {
-  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", params.hold ?? 2,
-    { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" });
+  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    params.hold ?? 2,
+    { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" },
+  );
   if (!hold.success) return hold;
-  const rising: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("lift", params.lift ?? take,
-    { kind: "range", minimum: 0, maximum: null, unit: "s" });
+  const rising: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "lift",
+    params.lift ?? take,
+    { kind: "range", minimum: 0, maximum: null, unit: "s" },
+  );
   if (!rising.success) return rising;
-  const lower: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("setDown", params.setDown ?? 0,
-    { kind: "range", minimum: 0, maximum: null, unit: "s" });
+  const lower: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "setDown",
+    params.setDown ?? 0,
+    { kind: "range", minimum: 0, maximum: null, unit: "s" },
+  );
   if (!lower.success) return lower;
   const duration: number = hold.value;
   const lift: number = rising.value;

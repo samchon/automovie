@@ -8,17 +8,16 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { readHumanPerformerBinding } from "../../human-performance-reading/readHumanPerformerBinding";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-
 import type { IHumanSwordFollowFollower } from "./IHumanSwordFollowFollower";
 
 /**
@@ -71,10 +70,14 @@ export function HumanSwordFollow(
   // person first in the schedule's demand order), a prop's point through the
   // context.
   const observed: ReturnType<ReturnType<typeof context.prepareAim>> | undefined =
-    target.kind === "person" ? undefined : context.prepareAim(target)(context.offset + contact);
+    target.kind === "person"
+      ? undefined
+      : context.prepareAim(target)(context.offset + contact);
   if (observed?.success === false) return observed;
   const person: ReturnType<typeof readHumanPerformerBinding> | undefined =
-    target.kind === "person" ? readHumanPerformerBinding(context, target.subject, contact) : undefined;
+    target.kind === "person"
+      ? readHumanPerformerBinding(context, target.subject, contact)
+      : undefined;
   if (person?.success === false) return person;
   const point: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
     if (target.kind !== "person") return observed!.value.point;

@@ -1,10 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionError,
   IAutoMovieMotionPhases,
 } from "@automovie/interface";
 
@@ -15,22 +15,10 @@ import {
   AutoMovieMotionHumanTrunk,
 } from "../../../authoring/index";
 import { isPerformer } from "../../bearing/isPerformer";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareStageGrappleContact } from "./prepareStageGrappleContact";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-
-type Instant =
-  | "start"
-  | "firstReach"
-  | "contact"
-  | "contactRelease"
-  | "prepare"
-  | "accent"
-  | "seat"
-  | "back"
-  | "settled"
-  | "end";
 
 /** Play one actor's independent posture cue on the scene clock. */
 export function stageGrapple(
@@ -54,9 +42,17 @@ export function stageGrapple(
       fix: "author the initiator and receiver cues with blocking",
     }]);
   const cue: IAutoMovieMotionHumanGrapple.Blocking = blocking[params.role];
-  const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", params.duration ?? SECONDS[params.kind], {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "duration",
+    params.duration ?? SECONDS[params.kind],
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!timed.success) return humanValidationFailure(context, timed.errors);
   const duration: number = timed.value;
   // Provisional screen timing: the two roles share the quarter-point accent
@@ -64,7 +60,9 @@ export function stageGrapple(
   const quarter: number = duration / 4;
   const eighth: number = quarter / 2;
   const met: ReturnType<typeof prepareStageGrappleContact> | undefined =
-    params.contact === undefined ? undefined : prepareStageGrappleContact(context, params.contact);
+    params.contact === undefined
+      ? undefined
+      : prepareStageGrappleContact(context, params.contact);
   if (met?.success === false) return met;
   const contact: NonNullable<typeof met>["value"] | undefined = met?.value;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Instant>> =
@@ -78,7 +76,10 @@ export function stageGrapple(
         { name: "settled", length: eighth, fixed: true },
       ],
     });
-  const warnings: IAutoMovieMotionError[] = [...(met?.warnings ?? []), ...(clock.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(met?.warnings ?? []),
+    ...(clock.warnings ?? []),
+  ];
   if (!clock.success) return { ...clock, ...notices() };
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   const route: IAutoMovieMotionHumanBase.IFloorStage<Instant>[] = [];
@@ -100,8 +101,15 @@ export function stageGrapple(
   }
   const prepared: ReturnType<typeof AutoMovieMotionHumanBase.lieDown<Instant>> =
     route.length === 0
-      ? { success: true, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
-      : AutoMovieMotionHumanBase.lieDown(context, { phases, start: "accent", route });
+      ? {
+          success: true,
+          value: AutoMovieMotionHumanBase.entered(context, { phases }),
+        }
+      : AutoMovieMotionHumanBase.lieDown(context, {
+          phases,
+          start: "accent",
+          route,
+        });
   if (!prepared.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
@@ -140,12 +148,15 @@ export function stageGrapple(
         }),
       );
   }
-  const displayed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts,
-    decisive: "accent",
-  });
+  const displayed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base,
+      parts,
+      decisive: "accent",
+    },
+  );
   warnings.push(...(prepared.warnings ?? []), ...(displayed.warnings ?? []));
   return { ...displayed, ...notices() };
 
@@ -153,6 +164,18 @@ export function stageGrapple(
     return warnings.length === 0 ? {} : { warnings };
   }
 }
+
+type Instant =
+  | "start"
+  | "firstReach"
+  | "contact"
+  | "contactRelease"
+  | "prepare"
+  | "accent"
+  | "seat"
+  | "back"
+  | "settled"
+  | "end";
 
 /** The stock cues used by the two rehearsed screen beats. */
 function rehearsedBlocking(

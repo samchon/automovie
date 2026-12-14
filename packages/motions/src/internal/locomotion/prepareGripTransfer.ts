@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
   AutoMovieEngineEnvelope,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -51,7 +51,10 @@ export function prepareGripTransfer(
     const to: IAutoMovieResolvedBones = frames(resolve(b.posture).pose);
     function curvatureOf(bone: AutoMovieHumanoidBone): number {
       const index: number = AutoMovieEngineBoneIndex[bone];
-      const angle: number = AutoMovieEngineQuaternion.angle(from[index]!.worldRotation, to[index]!.worldRotation);
+      const angle: number = AutoMovieEngineQuaternion.angle(
+        from[index]!.worldRotation,
+        to[index]!.worldRotation,
+      );
       return (1.5 * angle) ** 2 + 6 * angle;
     }
     // PBRT 20e41fd8, AnimatedTransform, and DLMF 3.3.E5. A link of length
@@ -68,7 +71,9 @@ export function prepareGripTransfer(
         body.measure.forearm * curvatureOf(`${side}LowerArm`) +
         AutoMovieEngineVector3.length(c.frame.point) * curvatureOf(`${side}Hand`);
     }));
-    const count: number = Math.ceil(Math.sqrt(curvature / (8 * AutoMovieEngineFilmTolerance.SITE)));
+    const count: number = Math.ceil(
+      Math.sqrt(curvature / (8 * AutoMovieEngineFilmTolerance.SITE)),
+    );
     if (count <= 1) return [];
     const goals: IGoal[] = held.map((contact: IHumanKeyedSupportContact): IGoal =>
       ({ contact, frame: contact.fixed! }),
@@ -77,16 +82,30 @@ export function prepareGripTransfer(
       ({ contact, frame }: IGoal): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
         ({ bone: contact.frame.bone, point: contact.frame.point, goal: ZERO, frame }),
     );
-    const mix: ReturnType<typeof prepareMixHumanPosture> = prepareMixHumanPosture(a.posture, b.posture);
+    const mix: ReturnType<typeof prepareMixHumanPosture> = prepareMixHumanPosture(
+      a.posture,
+      b.posture,
+    );
     const guides: IKey[] = [];
     for (let j: number = 1; j < count; ++j) {
       const share: number = j / count;
       const time: number = a.time + (b.time - a.time) * share;
-      const seed: IAutoMovieMotionHumanPosture = register(mix(ease(share)), goals);
-      const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({ posture: seed, targets });
+      const seed: IAutoMovieMotionHumanPosture = register(
+        mix(ease(share)),
+        goals,
+      );
+      const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
+        posture: seed,
+        targets,
+      });
       if (!result.feasible) continue;
       const posture: IAutoMovieMotionHumanPosture = result.posture;
-      guides.push({ time, type: "pass", posture, root: turnHumanPosture(posture) });
+      guides.push({
+        time,
+        type: "pass",
+        posture,
+        root: turnHumanPosture(posture),
+      });
     }
     return guides;
   };

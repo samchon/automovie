@@ -1,4 +1,8 @@
-import type { IAutoMovieConstraintError, IAutoMovieErrorRange, IAutoMovieMotionError } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieErrorRange,
+  IAutoMovieMotionError,
+} from "@automovie/interface";
 
 /**
  * A plan refused, naming the field to change in the trajectory, cues or body.

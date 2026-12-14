@@ -1,7 +1,7 @@
 import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
-import type { IResolveCollisionHitProps } from "./IResolveCollisionHitProps";
 import type { IPermittedCollisionHit } from "./IPermittedCollisionHit";
+import type { IResolveCollisionHitProps } from "./IResolveCollisionHitProps";
 import { allowanceLaw } from "./allowanceLaw";
 import { findCollisionWitness } from "./findCollisionWitness";
 
@@ -73,5 +73,7 @@ export function resolveCollisionHit(
     ...(observeAllowed === undefined ? {} : { observeAllowed }),
     ...(props.rejected === undefined ? {} : { rejected: props.rejected }),
   });
-  return result.success && result.type === "clear" && permitted !== undefined ? permitted : result;
+  return result.success && result.type === "clear" && permitted !== undefined
+    ? permitted
+    : result;
 }

@@ -63,7 +63,11 @@ export function turnsQuadrupedForeFlexion(
       (value: number): number => value * upper2,
     );
     const norm: readonly number[] = add(vector2, multiply(uAt, uAt), x2);
-    const projected: readonly number[] = add(multiply(xy2, uAt), multiply(zy, vAt), 1);
+    const projected: readonly number[] = add(
+      multiply(xy2, uAt),
+      multiply(zy, vAt),
+      1,
+    );
     const equation: readonly number[] = add(
       multiply(k2, norm),
       multiply(projected, projected),
@@ -71,7 +75,9 @@ export function turnsQuadrupedForeFlexion(
     );
     roots.push(...AutoMovieEngineMath.polynomialUnitRoots(equation));
   }
-  return roots.map((root: number): number => 2 * Math.atan(half * (2 * root - 1)));
+  return roots.map(
+    (root: number): number => 2 * Math.atan(half * (2 * root - 1)),
+  );
 
   /** A linear combination with denominator q. */
   function combine(c0: number, c1: number, c2: number): number[] {
@@ -87,7 +93,9 @@ export function turnsQuadrupedForeFlexion(
 
   /** The coefficient convolution of a product. */
   function multiply(a: readonly number[], b: readonly number[]): number[] {
-    const product: number[] = new Array<number>(a.length + b.length - 1).fill(0);
+    const product: number[] = new Array<number>(a.length + b.length - 1).fill(
+      0,
+    );
     for (const [i, x] of a.entries())
       for (const [j, y] of b.entries()) product[i + j]! += x * y;
     return product;

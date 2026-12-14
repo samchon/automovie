@@ -11,6 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanObjectArticulation } from "../object-articulation/readHumanObjectArticulation";
 import { AXIS } from "./sheatheProp-operations/AXIS";
 import { ENTRY } from "./sheatheProp-operations/ENTRY";
 import { SEAT } from "./sheatheProp-operations/SEAT";
@@ -18,8 +20,6 @@ import { SLIDE } from "./sheatheProp-operations/SLIDE";
 import { SLIDER } from "./sheatheProp-operations/SLIDER";
 import { find } from "./sheatheProp-operations/find";
 import { prepareSockets } from "./sheatheProp-operations/prepareSockets";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { readHumanObjectArticulation } from "../object-articulation/readHumanObjectArticulation";
 
 /**
  * Seat a blade in a carrier and derive, on the carrier's mouth axis, the seat
@@ -126,7 +126,13 @@ export function sheatheProp(
             ) ?? mouth,
           );
     const travel: number = Math.min(withdrawal, Math.max(0, slid ?? 0));
-    return { ...prepared, value: { ...shown, affordances: [...shown.affordances, ...sockets(travel)] } };
+    return {
+      ...prepared,
+      value: {
+        ...shown,
+        affordances: [...shown.affordances, ...sockets(travel)],
+      },
+    };
   }
   // The carrier's points are keyed by id, as its contract states them.
   const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = {

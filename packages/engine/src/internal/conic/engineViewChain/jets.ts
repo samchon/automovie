@@ -1,11 +1,11 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieConicFieldJet,
-  IAutoMovieViewChain,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieViewChain,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { AD } from "../engineConicFieldJet/AD";
 import type { IJetsPiece } from "./IJetsPiece";
 import { crossJet } from "./crossJet";

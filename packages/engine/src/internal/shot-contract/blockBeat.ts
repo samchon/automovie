@@ -164,8 +164,11 @@ export function blockBeat(
     );
   }
 
-  return toValidation(out.items, (): IAutoMovieBlockedBeat.IData => ({
-    blocking,
-    previous: previous ?? null,
-  }));
+  return toValidation(
+    out.items,
+    (): IAutoMovieBlockedBeat.IData => ({
+      blocking,
+      previous: previous ?? null,
+    }),
+  );
 }

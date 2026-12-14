@@ -21,7 +21,12 @@ export function branchCountTreeArchetype(
     archetype: "tree",
     axis: "branches",
     value: count,
-    feasible: { kind: "range", minimum: 0, maximum: TREE_MAX_BRANCHES, unit: "" },
+    feasible: {
+      kind: "range",
+      minimum: 0,
+      maximum: TREE_MAX_BRANCHES,
+      unit: "",
+    },
     reason,
     fix: "choose a whole number of lower branches in the listed range",
   });

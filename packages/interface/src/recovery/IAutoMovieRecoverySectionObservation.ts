@@ -1,4 +1,3 @@
-import type { AutoMovieRecoveryBudgetCallback } from "./AutoMovieRecoveryBudgetCallback";
 import type {
   IAutoMovieContourLoft64,
   IAutoMovieRecoveryInput,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "..";
 import type { IAutoMoviePlaneFrame } from "../geometry/IAutoMoviePlaneFrame";
+import type { AutoMovieRecoveryBudgetCallback } from "./AutoMovieRecoveryBudgetCallback";
 import type { IAutoMovieMeshPlaneContour } from "./IAutoMovieMeshPlaneContour";
 
 /**

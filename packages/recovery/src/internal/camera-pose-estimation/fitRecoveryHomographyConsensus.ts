@@ -2,9 +2,9 @@ import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraResidualsScore,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryHomographyConsensusFitting,
   IAutoMovieRecoveryHomographyFitting,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -63,7 +63,10 @@ export function fitRecoveryHomographyConsensus(
     (trials < budget.minimumRansacTrials || trials < required) &&
     score.indices.length < forbiddenSupport
   ) {
-    const polled: ReturnType<typeof checkpoint> = checkpoint(trials, budget.maxRansacTrials);
+    const polled: ReturnType<typeof checkpoint> = checkpoint(
+      trials,
+      budget.maxRansacTrials,
+    );
     if (polled?.success === false) return polled;
     // ASCII HOMO separates the planar stream from the epipolar proposal domain.
     const sample: number[] = sampleRecoveryCameraIndices(
@@ -153,7 +156,10 @@ export function fitRecoveryHomographyConsensus(
     model = candidate;
     score = candidateScore;
   }
-  const polled: ReturnType<typeof checkpoint> = checkpoint(trials, budget.maxRansacTrials);
+  const polled: ReturnType<typeof checkpoint> = checkpoint(
+    trials,
+    budget.maxRansacTrials,
+  );
   if (polled?.success === false) return polled;
   const value: IAutoMovieRecoveryHomographyConsensusFitting.IResult = {
     model,

@@ -5,9 +5,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPosture,
@@ -17,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -35,6 +35,7 @@ import {
 import {
   wrapReactionDegrees,
 } from "../human-reaction/wire-flight/wrapReactionDegrees";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { STAND_DROP } from "../locomotion/STAND_DROP";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
@@ -46,7 +47,6 @@ import { prepareRoute } from "./prepare-human-base-fly/prepareRoute";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The legacy wire flight's distance clock and foot rocker, prepared as a root
@@ -186,15 +186,17 @@ export function prepareHumanBaseFly<Instant extends string>(
       end: number,
       keys: readonly IHumanLimbKey[],
     ): ReturnType<typeof prepareHumanLimbTrackResult> {
-      const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-        body,
-        limb: `${side}Leg`,
-        command: "AutoMovieMotionHumanBase.fly",
-        ...(context.work === undefined ? {} : { work: context.work }),
-        start,
-        end,
-        keys,
-      });
+      const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+        {
+          body,
+          limb: `${side}Leg`,
+          command: "AutoMovieMotionHumanBase.fly",
+          ...(context.work === undefined ? {} : { work: context.work }),
+          start,
+          end,
+          keys,
+        },
+      );
       warnings.push(...(fitted.warnings ?? []));
       return fitted;
     }
@@ -290,18 +292,18 @@ export function prepareHumanBaseFly<Instant extends string>(
       for (const side of SIDES) {
         const legGoal: IAutoMovieHumanLimbGoal = stance.limbs[`${side}Leg`]!;
         const landed: ReturnType<typeof leg> = leg(side, approach, phases.end, [
-            airborne[side],
-            {
-              type: "stop",
-              time: arrival,
-              pose,
-              goal: {
-                ...legGoal,
-                point: AutoMovieEngineVector3.add(legGoal.point, shift),
-                bend: AutoMovieEngineVector3.add(legGoal.bend, shift),
-                rotation: legGoal.rotation!,
-              },
+          airborne[side],
+          {
+            type: "stop",
+            time: arrival,
+            pose,
+            goal: {
+              ...legGoal,
+              point: AutoMovieEngineVector3.add(legGoal.point, shift),
+              bend: AutoMovieEngineVector3.add(legGoal.bend, shift),
+              rotation: legGoal.rotation!,
             },
+          },
         ]);
         if (!landed.success) return { ...landed, warnings };
         tracks.push(landed.value);
@@ -327,5 +329,9 @@ export function prepareHumanBaseFly<Instant extends string>(
       { name: "arrive", time: end },
     ],
   });
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

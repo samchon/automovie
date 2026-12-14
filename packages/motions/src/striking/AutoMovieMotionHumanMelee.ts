@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanLexiconWeaponMeleeParams,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFencing } from "./AutoMovieMotionHumanFencing";
 import { toHumanMotionError } from "../internal/human-refusal-diagnostics/toHumanMotionError";
+import { AutoMovieMotionHumanFencing } from "./AutoMovieMotionHumanFencing";
 
 /**
  * Street and stage melee with a club or a knife: a level club swing, a club

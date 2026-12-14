@@ -1,8 +1,8 @@
 import type {
   IAutoMovieBeat,
+  IAutoMovieConstraintValidation,
   IAutoMovieScriptNode,
   IAutoMovieValidateScriptTree,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

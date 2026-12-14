@@ -60,9 +60,7 @@ export function legalizeSolidMeshFlip(
   const cv: number =
     (points[0]![1] + points[1]![1] + points[2]![1] + points[3]![1]) / 4;
   const { shear, scale }: IAutoMovieSolidMeshPlan.IMetric =
-    local === undefined
-      ? { shear: 0, scale: uniform }
-      : local(ids, points);
+    local === undefined ? { shear: 0, scale: uniform } : local(ids, points);
   if (scale <= 0) return null;
   const scaled: Readonly<AutoMovieVector2Tuple>[] = points.map(
     (

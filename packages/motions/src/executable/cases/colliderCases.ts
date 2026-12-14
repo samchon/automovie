@@ -187,7 +187,8 @@ export function* colliderCases(
         .flatMap((mesh: IMesh): THREE.Triangle[] => mesh.triangles);
       const hulls: readonly (AutoMovieEnginePhysics.SegmentDistance | undefined)[] =
         placed.get(segment.bone)!.map((distance, index) =>
-          segment.shapes[index]!.kind === "hull" ? distance : undefined);
+          segment.shapes[index]!.kind === "hull" ? distance : undefined,
+        );
       for (const [index, shape] of segment.shapes.entries())
         for (const p of samples(segment.neutral, shape, (point, normal): boolean =>
           colliderCaseExterior(hulls, index, point, normal, PRECISION)))

@@ -1,5 +1,3 @@
-
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createCostumeGauntletArchetype } from "../internal/costume-fittings/createCostumeGauntletArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";

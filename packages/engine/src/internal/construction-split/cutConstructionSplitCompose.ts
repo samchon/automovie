@@ -1,15 +1,15 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionSkinCut } from "../../geometry/AutoMovieEngineConstructionSkinCut";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
 
@@ -46,6 +46,9 @@ export function cutConstructionSplitCompose(
     samples,
   });
   return !made.success
-    ? mapGeometryFailureReason(made, (reason) => `the child face ${child.name}'s cut: ${reason}`)
+    ? mapGeometryFailureReason(
+        made,
+        (reason) => `the child face ${child.name}'s cut: ${reason}`,
+      )
     : made;
 }

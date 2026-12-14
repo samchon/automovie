@@ -27,6 +27,9 @@ export function planArchetypeTrajectoryTimed(
     AutoMovieEngineMotionTrajectoryPlanner.timed(samples),
   );
   return result.success
-    ? { success: true, value: { ...result.value, trajectory: { kind: "timed", samples } } }
+    ? {
+        success: true,
+        value: { ...result.value, trajectory: { kind: "timed", samples } },
+      }
     : result;
 }

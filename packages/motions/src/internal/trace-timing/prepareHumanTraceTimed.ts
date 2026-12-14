@@ -1,13 +1,14 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanTrace,
-  IAutoMovieVector3,
-  IAutoMovieMotionError,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import type { IHumanTraceLimits } from "../trace-placement/IHumanTraceLimits";
 import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
@@ -21,7 +22,6 @@ import { humanTracePathLayout } from "./humanTracePathLayout";
 import { humanTracePathTime } from "./humanTracePathTime";
 import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
 import { sized } from "./prepare-human-trace-timed/sized";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A path laid out (`humanTracePathLayout`), timed under the hand's rate

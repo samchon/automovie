@@ -15,7 +15,11 @@ export function createFieldHockeyStickArchetype(
   AutoMovieArchetypeFieldHockeyStick.Affordance,
   AutoMovieArchetypeFieldHockeyStick.Dimension
 > {
-  const admitted = drawStickBuild<AutoMovieArchetypeFieldHockeyStick.Affordance>("fieldHockey", params, seed);
+  const admitted = drawStickBuild<AutoMovieArchetypeFieldHockeyStick.Affordance>(
+    "fieldHockey",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   const length: number = d.length!;

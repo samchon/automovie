@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { admitHumanTraceKeySeconds } from "../../trace-timing/admitHumanTraceKeySeconds";
 import { humanTraceRatioTimes } from "../../trace-timing/humanTraceRatioTimes";
 import type { IToolTraceClock } from "./IToolTraceClock";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Distance selects the segment and its progress. Cumulative length follows

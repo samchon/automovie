@@ -5,14 +5,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IArm } from "./IArm";
 import type { ICandidate } from "./ICandidate";
 import type { IFlight } from "./IFlight";
 import { first } from "./first";
 import { meeting } from "./meeting";
 import type { prepareCandidates } from "./prepareCandidates";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 export function earliest(
   props: IAutoMovieMotionHumanIntercept.ISolve,
@@ -23,7 +23,11 @@ export function earliest(
 ): IAutoMovieResult<IAutoMovieMotionHumanIntercept.IIntercept, IAutoMovieMotionError, null> {
   // The unpinned flight was already clipped to this window. No hit on
   // its complete grid also means that the feasible grid span is empty.
-  const result: ReturnType<typeof first> = first(candidates, flight.start, flight.end);
+  const result: ReturnType<typeof first> = first(
+    candidates,
+    flight.start,
+    flight.end,
+  );
   if (!result.success) return result;
   const chosen: ICandidate | undefined = result.value;
   if (chosen === undefined) {

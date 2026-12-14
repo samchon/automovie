@@ -12,8 +12,8 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import type { IHumanHeadMassPartSectionAtResult } from "./IHumanHeadMassPartSectionAtResult";
 import { humanResultReason } from "../../result/humanResultReason";
+import type { IHumanHeadMassPartSectionAtResult } from "./IHumanHeadMassPartSectionAtResult";
 
 /**
  * Prepare the original source section shared by anatomical point readers.

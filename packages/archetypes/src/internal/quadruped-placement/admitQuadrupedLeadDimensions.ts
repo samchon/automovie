@@ -16,7 +16,12 @@ export function admitQuadrupedLeadDimensions(
   neck: number | undefined,
 ): AutoMovieArchetype.IAdmission<number> {
   const errors: IAutoMovieArchetypeError[] = [];
-  for (const key of ["width", "thickness", "leadLength", "leadRadius"] as const) {
+  for (const key of [
+    "width",
+    "thickness",
+    "leadLength",
+    "leadRadius",
+  ] as const) {
     const maximum: number | undefined = key === "width" ? neck : undefined;
     if (tack[key] <= 0 || (maximum !== undefined && tack[key] > maximum))
       errors.push(createArchetypeError({

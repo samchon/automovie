@@ -48,10 +48,16 @@ export function reachBoth<Instant extends string>(
     const movement: ReturnType<typeof arm> = arm(driver, context);
     if (!movement.success) return movement;
     const driven: IAutoMovieMotionHumanPreparedPart = movement.value;
-    const supported: ReturnType<typeof arm> = arm(follower, withParts(context, [driven]));
-    return together(movement, supported.success
-      ? { ...supported, value: ride(supported.value, follower, driver) }
-      : supported);
+    const supported: ReturnType<typeof arm> = arm(
+      follower,
+      withParts(context, [driven]),
+    );
+    return together(
+      movement,
+      supported.success
+        ? { ...supported, value: ride(supported.value, follower, driver) }
+        : supported,
+    );
   }
   return together(arm("left", context), arm("right", context));
 
@@ -71,8 +77,8 @@ export function reachBoth<Instant extends string>(
     side: AutoMovieHumanSide,
     base: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return prefixed(
-      `${side}.`, (): ReturnType<typeof reachArm<Instant>> => reachArm(base, props[side]),
+    return prefixed(`${side}.`, (): ReturnType<typeof reachArm<Instant>> =>
+      reachArm(base, props[side]),
     );
   }
 
@@ -80,14 +86,22 @@ export function reachBoth<Instant extends string>(
     first: ReturnType<typeof arm>,
     next: ReturnType<typeof arm>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-    const warnings: readonly IAutoMovieMotionError[] = [...(first.warnings ?? []), ...(next.warnings ?? [])];
-    const notes: Pick<ReturnType<typeof arm>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    const warnings: readonly IAutoMovieMotionError[] = [
+      ...(first.warnings ?? []),
+      ...(next.warnings ?? []),
+    ];
+    const notes: Pick<ReturnType<typeof arm>, "warnings"> = warnings.length === 0
+      ? {}
+      : { warnings };
     if (first.success && next.success)
       return { success: true, value: joinHumanParts([first.value, next.value]), ...notes };
     return {
       success: false,
       value: first.value ?? next.value,
-      errors: [...(first.success ? [] : first.errors), ...(next.success ? [] : next.errors)],
+      errors: [
+        ...(first.success ? [] : first.errors),
+        ...(next.success ? [] : next.errors),
+      ],
       ...notes,
     };
   }

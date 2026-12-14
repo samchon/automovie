@@ -1,21 +1,19 @@
-import { prepareScalarProgress } from "../../../phase-clock/prepareScalarProgress";
 import {
   AutoMovieEngineAir,
   AutoMovieEngineGravity,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRope,
   IAutoMovieMotionHumanRopeSwing,
   IAutoMovieProjectile,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -29,6 +27,8 @@ import {
   prepareFrozen as gymnasticsFlightPrepareFrozen,
 } from "../../../airborne-motion/gymnastics-flight/prepareFrozen";
 import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { prepareScalarProgress } from "../../../phase-clock/prepareScalarProgress";
 import {
   prepareHumanShapeBlend,
 } from "../../../pose-shape-blend/prepareHumanShapeBlend";
@@ -75,7 +75,11 @@ export function ropeSwing(
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const bound: ReturnType<typeof ropeLineRead> = ropeLineRead(context, p.rope, p.line);
+  const bound: ReturnType<typeof ropeLineRead> = ropeLineRead(
+    context,
+    p.rope,
+    p.line,
+  );
   if (!bound.success) return bound;
   const line: IRopeLineLine = bound.value;
   const anchor: IAutoMovieVector3 = line.high;
@@ -150,13 +154,16 @@ export function ropeSwing(
   const release: IRelease = best;
   // The pendulum and the flight determine these lengths, so manner, skill
   // and seeds leave every contact and event on the same physical clock.
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing" | "release" | "touchdown">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "swing", length: release.release, fixed: true, event: false },
-      { name: "release", length: release.flight, fixed: true },
-      { name: "touchdown", length: ABSORB, fixed: true },
-    ],
-  });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing" | "release" | "touchdown">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "swing", length: release.release, fixed: true, event: false },
+        { name: "release", length: release.flight, fixed: true },
+        { name: "touchdown", length: ABSORB, fixed: true },
+      ],
+    },
+  );
   if (!clock.success) return withContactWarnings(clock, bound, target, hips);
   const phases: IAutoMovieMotionHumanPhases<"start" | "swing" | "release" | "touchdown" | "end"> = clock.value;
   const releasedAt: number = phases.time("release");
@@ -341,5 +348,11 @@ export function ropeSwing(
     posture,
     yields: [],
   };
-  return withContactWarnings({ success: true, value }, bound, target, hips, clock);
+  return withContactWarnings(
+    { success: true, value },
+    bound,
+    target,
+    hips,
+    clock,
+  );
 }

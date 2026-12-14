@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionProfile,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionProfile } from "../../../motion/AutoMovieEngineMotionProfile";

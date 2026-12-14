@@ -1,21 +1,17 @@
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWardrobe,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { WARDROBE_GRIP_MISS } from "../../apparel/hands/WARDROBE_GRIP_MISS";
-import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareVerifyWardrobeGrip } from "../../apparel/hands/prepareVerifyWardrobeGrip";
 import { prepareWardrobeArm } from "../../apparel/hands/prepareWardrobeArm";
 import { prepareWardrobeGrip } from "../../apparel/hands/prepareWardrobeGrip";
@@ -24,9 +20,13 @@ import { prepareWardrobeHandPath } from "../../apparel/hands/prepareWardrobeHand
 import { readWardrobeAffordance } from "../../apparel/hands/readWardrobeAffordance";
 import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceFrame";
 import { wardrobeContact } from "../../apparel/hands/wardrobeContact";
+import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
 import { wardrobeTransferDuration } from "../../apparel/hands/wardrobeTransferDuration";
 import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { wardrobeCollar } from "../wardrobeCollar";
 import { wardrobeSleeve } from "../wardrobeSleeve";
 import type { Path } from "./Path";
@@ -43,7 +43,10 @@ export function jacket(
   hand: AutoMovieHumanSide,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const { body, entry, params }: typeof context = context;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, params.prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    params.prop,
+  );
   if (!binding.success) return binding;
   const reader: typeof binding.value = binding.value;
   const custody: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
@@ -60,11 +63,7 @@ export function jacket(
       side,
       "the hand entering the sleeve must be free",
     )), custody);
-  const wear = readWardrobeAffordance(
-    reader.prop,
-    "wear",
-    "socket",
-  );
+  const wear = readWardrobeAffordance(reader.prop, "wear", "socket");
   if (!wear.success) return withContactWarnings(wear, custody);
   const collarAt: ReturnType<typeof wardrobeCollar> = wardrobeCollar(context);
   if (!collarAt.success) return withContactWarnings(collarAt, custody, wear);

@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionClock, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { motionClockResult } from "../../phase-clock/motionClockResult";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { motionClockResult } from "../../phase-clock/motionClockResult";
 
 /**
  * Place the catch phases around the flight's contact, on the action clock,

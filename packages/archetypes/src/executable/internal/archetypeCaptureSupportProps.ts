@@ -1,17 +1,16 @@
-import type { IAutoMovieResult } from "@automovie/interface";
-
 import { AutoMovieEngineMath } from "@automovie/engine";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * Two-body towing consumers for visual inspection. The straight tandem limbers
@@ -93,10 +92,12 @@ function limberLeader(): AutoMovieArchetypeRide.IRide<
   AutoMovieArchetypeCart.Dimension
 > {
   const leading: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
-    requireArchetypeFixture(AutoMovieArchetypeCart.create({
-      kind: "limber",
-      id: "leading-limber",
-    }));
+    requireArchetypeFixture(
+      AutoMovieArchetypeCart.create({
+        kind: "limber",
+        id: "leading-limber",
+      }),
+    );
   const road: AutoMovieArchetypeTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 12 }],
@@ -119,7 +120,9 @@ function rolling(
     (360 * distance) / (Math.PI * cart.dimensions.wheelDiameter!),
     360,
   );
-  return requireArchetypeFixture(cart.articulate({ leftSpin: angle, rightSpin: angle }));
+  return requireArchetypeFixture(
+    cart.articulate({ leftSpin: angle, rightSpin: angle }),
+  );
 }
 
 /*
@@ -133,9 +136,11 @@ function limberedGun(
   >,
 ): IArchetypeCaptureSubject {
   const gun: Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
-    requireArchetypeFixture(AutoMovieArchetypeCannon.create({
-      kind: "fieldGun",
-    }));
+    requireArchetypeFixture(
+      AutoMovieArchetypeCannon.create({
+        kind: "fieldGun",
+      }),
+    );
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension

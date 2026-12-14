@@ -11,11 +11,11 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionView,
-  IAutoMovieHumanGlutealParent,
   IAutoMovieGeometryError,
+  IAutoMovieHumanGlutealParent,
+  IAutoMovieResult,
   IAutoMovieRootSearch,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
@@ -37,17 +37,13 @@ export function humanGlutealParentCreate(
     HumanGlutealParentField,
     IAutoMovieGeometryError,
     null
-  > = humanGlutealParentPrepare(
-    trunk,
-  );
+  > = humanGlutealParentPrepare(trunk);
   if (!upperResult.success) return upperResult;
   const lowerResult: IAutoMovieResult<
     HumanGlutealParentField,
     IAutoMovieGeometryError,
     null
-  > = humanGlutealParentPrepare(
-    leg.part,
-  );
+  > = humanGlutealParentPrepare(leg.part);
   if (!lowerResult.success) return lowerResult;
   const upper: HumanGlutealParentField = upperResult.value;
   const lower: HumanGlutealParentField = lowerResult.value;
@@ -137,7 +133,9 @@ function legReader(
   ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError, null> {
     const cache: Map<number, IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null>> = new Map();
     function evaluate(x: number): IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> {
-      const cached: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> | undefined = cache.get(x);
+      const cached: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> | undefined = cache.get(
+        x,
+      );
       if (cached !== undefined) return cached;
       const value: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> = radial(
         field,
@@ -154,7 +152,9 @@ function legReader(
     );
     const readings: IBracketReading[] = [];
     for (const x of starts) {
-      const value: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> = evaluate(x);
+      const value: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> = evaluate(
+        x,
+      );
       if (!value.success) return value;
       readings.push({ x, value: value.value });
     }
@@ -171,7 +171,9 @@ function legReader(
       // A failed or empty reading has no residual and stops the root search.
       const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
         (x: number): number | null => {
-          const at: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> = evaluate(x);
+          const at: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> = evaluate(
+            x,
+          );
           return at.success && at.value !== null ? at.value.residual : null;
         },
         a.x,
@@ -196,7 +198,9 @@ function legReader(
           "construction",
         );
       const root: number = found.value;
-      const at: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> = evaluate(root);
+      const at: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> = evaluate(
+        root,
+      );
       if (
         !at.success ||
         at.value === null ||

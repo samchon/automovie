@@ -26,11 +26,19 @@ export function* assembleRecoveryChartBatch(
   input: IAutoMovieRecoveryChartBatch.IInput,
 ): Generator<IAutoMovieRecoveryChartBatch.IResult, void, void> {
   const reconciled: ReturnType<typeof reconcileRecoveryChartBoundaryNetwork> =
-    reconcileRecoveryChartBoundaryNetwork({ charts: input.charts, owner: input.owner });
+    reconcileRecoveryChartBoundaryNetwork({
+      charts: input.charts,
+      owner: input.owner,
+    });
   const sharedBoundaryQualified: boolean = reconciled.success;
-  const warnings: IAutoMovieRecoveryError[] = reconciled.success ? [] : reconciled.errors.map(
-    (finding): IAutoMovieRecoveryError.IAdmission => ({ ...finding, severity: "warning" }),
-  );
+  const warnings: IAutoMovieRecoveryError[] = reconciled.success
+    ? []
+    : reconciled.errors.map(
+        (finding): IAutoMovieRecoveryError.IAdmission => ({
+          ...finding,
+          severity: "warning",
+        }),
+      );
   const network: IAutoMovieRecoveryChartBoundaryNetwork.IResult = reconciled.success
     ? reconciled.value
     : {
@@ -42,10 +50,12 @@ export function* assembleRecoveryChartBatch(
     };
   if (!reconciled.success)
     for (const [index, prepared] of input.charts.entries()) {
-      const independent: ReturnType<typeof reconcileRecoveryChartBoundaryNetwork> = reconcileRecoveryChartBoundaryNetwork({
-        charts: [prepared],
-        owner: input.owner,
-      });
+      const independent: ReturnType<typeof reconcileRecoveryChartBoundaryNetwork> = reconcileRecoveryChartBoundaryNetwork(
+        {
+          charts: [prepared],
+          owner: input.owner,
+        },
+      );
       if (!independent.success) {
         yield {
           ...independent,
@@ -58,10 +68,15 @@ export function* assembleRecoveryChartBatch(
             networkMaximumPointChangeMm: null,
             diagnostics: network.diagnostics,
           },
-          errors: independent.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
-            ...finding,
-            path: finding.path.replace(/^\$input\.charts\[0\]/, `$input.charts[${index}]`),
-          })),
+          errors: independent.errors.map(
+            (finding): IAutoMovieRecoveryError.IAdmission => ({
+              ...finding,
+              path: finding.path.replace(
+                /^\$input\.charts\[0\]/,
+                `$input.charts[${index}]`,
+              ),
+            }),
+          ),
           ...(warnings.length === 0 ? {} : { warnings }),
         };
         continue;

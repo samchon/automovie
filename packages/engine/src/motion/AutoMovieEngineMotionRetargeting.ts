@@ -1,9 +1,9 @@
 import {
-  type IAutoMovieResult,
   IAutoMovieMotion,
   type IAutoMovieHumanoidRetargetProps,
   type IAutoMovieHumanoidRetargetResult,
   type IAutoMoviePreserveRetargetContacts,
+  type IAutoMovieResult,
   type IAutoMovieRetargetContactProps,
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";

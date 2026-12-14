@@ -1,14 +1,14 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRepeat,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanRepeatedArm } from "./prepareHumanRepeatedArm";
 import { prepareHumanRepeatedJoints } from "./prepareHumanRepeatedJoints";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Dispatch an authored repeat window after resolving its phase bounds. */
 export function prepareHumanRepeatedStroke<Instant extends string>(

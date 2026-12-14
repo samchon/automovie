@@ -7,9 +7,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { mean } from "./mean";
 import { prepareRideSite } from "./prepareRideSite";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare the world frame a carried base rides at an action second: the site, the
@@ -38,7 +38,10 @@ export function prepareRideFrame(
       fix: "name a cycle the carrier's plan publishes, or ride the site as it moves",
     }, context.offset);
   const stride: IAutoMovieMotionCycle = cycle;
-  const site: ReturnType<typeof prepareRideSite> = prepareRideSite(context, props);
+  const site: ReturnType<typeof prepareRideSite> = prepareRideSite(
+    context,
+    props,
+  );
   const SAMPLES: number = 8;
   const ratios: readonly number[] = Array.from(
     { length: SAMPLES },
@@ -58,7 +61,12 @@ export function prepareRideFrame(
     }
     return errors.length === 0
       ? { success: true, value: mean(frames), warnings }
-      : { success: false, value: frames.length === SAMPLES ? mean(frames) : null, errors, warnings };
+      : {
+          success: false,
+          value: frames.length === SAMPLES ? mean(frames) : null,
+          errors,
+          warnings,
+        };
   }
   return { success: true, value: sample };
 }

@@ -20,8 +20,7 @@ export function humanNeckSourcePerimeter(
   for (let j: number = 1; j <= order; ++j) {
     const phase: number = (2 * Math.PI * j) / order;
     let xVal: number = 0;
-    for (let k: number = 0; k < xLen; ++k)
-      xVal += rx[k]! * Math.cos(k * phase);
+    for (let k: number = 0; k < xLen; ++k) xVal += rx[k]! * Math.cos(k * phase);
     let zVal: number = 0;
     for (let k: number = 0; k < zLen; ++k)
       zVal += rz[k]! * Math.sin((k + 1) * phase);

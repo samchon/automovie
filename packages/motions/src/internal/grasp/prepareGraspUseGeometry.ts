@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
@@ -22,13 +21,14 @@ import type {
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareWornGraspKey } from "../worn-prop/prepareWornGraspKey";
 import type { IGraspUseRequest } from "./IGraspUseRequest";
 import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
 import type { IWornGraspUseGeometry } from "./IWornGraspUseGeometry";
-import { prepareWornGraspKey } from "../worn-prop/prepareWornGraspKey";
 import { graspUseRegion } from "./graspUseRegion";
 import { placeGraspUse } from "./placeGraspUse";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The tool line's rise above the level line when presented, degrees, by use.
@@ -60,7 +60,10 @@ export function prepareGraspUseGeometry(
   closure?: IAutoMovieRigidTransform,
 ): IAutoMovieResult<IPreparedGraspUseGeometry | IWornGraspUseGeometry, IAutoMovieMotionError, null> {
   const context: (typeof props)["context"] = props.context;
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+  );
   if (!bound.success) return bound;
   const held: IAutoMovieMotionHumanPropReader = bound.value;
   const world: IAutoMovieRigidTransform = closure ?? held.frame(context.offset);

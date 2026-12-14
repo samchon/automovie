@@ -1,8 +1,8 @@
 import type {
   AutoMovieViolationKind,
+  IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieQuaternion,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";

@@ -28,7 +28,10 @@ export function walkStepFootWindows(
     const count: number = side === "left" ? ++left : ++right;
     events.push(
       { name: `${side}ToeOff${count}`, time: toeOff },
-      { name: `${side}${forefoot ? "ForefootStrike" : "HeelStrike"}${count}`, time: heelStrike },
+      {
+        name: `${side}${forefoot ? "ForefootStrike" : "HeelStrike"}${count}`,
+        time: heelStrike,
+      },
     );
   }
   events.push(

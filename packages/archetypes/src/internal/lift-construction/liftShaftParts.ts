@@ -2,7 +2,11 @@ import {
   AutoMovieEngineGeometry,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieGeometryError, IAutoMovieModelPart, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieModelPart,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { ILiftShaftPartsProps } from "./ILiftShaftPartsProps";
@@ -18,7 +22,12 @@ export function liftShaftParts(
 ): IAutoMovieResult<IAutoMovieModelPart[], IAutoMovieGeometryError, null> {
   const { thickness, width, height, openings, centerY, front, back, material } =
     props;
-  const mesh = AutoMovieEngineGeometry.buildWall({ width, height, depth: thickness, openings });
+  const mesh = AutoMovieEngineGeometry.buildWall({
+    width,
+    height,
+    depth: thickness,
+    openings,
+  });
   if (!mesh.success) return mesh;
   const parts: IAutoMovieModelPart[] = [
     {

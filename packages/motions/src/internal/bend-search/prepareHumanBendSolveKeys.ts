@@ -1,13 +1,17 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
 import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import {
   prepareHumanBendStrainSolver,
 } from "./prepareHumanBendStrainSolver";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Fit exact wrist keys with a shared prepared posture.
@@ -80,5 +84,10 @@ export function prepareHumanBendSolveKeys(
     warnings.length === 0 ? {} : { warnings };
   return errors.length === 0
     ? { success: true, value: read, ...notices }
-    : { success: false, errors, value: hints.size === 0 ? null : read, ...notices };
+    : {
+        success: false,
+        errors,
+        value: hints.size === 0 ? null : read,
+        ...notices,
+      };
 }

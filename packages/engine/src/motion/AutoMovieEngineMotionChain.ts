@@ -1,11 +1,9 @@
-import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
-import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 import type {
-  IAutoMovieResult,
   IAutoMovieJointAxes,
   IAutoMovieJointLimitRotation,
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareChainCrack } from "../internal/chain-wave/prepareChainCrack";
@@ -20,6 +18,8 @@ import { chainPrepareReach } from "../internal/motion-chain/chainPrepareReach";
 import { chainPrepareReachAttitude } from "../internal/motion-chain/chainPrepareReachAttitude";
 import { chainWave } from "../internal/motion-chain/chainWave";
 import { prepareProject } from "../internal/motion-chain/prepareProject";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
 import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineMotionChainHinges } from "./IAutoMovieEngineMotionChainHinges";

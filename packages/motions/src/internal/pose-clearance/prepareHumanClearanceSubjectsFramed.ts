@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanClearanceOwn,
 } from "@automovie/interface";
 
+import type { IHumanClearanceFramed } from "./IHumanClearanceFramed";
 import type {
   IHumanClearanceFramedReader,
 } from "./IHumanClearanceFramedReader";
 import {
   type IHumanClearanceSubjectReader,
 } from "./IHumanClearanceSubjectReader";
-import type { IHumanClearanceFramed } from "./IHumanClearanceFramed";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import {
   prepareHumanClearanceSubjectsLay,
@@ -49,7 +49,10 @@ export function prepareHumanClearanceSubjectsFramed(
       const result: ReturnType<typeof lay.read> = lay.read(t);
       return result.success
         ? { ...result, value: framed(result.value) }
-        : { ...result, value: result.value === null ? null : framed(result.value) };
+        : {
+            ...result,
+            value: result.value === null ? null : framed(result.value),
+          };
     },
   };
 

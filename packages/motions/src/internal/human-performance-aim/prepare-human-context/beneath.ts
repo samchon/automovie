@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
 import type { IHumanRetiming } from "../../action-admission/IHumanRetiming";

@@ -5,16 +5,19 @@ import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieResult,
 } from "@automovie/interface";
+
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-
 
 /** Resolve the named admissible affordance in the current action context. */
 export function readHumanObjectSite(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanObject.ISite,
 ): IAutoMovieResult<IAutoMovieAffordance, IAutoMovieMotionError, null> {
-  const prop: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop);
+  const prop: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+  );
   if (!prop.success) return prop;
   const usable: IAutoMovieAffordance[] = (
     prop.value.prop.affordances ?? []
@@ -29,18 +32,21 @@ export function readHumanObjectSite(
   if (found !== undefined) return { ...prop, value: found };
   const what: string =
     props.kinds === undefined ? "site" : props.kinds.join(" or ");
-  return refuseHumanMotion({
-    kind: "affordance",
-    performer: context.subject,
-    axis: props.axis,
-    value: props.site,
-    feasible: {
-      kind: "alternatives",
-      values: usable.map(
-        (affordance: IAutoMovieAffordance): string => affordance.id,
-      ),
+  return refuseHumanMotion(
+    {
+      kind: "affordance",
+      performer: context.subject,
+      axis: props.axis,
+      value: props.site,
+      feasible: {
+        kind: "alternatives",
+        values: usable.map(
+          (affordance: IAutoMovieAffordance): string => affordance.id,
+        ),
+      },
+      reason: `${props.prop} declares no ${what} "${props.site}"`,
+      fix: `name a ${what} of ${props.prop}, or declare one on it`,
     },
-    reason: `${props.prop} declares no ${what} "${props.site}"`,
-    fix: `name a ${what} of ${props.prop}, or declare one on it`,
-  }, context.offset);
+    context.offset,
+  );
 }

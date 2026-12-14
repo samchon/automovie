@@ -52,12 +52,18 @@ export function validate(
       const start: number = Math.max(carrier.entryTime, overlay.entryTime);
       const end: number = Math.min(next, overlay.end);
       const errors: readonly IAutoMovieMotionError[] = humanPerformanceOverlaysRequireYielded(
-        carrier, overlay.name, overlay.channels, { start, end },
+        carrier,
+        overlay.name,
+        overlay.channels,
+        { start, end },
       );
       if (errors.length === 0) continue;
       // Preserve the prefix up to the first load on a claimed channel.
       for (const error of errors) {
-        recordHumanMotionFinding(state, humanPerformanceOverlaysLocate(person, overlay, error));
+        recordHumanMotionFinding(
+          state,
+          humanPerformanceOverlaysLocate(person, overlay, error),
+        );
         overlay.end = Math.min(overlay.end, error.location?.filmTime ?? start);
       }
       state.clipped[overlay.entry] = overlay.end;

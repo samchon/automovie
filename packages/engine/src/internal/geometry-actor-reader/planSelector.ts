@@ -39,13 +39,15 @@ export function planSelector(
         `Landmark "${selector.landmark}" does not exist. Inspect current world landmarks.`,
         { path: "$input.selector.landmark", value: selector.landmark },
       );
-    return { success: true, value: { keys: [], bind: () => () => ({ success: true, value: landmark.position }) } };
+    return {
+      success: true,
+      value: {
+        keys: [],
+        bind: () => () => ({ success: true, value: landmark.position }),
+      },
+    };
   }
-  const found = findCompiledActor(
-    shots,
-    selector.actor,
-    shot,
-  );
+  const found = findCompiledActor(shots, selector.actor, shot);
   if (!found.success) return found;
   const actor = found.value;
   return {

@@ -1,4 +1,10 @@
-import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionError, IAutoMovieResult, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import type { IFixtureFinding } from "./IFixtureFinding";
@@ -14,11 +20,28 @@ export function refuseFixture<Link extends string>(
   return {
     success: false,
     value: plan ?? holdEntityPlan(entity, placement, filmTime),
-    errors: ("axis" in findings ? [findings] : findings).map(({ axis, value, feasible, reason, fix, source }) => ({
-      domain: "motion", kind: "parameter", severity: "error", performer: entity.id, act, instance: 0,
-      path: `$input.${axis}`, axis, value, feasible, reason, expected: fix, fix,
-      ...(source === undefined ? {} : { source }),
-      location: { subject: entity.id, filmTime, point: { ...placement.position } },
-    })),
+    errors: ("axis" in findings ? [findings] : findings).map(
+      ({ axis, value, feasible, reason, fix, source }) => ({
+        domain: "motion",
+        kind: "parameter",
+        severity: "error",
+        performer: entity.id,
+        act,
+        instance: 0,
+        path: `$input.${axis}`,
+        axis,
+        value,
+        feasible,
+        reason,
+        expected: fix,
+        fix,
+        ...(source === undefined ? {} : { source }),
+        location: {
+          subject: entity.id,
+          filmTime,
+          point: { ...placement.position },
+        },
+      }),
+    ),
   };
 }

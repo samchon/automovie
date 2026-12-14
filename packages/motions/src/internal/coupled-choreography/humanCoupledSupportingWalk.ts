@@ -83,20 +83,35 @@ export function humanCoupledSupportingWalk(
     side === "left"
       ? { left: approach(side, far), right: approach(near, close) }
       : { left: approach(near, close), right: approach(side, far) };
-  const reached: ReturnType<typeof AutoMovieMotionHumanReach.both> = AutoMovieMotionHumanReach.both(context, arms);
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.both> = AutoMovieMotionHumanReach.both(
+    context,
+    arms,
+  );
   const linked: ReturnType<typeof AutoMovieMotionHumanMeeting.link> | undefined = reached.success
     ? AutoMovieMotionHumanMeeting.link(
         AutoMovieMotionHumanAuthoring.over(context, [walk]),
-        { phases, partner: helped, holds: [far, close], role: "lead", start: "walk" },
+        {
+          phases,
+          partner: helped,
+          holds: [far, close],
+          role: "lead",
+          start: "walk",
+        },
       )
     : undefined;
-  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: walk,
-    parts: linked === undefined ? [reached] : [reached, linked],
-    interrupts: {},
-  });
+  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base: walk,
+      parts: linked === undefined ? [reached] : [reached, linked],
+      interrupts: {},
+    },
+  );
   return support.warnings === undefined
     ? composed
-    : { ...composed, warnings: [...support.warnings, ...(composed.warnings ?? [])] };
+    : {
+        ...composed,
+        warnings: [...support.warnings, ...(composed.warnings ?? [])],
+      };
 }

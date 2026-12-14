@@ -1,10 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieRandom,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import {
   humanWeaponDefenceAnticipation,
 } from "./human-weapon-defence-decide/humanWeaponDefenceAnticipation";
@@ -18,7 +19,6 @@ import {
   humanWeaponDefenceReactions,
 } from "./human-weapon-defence-decide/humanWeaponDefenceReactions";
 import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Decide a defence: drawn from the defender's skill, or forced into a band.
@@ -98,17 +98,22 @@ export function humanWeaponDefenceDecide(
   if (forced === undefined) {
     const reacted: number = humanWeaponDefenceReaction(input.skill, random, 0);
     const lead: number = aLow + (aHigh - aLow) * random.float(3);
-    const start: number = moving(input.launch + reacted - lead * input.telegraph);
+    const start: number = moving(
+      input.launch + reacted - lead * input.telegraph,
+    );
     const margin: number = input.hit - (start + input.movement);
-    return { success: true, value: {
-      outcome: humanWeaponDefenceClassify(margin, input.movement),
-      start,
-      reaction: reacted,
-      lead,
-      margin,
-      stretch: 1,
-      hit: input.hit,
-    } };
+    return {
+      success: true,
+      value: {
+        outcome: humanWeaponDefenceClassify(margin, input.movement),
+        start,
+        reaction: reacted,
+        lead,
+        margin,
+        stretch: 1,
+        hit: input.hit,
+      },
+    };
   }
 
   // The plausible margins: the earliest start reacts fastest with the most
@@ -197,17 +202,22 @@ export function humanWeaponDefenceDecide(
         ? Math.min(aHigh, Math.max(aLow, (reacted - offset) / input.telegraph))
         : aLow;
   }
-  const realised: number = moving(input.launch + reacted - lead * input.telegraph);
+  const realised: number = moving(
+    input.launch + reacted - lead * input.telegraph,
+  );
   const realisedMargin: number = hit - (realised + input.movement);
-  return { success: true, value: {
-    outcome: humanWeaponDefenceClassify(realisedMargin, input.movement),
-    start: realised,
-    reaction: reacted,
-    lead,
-    margin: realisedMargin,
-    stretch: factor,
-    hit,
-  } };
+  return {
+    success: true,
+    value: {
+      outcome: humanWeaponDefenceClassify(realisedMargin, input.movement),
+      start: realised,
+      reaction: reacted,
+      lead,
+      margin: realisedMargin,
+      stretch: factor,
+      hit,
+    },
+  };
 }
 
 /*

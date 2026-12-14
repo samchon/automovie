@@ -2,13 +2,13 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHeldUse,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHeldUseGrip } from "./prepareHeldUseGrip";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHeldUseGrip } from "./prepareHeldUseGrip";
 
 /**
  * The key of an act that keeps the grasp a held tool was taken up by, or null

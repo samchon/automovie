@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieViewConic } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
 import type { Direction } from "../Direction";
 import { cartesian } from "../cartesian";

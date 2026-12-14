@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
@@ -16,23 +15,29 @@ import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IStandingWorkoutRow } from "./standing-workout/IStandingWorkoutRow";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { STANDING_WORKOUT_ROWS } from "./standing-workout/STANDING_WORKOUT_ROWS";
 import { STANDING_WORKOUT_UPPER_BODY } from "./standing-workout/STANDING_WORKOUT_UPPER_BODY";
 import { standingWorkoutUpright } from "./standing-workout/standingWorkoutUpright";
 import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkoutSteps";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 
 /** Bind the standing repetition and any carried load to the workout clock. */
 export function prepareStandingWorkout(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IStanding | AutoMovieMotionHumanWorkout.ILoaded>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!standing.success) return standing;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const { params, entry }: typeof context = context;
   const row: IStandingWorkoutRow = STANDING_WORKOUT_ROWS[params.kind];

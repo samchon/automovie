@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { curvature } from "../engineConicArcField/curvature";

@@ -64,7 +64,9 @@ export function prepare<Value>(
         return p;
       },
     );
-    const fitted: IAutoMovieMotionGroundFit.IResult<IAutoMovieMotionGroundFit.IPlane> = groundFitPlane(under);
+    const fitted: IAutoMovieMotionGroundFit.IResult<IAutoMovieMotionGroundFit.IPlane> = groundFitPlane(
+      under,
+    );
     if (fitted.success === false) return fitted;
     const surface: IAutoMovieMotionGroundFit.IPlane = fitted.value;
 

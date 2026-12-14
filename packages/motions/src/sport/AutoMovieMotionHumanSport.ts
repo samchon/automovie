@@ -1,11 +1,10 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBaseball,
@@ -21,31 +20,32 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRelayPass,
   IAutoMovieMotionHumanThighTrap,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCrossing } from "../authoring/AutoMovieMotionHumanCrossing";
 import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHumanDominance";
-import { prepareSportPlan } from "../internal/action-preparation/prepareSportPlan";
 import { prepareSportPhase } from "../internal/action-preparation/prepareSportPhase";
-import { prepareBaseballPosition } from "../internal/baseball/prepareBaseballPosition";
-import { planBallSport } from "../internal/ball-sport/planBallSport";
+import { prepareSportPlan } from "../internal/action-preparation/prepareSportPlan";
 import { planForehand } from "../internal/ball-sport/forehand/planForehand";
 import { planHeader } from "../internal/ball-sport/header/planHeader";
 import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
+import { planBallSport } from "../internal/ball-sport/planBallSport";
 import { prepareChestTrap } from "../internal/ball-sport/prepareChestTrap";
 import { prepareGroundDefense } from "../internal/ball-sport/prepareGroundDefense";
 import { prepareThighTrap } from "../internal/ball-sport/prepareThighTrap";
+import { prepareBaseballPosition } from "../internal/baseball/prepareBaseballPosition";
 import { prepareFosburyFlop } from "../internal/field-athletics/prepareFosburyFlop";
 import { prepareHammerTurn } from "../internal/field-athletics/prepareHammerTurn";
+import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
 import { prepareImplementAddress } from "../internal/racket-stroke/prepareImplementAddress";
 import { prepareImplementHit } from "../internal/racket-stroke/prepareImplementHit";
 import { prepareRacketSplitStep } from "../internal/racket-stroke/prepareRacketSplitStep";
 import { prepareRelayPass } from "../internal/relay-pass/prepareRelayPass";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
-import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * The sport vocabulary's base actions: the acts the sport families' scenes
@@ -222,7 +222,13 @@ export namespace AutoMovieMotionHumanSport {
       AutoMovieMotionHumanCrossing.prepareVault(context);
     const vault: typeof crossing.value = crossing.value;
     if (vault === null) return noHumanMotionValue(crossing);
-    return prepareSportPhase(context, { ...crossing, value: vault.base }, vault.end, "parkourVault", "vaultStood");
+    return prepareSportPhase(
+      context,
+      { ...crossing, value: vault.base },
+      vault.end,
+      "parkourVault",
+      "vaultStood",
+    );
   }
 
   /**
@@ -513,18 +519,18 @@ export namespace AutoMovieMotionHumanSport {
       p.hand,
     );
     const result: ReturnType<typeof courtStroke> = courtStroke(
-        {
-          ...context,
-          params: {
-            side,
-            ...(p.manner === undefined ? {} : { manner: p.manner }),
-          },
+      {
+        ...context,
+        params: {
+          side,
+          ...(p.manner === undefined ? {} : { manner: p.manner }),
         },
-        p.kind,
-        {
-          ...(p.contactAt === undefined ? {} : { contact: p.contactAt }),
-          ...(p.implement === undefined ? {} : { implement: p.implement }),
-        },
+      },
+      p.kind,
+      {
+        ...(p.contactAt === undefined ? {} : { contact: p.contactAt }),
+        ...(p.implement === undefined ? {} : { implement: p.implement }),
+      },
     );
     const plan: typeof result.value = result.value;
     if (plan === null) return noHumanMotionValue(result);

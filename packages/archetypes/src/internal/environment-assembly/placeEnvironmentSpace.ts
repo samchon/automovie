@@ -1,11 +1,11 @@
 import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieSpace,
   IAutoMovieSurface,
   IAutoMovieTransform,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -99,5 +99,10 @@ export function placeEnvironmentSpace(
   };
   return errors.length === 0
     ? { success: true, value, warnings }
-    : { success: false, value: surfaces.length === 0 ? null : value, errors, warnings };
+    : {
+        success: false,
+        value: surfaces.length === 0 ? null : value,
+        errors,
+        warnings,
+      };
 }

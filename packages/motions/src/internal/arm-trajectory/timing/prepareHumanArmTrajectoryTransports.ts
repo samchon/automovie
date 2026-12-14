@@ -53,7 +53,10 @@ export function prepareHumanArmTrajectoryTransports(
         from, placed: evaluation.placed, bounded,
       })(own);
       if (!timed.success) return { success: false };
-      const slowed: number[][][] = prepareRetimedHumanArmTrajectory(path, span)(own, timed);
+      const slowed: number[][][] = prepareRetimedHumanArmTrajectory(path, span)(
+        own,
+        timed,
+      );
       const least: number = Math.max(
         timed.timed.times.at(-1)!,
         prepareHumanArmContinuousDuration(path, bounded)(slowed),

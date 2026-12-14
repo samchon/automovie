@@ -26,7 +26,11 @@ export function applyInteriorAcousticResponse(
   const response = props.response.value;
   const warnings: readonly IAutoMovieConstraintError[] = props.response.warnings ?? [];
   function accept(value: Float32Array<ArrayBufferLike>): IAutoMovieResult.ISuccess<Float32Array<ArrayBufferLike>, IAutoMovieConstraintError> {
-    return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
   function refuse(
     field: "transmissionGain" | "reverberationTimeSeconds" | "directToDiffuseRatio",
@@ -36,10 +40,16 @@ export function applyInteriorAcousticResponse(
     return {
       success: false,
       value: Float32Array.from(props.samples),
-      errors: [productionSoundFinding(
-        "range", `$input.response.value.${field}`, response[field], expected, reason,
-        "Supply the measured room parameter for the selected response path.",
-      )],
+      errors: [
+        productionSoundFinding(
+          "range",
+          `$input.response.value.${field}`,
+          response[field],
+          expected,
+          reason,
+          "Supply the measured room parameter for the selected response path.",
+        ),
+      ],
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
@@ -54,10 +64,12 @@ export function applyInteriorAcousticResponse(
         "transmissionGain", "A finite gain in [0, 1].",
         "different-room response needs a transmission gain in [0, 1]",
       );
-    return accept(Float32Array.from(
-      props.samples,
-      (sample: number): number => sample * gain,
-    ));
+    return accept(
+      Float32Array.from(
+        props.samples,
+        (sample: number): number => sample * gain,
+      ),
+    );
   }
 
   const reverberation: number | null = response.reverberationTimeSeconds;

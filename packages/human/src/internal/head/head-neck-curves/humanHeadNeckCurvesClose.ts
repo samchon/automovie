@@ -38,14 +38,14 @@ export function humanHeadNeckCurvesClose(
     );
   const baseStarted: number = performance.now();
   const base = humanHeadNeckBaseCreate(
-      input,
-      template,
-      extents,
-      first,
-      lower,
-      upper,
-      work,
-    );
+    input,
+    template,
+    extents,
+    first,
+    lower,
+    upper,
+    work,
+  );
   if (work !== undefined) work.baseSolve += performance.now() - baseStarted;
   if (!base.success) return base;
   return {

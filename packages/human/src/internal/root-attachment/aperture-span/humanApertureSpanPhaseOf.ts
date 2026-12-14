@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanApertureSpanNearest } from "./humanApertureSpanNearest";
 

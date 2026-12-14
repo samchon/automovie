@@ -1,6 +1,7 @@
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintValidation,
   IAutoMovieDeriveDrawing,
   IAutoMovieDrawing,
   IAutoMovieDrawingAnnotation,
@@ -14,7 +15,6 @@ import type {
   IAutoMovieDrawingOpeningMark,
   IAutoMovieDrawingRegion,
   IAutoMovieDrawingView,
-  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";

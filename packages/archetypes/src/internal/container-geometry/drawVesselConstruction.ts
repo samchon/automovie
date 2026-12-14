@@ -1,12 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
 import { ARCHETYPE_SHAPES_SIDES } from "../path-clearance/ARCHETYPE_SHAPES_SIDES";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IVesselConstructionDrawModel } from "./IVesselConstructionDrawModel";
 import type { IVesselConstructionDrawResult } from "./IVesselConstructionDrawResult";
 import { VESSEL_BANDS } from "./VESSEL_BANDS";
@@ -16,8 +18,6 @@ import { VESSEL_UNITS } from "./VESSEL_UNITS";
 import { VESSEL_WALL } from "./VESSEL_WALL";
 import type { VesselConstructionBuilder } from "./VesselConstructionBuilder";
 import type { VesselConstructionDrawContact } from "./VesselConstructionDrawContact";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Resolve recorded sizing, then lay out the shared open floor, walls and

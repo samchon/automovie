@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
@@ -6,16 +5,16 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionContactFreedomSlab,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanCustodyWear,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSlipRing,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,6 +25,9 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { readWardrobeHoldingHand } from "../wardrobe/readWardrobeHoldingHand";
 import { SLIP_RING_LINE_UP } from "./SLIP_RING_LINE_UP";
 import { SLIP_RING_SEAT } from "./SLIP_RING_SEAT";
 import type { IFinger } from "./slip-ring/IFinger";
@@ -33,8 +35,6 @@ import { fingerFrame } from "./slip-ring/fingerFrame";
 import { fingerOf } from "./slip-ring/fingerOf";
 import { ringRoll } from "./slip-ring/ringRoll";
 import { underside } from "./slip-ring/underside";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { readWardrobeHoldingHand } from "../wardrobe/readWardrobeHoldingHand";
 
 /**
  * Slip a ring onto a partner's finger.
@@ -91,7 +91,11 @@ export function slipRing(
       reason: `the partner's rig has no ${base} bone to wear a ring on`,
       fix: "name a finger the partner's rig has",
     }, context.offset);
-  const held = readWardrobeHoldingHand(context, { prop: params.prop, side, axis: "prop" });
+  const held = readWardrobeHoldingHand(context, {
+    prop: params.prop,
+    side,
+    axis: "prop",
+  });
   if (!held.success) return held;
 
   // The seat on the phalanx and the fingertip the ring threads on from.
@@ -132,7 +136,9 @@ export function slipRing(
     },
   };
   const offset: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> =
-    AutoMovieMotionHumanFrame.prepareRelative(context, { target: aligned, in: seat })(0);
+    AutoMovieMotionHumanFrame.prepareRelative(context, { target: aligned, in: seat })(
+      0,
+    );
   if (!offset.success) return withContactWarnings(offset, held, wornAt, tipAt);
   const destination: IAutoMovieMotionHumanCustodyWear = {
     type: "wear",
@@ -146,7 +152,9 @@ export function slipRing(
     link: left ? "leftLowerArm" : "rightLowerArm",
     share: 0.5,
   };
-  const segmentAt: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, { target: segment })(0);
+  const segmentAt: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, { target: segment })(
+    0,
+  );
   if (!segmentAt.success) return withContactWarnings(segmentAt, held, wornAt, tipAt, offset);
   const forearm: IAutoMovieMotionFrameTargetSegment = {
     ...segment,
@@ -254,5 +262,16 @@ export function slipRing(
     ],
     decisive: "strokeEnd",
   });
-  return withContactWarnings(prepared, held, wornAt, tipAt, offset, segmentAt, roll, carrying, bracing, timed);
+  return withContactWarnings(
+    prepared,
+    held,
+    wornAt,
+    tipAt,
+    offset,
+    segmentAt,
+    roll,
+    carrying,
+    bracing,
+    timed,
+  );
 }

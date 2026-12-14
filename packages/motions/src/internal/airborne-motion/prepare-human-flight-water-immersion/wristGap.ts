@@ -4,8 +4,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Measure a fixed entry shape's lowest wrist above the hips, metres. */
 export function wristGap(

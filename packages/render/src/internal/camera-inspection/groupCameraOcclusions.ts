@@ -12,10 +12,14 @@ export function groupCameraOcclusions(
     const second: number = sample.location!.filmTime!;
     const key: string = JSON.stringify([sample.path, sample.blocker]);
     const index: number | undefined = indexes.get(key);
-    const prior: IAutoMovieCameraError | undefined = index === undefined ? undefined : groups[index];
+    const prior: IAutoMovieCameraError | undefined = index === undefined
+      ? undefined
+      : groups[index];
     const frame: number = Math.round((second - from) * rate);
     if (prior !== undefined && frame === Math.round((prior.span!.end - from) * rate) + 1) {
-      const stronger: IAutoMovieCameraError = (sample.occludedShare ?? 0) > (prior.occludedShare ?? 0) ? sample : prior;
+      const stronger: IAutoMovieCameraError = (sample.occludedShare ?? 0) > (prior.occludedShare ?? 0)
+        ? sample
+        : prior;
       groups[index!] = { ...stronger, span: { start: prior.span!.start, end: second } };
     } else {
       indexes.set(key, groups.length);

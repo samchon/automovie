@@ -1,6 +1,6 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
-import type { IAutoMovieToppling } from "./IAutoMovieToppling";
 import type { IAutoMovieConstraintValidation } from "./IAutoMovieConstraintValidation";
+import type { IAutoMovieToppling } from "./IAutoMovieToppling";
 
 /** Support advice, fall events and a nullable topple from detectSupportToppling. */
 export interface IAutoMovieSupportResult {

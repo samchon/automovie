@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+
 import { mapPreparedHumanPlan } from "./mapPreparedHumanPlan";
 
 /**
@@ -14,7 +15,13 @@ export function mapHumanActionPlan(
   const { prepare }: IAutoMovieMotionHumanActionPlan = source;
   return prepare === undefined
     ? plan
-    : { ...plan, prepare: (): ReturnType<typeof mapPreparedHumanPlan> =>
-        mapPreparedHumanPlan(source, (placed: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan =>
-          mapHumanActionPlan(placed, map)) };
+    : {
+        ...plan,
+        prepare: (): ReturnType<typeof mapPreparedHumanPlan> =>
+          mapPreparedHumanPlan(
+            source,
+            (placed: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan =>
+              mapHumanActionPlan(placed, map),
+          ),
+      };
 }

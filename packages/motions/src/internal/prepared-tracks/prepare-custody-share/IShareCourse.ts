@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedProp,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import type { IHumanFrameReader } from "../../reference-frames/IHumanFrameReader";

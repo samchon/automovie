@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieConstructionProfileSource } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieConstructionProfileSource,
+} from "@automovie/interface";
 
 /*
  * Actual affine clock scaling applies only to the corresponding derivative

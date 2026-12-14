@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISolidMeshIncidenceHalfedge } from "./ISolidMeshIncidenceHalfedge";
 import { solidMeshIncidenceOrder } from "./solidMeshIncidenceOrder";
 

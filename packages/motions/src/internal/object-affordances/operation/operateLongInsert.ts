@@ -1,5 +1,3 @@
-import { mapPreparedHumanPlan } from "../../action-preparation/mapPreparedHumanPlan";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKeyframeSearch,
@@ -32,6 +30,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { mapPreparedHumanPlan } from "../../action-preparation/mapPreparedHumanPlan";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
@@ -42,6 +41,9 @@ import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { prepareHumanGraspHand } from "../../grasp-target/prepareHumanGraspHand";
 import { prepareHumanHandSurface } from "../../hand-kinematics/prepareHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
 import { prepareGrip as operateInsertPrepareGrip } from "../../striking-held/operate-insert/prepareGrip";
@@ -58,8 +60,6 @@ import type { IWindow as IOperateLongInsertWindow } from "./operate-long-insert/
 import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
 import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A staff driven down a bore deeper than one grip reaches, `operate`'s
@@ -143,10 +143,12 @@ export function operateLongInsert(
   // approach, square to the bore's line from its shoulder, is the same
   // wherever along the line it holds).
   const presented: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanStrikingHeld.IHandFrame>> =
-    readHumanValidation(context, () => operateInsertPrepareGrip(context, mechanism, tool, props.socket)(
-      context.entry.posture,
-      0,
-    ));
+    readHumanValidation(context, () =>
+      operateInsertPrepareGrip(context, mechanism, tool, props.socket)(
+        context.entry.posture,
+        0,
+      ),
+    );
   if (!presented.success) return withContactWarnings(presented, shaft);
   const presentation: IAutoMovieMotionHumanStrikingHeld.IHandFrame = presented.value;
   const shoulderA: IAutoMovieVector3 =
@@ -238,7 +240,12 @@ export function operateLongInsert(
       : undefined;
   if (opened?.success === false) return withContactWarnings(opened, shaft, presented, traced);
   const opening: IAutoMovieMotionHumanActionPlan | undefined = opened?.value;
-  const warnings: IAutoMovieMotionError[] = [...(shaft.warnings ?? []), ...(presented.warnings ?? []), ...(traced.warnings ?? []), ...(opened?.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(shaft.warnings ?? []),
+    ...(presented.warnings ?? []),
+    ...(traced.warnings ?? []),
+    ...(opened?.warnings ?? []),
+  ];
   const openedAt: IAutoMovieMotionHumanPosture | undefined = opening?.posture(
     opening.end,
   );
@@ -289,16 +296,19 @@ export function operateLongInsert(
   const reaching: number = aimed(
     AutoMovieEngineVector3.distance(entrySocket, presentation.point),
   );
-  const phrase: ReturnType<typeof motionClockPhrase> = motionClockPhrase({
-    prepare: (opening?.end ?? 0) + reaching,
-    delay: HUMAN_TIMING_PAUSES.brief,
-    attack: planned.reduce(
-      (sum: number, one: IPlanned): number => sum + one.length,
-      0,
-    ),
-    hold: HUMAN_TIMING_PAUSES.brief,
-    retract: reaching,
-  }, context.offset);
+  const phrase: ReturnType<typeof motionClockPhrase> = motionClockPhrase(
+    {
+      prepare: (opening?.end ?? 0) + reaching,
+      delay: HUMAN_TIMING_PAUSES.brief,
+      attack: planned.reduce(
+        (sum: number, one: IPlanned): number => sum + one.length,
+        0,
+      ),
+      hold: HUMAN_TIMING_PAUSES.brief,
+      retract: reaching,
+    },
+    context.offset,
+  );
   warnings.push(...(phrase.warnings ?? []));
   if (!phrase.success) return { ...phrase, value: opening ?? null, warnings };
   const clock: IAutoMovieMotionClock = phrase.value;
@@ -540,14 +550,18 @@ export function operateLongInsert(
       support: { kind: "prop", subject: mechanism.prop, carries: false },
     };
   }
-  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-    base,
-    clock,
-    contact: "strokeEnd",
-    primitives: [carrying, steadying],
-  });
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base,
+      clock,
+      contact: "strokeEnd",
+      primitives: [carrying, steadying],
+    },
+  );
   warnings.push(...(composed.warnings ?? []));
-  const metadata: Pick<typeof composed, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const metadata: Pick<typeof composed, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!composed.success) return { ...composed, ...metadata };
   // The carrying hand holds the staff throughout, the staff moving in it as
   // it slides; the steadying hand bears on it without carrying it wherever

@@ -39,7 +39,9 @@ export function prepareHumanTrunkPoseHingeWithin(
     const ranges: ReturnType<typeof within> = within(posture);
     return (wrists: readonly IHumanTrunkPoseWrist[], filmTime?: number): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
       const admitted: ReturnType<typeof ranges> = ranges(wrists, filmTime);
-      return admitted.success ? { ...admitted, value: admitted.value[0]![0] } : admitted;
+      return admitted.success
+        ? { ...admitted, value: admitted.value[0]![0] }
+        : admitted;
     };
   };
 }

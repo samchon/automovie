@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IFeetFirstWaterPath } from "./IFeetFirstWaterPath";
 

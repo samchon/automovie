@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 

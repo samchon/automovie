@@ -14,19 +14,28 @@ export type IAutoMovieRecoveryError =
 /** Recovery findings grouped by the data each one carries. */
 export namespace IAutoMovieRecoveryError {
   /** Finding owned by the geometry operation that recovery used. */
-  export interface IGeometry extends IAutoMovieErrorBase<"recovery", "geometry"> {
+  export interface IGeometry extends IAutoMovieErrorBase<
+    "recovery",
+    "geometry"
+  > {
     /** Complete original geometry finding. */
     readonly source: IAutoMovieGeometryError;
   }
 
   /** Source address, policy or measured range that prevented recovery admission. */
-  export interface IAdmission extends IAutoMovieErrorBase<"recovery", "admission"> {
+  export interface IAdmission extends IAutoMovieErrorBase<
+    "recovery",
+    "admission"
+  > {
     /** The offending address, supplied policy or observed physical measurement. */
     readonly value: unknown;
   }
 
   /** A camera operation exceeded the work or storage limit named by its path. */
-  export interface ICameraBudget extends IAutoMovieErrorBase<"recovery", "camera-budget"> {
+  export interface ICameraBudget extends IAutoMovieErrorBase<
+    "recovery",
+    "camera-budget"
+  > {
     /** Observed demand and its supplied ceiling, in the same units. */
     readonly value: ICameraBudgetValue;
   }
@@ -66,7 +75,10 @@ export namespace IAutoMovieRecoveryError {
   export type IInterruption = ICancelled | ISceneBudget;
 
   /** Resource ceiling that prevented admission of a feasible camera fit. */
-  export interface IFeasibleCapacity extends IAutoMovieErrorBase<"recovery", "feasible-capacity"> {
+  export interface IFeasibleCapacity extends IAutoMovieErrorBase<
+    "recovery",
+    "feasible-capacity"
+  > {
     /** Demand and declared capacity for the same resource. */
     readonly value: IFeasibleCapacityValue;
   }
@@ -84,7 +96,10 @@ export namespace IAutoMovieRecoveryError {
   }
 
   /** Scene ledger or resident storage limit that declined a work request. */
-  export interface ISceneBudget extends IAutoMovieErrorBase<"recovery", "scene-budget"> {
+  export interface ISceneBudget extends IAutoMovieErrorBase<
+    "recovery",
+    "scene-budget"
+  > {
     /** Requested work or retained slots and the remaining capacity. */
     readonly value: ISceneBudgetValue;
   }

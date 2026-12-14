@@ -4,10 +4,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanGroupEndpoint as IEndpoint } from "./IHumanGroupEndpoint";
@@ -37,7 +37,8 @@ export function prepareHumanGroupEndpoint(
       ...input,
       bone: surface.bone,
       local: surface.point,
-      point: (bones: IAutoMovieResolvedBones): IHumanGroupSite => read(bones[index]!),
+      point: (bones: IAutoMovieResolvedBones): IHumanGroupSite =>
+        read(bones[index]!),
     },
   };
 }

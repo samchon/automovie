@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -16,6 +15,7 @@ import {
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Stage the running stitch and the needle hand's timed digit keys.
@@ -29,7 +29,9 @@ export function prepareHumanSewStitch(
     needle, tip, fabric, ready, pierced, underFabric, emerged, drawn,
     insertSeconds, passSeconds, emergeSeconds, drawSeconds, side, digits,
   }: AutoMovieMotionHumanTasks.ISewStitch = context.params;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.SewInstant>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.SewInstant>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
       phases: [
         { name: "insert", length: insertSeconds, fixed: true, event: false },
         { name: "pierced", length: passSeconds, fixed: true },
@@ -37,17 +39,24 @@ export function prepareHumanSewStitch(
         { name: "emerged", length: drawSeconds, fixed: true },
         { name: "drawn", length: 0, fixed: true },
       ],
-    });
+    },
+  );
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.SewInstant> = timing.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
-  const working: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
-    phases,
-    prop: needle,
-    sides: [side],
-    start: "start",
-    end: "end",
-  });
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
+  const working: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
+    context,
+    {
+      phases,
+      prop: needle,
+      sides: [side],
+      start: "start",
+      end: "end",
+    },
+  );
   if (!working.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,

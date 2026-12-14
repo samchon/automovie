@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
 import { BIN_ESTIMATES as ESTIMATES } from "./BIN_ESTIMATES";
 import { BIN_UNITS } from "./BIN_UNITS";
 import type { IBinModel } from "./IBinModel";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A waste container standing on the ground: a two-wheeled bin or a front-load

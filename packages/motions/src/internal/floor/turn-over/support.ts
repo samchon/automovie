@@ -1,10 +1,10 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanTurnOver,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";

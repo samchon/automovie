@@ -3,14 +3,14 @@ import {
   AutoMovieEngineLoftViewRead,
 } from "@automovie/engine";
 import type {
-  IAutoMovieHumanGlutealParent,
   IAutoMovieGeometryError,
-  IAutoMovieViewPart,
+  IAutoMovieHumanGlutealParent,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanTrunkSectionCrossing } from "../trunk-mass-placement/humanTrunkSectionCrossing";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanTrunkSectionCrossing } from "../trunk-mass-placement/humanTrunkSectionCrossing";
 import { HUMAN_GLUTEAL_PARENT_TOLERANCE } from "./HUMAN_GLUTEAL_PARENT_TOLERANCE";
 import type { HumanGlutealParentField } from "./HumanGlutealParentField";
 import { humanGlutealParentBoundary } from "./humanGlutealParentBoundary";
@@ -74,7 +74,11 @@ export function humanGlutealParentTrunkChord(
       b: number,
     ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IBoundary, IAutoMovieGeometryError, null> {
       const crossing: ReturnType<typeof humanTrunkSectionCrossing> = humanTrunkSectionCrossing(
-        point, across, a, b, HUMAN_GLUTEAL_PARENT_TOLERANCE,
+        point,
+        across,
+        a,
+        b,
+        HUMAN_GLUTEAL_PARENT_TOLERANCE,
       );
       if (!crossing.success) return crossing;
       if (crossing.value === null)

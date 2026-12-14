@@ -1,4 +1,8 @@
-import type { IAutoMovieMotion, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotion,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A motion and its position in the authored motion list. */
 export interface IAuthoredMotion {

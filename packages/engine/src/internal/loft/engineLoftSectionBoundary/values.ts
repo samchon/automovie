@@ -1,13 +1,13 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftViewRead,
-  IAutoMovieViewSectionField,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { admit } from "./admit";
 
 /** Read a bridge's interpolated station values, returning endpoints exactly. */

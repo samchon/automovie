@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
-import type { ILeggedPlanAdmitted } from "../ILeggedPlanAdmitted";
 
+import type { ILeggedPlanAdmitted } from "../ILeggedPlanAdmitted";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import { prepareLeggedTableReading } from "../leggedTable-operations/prepareLeggedTableReading";
 import { planFootfalls } from "./planFootfalls";
 

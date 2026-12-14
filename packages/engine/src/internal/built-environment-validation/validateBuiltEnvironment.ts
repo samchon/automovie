@@ -4,11 +4,11 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltPopulation,
   IAutoMovieBuiltSurface,
+  IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieModel,
   IAutoMoviePlanarPoint,
   IAutoMovieValidateBuiltEnvironment,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -17,9 +17,9 @@ import { AutoMovieEngineProductionValidation } from "../../validation/AutoMovieE
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { appendGraphCycles } from "../validation-shared/appendGraphCycles";
+import { appendNested } from "../validation-shared/appendNested";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 import type { IValidateBuiltEnvironmentBoundaries } from "./IValidateBuiltEnvironmentBoundaries";
-import { appendNested } from "../validation-shared/appendNested";
 import { validateBuiltBoundaries } from "./validateBuiltBoundaries";
 import { validateBuiltBuildings } from "./validateBuiltBuildings";
 import { validateBuiltCarriageService } from "./validateBuiltCarriageService";

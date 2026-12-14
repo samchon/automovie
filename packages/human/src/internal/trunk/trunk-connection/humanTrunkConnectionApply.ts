@@ -13,9 +13,9 @@ import type {
 
 import { humanConstructionViewLength } from "../../construction/construction-view/humanConstructionViewLength";
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
+import { humanResultReason } from "../../result/humanResultReason";
 import type { HumanTrunkConnectionScalar } from "./HumanTrunkConnectionScalar";
 import { humanTrunkConnectionReplace } from "./humanTrunkConnectionReplace";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Replace the named neck boundary only after preparing the unchanged old

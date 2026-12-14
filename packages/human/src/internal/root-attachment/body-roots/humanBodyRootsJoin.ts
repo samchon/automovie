@@ -16,9 +16,9 @@ import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMe
 import { humanBodyRootsNormal } from "./humanBodyRootsNormal";
 import { humanBodyRootsOriented } from "./humanBodyRootsOriented";
 import { humanBodyRootsPhaseSeam } from "./humanBodyRootsPhaseSeam";
-import { humanBodyRootsPolygonArea } from "./humanBodyRootsPolygonArea";
 import { humanBodyRootsPoint } from "./humanBodyRootsPoint";
 import { humanBodyRootsPolygon } from "./humanBodyRootsPolygon";
+import { humanBodyRootsPolygonArea } from "./humanBodyRootsPolygonArea";
 import { humanBodyRootsSeam } from "./humanBodyRootsSeam";
 import { humanBodyRootsWrap } from "./humanBodyRootsWrap";
 
@@ -75,7 +75,13 @@ export function humanBodyRootsJoin(
   const warnings: IAutoMovieGeometryError[] = [];
   const columns: AutoMovieVector3Tuple[][] = [];
   for (const u of phases) {
-    const column: ReturnType<typeof humanBodyStripControls> = humanBodyStripControls(base, appendage, root, u, sense);
+    const column: ReturnType<typeof humanBodyStripControls> = humanBodyStripControls(
+      base,
+      appendage,
+      root,
+      u,
+      sense,
+    );
     if (column.warnings !== undefined) warnings.push(...column.warnings);
     if (!column.success) return { ...column, warnings };
     columns.push(column.value);
@@ -90,7 +96,11 @@ export function humanBodyRootsJoin(
       return [p[0], p[1]];
     },
   );
-  const normal: ReturnType<typeof humanBodyRootsNormal> = humanBodyRootsNormal(base, charts[0]![0], charts[0]![1]);
+  const normal: ReturnType<typeof humanBodyRootsNormal> = humanBodyRootsNormal(
+    base,
+    charts[0]![0],
+    charts[0]![1],
+  );
   if (normal.warnings !== undefined) warnings.push(...normal.warnings);
   if (!normal.success) return { ...normal, warnings };
   const reference: AutoMovieVector3Tuple = normal.value;

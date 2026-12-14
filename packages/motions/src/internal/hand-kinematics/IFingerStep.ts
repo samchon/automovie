@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanHand, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A digit's wrist place and its cheapest remaining path. */
 export interface IFingerStep {

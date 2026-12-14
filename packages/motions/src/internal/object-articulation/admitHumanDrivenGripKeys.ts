@@ -11,33 +11,19 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanContactFreedomPoint } from "../contact-freedom/prepareHumanContactFreedomPoint";
 import { prepareHumanContactFreedomHeld } from "../contact-freedom/prepareHumanContactFreedomHeld";
+import { prepareHumanContactFreedomPoint } from "../contact-freedom/prepareHumanContactFreedomPoint";
 import { requireResolvedContactFreedom } from "../contact-freedom/requireResolvedContactFreedom";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import type { IGripKey } from "./admit-human-driven-grip-keys/IGripKey";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-
-interface IDrivenGripKeys {
-  body: IAutoMovieMotionHumanBody;
-  track: IAutoMovieMotionHumanPreparedLimb;
-  hand: "leftHand" | "rightHand";
-  keys: readonly IGripKey[];
-  freedoms?: readonly (IAutoMovieMotionContactFreedom | undefined)[];
-  /** The contact point in the prop frame. */
-  point: IAutoMovieVector3;
-  /** The contact point in the wrist frame. */
-  contact: IAutoMovieVector3;
-  /** The wrist attitude in the prop frame. */
-  rotation: IAutoMovieQuaternion;
-}
 
 /** Return every independent point and rotation finding at the displayed keys. */
 export function verifyHumanDrivenGripKeys(
@@ -73,7 +59,9 @@ export function verifyHumanDrivenGripKeys(
       rotation,
     );
     const freedom: IAutoMovieMotionContactFreedom | undefined = props.freedoms?.[index];
-    const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(freedom);
+    const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(
+      freedom,
+    );
     if (admitted.warnings !== undefined) warnings.push(...admitted.warnings);
     if (!admitted.success) {
       for (const error of admitted.errors)
@@ -82,10 +70,12 @@ export function verifyHumanDrivenGripKeys(
         }, offset === undefined ? undefined : offset + time, shown));
       continue;
     }
-    const target: IAutoMovieVector3 = freedom === undefined ? nominal :
-      prepareHumanContactFreedomPoint(nominal, asked, freedom)(
-        shown, displayed.rotation,
-      );
+    const target: IAutoMovieVector3 = freedom === undefined
+      ? nominal
+      : prepareHumanContactFreedomPoint(nominal, asked, freedom)(
+          shown,
+          displayed.rotation,
+        );
     const gap: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(shown, target),
     );
@@ -105,10 +95,7 @@ export function verifyHumanDrivenGripKeys(
       }, offset === undefined ? undefined : offset + time, shown));
     const expected: IAutoMovieQuaternion = freedom === undefined
       ? asked
-      : prepareHumanContactFreedomHeld(freedom)(
-          asked,
-          displayed.rotation,
-        );
+      : prepareHumanContactFreedomHeld(freedom)(asked, displayed.rotation);
     const degrees: number =
       (AutoMovieEngineQuaternion.angle(displayed.rotation, expected) * 180) /
       Math.PI;
@@ -127,8 +114,24 @@ export function verifyHumanDrivenGripKeys(
         fix: "turn the base, the prop key, or the grip site within the wrist's range",
       }, offset === undefined ? undefined : offset + time, shown));
   }
-  const notes: Pick<ReturnType<typeof verifyHumanDrivenGripKeys>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<ReturnType<typeof verifyHumanDrivenGripKeys>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   return errors.length === 0
     ? { success: true, value: true, ...notes }
     : { success: false, value: null, errors, ...notes };
+}
+
+interface IDrivenGripKeys {
+  body: IAutoMovieMotionHumanBody;
+  track: IAutoMovieMotionHumanPreparedLimb;
+  hand: "leftHand" | "rightHand";
+  keys: readonly IGripKey[];
+  freedoms?: readonly (IAutoMovieMotionContactFreedom | undefined)[];
+  /** The contact point in the prop frame. */
+  point: IAutoMovieVector3;
+  /** The contact point in the wrist frame. */
+  contact: IAutoMovieVector3;
+  /** The wrist attitude in the prop frame. */
+  rotation: IAutoMovieQuaternion;
 }

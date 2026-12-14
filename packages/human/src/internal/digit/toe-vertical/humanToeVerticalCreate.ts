@@ -9,6 +9,7 @@ import type {
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**

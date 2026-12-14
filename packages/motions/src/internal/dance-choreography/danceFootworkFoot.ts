@@ -64,8 +64,7 @@ export function danceFootworkFoot(
       travels.push((t: number): IAutoMovieMotionHumanFoot.IPlacement =>
         swing((t - leave) / span),
       );
-    }
-    else {
+    } else {
       const arc: ReturnType<typeof prepareHumanLegArc> = prepareHumanLegArc(
         from,
         to,

@@ -48,13 +48,17 @@ export function prepareSupportContactForm(
     if (toes.has(bone)) return toes.get(bone);
     quietPose ??= prepareResolveHumanPosture(body)(prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0)).pose;
     const demanded = demandedToes?.includes(bone) ? demandedToes : [bone];
-    const bones: IAutoMovieResolvedBones = preparePoseBones(body, demanded)(quietPose);
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body, demanded)(
+      quietPose,
+    );
     for (const name of demanded) toes.set(name, toeDown(bones[AutoMovieEngineBoneIndex[name]]));
     return toes.get(bone);
   }
   const left: ISide = {
     toes: "leftToes",
-    get toe() { return quietToe("leftToes"); },
+    get toe() {
+      return quietToe("leftToes");
+    },
     heel: body.surfaces.sockets.heelLeft,
     foot: /^left(Foot|Toes)$/,
     shin: "leftLowerLeg",
@@ -65,7 +69,9 @@ export function prepareSupportContactForm(
   };
   const right: ISide = {
     toes: "rightToes",
-    get toe() { return quietToe("rightToes"); },
+    get toe() {
+      return quietToe("rightToes");
+    },
     heel: body.surfaces.sockets.heelRight,
     foot: /^right(Foot|Toes)$/,
     shin: "rightLowerLeg",

@@ -16,7 +16,11 @@ export function basketTrayConstruction(
   params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<TrayConstructionBasketContact, AutoMovieArchetypeTray.Dimension> {
-  const admitted = drawTrayConstruction<TrayConstructionBasketContact>("basket", params, seed);
+  const admitted = drawTrayConstruction<TrayConstructionBasketContact>(
+    "basket",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   const hz: number = d.depth / 2;

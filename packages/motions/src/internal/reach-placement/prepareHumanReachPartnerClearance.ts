@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
-
 import type { IHumanReachPartnerClearance } from "./IHumanReachPartnerClearance";
 
 /** The partner's placed obstacles and the region a hand can rest on. */
@@ -15,7 +14,9 @@ export function prepareHumanReachPartnerClearance(
   partner: IAutoMovieMotionHumanPerformerReader,
   region: IAutoMovieMotionTargetPerson["region"],
 ): IHumanReachPartnerClearance {
-  const read: ReturnType<typeof partner.prepareBones> = partner.prepareBones(partner.body.colliders.bones);
+  const read: ReturnType<typeof partner.prepareBones> = partner.prepareBones(
+    partner.body.colliders.bones,
+  );
   const place: ReturnType<typeof prepareTouchPartnerRest> = prepareTouchPartnerRest(
     partner.body,
     partner.body.colliders.bones,

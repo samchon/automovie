@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanEffort } from "@automovie/interface";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /*
  * Laban Effort as numbers: the four motion factors a mood or a character's

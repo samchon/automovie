@@ -1,17 +1,17 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
-import { keepsSolidClipSide } from "./keepsSolidClipSide";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
 import type { SolidClipDisposition } from "./SolidClipDisposition";
+import { keepsSolidClipSide } from "./keepsSolidClipSide";
 import { solidClipCarried } from "./solidClipCarried";
 import { solidClipLost } from "./solidClipLost";
 import { solidClipPlace } from "./solidClipPlace";
@@ -162,9 +162,21 @@ export function solidClipClip(
       Math.min(gap(probe, run[index - 1]!), gap(probe, run[index + 1]!));
     const c: [number, number] = probe.chart.get(face)!;
     const e: [number, number] = probe.across;
-    const second: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(two, c, e, side, period);
+    const second: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(
+      two,
+      c,
+      e,
+      side,
+      period,
+    );
     if (!second.success) return second;
-    const first: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(one, c, e, side, period);
+    const first: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(
+      one,
+      c,
+      e,
+      side,
+      period,
+    );
     if (!first.success) return first;
     if (second.value && !first.value) chosen = two;
     else if (!first.value)
@@ -174,9 +186,17 @@ export function solidClipClip(
     // other the cut alone, which would give the face back the hole's whole inside. A cut only takes more of a face away, so the one
     // that removes everything the trim removed is kept.
     else if (second.value) {
-      const secondLost: ReturnType<typeof solidClipLost> = solidClipLost(cycle, two, period);
+      const secondLost: ReturnType<typeof solidClipLost> = solidClipLost(
+        cycle,
+        two,
+        period,
+      );
       if (!secondLost.success) return secondLost;
-      const firstLost: ReturnType<typeof solidClipLost> = solidClipLost(cycle, one, period);
+      const firstLost: ReturnType<typeof solidClipLost> = solidClipLost(
+        cycle,
+        one,
+        period,
+      );
       if (!firstLost.success) return firstLost;
       if (secondLost.value < firstLost.value) chosen = two;
     }

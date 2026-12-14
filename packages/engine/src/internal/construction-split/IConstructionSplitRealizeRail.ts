@@ -1,4 +1,8 @@
-import type { IAutoMovieConstructionSkinCut, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionSkinCut,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /*
  * A child's rail: its one station, or the curve of its declared or derived cut

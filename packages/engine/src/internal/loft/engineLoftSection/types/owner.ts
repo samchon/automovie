@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieLoftChain,
   IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -52,5 +52,10 @@ export function owner(
       "An explicit native boundary has no declared adjoining generating field.",
       { path: "$input.sectionSpans", value: station },
     );
-  return { success: true, value: source.value === null ? null : { kind: "source", data: source.value.data } };
+  return {
+    success: true,
+    value: source.value === null
+      ? null
+      : { kind: "source", data: source.value.data },
+  };
 }

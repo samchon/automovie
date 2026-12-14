@@ -1,9 +1,7 @@
-import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
-import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionTrajectoryInterval,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieTrajectoryIntegrationError,
   IAutoMovieVector3,
@@ -13,6 +11,8 @@ import { preparePhysicalPropFlutter } from "../internal/physical-prop/preparePhy
 import { preparePhysicalPropRoll } from "../internal/physical-prop/preparePhysicalPropRoll";
 import { preparePhysicalPropSlide } from "../internal/physical-prop/preparePhysicalPropSlide";
 import { preparePhysicalPropSpinDown } from "../internal/physical-prop/preparePhysicalPropSpinDown";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 import type { IAutoMovieEngineMotionPlan } from "../motion/IAutoMovieEngineMotionPlan";
 
 /**
@@ -275,7 +275,9 @@ export namespace AutoMovieEnginePhysicalProp {
     IRollPlan | null
   > {
     const result = preparePhysicalPropRoll(props);
-    return !result.success && "errors" in result ? result : admitKernelResult(result);
+    return !result.success && "errors" in result
+      ? result
+      : admitKernelResult(result);
   }
 
   /**

@@ -14,6 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedBall } from "../ballStrike/human-ball/IPreparedBall";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { CATCH_APPROACH_REACH } from "./CATCH_APPROACH_REACH";
 import { CATCH_TOSS_HEIGHT } from "./CATCH_TOSS_HEIGHT";
@@ -21,8 +23,6 @@ import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { prepareCentre } from "./catch-object-approach/prepareCentre";
 import { meetFlight } from "./meetFlight";
 import { tossFlight } from "./tossFlight";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Find where and when the hands meet the partner's launch.
@@ -63,8 +63,11 @@ export function catchObjectApproach(
   const released: number = leaving - context.offset;
   const self: boolean = placed.subject === context.subject;
   const timed: ReturnType<typeof tossFlight> = self
-    ? tossFlight(context.params.partner, launch.velocity.y,
-        launch.point.y - CATCH_TOSS_HEIGHT * context.body.measure.stature)
+    ? tossFlight(
+        context.params.partner,
+        launch.velocity.y,
+        launch.point.y - CATCH_TOSS_HEIGHT * context.body.measure.stature,
+      )
     : meetFlight(context.params.partner, ahead, closing);
   if (!timed.success) return {
     ...timed,
@@ -83,13 +86,23 @@ export function catchObjectApproach(
     shown.value.centre,
     shown.value.position,
   );
-  const before: ReturnType<typeof prepareCentre> = prepareCentre(launch, released, offset);
-  return withContactWarnings({ ...shown, value: {
-    contact: released + flight,
-    speed: {
-      ...launch.velocity,
-      y: launch.velocity.y - AutoMovieEngineGravity.STANDARD * flight,
+  const before: ReturnType<typeof prepareCentre> = prepareCentre(
+    launch,
+    released,
+    offset,
+  );
+  return withContactWarnings(
+    {
+      ...shown,
+      value: {
+        contact: released + flight,
+        speed: {
+          ...launch.velocity,
+          y: launch.velocity.y - AutoMovieEngineGravity.STANDARD * flight,
+        },
+        before,
+      },
     },
-    before,
-  } }, timed);
+    timed,
+  );
 }

@@ -8,11 +8,11 @@ import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shorte
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import { prepareLerp } from "../../vectors/vector3/prepareLerp";
+import { smoothstep } from "../envelopes/smoothstep";
 import type { Angles } from "./Angles";
 import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
 import type { IPosed } from "./IPosed";
 import { NEUTRAL } from "./NEUTRAL";
-import { smoothstep } from "../envelopes/smoothstep";
 import { deadPosition } from "./deadPosition";
 import { posed } from "./posed";
 import { prepareDeadRotation } from "./prepareDeadRotation";

@@ -1,16 +1,17 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanBalanceSupport } from "../balance-reading/prepareHumanBalanceSupport";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
@@ -20,7 +21,6 @@ import type { BendLowerWristAt } from "./BendLowerWristAt";
 import type { IInstant as IBendLowerSolveInstant } from "./bend-lower-solve/IInstant";
 import { prepareBendLowerLower } from "./prepareBendLowerLower";
 import { prepareBendLowerPitch } from "./prepareBendLowerPitch";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Find the least inclination whose moving shoulder reaches the wrist. A
@@ -65,7 +65,14 @@ export function prepareBendLowerSolve(
     instant?: IBendLowerSolveInstant,
   ): IAutoMovieResult<IAutoMovieMotionHumanBendLower.ISolved, IAutoMovieMotionError, null> => {
     let lean: number = back;
-    const first: ReturnType<typeof pitch> = pitch(upright, target, lean, reach, wristAt, lateral);
+    const first: ReturnType<typeof pitch> = pitch(
+      upright,
+      target,
+      lean,
+      reach,
+      wristAt,
+      lateral,
+    );
     if (!first.success) return first;
     const deg: number = first.value;
     if (balance === undefined) return { success: true, value: { strategy, lean, pitch: deg } };
@@ -102,7 +109,14 @@ export function prepareBendLowerSolve(
     );
     if (sine !== 0 && shift !== null && shift !== 0) {
       lean -= (weight * shift) / sine;
-      const shifted: ReturnType<typeof pitch> = pitch(upright, target, lean, reach, wristAt, lateral);
+      const shifted: ReturnType<typeof pitch> = pitch(
+        upright,
+        target,
+        lean,
+        reach,
+        wristAt,
+        lateral,
+      );
       if (!shifted.success) return shifted;
       return { success: true, value: { strategy, lean, pitch: shifted.value } };
     }

@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalSimulationError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSimulationError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
@@ -36,7 +40,10 @@ export function prepareXpbdArticulationImpulse(
   const factor: ReturnType<
     typeof prepareXpbdArticulationFactor
   > = prepareXpbdArticulationFactor(0);
-  const applied: IAutoMovieResult.ISuccess<null, IAutoMoviePhysicalSimulationError> = { success: true, value: null };
+  const applied: IAutoMovieResult.ISuccess<null, IAutoMoviePhysicalSimulationError> = {
+    success: true,
+    value: null,
+  };
   return (body, point, impulse) => {
     if (!body.dynamic) return applied;
     const kept: AutoMovieEngineXpbdArticulation.IForest = forestAt();

@@ -40,7 +40,10 @@ export function preparePlace(
       const shoulder: IAutoMovieVector3 = bones[UPPER_ARM[side]]!.worldPosition;
       // Intersect the shoulder's reach sphere with the eyes' height
       // in the forward plane through the acting shoulder.
-      const rise: number = Math.max(-reach, Math.min(reach, eyes.y - shoulder.y));
+      const rise: number = Math.max(
+        -reach,
+        Math.min(reach, eyes.y - shoulder.y),
+      );
       const point: IAutoMovieVector3 = prepareHumanFramePoint({
         origin: shoulder,
         yaw: posture.yaw,

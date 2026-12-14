@@ -5,18 +5,19 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRide,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanEquestrianRhythmJump } from "./IHumanEquestrianRhythmJump";
 import type { IHumanEquestrianRhythmResponse } from "./IHumanEquestrianRhythmResponse";
 import { prepareHumanEquestrianRhythm } from "./prepareHumanEquestrianRhythm";
@@ -30,7 +31,6 @@ import { prepareBounded } from "./prepareHumanEquestrianRide-operations/prepareB
 import { prepareStrideAt } from "./prepareHumanEquestrianRide-operations/prepareStrideAt";
 import { refuse } from "./prepareHumanEquestrianRide-operations/refuse";
 import { strideWindows } from "./prepareHumanEquestrianRide-operations/strideWindows";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Prepare opt-in riding articulation from the support's film cues. Collected
@@ -83,11 +83,7 @@ export function prepareHumanEquestrianRide(
     );
 
   const end: number = context.params.duration;
-  const timed = strideWindows(
-    context,
-    options.stride,
-    end,
-  );
+  const timed = strideWindows(context, options.stride, end);
   if (!timed.success) return timed;
   const strides: readonly IStrideWindow[] = timed.value;
   const warnings: IAutoMovieMotionError[] = [...(timed.warnings ?? [])];
@@ -273,5 +269,7 @@ export function prepareHumanEquestrianRide(
       return out;
     },
   };
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

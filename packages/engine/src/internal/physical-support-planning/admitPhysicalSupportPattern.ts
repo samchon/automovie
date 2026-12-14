@@ -109,7 +109,10 @@ export function admitPhysicalSupportPattern(
     kind: "relationship" | "budget" = "relationship",
   ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
     return refusePhysicalSimulation({
-      kind, path, value, expected,
+      kind,
+      path,
+      value,
+      expected,
       reason: "The authored support pattern cannot be applied to the physical profile.",
       fix: `Provide ${expected}.`,
     });

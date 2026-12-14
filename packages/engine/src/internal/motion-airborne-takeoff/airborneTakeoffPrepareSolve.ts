@@ -205,7 +205,14 @@ export function airborneTakeoffPrepareSolve(
     if (props.momentumTolerance === undefined)
       judged = operation.retarget(solved, request(1));
     else {
-      const evaluation = operation.evaluate(local, request(1), true, undefined, undefined, true);
+      const evaluation = operation.evaluate(
+        local,
+        request(1),
+        true,
+        undefined,
+        undefined,
+        true,
+      );
       if (!evaluation.success) return evaluation;
       judged = evaluation.value;
     }

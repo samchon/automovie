@@ -1,5 +1,5 @@
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 

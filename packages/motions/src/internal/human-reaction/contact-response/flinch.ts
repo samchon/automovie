@@ -13,7 +13,6 @@ import {
 import {
   AutoMovieMotionHumanBase,
 } from "../../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../authoring/AutoMovieMotionHumanFrame";
@@ -38,16 +37,16 @@ import {
 import {
   AutoMovieMotionHumanVariation,
 } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { ContactResponseInstant } from "./ContactResponseInstant";
 import { DUCK } from "./flinch/DUCK";
 import { LEAN } from "./flinch/LEAN";
 import { RETURN } from "./flinch/RETURN";
 import { RISE } from "./flinch/RISE";
 import { SHIFT } from "./flinch/SHIFT";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /**
  * A flinch's act: the reflex rise to the stroke and the return.
@@ -64,7 +63,8 @@ export function flinch(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
   const strength: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "intensity", p.intensity ?? p.manner?.intensity ?? 1,
+    "intensity",
+    p.intensity ?? p.manner?.intensity ?? 1,
     { kind: "range", minimum: 0, maximum: 1, unit: "", open: "minimum" },
   );
   if (!strength.success) return strength;
@@ -72,17 +72,17 @@ export function flinch(
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
     Exclude<ContactResponseInstant, "start" | "end">
   >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      ...(p.manner === undefined ? {} : { manner: p.manner }),
-      phases: [
-        {
-          name: "strokeStart",
-          length: { type: "range", range: RISE },
-          fixed: true,
-        },
-        { name: "stroke", length: 0 },
-        { name: "relax", length: { type: "range", range: RETURN } },
-      ],
-    });
+    ...(p.manner === undefined ? {} : { manner: p.manner }),
+    phases: [
+      {
+        name: "strokeStart",
+        length: { type: "range", range: RISE },
+        fixed: true,
+      },
+      { name: "stroke", length: 0 },
+      { name: "relax", length: { type: "range", range: RETURN } },
+    ],
+  });
   if (!timed.success) return withContactWarnings(timed, strength);
   const phases: IAutoMovieMotionHumanPhases<ContactResponseInstant> = timed.value;
   // The sizes, each read at the performer's skill with their style and this
@@ -100,7 +100,8 @@ export function flinch(
     fall: phases.time("end") - phases.time("relax"),
   } as const;
   const target: ReturnType<typeof AutoMovieMotionHumanFrame.of> | undefined = p.target === undefined
-    ? undefined : AutoMovieMotionHumanFrame.of(context, { target: p.target });
+    ? undefined
+    : AutoMovieMotionHumanFrame.of(context, { target: p.target });
   if (target?.success === false) return withContactWarnings(target, strength, timed);
   const toward: IAutoMovieMotionHumanTrunk.IToward =
     target === undefined
@@ -160,42 +161,52 @@ export function flinch(
       end: "end",
     });
   }
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    interrupts: defineHumanCuts({
-      rows: [
-        { target: "guard", window: "fromStroke", blend: "smooth" },
-        { target: "defend", window: "fromStroke", blend: "quick" },
-        { target: "any", window: "fromStroke", blend: "smooth", keep: ["grip"] },
-        { target: "stagger", window: "anytime", blend: "reflex" },
-        { target: "knockdown", window: "anytime", blend: "reflex" },
-        { target: "borne", window: "anytime", blend: "reflex" },
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      interrupts: defineHumanCuts({
+        rows: [
+          { target: "guard", window: "fromStroke", blend: "smooth" },
+          { target: "defend", window: "fromStroke", blend: "quick" },
+          {
+            target: "any",
+            window: "fromStroke",
+            blend: "smooth",
+            keep: ["grip"],
+          },
+          { target: "stagger", window: "anytime", blend: "reflex" },
+          { target: "knockdown", window: "anytime", blend: "reflex" },
+          { target: "borne", window: "anytime", blend: "reflex" },
+        ],
+      }),
+      accepts: defineHumanCuts({
+        rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+      }),
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      decisive: "stroke",
+      parts: [
+        AutoMovieMotionHumanTrunk.lean(context, {
+          phases,
+          ...window,
+          toward,
+          angle: lean.value * intensity,
+          share: "hips",
+          shift: shift.value * context.body.measure.stature * intensity,
+        }),
+        AutoMovieMotionHumanPose.add(context, {
+          phases,
+          ...window,
+          angles: { neck: [duck.value * neck * intensity, 0, 0] },
+        }),
+        prepareHumanPart({
+          variations: [lean.use, shift.use, duck.use],
+        }),
+        ...free.map(cover),
+        ...free.map(closed),
       ],
     }),
-    accepts: defineHumanCuts({
-      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
-    }),
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    decisive: "stroke",
-    parts: [
-      AutoMovieMotionHumanTrunk.lean(context, {
-        phases,
-        ...window,
-        toward,
-        angle: lean.value * intensity,
-        share: "hips",
-        shift: shift.value * context.body.measure.stature * intensity,
-      }),
-      AutoMovieMotionHumanPose.add(context, {
-        phases,
-        ...window,
-        angles: { neck: [duck.value * neck * intensity, 0, 0] },
-      }),
-      prepareHumanPart({
-        variations: [lean.use, shift.use, duck.use],
-      }),
-      ...free.map(cover),
-      ...free.map(closed),
-    ],
-  }), strength, timed, target);
+    strength,
+    timed,
+    target,
+  );
 }

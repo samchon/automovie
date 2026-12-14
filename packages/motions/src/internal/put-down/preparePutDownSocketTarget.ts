@@ -19,17 +19,26 @@ export function readPutDownSocketTarget(
   context: Pick<IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>, "params" | "prop" | "offset">,
   onto: NonNullable<IAutoMovieMotionHumanPutDown.IParams["onto"]>,
 ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-  const receiver: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, onto.prop);
+  const receiver: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    onto.prop,
+  );
   const receiving: ReturnType<ReturnType<typeof readPutDownTargetWorldSocket>> = receiver.success
     ? readPutDownTargetWorldSocket(receiver.value, onto.point)(context.offset)
     : receiver;
   if (onto.via === undefined) return receiving;
 
-  const sourceProp: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, context.params.prop);
+  const sourceProp: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    context.params.prop,
+  );
   const carried: ReturnType<ReturnType<typeof readPutDownTargetSocketFrame>> = sourceProp.success
     ? readPutDownTargetSocketFrame(sourceProp.value, onto.via)(context.offset)
     : sourceProp;
-  const warnings: readonly IAutoMovieMotionError[] = [...(receiving.warnings ?? []), ...(carried.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(receiving.warnings ?? []),
+    ...(carried.warnings ?? []),
+  ];
   if (!receiving.success || !carried.success) return {
     success: false,
     value: null,
@@ -52,5 +61,9 @@ export function readPutDownSocketTarget(
     ),
     rotation,
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

@@ -1,11 +1,11 @@
 import type {
   AutoMovieQuantitySubject,
   IAutoMovieBuiltEnvironment,
+  IAutoMovieConstraintValidation,
   IAutoMovieDrawingGap,
   IAutoMovieMeasureQuantities,
   IAutoMovieQuantityFinding,
   IAutoMovieQuantityReport,
-  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";

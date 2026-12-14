@@ -6,25 +6,25 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSkeletonPoseResolution,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
@@ -70,7 +70,9 @@ export function prepareBaseNestle<Instant extends string>(
       fix: "name the partner carrying the receiving region",
     }]);
   const gap: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "gap", props.gap ?? 0, { kind: "range", minimum: 0, maximum: null, unit: "m" },
+    "gap",
+    props.gap ?? 0,
+    { kind: "range", minimum: 0, maximum: null, unit: "m" },
   );
   if (!gap.success) return humanValidationFailure(context, gap.errors);
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
@@ -111,7 +113,11 @@ export function prepareBaseNestle<Instant extends string>(
       value: entered,
       ...(receiving.warnings === undefined ? {} : { warnings: receiving.warnings }),
     };
-  const bound: ReturnType<typeof readHumanPerformerBinding> = readHumanPerformerBinding(context, partner, end);
+  const bound: ReturnType<typeof readHumanPerformerBinding> = readHumanPerformerBinding(
+    context,
+    partner,
+    end,
+  );
   if (!bound.success) return {
     ...bound,
     value: entered,
@@ -123,8 +129,13 @@ export function prepareBaseNestle<Instant extends string>(
     { type: "link", entity: partner, link: partnerBone };
   const carrier: ReturnType<ReturnType<typeof prepareExternalHumanFrame>["at"]> =
     prepareExternalHumanFrame(context, target).at(end);
-  const warnings: IAutoMovieMotionError[] = [...(receiving.warnings ?? []), ...(carrier.warnings ?? [])];
-  const notices: Pick<typeof carrier, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: IAutoMovieMotionError[] = [
+    ...(receiving.warnings ?? []),
+    ...(carrier.warnings ?? []),
+  ];
+  const notices: Pick<typeof carrier, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!carrier.success) return { ...carrier, ...notices, value: entered };
   const opening: IAutoMovieVector3 = entry.pose.root?.translation ?? entry.posture.root;
   const rotation: IAutoMovieQuaternion = entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);

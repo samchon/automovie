@@ -1,5 +1,3 @@
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -8,17 +6,15 @@ import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWardrobe,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { WARDROBE_GRIP_MISS } from "../../apparel/hands/WARDROBE_GRIP_MISS";
-import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareVerifyWardrobeGrip } from "../../apparel/hands/prepareVerifyWardrobeGrip";
 import { prepareWardrobeArmGrip } from "../../apparel/hands/prepareWardrobeArmGrip";
 import { prepareWardrobeGrip } from "../../apparel/hands/prepareWardrobeGrip";
@@ -26,10 +22,14 @@ import { prepareWardrobeHandPath } from "../../apparel/hands/prepareWardrobeHand
 import { readWardrobeAffordance } from "../../apparel/hands/readWardrobeAffordance";
 import { requireWardrobeSleeveMount } from "../../apparel/hands/requireWardrobeSleeveMount";
 import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceFrame";
+import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
 import { wardrobeTransferDuration } from "../../apparel/hands/wardrobeTransferDuration";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { wardrobeCollar } from "../wardrobeCollar";
 import { wardrobeSleeve } from "../wardrobeSleeve";
 import type { Path } from "./Path";
@@ -52,14 +52,13 @@ export function thread(
       side,
       "clear the selected hand before threading the sleeve",
     ));
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, params.prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    params.prop,
+  );
   if (!binding.success) return binding;
   const reader: typeof binding.value = binding.value;
-  const wear = readWardrobeAffordance(
-    reader.prop,
-    "wear",
-    "socket",
-  );
+  const wear = readWardrobeAffordance(reader.prop, "wear", "socket");
   if (!wear.success) return wear;
   // A jacket another performer holds open at this performer's collar is
   // where that hold puts it, its wear socket on the collar, so the wearer
@@ -68,9 +67,7 @@ export function thread(
   if (!collarAt.success) return withContactWarnings(collarAt, wear);
   const socket: IAutoMovieRigidTransform = wardrobeAffordanceFrame(wear.value);
   const model: IAutoMovieRigidTransform = held
-    ? AutoMovieEngineRigidTransform.prepareParent(socket)(
-        collarAt.value,
-      )
+    ? AutoMovieEngineRigidTransform.prepareParent(socket)(collarAt.value)
     : reader.frame(context.offset - 1e-6);
   const mounted: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(model)(socket);
@@ -84,12 +81,7 @@ export function thread(
     );
     if (!mountedSleeve.success) return withContactWarnings(mountedSleeve, wear, collarAt);
   }
-  const fitted = wardrobeSleeve(
-    context,
-    reader,
-    model,
-    side,
-  );
+  const fitted = wardrobeSleeve(context, reader, model, side);
   if (!fitted.success) return withContactWarnings(fitted, wear, collarAt);
   const { before, after, passage } = fitted.value;
   const first: IAutoMovieRigidTransform = reverse ? after : before;

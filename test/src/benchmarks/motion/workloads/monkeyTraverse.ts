@@ -81,7 +81,12 @@ export async function monkeyTraverse(): Promise<void> {
     style: "hang",
     along: 0.25,
   });
-  assert.ok(course.success, course.success ? undefined : course.errors.map(({ reason }) => reason).join("\n"));
+  assert.ok(
+    course.success,
+    course.success
+      ? undefined
+      : course.errors.map(({ reason }) => reason).join("\n"),
+  );
   const handsOnly = course.value;
   assert.ok(handsOnly.phases.time("grip") > 0);
   assert.deepEqual(handsOnly.base.contacts.filter(({ end }) => end === 1).map(({ part, kind }) =>

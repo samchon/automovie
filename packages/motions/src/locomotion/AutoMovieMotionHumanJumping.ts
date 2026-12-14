@@ -54,7 +54,10 @@ export namespace AutoMovieMotionHumanJumping {
   > {
     const planned: ReturnType<typeof planJump> = planJump(context);
     if (!planned.success) return planned;
-    const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(planned, context);
+    const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+      planned,
+      context,
+    );
     if (!placed.success && placed.value === null) return { ...placed, value: null };
     const motion: NonNullable<typeof placed.value> = placed.value!;
     const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"jump">> =

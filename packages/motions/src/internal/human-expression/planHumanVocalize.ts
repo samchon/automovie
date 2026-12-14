@@ -8,12 +8,11 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanVocalEffort as IVocal } from "./IHumanVocalEffort";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { VOCAL_EFFORTS as VOCAL } from "./VOCAL_EFFORTS";
 import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
-
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Open the jaw and recruit the upper body for a scream or a shout.
@@ -48,21 +47,24 @@ export function planHumanVocalize(
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "prepare" | "voice" | "recover" | "end"
   > = timed.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    family: kind,
-    decisive: "voice",
-    interrupts: RECOVERY_CUTS,
-    parts: [
-      AutoMovieMotionHumanPose.add(context, {
-        phases,
-        start: "start",
-        end: "end",
-        rise: row.rise,
-        fall: VOCAL_RECOVERY,
-        angles: row.angles,
-      }),
-    ],
-  }), timed);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      family: kind,
+      decisive: "voice",
+      interrupts: RECOVERY_CUTS,
+      parts: [
+        AutoMovieMotionHumanPose.add(context, {
+          phases,
+          start: "start",
+          end: "end",
+          rise: row.rise,
+          fall: VOCAL_RECOVERY,
+          angles: row.angles,
+        }),
+      ],
+    }),
+    timed,
+  );
 }

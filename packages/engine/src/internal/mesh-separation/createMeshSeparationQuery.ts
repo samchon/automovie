@@ -20,5 +20,9 @@ export function createMeshSeparationQuery(
 ): IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null> {
   const indices = admitTriangleIndicesOf(mesh, "Mesh separation");
   if (!indices.success) return indices;
-  return buildMeshSeparationQuery(mesh.positions, indices.value, representation);
+  return buildMeshSeparationQuery(
+    mesh.positions,
+    indices.value,
+    representation,
+  );
 }

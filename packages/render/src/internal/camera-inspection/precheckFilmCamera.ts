@@ -26,7 +26,9 @@ export async function precheckFilmCamera<Source>(
     const width: number = film.width ?? 1280;
     const height: number = film.height ?? 720;
     const cut: IAutoMovieRenderDrawScene["cut"] = production.playback?.timeline;
-    const seekShot: IAutoMovieRenderFilmProduction<Source>["seekShot"] = production.seekShot?.bind(production);
+    const seekShot: IAutoMovieRenderFilmProduction<Source>["seekShot"] = production.seekShot?.bind(
+      production,
+    );
     const placement: IAutoMovieRenderDrawScene = {
       width, height, fps: film.fps, durationSeconds: film.durationSeconds,
       get scene(): IAutoMovieRenderDrawScene["scene"] { return production.scene; },

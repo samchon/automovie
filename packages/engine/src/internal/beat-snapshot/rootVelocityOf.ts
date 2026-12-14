@@ -44,12 +44,16 @@ export function prepareRootVelocityOf(
   const clip: IAutoMovieMotion = authored.motion;
   function rootAt(t: number): IAutoMovieVector3 {
     const local: IAutoMovieVector3 | null = authored.translation(t);
-    return local === null ? node.transform.translation : placeTransformedPoint(node.transform, local);
+    return local === null
+      ? node.transform.translation
+      : placeTransformedPoint(node.transform, local);
   }
   const duration: number = clip.duration;
   const repeat: boolean = clip.loop === "repeat" && duration > 0;
   const mirror: ReturnType<typeof prepareMirrorClipTime> | null =
-    clip.loop === "mirror" && duration > 0 ? prepareMirrorClipTime(duration) : null;
+    clip.loop === "mirror" && duration > 0
+      ? prepareMirrorClipTime(duration)
+      : null;
   return (localTime: number): IAutoMovieVector3 => {
     let end: number;
     if (repeat) end = positiveModulo(localTime, duration) || duration;
@@ -65,6 +69,10 @@ export function prepareRootVelocityOf(
       if (localTime > duration) return { x: 0, y: 0, z: 0 };
       end = Math.max(localTime, 0);
     }
-    return velocityOver(rootAt, Math.max(0, end - AutoMovieEngineVelocityDt), end);
+    return velocityOver(
+      rootAt,
+      Math.max(0, end - AutoMovieEngineVelocityDt),
+      end,
+    );
   };
 }

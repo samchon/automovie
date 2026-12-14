@@ -40,8 +40,14 @@ export function measureRenderTextureClosure(
   const errors: IAutoMovieConstraintError[] = [];
   function conflict(path: string, value: unknown, reason: string, fix: string): void {
     errors.push({
-      domain: "constraint", kind: "type", severity: "error", path, value,
-      expected: "One consistent record per resident allocation", reason, fix,
+      domain: "constraint",
+      kind: "type",
+      severity: "error",
+      path,
+      value,
+      expected: "One consistent record per resident allocation",
+      reason,
+      fix,
     });
   }
   const scopePaths: Map<string, string> = new Map();
@@ -50,10 +56,16 @@ export function measureRenderTextureClosure(
   const conflictedVariants: Set<string> = new Set();
   const scopes: IAutoMovieRenderTextureResident[] = [];
   for (const [index, scope] of candidates.entries()) {
-    const path: string = index === 0 ? "$input" : `$input.residency.residents[${index - 1}]`;
+    const path: string = index === 0
+      ? "$input"
+      : `$input.residency.residents[${index - 1}]`;
     if (scopePaths.has(scope.owner)) {
-      conflict(`${path}.owner`, scope.owner, `Texture resident owner "${scope.owner}" must be unique.`,
-        "Give each resident scope its own owner name.");
+      conflict(
+        `${path}.owner`,
+        scope.owner,
+        `Texture resident owner "${scope.owner}" must be unique.`,
+        "Give each resident scope its own owner name.",
+      );
       conflictedScopes.add(scope.owner);
       continue;
     }
@@ -108,7 +120,9 @@ export function measureRenderTextureClosure(
       );
       const sourcePath: string = `${path}.sources[${index}]`;
       if (previous !== undefined && previous !== source) {
-        conflict(`${sourcePath}.asset`, source.asset,
+        conflict(
+          `${sourcePath}.asset`,
+          source.asset,
           `Texture resident "${scope.owner}" repeats source asset "${source.asset}".`,
           "Supply one decoded source fact record per asset in this resident.",
         );
@@ -167,7 +181,9 @@ export function measureRenderTextureClosure(
         variants.set(key, entry);
       } else {
         if (entry.bytes !== null && bytes !== null && entry.bytes !== bytes) {
-          conflict(sourcePath, { asset, firstBytes: entry.bytes, bytes },
+          conflict(
+            sourcePath,
+            { asset, firstBytes: entry.bytes, bytes },
             `Texture source "${asset}" has contradictory resident storage facts.`,
             "Use the same observed storage facts for readers of one source identity.",
           );
@@ -214,11 +230,15 @@ export function measureRenderTextureClosure(
     if (scope.environment === null) continue;
     const environmentPath: string = scope.environmentTexture === undefined
       ? (sourcePaths.get(scope.environment) ?? `${path}.sources`)
-      : path === "$input" ? "$input.residency.environmentTexture" : `${path}.environmentTexture`;
+      : path === "$input"
+        ? "$input.residency.environmentTexture"
+        : `${path}.environmentTexture`;
     let source: IAutoMovieRenderTextureSource | undefined =
       scope.environmentTexture ?? sources.get(scope.environment);
     if (source !== undefined && source.asset !== scope.environment) {
-      conflict(`${environmentPath}.asset`, source.asset,
+      conflict(
+        `${environmentPath}.asset`,
+        source.asset,
         `Texture resident "${scope.owner}" has environment facts for a different asset.`,
         "Supply facts for the environment asset referenced by this resident.",
       );
@@ -301,7 +321,13 @@ export function measureRenderTextureClosure(
         cubeBytes !== null &&
         rows[0]!.bytes !== cubeBytes
       ) {
-        conflict(environmentPath, { asset: scope.environment, firstBytes: rows[0]!.bytes, bytes: cubeBytes },
+        conflict(
+          environmentPath,
+          {
+            asset: scope.environment,
+            firstBytes: rows[0]!.bytes,
+            bytes: cubeBytes,
+          },
           `Environment texture "${scope.environment}" has contradictory background extents.`,
           "Report the observed background dimensions of the shared environment texture.",
         );
@@ -341,7 +367,13 @@ export function measureRenderTextureClosure(
           atlasBytes !== null &&
           output.bytes !== atlasBytes
         ) {
-          conflict(environmentPath, { asset: scope.environment, firstBytes: output.bytes, bytes: atlasBytes },
+          conflict(
+            environmentPath,
+            {
+              asset: scope.environment,
+              firstBytes: output.bytes,
+              bytes: atlasBytes,
+            },
             `Environment texture "${scope.environment}" has contradictory PMREM extents.`,
             "Report the observed source dimensions for the shared PMREM texture.",
           );
@@ -369,7 +401,9 @@ export function measureRenderTextureClosure(
   for (const [index, runtime] of (props.residency?.runtimeTextures ?? []).entries()) {
     const path: string = `$input.residency.runtimeTextures[${index}]`;
     if (runtimeOwners.has(runtime.owner)) {
-      conflict(`${path}.owner`, runtime.owner,
+      conflict(
+        `${path}.owner`,
+        runtime.owner,
         `Runtime texture owner "${runtime.owner}" must be unique.`,
         "Name each independently owned runtime texture once.",
       );
@@ -423,7 +457,9 @@ export function measureRenderTextureClosure(
       variants.set(key, entry);
     } else {
       if (entry.bytes !== null && bytes !== null && entry.bytes !== bytes) {
-        conflict(`${path}.texture`, { owner: runtime.owner, firstBytes: entry.bytes, bytes },
+        conflict(
+          `${path}.texture`,
+          { owner: runtime.owner, firstBytes: entry.bytes, bytes },
           `Runtime texture "${runtime.owner}" has contradictory resident storage facts.`,
           "Report the same storage facts for every binding of this texture identity.",
         );
@@ -476,9 +512,12 @@ export function measureRenderTextureClosure(
   const shadowRoles: Set<string> = new Set<string>();
   for (const [index, target] of (props.residency?.renderTargets ?? []).entries()) {
     if (targetOwners.has(target.owner)) {
-      conflict(`$input.residency.renderTargets[${index}].owner`, target.owner,
+      conflict(
+        `$input.residency.renderTargets[${index}].owner`,
+        target.owner,
         `Render target owner "${target.owner}" must be unique.`,
-        "Name each independently owned render target once.");
+        "Name each independently owned render target once.",
+      );
       conflictedVariants.add(`render-target:${target.owner}`);
       continue;
     }
@@ -616,7 +655,9 @@ export function measureRenderTextureClosure(
   const compositors: Set<string> = new Set<string>();
   for (const [index, compositor] of (props.residency?.displayCompositors ?? []).entries()) {
     if (compositors.has(compositor.owner)) {
-      conflict(`$input.residency.displayCompositors[${index}].owner`, compositor.owner,
+      conflict(
+        `$input.residency.displayCompositors[${index}].owner`,
+        compositor.owner,
         `Display compositor owner "${compositor.owner}" must be unique.`,
         "Name each independently owned display compositor once.",
       );

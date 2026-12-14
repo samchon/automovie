@@ -28,15 +28,23 @@ export function placeHumanDrivenProps(
   const warnings: IAutoMovieMotionError[] = [];
   for (const track of action.motion.tracks) {
     if (track.type !== "prop") continue;
-    const start: number = Math.max(action.entryTime, action.offset + track.start);
+    const start: number = Math.max(
+      action.entryTime,
+      action.offset + track.start,
+    );
     const state: State | undefined = findHumanProp(self, track.prop);
     if (state === undefined) {
-      errors.push(toHumanMotionError(refuseHumanMissing(
-        "prop",
-        track.prop,
-        self.props.map(({ prop }: State): string => prop.subject),
-        `props.${track.prop}.track`,
-      ), start));
+      errors.push(
+        toHumanMotionError(
+          refuseHumanMissing(
+            "prop",
+            track.prop,
+            self.props.map(({ prop }: State): string => prop.subject),
+            `props.${track.prop}.track`,
+          ),
+          start,
+        ),
+      );
       continue;
     }
     if (
@@ -61,10 +69,7 @@ export function placeHumanDrivenProps(
       ).errors);
       continue;
     }
-    const span: ReturnType<typeof prepareSpan> = prepareSpan(
-      action,
-      track,
-    );
+    const span: ReturnType<typeof prepareSpan> = prepareSpan(action, track);
     warnings.push(...(span.warnings ?? []));
     if (!span.success) {
       errors.push(...span.errors);
@@ -80,5 +85,7 @@ export function placeHumanDrivenProps(
     return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   for (const { state, spans } of writes) state.driven?.replace(action, spans);
   if (previous !== undefined) clearHumanDrivenProps(self, action, previous, writes);
-  return warnings.length === 0 ? { success: true, value: null } : { success: true, value: null, warnings };
+  return warnings.length === 0
+    ? { success: true, value: null }
+    : { success: true, value: null, warnings };
 }

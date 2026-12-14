@@ -69,7 +69,13 @@ export function readCaptureObservation(
   function malformed(
     path: string, observed: unknown, reason: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieCaptureObservationError> {
-    return refuse("malformed", path, observed, reason, "Regenerate the capture record with readable observations.");
+    return refuse(
+      "malformed",
+      path,
+      observed,
+      reason,
+      "Regenerate the capture record with readable observations.",
+    );
   }
 
   function refuse(
@@ -82,8 +88,20 @@ export function readCaptureObservation(
     return {
       success: false,
       value: null,
-      errors: [{ domain: "inspection", kind: "capture-record", type: "observation", severity: "error", cause,
-        path, value: observed, expected: "A complete capture record with readable observations", reason, fix }],
+      errors: [
+        {
+          domain: "inspection",
+          kind: "capture-record",
+          type: "observation",
+          severity: "error",
+          cause,
+          path,
+          value: observed,
+          expected: "A complete capture record with readable observations",
+          reason,
+          fix,
+        },
+      ],
     };
   }
 }

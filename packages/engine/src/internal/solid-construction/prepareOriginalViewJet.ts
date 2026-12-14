@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieAxis,
-  IAutoMovieLoftViewSource,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { readOriginalViewJet } from "./readOriginalViewJet";

@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -31,6 +30,8 @@ import { atGripPoint } from "../grasp/atGripPoint";
 import { gripSlide } from "../grasp/gripSlide";
 import { prepareHumanGripChoice } from "../grasp/motionHumanGripChoice";
 import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IGrasp } from "./IGrasp";
 import type { IHeldGrasp } from "./IHeldGrasp";
 import type { IPreparedSupportingGrip } from "./IPreparedSupportingGrip";
@@ -39,7 +40,6 @@ import { calibrateGripCapsule } from "./calibrateGripCapsule";
 import { preparePlacements } from "./preparePlacements";
 import { prepareSupportingGrip } from "./prepareSupportingGrip";
 import { readGripSocket } from "./readGripSocket";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A grasp of a prop's affordance, read at the closing second: the wrist the grasp
@@ -76,7 +76,13 @@ export function prepareAffordance<Instant extends string>(
     }], t);
   const support: ReturnType<typeof prepareSupportingGrip> | undefined = take
     ? undefined
-    : prepareSupportingGrip(context, props.side, reader, declared, props.phases.end);
+    : prepareSupportingGrip(
+        context,
+        props.side,
+        reader,
+        declared,
+        props.phases.end,
+      );
   if (support?.success === false) return support;
   const supporting: IPreparedSupportingGrip | undefined = support?.value;
   // The grasp the arm reaches best among those the affordance's shape (and
@@ -104,10 +110,14 @@ export function prepareAffordance<Instant extends string>(
           context,
           props,
           declared,
-          supporting === undefined ? siteFrame : (time: number): ReturnType<typeof siteFrame> => {
-            const read: ReturnType<typeof supporting.fit> = supporting.fit(time);
-            return read.success ? { ...read, value: read.value.site } : read;
-          },
+          supporting === undefined
+            ? siteFrame
+            : (time: number): ReturnType<typeof siteFrame> => {
+                const read: ReturnType<typeof supporting.fit> = supporting.fit(
+                  time,
+                );
+                return read.success ? { ...read, value: read.value.site } : read;
+              },
           start,
           props.along,
         );
@@ -122,7 +132,9 @@ export function prepareAffordance<Instant extends string>(
     AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" });
   const preshape: ReturnType<typeof prepareOpenHandPreshape> =
     prepareOpenHandPreshape(context.body, props.side);
-  const fitting: ReturnType<IPreparedSupportingGrip["fit"]> | undefined = supporting?.fit(t);
+  const fitting: ReturnType<IPreparedSupportingGrip["fit"]> | undefined = supporting?.fit(
+    t,
+  );
   if (fitting?.success === false) return withContactWarnings(fitting, support, placedAlong);
   const fitted: NonNullable<ReturnType<IPreparedSupportingGrip["fit"]>["value"]> | undefined = fitting?.value;
   const placed: IAutoMovieMotionHumanPropReader = fitted?.reader ?? reader;
@@ -153,10 +165,20 @@ export function prepareAffordance<Instant extends string>(
     choosing,
     options,
   );
-  const warnings: IAutoMovieMotionError[] = [...(support?.warnings ?? []), ...(placedAlong?.warnings ?? []), ...(fitting?.warnings ?? []), ...(carried.warnings ?? []), ...(choice.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(support?.warnings ?? []),
+    ...(placedAlong?.warnings ?? []),
+    ...(fitting?.warnings ?? []),
+    ...(carried.warnings ?? []),
+    ...(choice.warnings ?? []),
+  ];
   if (!choice.success) return { ...choice, warnings };
   let chosen: IHumanGripChoiceChosen = choice.value;
-  const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(context.body, props.side, chosen.grip);
+  const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(
+    context.body,
+    props.side,
+    chosen.grip,
+  );
   let closure: IAutoMovieMotionHumanGrip.ICloseResult =
     close(chosen.wrist, chosen.colliders);
   const calibrated: ReturnType<typeof calibrateGripCapsule> = calibrateGripCapsule(
@@ -200,7 +222,10 @@ export function prepareAffordance<Instant extends string>(
     freedom: chosen.freedom,
   };
   const rotation: IAutoMovieQuaternion = held.rotation;
-  const rest: ReturnType<typeof readGripSocket> = readGripSocket(context.body, props.side);
+  const rest: ReturnType<typeof readGripSocket> = readGripSocket(
+    context.body,
+    props.side,
+  );
   const socket: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.add(
       held.point,
@@ -210,10 +235,14 @@ export function prepareAffordance<Instant extends string>(
       AutoMovieEngineQuaternion.multiply(rotation, rest.aligned),
     ),
   };
-  const located: ReturnType<typeof siteFrame> = fitted === undefined ? siteFrame(t) : { success: true, value: fitted.site };
+  const located: ReturnType<typeof siteFrame> = fitted === undefined
+    ? siteFrame(t)
+    : { success: true, value: fitted.site };
   if (!located.success) return withContactWarnings(located, { warnings });
   warnings.push(...(located.warnings ?? []));
-  const root: ReturnType<typeof propFrame> = fitted === undefined ? propFrame(t) : { success: true, value: fitted.frame };
+  const root: ReturnType<typeof propFrame> = fitted === undefined
+    ? propFrame(t)
+    : { success: true, value: fitted.frame };
   if (!root.success) return withContactWarnings(root, { warnings });
   warnings.push(...(root.warnings ?? []));
   const site: IAutoMovieRigidTransform = located.value;
@@ -262,5 +291,9 @@ export function prepareAffordance<Instant extends string>(
     colliders: chosen.colliders,
     variations: [margin.use],
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

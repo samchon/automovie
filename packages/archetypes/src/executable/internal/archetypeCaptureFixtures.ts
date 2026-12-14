@@ -24,11 +24,11 @@ import { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeVa
 import { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The capture catalog's building subjects: doors and the windows, switches and

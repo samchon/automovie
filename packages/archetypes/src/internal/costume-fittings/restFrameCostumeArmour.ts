@@ -9,8 +9,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
 import { missingCostumeArmour } from "./missingCostumeArmour";
 import { restAtCostumeArmour } from "./restAtCostumeArmour";

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { admitEquineBankArchetype } from "../internal/equine-body-placement/admitEquineBankArchetype";
 import { preparePitchEquineBankArchetype } from "../internal/equine-body-placement/preparePitchEquineBankArchetype";
@@ -13,7 +14,6 @@ import { prepareGoalEquineBankArchetype } from "../internal/quadruped-placement/
 import { prepareStepEquineBankArchetype } from "../internal/quadruped-placement/prepareStepEquineBankArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep

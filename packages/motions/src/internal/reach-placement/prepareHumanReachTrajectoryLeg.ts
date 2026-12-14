@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { UP } from "../reference-frames/UP";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
@@ -28,9 +29,8 @@ import { prepareKnee } from "./prepare-human-reach-trajectory-leg/prepareKnee";
 import { soleSocket } from "./prepare-human-reach-trajectory-leg/soleSocket";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
-import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
 
 /**
  * A leg goal's read: the ankle goal that lays the foot's named sole point on
@@ -106,7 +106,10 @@ export function prepareHumanReachTrajectoryLeg(
   });
   const frame: ReturnType<typeof prepareHumanReachEffectorFrame> =
     prepareHumanReachEffectorFrame(context, props);
-  const free: ReturnType<typeof prepareFreeHumanReach> = prepareFreeHumanReach(context, props);
+  const free: ReturnType<typeof prepareFreeHumanReach> = prepareFreeHumanReach(
+    context,
+    props,
+  );
   const read: HumanReachTrajectoryRead = prepareHumanReachGoalSample(frame, knee, props.trace, (
     _posture: IAutoMovieMotionHumanPosture,
     t: number,

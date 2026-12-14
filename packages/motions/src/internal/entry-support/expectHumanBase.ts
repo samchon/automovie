@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { ENTERED_BY } from "./expectHumanBase-operations/ENTERED_BY";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { ENTERED_BY } from "./expectHumanBase-operations/ENTERED_BY";
 
 /** Admit the commanded entry against the displayed base. */
 export function admitExpectedHumanBase(

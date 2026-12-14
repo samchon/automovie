@@ -18,18 +18,21 @@ export function carrySolidBlendRailOn(
   const j = sampled.value;
   const [du, dv] = curve.d1;
   const [ddu, ddv] = curve.d2;
-  return { success: true, value: {
-    p: j.p,
-    d1: Vector.combine([
-      [du, j.u],
-      [dv, j.v],
-    ]),
-    d2: Vector.combine([
-      [du * du, j.uu],
-      [2 * du * dv, j.uv],
-      [dv * dv, j.vv],
-      [ddu, j.u],
-      [ddv, j.v],
-    ]),
-  } };
+  return {
+    success: true,
+    value: {
+      p: j.p,
+      d1: Vector.combine([
+        [du, j.u],
+        [dv, j.v],
+      ]),
+      d2: Vector.combine([
+        [du * du, j.uu],
+        [2 * du * dv, j.uv],
+        [dv * dv, j.vv],
+        [ddu, j.u],
+        [ddv, j.v],
+      ]),
+    },
+  };
 }

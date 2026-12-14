@@ -10,8 +10,8 @@ import type {
 
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { prepareWithin } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareWithin";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import type { IArmBones } from "./IArmBones";
 import type { RoomTerms } from "./RoomTerms";

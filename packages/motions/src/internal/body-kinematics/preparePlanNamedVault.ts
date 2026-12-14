@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -6,9 +9,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanCrossing,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStepVault,
   IAutoMovieMotionHumanSupport,
   IAutoMovieResolvedBones,
@@ -17,10 +20,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBodyFitExterior } from "../body-fit/exterior/prepareHumanBodyFitExterior";
-import { supportPlan } from "../locomotion/supportPlan";
-import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { supportPlan } from "../locomotion/supportPlan";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
 import { prepareRead as crossingSurfacePrepareRead } from "../terrain/crossing-surface/prepareRead";
@@ -46,8 +49,13 @@ export function preparePlanNamedVault(
 ) => ReturnType<typeof supportPlan> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const surface: ReturnType<typeof crossingSurfacePrepareRead> = crossingSurfacePrepareRead(context, frame);
-  const stand: ReturnType<typeof prepareStandPosture> = prepareStandPosture(body);
+  const surface: ReturnType<typeof crossingSurfacePrepareRead> = crossingSurfacePrepareRead(
+    context,
+    frame,
+  );
+  const stand: ReturnType<typeof prepareStandPosture> = prepareStandPosture(
+    body,
+  );
   return (
     ref: IAutoMovieMotionHumanCrossing.ISurface,
     hand: AutoMovieHumanSide,
@@ -58,7 +66,12 @@ export function preparePlanNamedVault(
 
     // The top must start ahead, within a leg length, and stay below the hip by
     // half its height, the range a step vault's stepping foot reaches.
-    const admitted: ReturnType<typeof planNamedVaultAdmitTop> = planNamedVaultAdmitTop(context, deck, measure.hipHeight, ref.point);
+    const admitted: ReturnType<typeof planNamedVaultAdmitTop> = planNamedVaultAdmitTop(
+      context,
+      deck,
+      measure.hipHeight,
+      ref.point,
+    );
     if (!admitted.success) return admitted;
     const yaw: number = context.entry.posture.yaw;
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
@@ -117,14 +130,21 @@ export function preparePlanNamedVault(
         marks,
       });
     if (!clearance.success) return clearance;
-    const fixture: IAutoMovieMotionHumanPropReader = readHumanFrameProp(context, ref.prop)!;
+    const fixture: IAutoMovieMotionHumanPropReader = readHumanFrameProp(
+      context,
+      ref.prop,
+    )!;
     const exterior: ReturnType<typeof prepareHumanBodyFitExterior> =
       prepareHumanBodyFitExterior(body, {
         bones: body.colliders.bones,
-        obstacles: [{
-          subject: ref.prop, part: ref.point, pose: fixture.frame(context.offset),
-          shapes: fixture.prop.shapes!,
-        }],
+        obstacles: [
+          {
+            subject: ref.prop,
+            part: ref.point,
+            pose: fixture.frame(context.offset),
+            shapes: fixture.prop.shapes!,
+          },
+        ],
       });
     if (!exterior.success) return { ...exterior, value: null };
     const params: IAutoMovieMotionHumanSupport.IParams = stepVaultSupport({
@@ -138,12 +158,27 @@ export function preparePlanNamedVault(
       exit: { left: fixed(exitToe("left")), right: fixed(exitToe("right")) },
     });
     const support: ReturnType<typeof supportPlan> = planVaultTransfers(
-      { ...context, params }, frame, deck, hand, step, exit,
-      prepareVaultFit(body, frame, deck, context.entry.posture, exit, hand, palm, exterior.value),
+      { ...context, params },
+      frame,
+      deck,
+      hand,
+      step,
+      exit,
+      prepareVaultFit(
+        body,
+        frame,
+        deck,
+        context.entry.posture,
+        exit,
+        hand,
+        palm,
+        exterior.value,
+      ),
     );
     if (!support.success) return support;
     const plan: IAutoMovieMotionHumanActionPlan = {
-      ...support.value, base: { kind: "standing" },
+      ...support.value,
+      base: { kind: "standing" },
     };
     for (const event of plan.events) marks.push(event.time);
     const checked: ReturnType<typeof clearance.value> = clearance.value(plan);
@@ -152,6 +187,9 @@ export function preparePlanNamedVault(
       : checked;
     return support.warnings === undefined
       ? verified
-      : { ...verified, warnings: [...support.warnings, ...(verified.warnings ?? [])] };
+      : {
+          ...verified,
+          warnings: [...support.warnings, ...(verified.warnings ?? [])],
+        };
   };
 }

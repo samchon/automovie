@@ -1,9 +1,7 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
@@ -22,14 +20,11 @@ import {
   AutoMovieMotionHumanReach,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTextile } from "../../everyday/AutoMovieMotionHumanTextile";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
-
-/** One arrival in a two-hand material course. */
-interface ICourseKey extends AutoMovieMotionHumanTextile.IStroke {
-  name: string;
-}
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Reach, hold selected material and move it through one course per arm. */
 export function prepareHumanTextileCourse(
@@ -41,7 +36,10 @@ export function prepareHumanTextileCourse(
   const { prop, grasp, approach, hold, withdraw } = context.params;
   const final: ICourseKey | undefined = course.at(-1);
   if (final === undefined) throw new Error("A textile course must contain its final material key.");
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    prop,
+  );
   if (!binding.success) return binding;
   const reader: typeof binding.value = binding.value;
   const domain = reader.prop.soft;
@@ -86,7 +84,11 @@ export function prepareHumanTextileCourse(
   const strokes: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
   for (const [index, key] of course.entries()) {
     const length = admitHumanNumericRange(key.name, key.seconds, {
-      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
     });
     if (!length.success) return length;
     strokes.push({
@@ -96,25 +98,40 @@ export function prepareHumanTextileCourse(
     });
   }
   const entered = admitHumanNumericRange("approach", approach, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!entered.success) return entered;
   const held = admitHumanNumericRange("hold", hold, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!held.success) return held;
   const withdrawn = admitHumanNumericRange("withdraw", withdraw, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!withdrawn.success) return withdrawn;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "approach", length: entered.value, fixed: true, event: false },
-      ...strokes,
-      { name: final.name, length: held.value, fixed: true },
-      { name: "released", length: withdrawn.value, fixed: true },
-    ],
-  });
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "approach", length: entered.value, fixed: true, event: false },
+        ...strokes,
+        { name: final.name, length: held.value, fixed: true },
+        { name: "released", length: withdrawn.value, fixed: true },
+      ],
+    },
+  );
   if (!timing.success) return withContactWarnings(timing, entered, held, withdrawn);
   const phases: IAutoMovieMotionHumanPhases<string> = timing.value;
   const base: IAutoMovieMotionHumanPreparedPart =
@@ -148,9 +165,23 @@ export function prepareHumanTextileCourse(
         )]
       : [...reaches.filter((reach: Part): boolean => reach.success),
           ...reaches.filter((reach: Part): boolean => !reach.success)];
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases, base, parts, decisive: decisive ?? final.name,
-  }), entered, held, withdrawn, timing);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts,
+      decisive: decisive ?? final.name,
+    }),
+    entered,
+    held,
+    withdrawn,
+    timing,
+  );
+}
+
+/** One arrival in a two-hand material course. */
+interface ICourseKey extends AutoMovieMotionHumanTextile.IStroke {
+  name: string;
 }
 
 /** Meet the material with the exact same socket the soft-boundary reader uses. */

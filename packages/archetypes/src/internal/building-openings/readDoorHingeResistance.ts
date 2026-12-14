@@ -62,7 +62,10 @@ export function readDoorHingeResistance(
   );
   const pull: IAutoMovieVector3 = door.affordance("pull").frame.translation;
   const arm: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(pull, point), axis),
+    AutoMovieEngineVector3.cross(
+      AutoMovieEngineVector3.subtract(pull, point),
+      axis,
+    ),
   );
   return {
     success: true,

@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieGeometryError, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieGeometryError,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
@@ -12,7 +16,9 @@ export function placeUndrawnModelPart(
   parts: Map<string, THREE.Object3D>,
   findings: readonly IAutoMovieGeometryError[],
 ): void {
-  const parent: THREE.Group | THREE.Bone | undefined = part.attachedBone === null ? root : bones.get(part.attachedBone);
+  const parent: THREE.Group | THREE.Bone | undefined = part.attachedBone === null
+    ? root
+    : bones.get(part.attachedBone);
   if (parent === undefined)
     throw new Error(`part "${part.id}" attachedBone references missing bone "${part.attachedBone}"`, { cause: findings });
   const placement: THREE.Group = new THREE.Group();

@@ -1,8 +1,7 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /**

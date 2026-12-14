@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieResult,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
@@ -24,6 +24,9 @@ export function preparePlaceHumanBeneath(
   return (t: number): IAutoMovieResult<IAutoMovieSkeletonPoseResolution.IReading, IAutoMovieMotionError, null> => {
     const observed: ReturnType<typeof beneath> = beneath(t);
     if (!observed.success) return observed;
-    return { ...observed, value: body.poseResolution.read(assemble(observed.value).pose) };
+    return {
+      ...observed,
+      value: body.poseResolution.read(assemble(observed.value).pose),
+    };
   };
 }

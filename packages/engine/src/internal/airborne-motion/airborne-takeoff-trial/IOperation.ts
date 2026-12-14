@@ -1,4 +1,7 @@
-import type { IAutoMovieResult, IAutoMovieTrajectoryIntegrationError } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieTrajectoryIntegrationError,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionAirborneTakeoff } from "../../../motion/AutoMovieEngineMotionAirborneTakeoff";
 import type { IPoint as IAirborneTakeoffTrialPoint } from "./IPoint";

@@ -16,7 +16,11 @@ export function admitContourIntervals64(
 ): Map<number, IAutoMovieContourLoft64.IInterval> | undefined {
   if (props.intervals === undefined) return undefined;
   if (slabs === undefined) {
-    const admitted: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(props.slices, props.intervals, props.declaredEvents);
+    const admitted: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(
+      props.slices,
+      props.intervals,
+      props.declaredEvents,
+    );
     if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
     slabs = admitted.value;
   }

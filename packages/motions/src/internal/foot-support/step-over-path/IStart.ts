@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanStep, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
 

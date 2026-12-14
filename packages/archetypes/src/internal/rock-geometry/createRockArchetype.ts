@@ -3,8 +3,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -12,11 +12,11 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { ROCK_BANDS } from "./ROCK_BANDS";
 import { ROCK_UNITS } from "./ROCK_UNITS";
 import { irregularRockForm } from "./irregularRockForm";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A loose stone: a cobble a hand picks up, or a boulder a person sits on, hides
@@ -120,7 +120,10 @@ export function createRockArchetype(
   }
 
   // Its mass: its volume times its specific gravity times water's 1000 kg per cubic metre.
-  return { success: true, value: builder.build(volume * d.gravity * 1000, { rests: "stone" }) };
+  return {
+    success: true,
+    value: builder.build(volume * d.gravity * 1000, { rests: "stone" }),
+  };
 }
 
 interface ICreateLook {

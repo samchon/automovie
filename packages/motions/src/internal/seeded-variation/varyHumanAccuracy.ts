@@ -10,10 +10,10 @@ import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHuman
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
 import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
+import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
 import { prepareHumanVariationLaw as prepareLaw } from "./prepareHumanVariationLaw";
 import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
-import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
 
 /** Read the admitted error bound for a movement. */
 export function varyHumanAccuracy(

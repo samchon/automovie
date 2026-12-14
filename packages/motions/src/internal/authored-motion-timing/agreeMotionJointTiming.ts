@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionJointTiming, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionJointTiming,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
 
 /**
  * Agree a mutual act's phase timing from every role's needs

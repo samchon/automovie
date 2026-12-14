@@ -1,4 +1,5 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Report a dog dimension outside the open lower or optional upper bound. */

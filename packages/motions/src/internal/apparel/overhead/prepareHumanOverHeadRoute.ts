@@ -1,5 +1,3 @@
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
@@ -20,6 +18,9 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { custodySiteExtent } from "../../prop-custody/custodySiteExtent";
 import { HUMAN_REACH_OPPOSED } from "../../reach-placement/HUMAN_REACH_OPPOSED";
 import { wardrobeAffordanceFrame } from "../hands/wardrobeAffordanceFrame";
@@ -31,7 +32,6 @@ import { UPPER } from "./prepare-human-over-head-route/UPPER";
 import { refuseWear } from "./prepare-human-over-head-route/refuseWear";
 import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
 import { readHelmetCrownHeight } from "./readHelmetCrownHeight";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Bind the shell, the two side walls and the receiver's displayed crown.
@@ -44,7 +44,10 @@ function prepareRoute(
   context: IAutoMovieMotionHumanActionContext,
   props: RigidOverHeadInput,
 ): IAutoMovieResult<IOverHeadRoute, IAutoMovieMotionError, null> {
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+  );
   if (!binding.success) return binding;
   const reader: typeof binding.value = binding.value;
   const sites: readonly IAutoMovieAffordance[] = reader.prop.affordances ?? [];
@@ -102,9 +105,15 @@ function prepareRoute(
   // Seat the flat inner cap on the same support plane used for removal.
   const socket: IAutoMovieRigidTransform = {
     position: crown.position,
-    rotation: AutoMovieEngineQuaternion.multiply(crown.rotation, HUMAN_REACH_OPPOSED),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      crown.rotation,
+      HUMAN_REACH_OPPOSED,
+    ),
   };
-  const height: number | undefined = readHelmetCrownHeight(socket, own ? actor : receiving);
+  const height: number | undefined = readHelmetCrownHeight(
+    socket,
+    own ? actor : receiving,
+  );
   if (height === undefined || Math.abs(height) > AutoMovieEngineFilmTolerance.SITE)
     return withContactWarnings(
       refuseWear(props.wear, "the displayed head must support the helmet at the crown"),
@@ -149,9 +158,14 @@ function prepareRoute(
       return withContactWarnings(blocked, handFrame, crownFrame);
   }
   const traverse: number = AutoMovieEngineVector3.distance(
-    (raised ?? entry).position, lifted.position,
+    (raised ?? entry).position,
+    lifted.position,
   );
-  const failure: ReturnType<typeof certify> = certify("descent", lifted, placed);
+  const failure: ReturnType<typeof certify> = certify(
+    "descent",
+    lifted,
+    placed,
+  );
   if (failure !== undefined) return withContactWarnings(failure, handFrame, crownFrame);
 
   function certify(

@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanArmBreadth,
   IAutoMovieHumanSectionSource,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 

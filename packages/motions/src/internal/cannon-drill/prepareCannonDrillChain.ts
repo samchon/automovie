@@ -1,5 +1,8 @@
 import { AutoMovieEngineChain } from "@automovie/engine";
-import type { IAutoMovieChain, IAutoMovieComposition } from "@automovie/interface";
+import type {
+  IAutoMovieChain,
+  IAutoMovieComposition,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanCannon } from "../../cannon/AutoMovieMotionHumanCannon";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";

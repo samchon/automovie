@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
 
 import type { IHumanPhaseAlias } from "./IHumanPhaseAlias";
 

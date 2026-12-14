@@ -1,5 +1,3 @@
-
-
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeHelmet } from "../../weapons/AutoMovieArchetypeCostumeHelmet";
 import { COSTUME_HELMET_KINDS } from "./COSTUME_HELMET_KINDS";

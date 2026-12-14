@@ -1,4 +1,7 @@
-import { AutoMovieEngineNavigationMesh, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineNavigationMesh,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanNavigation } from "../../authoring/AutoMovieMotionHumanNavigation";
@@ -10,8 +13,7 @@ export function readHumanWalkPath(
   const prepared = "route" in props.mesh
     ? { success: true as const, value: props.mesh, warnings: undefined }
     : AutoMovieEngineNavigationMesh.prepare(props.mesh);
-  if (!prepared.success)
-    return { ...prepared, value: null };
+  if (!prepared.success) return { ...prepared, value: null };
   if (prepared.value === null)
     throw new Error("An admitted navigation mesh must provide its route reader.");
   const routed = prepared.value.route(props.from, props.to);
@@ -20,13 +22,20 @@ export function readHumanWalkPath(
   const attempt: typeof routed.value = routed.value;
   if (attempt === null || !("route" in attempt)) {
     if (routed.success) throw new Error("An admitted navigation route must supply a placed route.");
-    return { success: false, value: attempt, errors: routed.errors, ...notices };
+    return {
+      success: false,
+      value: attempt,
+      errors: routed.errors,
+      ...notices,
+    };
   }
   const route: AutoMovieEngineNavigationMesh.IRoute = attempt.route;
   const origin: IAutoMovieVector3 | undefined = route.waypoints[0];
   if (origin === undefined)
     throw new Error("A prepared navigation route has no starting waypoint");
-  const errors: AutoMovieMotionHumanNavigation.PathError[] = routed.success ? [] : [...routed.errors];
+  const errors: AutoMovieMotionHumanNavigation.PathError[] = routed.success
+    ? []
+    : [...routed.errors];
   const crossing = route.links[0];
   if (crossing !== undefined) {
     const point = route.waypoints[crossing.waypoint];
@@ -44,7 +53,10 @@ export function readHumanWalkPath(
       location: { point },
     });
   }
-  const [first, ...rest] = route.waypoints.slice(1, crossing === undefined ? undefined : crossing.waypoint + 1);
+  const [first, ...rest] = route.waypoints.slice(
+    1,
+    crossing === undefined ? undefined : crossing.waypoint + 1,
+  );
   const moves: boolean = crossing === undefined
     ? route.length > 0
     : first !== undefined && [first, ...rest].some((point) => AutoMovieEngineVector3.distance(origin, point) > 0);
@@ -61,10 +73,23 @@ export function readHumanWalkPath(
         fix: "Give the walk a different destination or stage a standing hold.",
         location: { point: origin },
       });
-    return { success: false, value: { type: "unavailable", origin }, errors, ...notices };
+    return {
+      success: false,
+      value: { type: "unavailable", origin },
+      errors,
+      ...notices,
+    };
   }
-  const value: AutoMovieMotionHumanNavigation.IPath = { origin, waypoints: [first, ...rest] };
+  const value: AutoMovieMotionHumanNavigation.IPath = {
+    origin,
+    waypoints: [first, ...rest],
+  };
   return errors.length === 0
     ? { success: true, value: { type: "complete", route: value }, ...notices }
-    : { success: false, value: { type: "partial", route: value }, errors, ...notices };
+    : {
+        success: false,
+        value: { type: "partial", route: value },
+        errors,
+        ...notices,
+      };
 }

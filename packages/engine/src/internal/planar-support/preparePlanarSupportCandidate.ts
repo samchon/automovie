@@ -48,10 +48,24 @@ export function preparePlanarSupportCandidate(
       return undefined;
     if (distance <= roundoff && inner === 0) {
       for (const bend of branches) {
-        const turn: number | undefined = liftPlanarSupportAngle(-bend * Math.PI, joints.second, angleRoundoff);
+        const turn: number | undefined = liftPlanarSupportAngle(
+          -bend * Math.PI,
+          joints.second,
+          angleRoundoff,
+        );
         if (turn === undefined) continue;
-        for (const first of readFoldedPlanarSupportAngles(joints, links, third, turn, angleRoundoff)) {
-          const posed: AutoMovieEnginePlanarSupport.IPose | undefined = placed(first, turn, bend);
+        for (const first of readFoldedPlanarSupportAngles(
+          joints,
+          links,
+          third,
+          turn,
+          angleRoundoff,
+        )) {
+          const posed: AutoMovieEnginePlanarSupport.IPose | undefined = placed(
+            first,
+            turn,
+            bend,
+          );
           if (posed !== undefined) return posed;
         }
       }
@@ -63,22 +77,43 @@ export function preparePlanarSupportCandidate(
     // acos, whose derivative is singular there. The placed links still need
     // to close within arithmetic roundoff of the original points.
     if (Math.abs(distance - outer) <= roundoff) {
-      const tangent: AutoMovieEnginePlanarSupport.IPose | undefined = solveBranches(0, 0);
+      const tangent: AutoMovieEnginePlanarSupport.IPose | undefined = solveBranches(
+        0,
+        0,
+      );
       if (tangent !== undefined) return tangent;
     } else if (inner > 0 && Math.abs(distance - inner) <= roundoff) {
-      const tangent: AutoMovieEnginePlanarSupport.IPose | undefined = solveBranches(upper.length < lower.length ? Math.PI : 0, Math.PI);
+      const tangent: AutoMovieEnginePlanarSupport.IPose | undefined = solveBranches(
+        upper.length < lower.length ? Math.PI : 0,
+        Math.PI,
+      );
       if (tangent !== undefined) return tangent;
     }
     const triangle: ReturnType<typeof solve> = solve(distance);
-    return solveBranches(triangle.lift * DEG2RAD, Math.PI - triangle.bend * DEG2RAD);
+    return solveBranches(
+      triangle.lift * DEG2RAD,
+      Math.PI - triangle.bend * DEG2RAD,
+    );
 
     function solveBranches(lift: number, bendAngle: number): AutoMovieEnginePlanarSupport.IPose | undefined {
       for (const bend of branches) {
-        const first: number | undefined = liftPlanarSupportAngle(aim + bend * lift, joints.first, angleRoundoff);
+        const first: number | undefined = liftPlanarSupportAngle(
+          aim + bend * lift,
+          joints.first,
+          angleRoundoff,
+        );
         if (first === undefined) continue;
-        const turn: number | undefined = liftPlanarSupportAngle(-bend * bendAngle, joints.second, angleRoundoff);
+        const turn: number | undefined = liftPlanarSupportAngle(
+          -bend * bendAngle,
+          joints.second,
+          angleRoundoff,
+        );
         if (turn === undefined) continue;
-        const posed: AutoMovieEnginePlanarSupport.IPose | undefined = placed(first, turn, bend);
+        const posed: AutoMovieEnginePlanarSupport.IPose | undefined = placed(
+          first,
+          turn,
+          bend,
+        );
         if (posed !== undefined) return posed;
       }
       return undefined;
@@ -90,7 +125,11 @@ export function preparePlanarSupportCandidate(
       bend: -1 | 1,
     ): AutoMovieEnginePlanarSupport.IPose | undefined {
       const second: number = first + turn;
-      const middleTurn: number | undefined = liftPlanarSupportAngle(third - second, joints.third, angleRoundoff);
+      const middleTurn: number | undefined = liftPlanarSupportAngle(
+        third - second,
+        joints.third,
+        angleRoundoff,
+      );
       if (middleTurn === undefined) return undefined;
       const upperSine: number = Math.sin(first);
       const lowerSine: number = Math.sin(second);
@@ -113,7 +152,12 @@ export function preparePlanarSupportCandidate(
             ? { x: root.x, y: root.y + y4, z: props.terminal.minimum }
             : point(y4, z4),
         },
-        directions: { first, second, third: thirdDirection, fourth: thirdDirection + lastTurn },
+        directions: {
+          first,
+          second,
+          third: thirdDirection,
+          fourth: thirdDirection + lastTurn,
+        },
         bend,
       };
     }

@@ -1,15 +1,15 @@
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCollapse,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../../authoring/AutoMovieMotionHumanFrame";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 
 /**
  * The side a sideways fall goes to: away from the blow, to the left with no
@@ -27,6 +27,8 @@ export function away(
       target: target.value, in: { type: "root" },
     })(0);
   if (!across.success) return withContactWarnings(across, target);
-  const value: AutoMovieHumanSide = across.value.position.x > 0 ? "right" : "left";
+  const value: AutoMovieHumanSide = across.value.position.x > 0
+    ? "right"
+    : "left";
   return withContactWarnings({ success: true, value }, target, across);
 }

@@ -1,18 +1,18 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanAffect,
   IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanJointTrack } from "../../../internal/prepared-tracks/prepareHumanJointTrack";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import type { IBoneAngles } from "./IBoneAngles";
 import type { IDisplayForm } from "./IDisplayForm";
 import type { IKey } from "./IKey";
 import type { IPulse } from "./IPulse";
 import { formOf } from "./formOf";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** One display's tracks, refused where its length cannot fit it. */
 export function display(
@@ -21,8 +21,15 @@ export function display(
   const form: IDisplayForm = formOf(shown.kind);
   const length: number = shown.duration ?? form.length;
   const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "duration", length,
-    { kind: "range", minimum: form.least, maximum: null, unit: "s", open: "minimum" },
+    "duration",
+    length,
+    {
+      kind: "range",
+      minimum: form.least,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
   );
   if (!duration.success)
     return {

@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IWalk as IHumanManoeuvreWalk } from "../locomotion/human-manoeuvre/IWalk";
 import { ACCELERATION as HUMAN_FORMATION_ACCELERATION } from "./human-formation/ACCELERATION";
 import type { IPrepared as IHumanFormationPrepared } from "./human-formation/IPrepared";
@@ -18,7 +19,6 @@ import { LENGTHENED as MANOEUVRE_WHEEL_LENGTHENED } from "./manoeuvre-wheel/LENG
 import { prepareWheelTurn } from "./prepareWheelTurn";
 import { wheelArc } from "./wheelArc";
 import { wheelPivotOf } from "./wheelPivotOf";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A wheel on a fixed pivot: the formation turned rigidly about its pivot flank,
@@ -61,7 +61,10 @@ export function manoeuvreWheel(
 ): IAutoMovieResult<IAutoMovieMotionHumanManoeuvreWheel.IWheel, IAutoMovieMotionError, null> {
   const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
     ensemble.members;
-  const selected: ReturnType<typeof wheelPivotOf> = wheelPivotOf(manoeuvre, walks);
+  const selected: ReturnType<typeof wheelPivotOf> = wheelPivotOf(
+    manoeuvre,
+    walks,
+  );
   if (!selected.success) return selected;
   const pivot: IAutoMovieVector3 = selected.value;
   const origin: IAutoMovieMotionHumanFormation.IFrameResult = column.frame(

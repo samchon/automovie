@@ -1,14 +1,18 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineKeyframeSearch, type AutoMovieEnginePlanarSupport } from "@automovie/engine";
-import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKeyframeSearch,
+  type AutoMovieEnginePlanarSupport,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { IQuadrupedRestGoal } from "./IQuadrupedRestGoal";
 import type { IQuadrupedRestSupportPreference } from "./IQuadrupedRestSupportPreference";
 import type { prepareProjectedQuadrupedRestLimb } from "./prepareProjectedQuadrupedRestLimb";
-
-type Support = ReturnType<typeof prepareProjectedQuadrupedRestLimb>;
-type SupportKey = NonNullable<ReturnType<Support["project"]>["value"]>;
 
 /** Root placement and local lift progress at a normalized rise sample. */
 export interface IQuadrupedRestPathPlacement {
@@ -17,13 +21,6 @@ export interface IQuadrupedRestPathPlacement {
   readonly body: number;
   readonly progress: number;
 }
-
-interface ISupportKnot {
-  readonly ratio: number;
-  readonly where: IQuadrupedRestPathPlacement;
-  readonly goal: SupportKey;
-}
-
 /**
  * Prepare an admitted branch of the lifted transfer. An interior closed-form
  * failure requests another prepared waypoint. Sampling only closes the
@@ -41,7 +38,10 @@ export function prepareProjectedQuadrupedRestPath(
   const end: ISupportKnot = { ratio: 1, where: place(1), goal: high };
   const keys: ISupportKnot[] = [begin];
   const spans: ReturnType<typeof prepareBlend>[] = [];
-  const nominalBlend: ReturnType<typeof prepareBlend> = prepareBlend(begin, end);
+  const nominalBlend: ReturnType<typeof prepareBlend> = prepareBlend(
+    begin,
+    end,
+  );
   const warnings: IAutoMovieArchetypeError[] = [];
   let previous: ISupportKnot = begin;
   // This floor only limits further subdivision. It never admits a refused
@@ -50,7 +50,11 @@ export function prepareProjectedQuadrupedRestPath(
   const probes: readonly number[] = [0.25, 0.5, 0.75];
   for (const ratio of events) {
     const where: IQuadrupedRestPathPlacement = place(ratio);
-    const next: ReturnType<typeof project> = project(nominalBlend(where), ratio, where);
+    const next: ReturnType<typeof project> = project(
+      nominalBlend(where),
+      ratio,
+      where,
+    );
     if (!next.success) return { ...next, warnings };
     const refined = refine(previous, next.value);
     if (!refined.success) return { ...refined, warnings };
@@ -59,7 +63,9 @@ export function prepareProjectedQuadrupedRestPath(
   const finished = refine(previous, end);
   if (!finished.success) return { ...finished, warnings };
   const segment: ReturnType<typeof AutoMovieEngineKeyframeSearch.prepareSegment> = AutoMovieEngineKeyframeSearch.prepareSegment(
-    keys.length, (index: number): number => keys[index]!.ratio, "next",
+    keys.length,
+    (index: number): number => keys[index]!.ratio,
+    "next",
   );
   return { success: true, value: read, warnings };
 
@@ -118,14 +124,24 @@ export function prepareProjectedQuadrupedRestPath(
     const transfer: number = 4 * where.progress * (1 - where.progress);
     const nominal: number = blend(low.foot.z, high.foot.z, where.progress);
     const corridor: number = model.reach * transfer;
-    const goal = model.project(where.root, where.pitch, {
-      minimum: nominal - corridor,
-      maximum: nominal + corridor,
-      preferred: Math.max(nominal - corridor, Math.min(nominal + corridor, choice.position)),
-      lift: lift * transfer ** 2,
-    }, choice.directions);
+    const goal = model.project(
+      where.root,
+      where.pitch,
+      {
+        minimum: nominal - corridor,
+        maximum: nominal + corridor,
+        preferred: Math.max(
+          nominal - corridor,
+          Math.min(nominal + corridor, choice.position),
+        ),
+        lift: lift * transfer ** 2,
+      },
+      choice.directions,
+    );
     warnings.push(...(goal.warnings ?? []));
-    return goal.success ? { success: true, value: { ratio, where, goal: goal.value } } : goal;
+    return goal.success
+      ? { success: true, value: { ratio, where, goal: goal.value } }
+      : goal;
   }
 
   function close(
@@ -133,18 +149,25 @@ export function prepareProjectedQuadrupedRestPath(
     where: IQuadrupedRestPathPlacement,
   ): AutoMovieArchetype.IAdmission<SupportKey> {
     const transfer: number = 4 * where.progress * (1 - where.progress);
-    return model.close(where.root, where.pitch, {
-      minimum: choice.position,
-      maximum: choice.position,
-      preferred: choice.position,
-      lift: lift * transfer ** 2,
-    }, choice.directions);
+    return model.close(
+      where.root,
+      where.pitch,
+      {
+        minimum: choice.position,
+        maximum: choice.position,
+        preferred: choice.position,
+        lift: lift * transfer ** 2,
+      },
+      choice.directions,
+    );
   }
 
   /** A vertical bar, to FK roundoff, belongs to either half-circle. */
   function sideOf(key: ISupportKnot): number {
     const along: number = key.goal.chain[2]!.z - key.goal.chain[1]!.z;
-    return Math.abs(along) <= 64 * Number.EPSILON * model.reach ? 0 : Math.sign(along);
+    return Math.abs(along) <= 64 * Number.EPSILON * model.reach
+      ? 0
+      : Math.sign(along);
   }
 
   /** Keep the unwrapped native joint branch selected by the support solver. */
@@ -177,13 +200,26 @@ export function prepareProjectedQuadrupedRestPath(
         position: side === 0
           ? blend(from.goal.foot.z, to.goal.foot.z, share)
           : model.longitude(
-              where.root, lift * (4 * where.progress * (1 - where.progress)) ** 2,
-              initial + change * share, side, directions,
+              where.root,
+              lift * (4 * where.progress * (1 - where.progress)) ** 2,
+              initial + change * share,
+              side,
+              directions,
             ),
         directions,
       };
     };
   }
+}
+
+type Support = ReturnType<typeof prepareProjectedQuadrupedRestLimb>;
+
+type SupportKey = NonNullable<ReturnType<Support["project"]>["value"]>;
+
+interface ISupportKnot {
+  readonly ratio: number;
+  readonly where: IQuadrupedRestPathPlacement;
+  readonly goal: SupportKey;
 }
 
 function blend(from: number, to: number, share: number): number {

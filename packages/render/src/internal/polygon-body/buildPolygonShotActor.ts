@@ -97,12 +97,24 @@ export function buildPolygonShotActor(
     return {
       success: false,
       value: null,
-      errors: [{
-        domain: "motion", kind: "rule", severity: "error", axis,
-        performer: subject, act: "drawLayer", instance: 0,
-        path: `$input.${axis}`, value: observed, expected, reason, fix,
-        feasible: null, location: { subject },
-      }],
+      errors: [
+        {
+          domain: "motion",
+          kind: "rule",
+          severity: "error",
+          axis,
+          performer: subject,
+          act: "drawLayer",
+          instance: 0,
+          path: `$input.${axis}`,
+          value: observed,
+          expected,
+          reason,
+          fix,
+          feasible: null,
+          location: { subject },
+        },
+      ],
     };
   }
 }

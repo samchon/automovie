@@ -56,24 +56,31 @@ export function fingerActsText(
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
   const last: IStroke = strokes.at(-1)!;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: held === undefined
-      ? SIDES.map((side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome =>
-          AutoMovieMotionHumanHand.sequence(context, {
-            phases,
-            side,
-            keys: thumbKeys(strokes, side),
-            back: "end",
-          }),
-        )
-      : prepareHeldText(context, held, phases, strokes),
-    family: "text",
-    decisive: last.landed,
-    interrupts: recoveredCuts(last.lifted),
-  });
-  return clock.warnings === undefined ? prepared : {
-    ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-  };
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: held === undefined
+        ? SIDES.map(
+            (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome =>
+              AutoMovieMotionHumanHand.sequence(context, {
+                phases,
+                side,
+                keys: thumbKeys(strokes, side),
+                back: "end",
+              }),
+          )
+        : prepareHeldText(context, held, phases, strokes),
+      family: "text",
+      decisive: last.landed,
+      interrupts: recoveredCuts(last.lifted),
+    },
+  );
+  return clock.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

@@ -11,9 +11,6 @@ export function swingConeAngle(flexion: number, abduction: number): number {
   const f: number = (flexion * Math.PI) / 360;
   const a: number = (abduction * Math.PI) / 360;
   const cosine: number = Math.cos(f);
-  const perpendicular: number = Math.hypot(
-    Math.sin(f),
-    cosine * Math.sin(a),
-  );
+  const perpendicular: number = Math.hypot(Math.sin(f), cosine * Math.sin(a));
   return (Math.atan2(perpendicular, cosine * Math.cos(a)) * 360) / Math.PI;
 }

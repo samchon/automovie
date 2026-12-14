@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPreparedPart,
@@ -32,7 +32,10 @@ export function composeWipe(
       end: strokeStart,
     },
   });
-  const approachWarnings: readonly IAutoMovieMotionError[] = [...stroke.warnings, ...(approach.warnings ?? [])];
+  const approachWarnings: readonly IAutoMovieMotionError[] = [
+    ...stroke.warnings,
+    ...(approach.warnings ?? []),
+  ];
   if (!approach.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,

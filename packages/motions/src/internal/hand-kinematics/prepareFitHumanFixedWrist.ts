@@ -8,18 +8,18 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanBody,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieSeededChainFit,
 } from "@automovie/interface";
 
-import type { IFixedWrist } from "./IFixedWrist";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanLimbGoalWorld } from "../limb-chain-placement/prepareHumanLimbGoalWorld";
+import type { IFixedWrist } from "./IFixedWrist";
 
 /**
  * Fit a fixed contact's wrist at its placed frame. The offset point and the
@@ -31,7 +31,10 @@ import { prepareHumanLimbGoalWorld } from "../limb-chain-placement/prepareHumanL
 export function prepareFitHumanFixedWrist(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, `${side}Arm`),
+  fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+    body,
+    `${side}Arm`,
+  ),
 ): (
   pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
@@ -39,18 +42,33 @@ export function prepareFitHumanFixedWrist(
   filmTime?: number,
 ) => IAutoMovieResult<IFixedWrist, IAutoMovieMotionError, null> {
   const limb = `${side}Arm` as const;
-  const world: ReturnType<typeof prepareHumanLimbGoalWorld> = prepareHumanLimbGoalWorld(body, limb);
+  const world: ReturnType<typeof prepareHumanLimbGoalWorld> = prepareHumanLimbGoalWorld(
+    body,
+    limb,
+  );
   const hand = `${side}Hand` as const;
   const bone: number = AutoMovieEngineBoneIndex[hand];
-  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [hand]);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    hand,
+  ]);
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
     placed: readonly AutoMovieHumanSide[],
     filmTime?: number,
   ): IAutoMovieResult<IFixedWrist, IAutoMovieMotionError, null> => {
-    const { contact: _pointOnly, ...wristGoal }: IAutoMovieHumanLimbGoal = world(pose, goal);
-    const result: ReturnType<typeof fit> = fit(pose, wristGoal, placed, undefined, undefined, filmTime);
+    const { contact: _pointOnly, ...wristGoal }: IAutoMovieHumanLimbGoal = world(
+      pose,
+      goal,
+    );
+    const result: ReturnType<typeof fit> = fit(
+      pose,
+      wristGoal,
+      placed,
+      undefined,
+      undefined,
+      filmTime,
+    );
     if (!result.success) return result;
     const fitted: IAutoMovieSeededChainFit = result.value;
     const wrist: IAutoMovieResolvedBone = read(fitted.pose)[bone]!;

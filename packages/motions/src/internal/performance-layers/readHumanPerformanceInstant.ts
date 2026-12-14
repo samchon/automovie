@@ -1,13 +1,14 @@
 import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanScheduledInstantSource,
+  IAutoMovieResult,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
 import { findHumanAnchor } from "../action-placement";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import {
   UNPLAYED_HUMAN_ACTION_EVENT_FIX,
 } from "../performance-cues/UNPLAYED_HUMAN_ACTION_EVENT_FIX";
@@ -20,7 +21,6 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import { findHumanLayer } from "./findHumanLayer";
 import { normalizeHumanScheduledInstant } from "./normalizeHumanScheduledInstant";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Resolve a film second or named occurrence. A placed action takes priority

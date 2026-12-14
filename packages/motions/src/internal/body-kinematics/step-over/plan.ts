@@ -25,6 +25,7 @@ import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-
 import type { IPlan as IStepOverPathPlan } from "../../foot-support/step-over-path/IPlan";
 import { measure as stepOverPathMeasure } from "../../foot-support/step-over-path/measure";
 import { stepOverPath } from "../../foot-support/stepOverPath";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanFrameFixedPoint } from "../../jump/prepareHumanFrameFixedPoint";
 import { prepareHumanPostureShort } from "../../jump/prepareHumanPostureShort";
@@ -47,7 +48,6 @@ import type { IHumanPoseBones } from "../IHumanPoseBones";
 import { humanPostureHeading } from "../humanPostureHeading";
 import { preparePoseBones } from "../preparePoseBones";
 import type { IPrepared as IStepOverSwingPrepared } from "../step-over-swing/IPrepared";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { Swing as StepOverSwingSwing } from "../step-over-swing/Swing";
 import { stepOverSwing } from "../stepOverSwing";
 import type { IPrepared as IStepOverPrepared } from "./IPrepared";
@@ -142,7 +142,11 @@ export function plan(
     if (!prepared.success) return withContactWarnings(prepared, manner);
     obstacle = prepared.value(context.entry.posture.root);
   }
-  const walked: ReturnType<typeof stepOverPath> = stepOverPath(context, clock, obstacle);
+  const walked: ReturnType<typeof stepOverPath> = stepOverPath(
+    context,
+    clock,
+    obstacle,
+  );
   if (!walked.success) return withContactWarnings(walked, manner, prepared);
   const {
     body,
@@ -370,10 +374,15 @@ export function plan(
         fix: "use a lower obstacle or stand farther back before crossing it",
       }, context.offset + time);
     }
-    const read: IAutoMovieMotionHumanActionPlan["posture"] = preparePosture(landed,
-      (channels) => swing(channels, at, undefined, undefined, undefined, missed));
+    const read: IAutoMovieMotionHumanActionPlan["posture"] = preparePosture(
+      landed,
+      (channels) => swing(channels, at, undefined, undefined, undefined, missed),
+    );
     let stabilized: boolean = false;
-    const repair = { left: prepareProbe("left", at), right: prepareProbe("right", at) };
+    const repair = {
+      left: prepareProbe("left", at),
+      right: prepareProbe("right", at),
+    };
     const source: IStepOverTrackSource = {
       read,
       revision(t: number): number {
@@ -420,7 +429,10 @@ export function plan(
 
     function prepareLift(side: AutoMovieHumanSide): ReturnType<typeof prepareStepOverClearance> {
       const probe = prepareProbe(side);
-      return prepareStepOverClearance(windows[side], (time) => probe(time).lift);
+      return prepareStepOverClearance(
+        windows[side],
+        (time) => probe(time).lift,
+      );
     }
 
     function prepareProbe(
@@ -429,9 +441,14 @@ export function plan(
       toe?: (t: number) => number,
     ) {
       let lift: number = 0;
-      const read = preparePosture(landed, (channels) => swing(
-        channels, prepared, side, toe, (height) => { lift = height; },
-      ), [`${side}Leg`]);
+      const read = preparePosture(
+        landed,
+        (channels) =>
+          swing(channels, prepared, side, toe, (height) => {
+            lift = height;
+          }),
+        [`${side}Leg`],
+      );
       return (time: number) => {
         lift = 0;
         const posture = read(time);

@@ -1,10 +1,10 @@
 import type {
   IAutoMovieContactReceipt,
-  IAutoMovieVector3,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalPlaybackError,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { contactReceiptFault } from "../physical-simulation/contactReceiptFault";
@@ -82,7 +82,10 @@ export function admitPhysicalPlaybackMetadata(
     return refuse("ownership", undefined, "Missing physical playback initial ownership");
   if (header.supportWrenches.length > Math.round(header.end * header.rate) * segments.size)
     return refuse("supportWrenches", header.supportWrenches.length, "Malformed physical playback support-wrench budget");
-  const parts: (keyof (typeof header.supportWrenches)[number]["requested"])[] = ["force", "torque"];
+  const parts: (keyof (typeof header.supportWrenches)[number]["requested"])[] = [
+    "force",
+    "torque",
+  ];
   const axes: (keyof IAutoMovieVector3)[] = ["x", "y", "z"];
   const wrenchTimes = new Map<string, number>();
   for (const entry of header.supportWrenches) {
@@ -135,11 +138,23 @@ export function admitPhysicalPlaybackMetadata(
       case "episode":
       case "geometric-impulse":
       case "solver-impulse":
-        return refuse("contacts", receipt, "Malformed physical playback contact episode");
+        return refuse(
+          "contacts",
+          receipt,
+          "Malformed physical playback contact episode",
+        );
       case "geometric-samples":
-        return refuse("contacts", receipt, "Geometric contact cannot assert solved samples");
+        return refuse(
+          "contacts",
+          receipt,
+          "Geometric contact cannot assert solved samples",
+        );
       case "sample":
-        return refuse("contacts", receipt, "Malformed physical playback contact sample");
+        return refuse(
+          "contacts",
+          receipt,
+          "Malformed physical playback contact sample",
+        );
       case null:
         break;
     }

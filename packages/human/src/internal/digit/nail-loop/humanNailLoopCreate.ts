@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   IAutoMovieHumanNail,
@@ -9,6 +8,7 @@ import type {
 
 import type { AutoMovieHumanNailLoop } from "../../../generation/AutoMovieHumanNailLoop";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 
 /**
  * The loop of one nail.
@@ -36,7 +36,9 @@ export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chai
   // The plate's own chart point `[u, v]` of its ring at a station and a phase.
   function ring(station: number, phase: number): [number, number] {
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
-    const p: number[] = humanCalibratedValue(AutoMovieEngineLoftPoint.point(plate, station, phase));
+    const p: number[] = humanCalibratedValue(
+      AutoMovieEngineLoftPoint.point(plate, station, phase),
+    );
     const d: number[] = [0, 1, 2].map(
       (k: number): number => p[k]! - frame.origin[k]!,
     );

@@ -1,8 +1,8 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { AutoMovieEngineLoftRelief } from "@automovie/engine";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 
 /**
  * A wall's point with the first `count` nets composed on it, as `AutoMovieEngineLoftReliefCompose.point` composes them.
@@ -16,11 +16,9 @@ export function humanConicReliefRecentreComposed(skin: AutoMovieHumanConicRelief
       phase,
     )[0];
     if (h === 0) continue;
-    const e: readonly number[] = humanCalibratedValue(AutoMovieEngineLoftRelief.along(
-      nets[k]!,
-      station,
-      phase,
-    ));
+    const e: readonly number[] = humanCalibratedValue(
+      AutoMovieEngineLoftRelief.along(nets[k]!, station, phase),
+    );
     for (let c: number = 0; c < 3; ++c) p[c]! += h * e[c]!;
   }
   return p;

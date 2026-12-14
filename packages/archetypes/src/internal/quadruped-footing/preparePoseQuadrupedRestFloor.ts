@@ -7,8 +7,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { equineBreathingDisplay } from "../quadruped-anatomy/equineBreathingDisplay";
 import type { QuadrupedRestFloorPartFloor } from "./QuadrupedRestFloorPartFloor";
-import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
 import { prepareQuadrupedFootingPartFrame } from "./prepareQuadrupedFootingPartFrame";
+import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
 
 /** Prepare indexed floor readers. Only a declared span changes its geometry. */
 export function preparePoseQuadrupedRestFloor(
@@ -16,7 +16,9 @@ export function preparePoseQuadrupedRestFloor(
     readonly spans: readonly Pick<AutoMovieArchetypeSpan.ISpan, "id">[];
   },
   parts: readonly IAutoMovieModelPart[] = source.parts,
-  display: ReturnType<typeof equineBreathingDisplay> = equineBreathingDisplay(source),
+  display: ReturnType<typeof equineBreathingDisplay> = equineBreathingDisplay(
+    source,
+  ),
 ): readonly QuadrupedRestFloorPartFloor[] {
   const flexible: ReadonlySet<string> = new Set(
     source.spans.map(

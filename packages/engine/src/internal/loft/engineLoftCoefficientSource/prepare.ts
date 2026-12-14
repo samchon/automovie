@@ -1,15 +1,15 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftCoefficientSource,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { at } from "../../curve/engineViewParameter/at";
 import { contains } from "../../curve/engineViewParameter/contains";
 import { prepare as prepareParameter } from "../../curve/engineViewParameter/prepare";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { closed } from "../engineLoftChain/closed";
 import { readLoftSeamCurvatures } from "../loftSeamSpline/readLoftSeamCurvatures";
 import { readLoftSeamSlopes } from "../loftSeamSpline/readLoftSeamSlopes";

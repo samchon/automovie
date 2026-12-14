@@ -20,10 +20,17 @@ export function realizeGeometryResult(
     case "primitive":
       return {
         success: true,
-        value: { mesh: tessellateToMesh(geometry.shape), complete: true, diagnostics: [] },
+        value: {
+          mesh: tessellateToMesh(geometry.shape),
+          complete: true,
+          diagnostics: [],
+        },
       };
     case "mesh":
-      return { success: true, value: { mesh: geometry.mesh, complete: true, diagnostics: [] } };
+      return {
+        success: true,
+        value: { mesh: geometry.mesh, complete: true, diagnostics: [] },
+      };
     case "bicubic-atlas":
       return realizeBicubicAtlas64(geometry);
     default:

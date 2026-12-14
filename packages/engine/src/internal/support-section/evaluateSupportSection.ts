@@ -1,4 +1,8 @@
-import type { IAutoMovieEvaluateSupportSection, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieEvaluateSupportSection,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { createSupportSectionQuery } from "./createSupportSectionQuery";
 

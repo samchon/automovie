@@ -98,7 +98,12 @@ export function lowerWetZoneDrainage(
         continue;
       }
       const cell: ICellOfResult | null = readCell(nodeIndex, node);
-      const id: ReturnType<typeof derivedId> = derivedId(zone.id, port.id, domain, "source");
+      const id: ReturnType<typeof derivedId> = derivedId(
+        zone.id,
+        port.id,
+        domain,
+        "source",
+      );
       if (id.success === false) errors.push(...id.errors);
       if (cell === null || id.success === false) continue;
       sources.push({
@@ -133,7 +138,12 @@ export function lowerWetZoneDrainage(
     const node: IAutoMovieServiceNode = network.nodes[nodeIndex]!;
     const cell: ICellOfResult | null = readCell(nodeIndex, node);
     for (const port of wastePortsOf(node, systems)) {
-      const drainId: ReturnType<typeof derivedId> = derivedId(zone.id, port.id, domain, "drain");
+      const drainId: ReturnType<typeof derivedId> = derivedId(
+        zone.id,
+        port.id,
+        domain,
+        "drain",
+      );
       if (drainId.success === false) errors.push(...drainId.errors);
       if (cell === null || drainId.success === false) continue;
       drains.push({

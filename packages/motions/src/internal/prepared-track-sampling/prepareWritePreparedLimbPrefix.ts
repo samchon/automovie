@@ -45,8 +45,11 @@ export function prepareWritePreparedLimbPrefix(
   const lower: ReturnType<typeof prepareMixPreparedJoint> | undefined =
     withLower ? prepareMixPreparedJoint(body, chain.lower, mixes) : undefined;
   const bend: (frame: IAutoMovieRigidTransform, goal: IGoal) => void = prepareBendPreparedLimb(
-    body, track.limb, constant === undefined ? 0 : (constant * 180) / Math.PI,
-    withLower, write,
+    body,
+    track.limb,
+    constant === undefined ? 0 : (constant * 180) / Math.PI,
+    withLower,
+    write,
   );
   return (t: number, posture: IAutoMovieMotionHumanPosture): void =>
     bend(parent(posture), {

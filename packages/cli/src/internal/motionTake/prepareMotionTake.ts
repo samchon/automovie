@@ -1,8 +1,8 @@
 import { AutoMovieEngineMotionTake } from "@automovie/engine";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
-  IAutoMovieConstraintError,
   IAutoMovieResult,
 } from "@automovie/interface";
 import { realpath } from "node:fs/promises";
@@ -85,7 +85,10 @@ export async function prepareMotionTake(
       }, "A different take name in the same production, using the original source.",
       "take-provenance: branch requires a distinct take in the original production",
       "Give the branch its own name and load the original source from the same production.");
-    const originalCut: ReturnType<typeof resolveMotionTakeCut> = resolveMotionTakeCut(parent, original.take.anchor);
+    const originalCut: ReturnType<typeof resolveMotionTakeCut> = resolveMotionTakeCut(
+      parent,
+      original.take.anchor,
+    );
     if (!originalCut.success) return { ...originalCut, value: originalCut.value === null ? null : { cut: originalCut.value } };
     warnings.push(...(originalCut.warnings ?? []));
     parentCut = originalCut.value;
@@ -120,7 +123,11 @@ export async function prepareMotionTake(
   warnings.push(...(resolved.warnings ?? []));
   if (!resolved.success) {
     const admitted: AutoMovieCliMotionTake.ICutTimeline | undefined = resolved.value ?? parentCut;
-    return { ...resolved, value: admitted === undefined ? null : { cut: admitted }, ...(warnings.length !== 0 ? { warnings } : {}) };
+    return {
+      ...resolved,
+      value: admitted === undefined ? null : { cut: admitted },
+      ...(warnings.length !== 0 ? { warnings } : {}),
+    };
   }
   const cut: IResolvedMotionTakeCut = resolved.value;
   const { anchor }: IResolvedMotionTakeCut = cut;
@@ -152,7 +159,10 @@ export async function prepareMotionTake(
   return {
     success: true,
     value: {
-      root, take, recipe, cut,
+      root,
+      take,
+      recipe,
+      cut,
       ...(parent === undefined ? {} : { parent }),
       ...(parentCut === undefined ? {} : { parentCut }),
     },
@@ -161,7 +171,9 @@ export async function prepareMotionTake(
 
   function refuse(path: string, value: unknown, expected: string, reason: string, fix: string): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     return {
-      success: false, value: null, errors: [motionTakeConstraint(path, value, expected, reason, fix)],
+      success: false,
+      value: null,
+      errors: [motionTakeConstraint(path, value, expected, reason, fix)],
       ...(warnings.length !== 0 ? { warnings } : {}),
     };
   }

@@ -1,13 +1,13 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
-  IAutoMovieRecoveryError,
-  IAutoMovieResult,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryCriticalBracketsPreparation,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceSlabsObservation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
@@ -314,7 +314,9 @@ export function observeRecoverySourceSlabs(
       });
     }
     records.push(record);
-    const reported: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.observe?.(record);
+    const reported: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.observe?.(
+      record,
+    );
     if (reported?.success === false) return { ...reported, value: records };
   }
   return { success: true, value: records };

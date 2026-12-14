@@ -16,10 +16,17 @@ export function readSlipKernel<T>(
   function locate(finding: IAutoMovieConstraintError): IAutoMovieMotionError {
     return slipConstraint(finding, offset, point);
   }
-  const warnings: readonly IAutoMovieMotionError[] | undefined = result.warnings?.map(locate);
+  const warnings: readonly IAutoMovieMotionError[] | undefined = result.warnings?.map(
+    locate,
+  );
   const notices: Pick<IAutoMovieResult<T, IAutoMovieMotionError>, "warnings"> =
     warnings === undefined ? {} : { warnings };
   return result.success
     ? { success: true, value: result.value, ...notices }
-    : { success: false, value: null, errors: result.errors.map(locate), ...notices };
+    : {
+        success: false,
+        value: null,
+        errors: result.errors.map(locate),
+        ...notices,
+      };
 }

@@ -65,7 +65,10 @@ export namespace VariationStrikes {
   ): IAutoMovieResult<IReadResult, IAutoMovieMotionError, IReadResult | null> {
     const verdicts: IMotionCaptureCase.IVerdict[] = [];
     const radius: number = readStrikingRegionRadius(struck, "abdomen");
-    const prepared = VariationSeries.perform(body, ready().with(waits(0.8)), { body: struck, gap: range(body) });
+    const prepared = VariationSeries.perform(body, ready().with(waits(0.8)), {
+      body: struck,
+      gap: range(body),
+    });
     if (!prepared.success) return { ...prepared, value: null };
     const read = prepareStrikes(struck, prepared.value);
     const admittedNovice: ReturnType<typeof read> = read(0);
@@ -122,8 +125,15 @@ export namespace VariationStrikes {
     const defence = defended(body, struck);
     verdicts.push(...(defence.value ?? []));
     const value = { verdicts, metrics: { radius, wide, narrow } };
-    const warnings = [...(prepared.warnings ?? []), ...(defence.warnings ?? [])];
-    return { ...defence, value, ...(warnings.length === 0 ? {} : { warnings }) };
+    const warnings = [
+      ...(prepared.warnings ?? []),
+      ...(defence.warnings ?? []),
+    ];
+    return {
+      ...defence,
+      value,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
 }
 
@@ -228,18 +238,24 @@ function aimed(
     "variation",
   );
   const source: ReturnType<typeof motionHumanVariation> = motionHumanVariation(
-      {
-        skill,
-        series: (channel: string) => ({
-          random: humanSkillSeries(skill, "a", anchor, channel),
-          index,
-        }),
-      },
-      { variation: 1, consistency: proficiency },
+    {
+      skill,
+      series: (channel: string) => ({
+        random: humanSkillSeries(skill, "a", anchor, channel),
+        index,
+      }),
+    },
+    { variation: 1, consistency: proficiency },
   );
-  return source.success ? { ...source, value: humanVariationStrike(
-    source.value, "point", { radius: readStrikingRegionRadius(struck, "abdomen"), scatter: 0 },
-  ) } : source;
+  return source.success
+    ? {
+        ...source,
+        value: humanVariationStrike(source.value, "point", {
+          radius: readStrikingRegionRadius(struck, "abdomen"),
+          scatter: 0,
+        }),
+      }
+    : source;
 }
 
 /*
@@ -286,40 +302,40 @@ function prepareStrikes(
   return (proficiency: number): IAutoMovieResult<IStruck[], IAutoMovieMotionError, IStruck[] | null> => {
     const out: IStruck[] = [];
     for (let i: number = 0; i < VariationSeries.REPEATS; i++) {
-    const planned: ReturnType<typeof aimed> = aimed(
-      struck,
-      "punch",
-      i,
-      proficiency,
-    );
-    if (!planned.success) return { ...planned, value: out.length === 0 ? null : out };
-    const tangent: IAutoMovieHumanoidSurfaces.ITangent = planned.value;
-    const point: IAutoMovieVector3 = prepareStrikingRegion(
+      const planned: ReturnType<typeof aimed> = aimed(
+        struck,
+        "punch",
+        i,
+        proficiency,
+      );
+      if (!planned.success) return { ...planned, value: out.length === 0 ? null : out };
+      const tangent: IAutoMovieHumanoidSurfaces.ITangent = planned.value;
+      const point: IAutoMovieVector3 = prepareStrikingRegion(
       struck,
       "abdomen",
       tangent,
     )(bones).point;
-    let gap: number = Infinity;
-    for (const distance of distances)
+      let gap: number = Infinity;
+      for (const distance of distances)
       gap = Math.min(gap, distance(point, point));
-    const frame: IAutoMovieHumanoidSurfaces.IFrame = offsetOf(tangent);
-    const still: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      struck.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
-      frame.point,
-    );
-    let nearest: AutoMovieHumanoidRegion = "abdomen";
-    let least: number = Infinity;
-    for (const region of Object.keys(
-      struck.surfaces.regions,
-    ) as AutoMovieHumanoidRegion[]) {
-      const d: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(rest(region), still),
+      const frame: IAutoMovieHumanoidSurfaces.IFrame = offsetOf(tangent);
+      const still: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        struck.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
+        frame.point,
       );
-      if (d < least) {
-        least = d;
-        nearest = region;
+      let nearest: AutoMovieHumanoidRegion = "abdomen";
+      let least: number = Infinity;
+      for (const region of Object.keys(
+        struck.surfaces.regions,
+      ) as AutoMovieHumanoidRegion[]) {
+        const d: number = AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(rest(region), still),
+        );
+        if (d < least) {
+          least = d;
+          nearest = region;
+        }
       }
-    }
       out.push({ point, centre, gap, nearest });
     }
     return { success: true, value: out };
@@ -397,12 +413,7 @@ function defended(
   if (!variedAim.success) return variedAim;
   const plain = baseline.value;
   const moved = variedAim.value;
-  const sampled: ReturnType<typeof aimed> = aimed(
-    struck,
-    "punch",
-    0,
-    0,
-  );
+  const sampled: ReturnType<typeof aimed> = aimed(struck, "punch", 0, 0);
   if (!sampled.success) return sampled;
   const expected: IAutoMovieHumanoidSurfaces.ITangent = sampled.value;
   const carried: IAutoMovieHumanoidSurfaces.ITangent | undefined =
@@ -451,6 +462,10 @@ function defended(
   if (covered.success)
     value.push(StrikingEventVerdicts.defence("b", covered.value.segments("b")
       .find((g: IAutoMovieMotionHumanSegment): boolean => g.name === "defend")!));
-  const warnings = [...(baseline.warnings ?? []), ...(variedAim.warnings ?? []), ...(covered.warnings ?? [])];
+  const warnings = [
+    ...(baseline.warnings ?? []),
+    ...(variedAim.warnings ?? []),
+    ...(covered.warnings ?? []),
+  ];
   return { ...covered, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

@@ -1,4 +1,3 @@
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -9,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
 import type { IHumanDigitNailRow } from "./IHumanDigitNailRow";
 import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";

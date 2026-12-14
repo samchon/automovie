@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { PassageEndpoint } from "./PassageEndpoint";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
+import type { PassageEndpoint } from "./PassageEndpoint";
 
 /**
  * Center on a physical opening's admitted clear section or use the ordinary
@@ -26,7 +26,9 @@ export function passageLanding(
   const right = context.anchor(`${id}/clear/right`);
   const head = context.anchor(`${id}/clear/head`);
   const results = [left, right, head];
-  const warnings = [...new Set(results.flatMap((result) => result.warnings ?? []))];
+  const warnings = [
+    ...new Set(results.flatMap((result) => result.warnings ?? [])),
+  ];
   if (!left.success || !right.success || !head.success)
     return {
       success: false,

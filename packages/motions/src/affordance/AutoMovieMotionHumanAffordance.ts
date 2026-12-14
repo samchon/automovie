@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readHumanValidation } from "../internal/human-refusal-diagnostics/readHumanValidation";
 import { affordanceOperate } from "../internal/affordance/affordanceOperate";
 import { humanTravelLeafOpenDoor } from "../internal/door-traversal/humanTravelLeafOpenDoor";
+import { readHumanValidation } from "../internal/human-refusal-diagnostics/readHumanValidation";
 
 /** Action templates that work an object's affordances. */
 export namespace AutoMovieMotionHumanAffordance {

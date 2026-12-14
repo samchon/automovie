@@ -28,9 +28,9 @@ import type { IShareHolder } from "./prepare-custody-share/IShareHolder";
 import type { IShareKey } from "./prepare-custody-share/IShareKey";
 import type { IShareWornCapture } from "./prepare-custody-share/IShareWornCapture";
 import { bindHand } from "./prepare-custody-share/bindHand";
+import { handTimes } from "./prepare-custody-share/handTimes";
 import { holderWindows } from "./prepare-custody-share/holderWindows";
 import { pathKeys } from "./prepare-custody-share/pathKeys";
-import { handTimes } from "./prepare-custody-share/handTimes";
 import { prepareCourse } from "./prepare-custody-share/prepareCourse";
 import { prepareHand } from "./prepare-custody-share/prepareHand";
 import { prepareShareRecourse } from "./prepare-custody-share/prepareShareRecourse";
@@ -111,7 +111,12 @@ export function prepareCustodyShareResult<Instant extends string>(
 
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context, props.phases.end);
-  const traced: ReturnType<typeof prepareCourse> = prepareCourse(context, props, path, holders);
+  const traced: ReturnType<typeof prepareCourse> = prepareCourse(
+    context,
+    props,
+    path,
+    holders,
+  );
   if (!traced.success) return decline(traced);
   warnings.push(...(traced.warnings ?? []));
   const course: IShareCourse = traced.value;
@@ -119,7 +124,9 @@ export function prepareCustodyShareResult<Instant extends string>(
     capture === undefined
       ? prepareAssembleHumanPosture(context.body)
       : undefined;
-  const still: ReturnType<typeof beneath> | undefined = capture === undefined ? undefined : beneath(0);
+  const still: ReturnType<typeof beneath> | undefined = capture === undefined
+    ? undefined
+    : beneath(0);
   if (still?.success === false) return decline(still);
   warnings.push(...(still?.warnings ?? []));
   const courseKeys: Map<number, IAutoMovieRigidTransform> = new Map();
@@ -148,10 +155,19 @@ export function prepareCustodyShareResult<Instant extends string>(
         frame = placed.value;
         courseKeys.set(time, frame);
       }
-      keys.set(time, { time, frame, pose: assemble?.(posture).pose ?? context.entry.pose, posture });
+      keys.set(time, {
+        time,
+        frame,
+        pose: assemble?.(posture).pose ?? context.entry.pose,
+        posture,
+      });
     }
     if (errors.length !== 0) return { success: false, value: null, errors, warnings: findings };
-    return { success: true, value: (time: number): IShareFitKey => keys.get(time)!, warnings: findings };
+    return {
+      success: true,
+      value: (time: number): IShareFitKey => keys.get(time)!,
+      warnings: findings,
+    };
   }
   const input: IAutoMovieMotionHumanPreparedInput = {
     name: `custody.share:${props.prop}`,
@@ -202,27 +218,50 @@ export function prepareCustodyShareResult<Instant extends string>(
       );
     },
   );
-  const bindingErrors: readonly IAutoMovieMotionError[] = attempted.flatMap((bound) => bound.success ? [] : bound.errors);
+  const bindingErrors: readonly IAutoMovieMotionError[] = attempted.flatMap(
+    (bound) => bound.success ? [] : bound.errors,
+  );
   warnings.push(...attempted.flatMap((bound) => bound.warnings ?? []));
   if (bindingErrors.length !== 0) return { success: false, value: null, errors: bindingErrors, warnings };
-  const bindings: readonly IShareBinding[] = attempted.flatMap((bound) => bound.success ? [bound.value] : []);
+  const bindings: readonly IShareBinding[] = attempted.flatMap((bound) =>
+    bound.success ? [bound.value] : [],
+  );
   function hands(at: IShareHands["at"]): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
     const adjusted: IShareHands = { ...setup, at };
     const fitted: readonly ReturnType<typeof prepareHand>[] = timed.map(
       (holder: IShareHands["local"][number], index: number): ReturnType<typeof prepareHand> =>
         prepareHand(context, props, adjusted, holder, bindings[index]!),
     );
-    const errors: readonly IAutoMovieMotionError[] = fitted.flatMap((hand) => hand.success ? [] : hand.errors);
-    const warnings: readonly IAutoMovieMotionError[] = fitted.flatMap((hand) => hand.warnings ?? []);
+    const errors: readonly IAutoMovieMotionError[] = fitted.flatMap((hand) =>
+      hand.success ? [] : hand.errors,
+    );
+    const warnings: readonly IAutoMovieMotionError[] = fitted.flatMap(
+      (hand) => hand.warnings ?? [],
+    );
     return errors.length !== 0
       ? { success: false, value: null, errors, warnings }
-      : { success: true, value: fitted.flatMap((hand) => hand.success ? [hand.value] : []), warnings };
+      : {
+          success: true,
+          value: fitted.flatMap((hand) => hand.success ? [hand.value] : []),
+          warnings,
+        };
   }
   const initial: ReturnType<typeof hands> = hands(setup.at);
   const held: ReturnType<typeof hands> = !initial.success && capture === undefined && initial.errors.every(({ kind }) => kind === "reach")
-    ? prepareShareRecourse({ context, props, setup, bindings, hands, prepareKeys, initial })
+    ? prepareShareRecourse({
+        context,
+        props,
+        setup,
+        bindings,
+        hands,
+        prepareKeys,
+        initial,
+      })
     : initial;
-  const findings: readonly IAutoMovieMotionError[] = [...warnings, ...(held.warnings ?? [])];
+  const findings: readonly IAutoMovieMotionError[] = [
+    ...warnings,
+    ...(held.warnings ?? []),
+  ];
   if (!held.success) return { ...held, warnings: findings };
   const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     prepareHumanPart({
@@ -237,5 +276,9 @@ export function prepareCustodyShareResult<Instant extends string>(
     }),
     ...held.value,
   ]);
-  return { success: true, value, ...(findings.length === 0 ? {} : { warnings: findings }) };
+  return {
+    success: true,
+    value,
+    ...(findings.length === 0 ? {} : { warnings: findings }),
+  };
 }

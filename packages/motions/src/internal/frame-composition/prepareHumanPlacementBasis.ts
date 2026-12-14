@@ -23,8 +23,14 @@ export function prepareHumanPlacementBasis(
     fit: (borrowed: () => boolean) => T,
   ): T {
     const start: number = context.offset;
-    const read: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(context, duration, ["root", "trunk", "head"]);
-    const posed: ReturnType<typeof preparePosedHumanFrame> = preparePosedHumanFrame(context.body);
+    const read: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(
+      context,
+      duration,
+      ["root", "trunk", "head"],
+    );
+    const posed: ReturnType<typeof preparePosedHumanFrame> = preparePosedHumanFrame(
+      context.body,
+    );
     const basis: IHumanPlacementBasis = {
       person,
       previous: self.basis,

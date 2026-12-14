@@ -1,18 +1,19 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BOW_BANDS } from "../archery-geometry/BOW_BANDS";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BOW_BRACES } from "./BOW_BRACES";
 import { BOW_MODELS } from "./BOW_MODELS";
 import { BOW_UNITS } from "./BOW_UNITS";
 import { BOW_WEIGHTS } from "./BOW_WEIGHTS";
 import type { IStageBowConstructionModel } from "./IStageBowConstructionModel";
 import type { IStageBowConstructionWeight } from "./IStageBowConstructionWeight";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Prepare the stored digital bow silhouette.

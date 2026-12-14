@@ -1,4 +1,3 @@
-import { HUMAN_ARM_PREPARATION_ABORT } from "./HUMAN_ARM_PREPARATION_ABORT";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -22,12 +21,13 @@ import type {
 import { certifyHumanArmTracks } from "../arm-trajectory/timing/certifyHumanArmTracks";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanArmRefusal } from "../bone-symmetry/mirrorHumanArmRefusal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { HUMAN_ARM_PREPARATION_ABORT } from "./HUMAN_ARM_PREPARATION_ABORT";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
 import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * The solve of an arms' plan (`humanArmPlannedPlanned`): the
@@ -85,7 +85,12 @@ export function motionHumanArmPlannedSolve(
         refused.group = key;
         refused.error = error;
       }
-      return { success: false, value: null, errors, ...(warnings.length ? { warnings } : {}) };
+      return {
+        success: false,
+        value: null,
+        errors,
+        ...(warnings.length ? { warnings } : {}),
+      };
     }
     if (certificateOnly) {
       const evaluation: IHumanArmTrajectoryModelEvaluation | undefined =
@@ -157,7 +162,9 @@ export function motionHumanArmPlannedSolve(
       try {
         const guesses: readonly IAutoMovieMotionHumanArmAngles.IAngles[] | undefined =
           laid === undefined
-            ? carries.map((c, a) => span.ready <= span.start ? c.rest : fitted(a)(span.ready))
+            ? carries.map((c, a) =>
+                span.ready <= span.start ? c.rest : fitted(a)(span.ready),
+              )
             : undefined;
         const times: readonly number[] = laid?.read.context.times ?? waypoints();
         result = humanArmTrajectorySolve(
@@ -190,7 +197,9 @@ export function motionHumanArmPlannedSolve(
   const frames: IHumanArmPlannedInstant[] = instants.filter(
     ({ fingers }: IHumanArmPlannedInstant): boolean => fingers !== undefined,
   ).sort((x: IHumanArmPlannedInstant, y: IHumanArmPlannedInstant): number => x.time - y.time);
-  const times: readonly number[] = frames.map(({ time }: IHumanArmPlannedInstant): number => time);
+  const times: readonly number[] = frames.map(
+    ({ time }: IHumanArmPlannedInstant): number => time,
+  );
   const arms: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[] = solved ?? admitted!.trajectories;
   const value = arms.map((arm, a: number): IAutoMovieMotionHumanArmTrajectory.Played => {
     const digits: ReturnType<typeof prepareHumanArmPlayed> =

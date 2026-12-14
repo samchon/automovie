@@ -1,8 +1,12 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IHumanArmPlannedChoice } from "../arm-pose-planning/IHumanArmPlannedChoice";
 import { motionHumanArmPlannedChoice } from "../arm-pose-planning/motionHumanArmPlannedChoice";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { IHumanArmPlannedChoice } from "../arm-pose-planning/IHumanArmPlannedChoice";
 
 /**
  * Prepare the first admitted chain at the planner's ordered choice. Each
@@ -26,7 +30,10 @@ export function prepareHumanArmTransportChoice<
   const preferredPlayback: Playback[] = [];
   let preferredRefusal: number | undefined;
   const reusable: number = Math.max(0, ...(firstSpanByFamily ?? []));
-  const choice: IHumanArmPlannedChoice<Transport<Prepared>> = motionHumanArmPlannedChoice(families, attempt);
+  const choice: IHumanArmPlannedChoice<Transport<Prepared>> = motionHumanArmPlannedChoice(
+    families,
+    attempt,
+  );
   return choice.trial ?? finishPreferred!();
 
   function attempt(
@@ -70,7 +77,10 @@ export function prepareHumanArmTransportChoice<
         if (result.warnings !== undefined) warnings.push(...result.warnings);
         previous = result.value;
       }
-      return withContactWarnings({ success: true, value: previous! }, { warnings });
+      return withContactWarnings(
+        { success: true, value: previous! },
+        { warnings },
+      );
     }
   }
 }

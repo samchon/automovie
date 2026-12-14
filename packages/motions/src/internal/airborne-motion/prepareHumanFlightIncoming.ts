@@ -45,7 +45,8 @@ export function prepareHumanFlightIncoming(
   // include the tracks that end exactly here. Away from a splice the contact
   // search has already measured the same pose and delayed frames.
   const entered: ReturnType<typeof read> = displayed === undefined || boundary
-    ? read(time) : { success: true, value: displayed };
+    ? read(time)
+    : { success: true, value: displayed };
   if (!entered.success) return entered;
   const posture: IAutoMovieMotionHumanPosture = entered.value;
   if (!active) {

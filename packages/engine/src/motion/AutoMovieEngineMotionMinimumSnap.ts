@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { minimumSnapPrepare } from "../internal/motion-minimum-snap/minimumSnapPrepare";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";

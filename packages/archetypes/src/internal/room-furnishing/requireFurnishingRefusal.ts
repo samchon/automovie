@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
-import type { IAutoMovieArchetypeError, IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 

@@ -6,38 +6,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { AutoMovieEnginePlanarArea } from "../../geometry/AutoMovieEnginePlanarArea";
-import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { triangulateRegion } from "../planar-region/triangulateRegion";
 import type { ISolidSplitBoundaryEdge } from "./ISolidSplitBoundaryEdge";
 import type { ISolidSplitContour } from "./ISolidSplitContour";
 import type { ISolidSplitMeshWriter } from "./ISolidSplitMeshWriter";
 import type { ISolidSplitVertex } from "./ISolidSplitVertex";
 import { solidSplitPrepareProjection } from "./solidSplitPrepareProjection";
-
-/** Two orientations of a prepared cap and their shared triangulation. */
-interface ICap {
-  front: ISolidSplitVertex[];
-  back: ISolidSplitVertex[];
-  triangles: readonly number[];
-}
-
-function capPlan(
-  outer: readonly IAutoMoviePlanarPoint[],
-  holes: readonly (readonly IAutoMoviePlanarPoint[])[],
-): IAutoMovieResult<IAutoMovieRegionTriangulation, IAutoMovieGeometryError, null> {
-  const plan = triangulateRegion(outer, holes, "solid split cap");
-  if (plan.success) return plan;
-  return {
-    ...plan,
-    errors: plan.errors.map((finding) => ({
-      ...finding,
-      path: finding.path.replace("$input", "$output.cap"),
-    })),
-  };
-}
 
 /** Walk directed rims, group holes and share one cap plan across the outputs. */
 export function solidSplitWriteCaps(
@@ -109,7 +87,9 @@ export function solidSplitWriteCaps(
     const holes: ISolidSplitContour[] = contours.filter(
       (candidate: ISolidSplitContour): boolean => candidate.parent === outer,
     );
-    const loops = holes.map((hole: ISolidSplitContour): readonly IAutoMoviePlanarPoint[] => hole.points);
+    const loops = holes.map(
+      (hole: ISolidSplitContour): readonly IAutoMoviePlanarPoint[] => hole.points,
+    );
     const prepared = capPlan(outer.points, loops);
     if (!prepared.success) return prepared;
     const plan = prepared.value;
@@ -144,4 +124,26 @@ export function solidSplitWriteCaps(
       positive.triangle(back[a]!, back[c]!, back[b]!);
     }
   return { success: true, value: null };
+}
+
+/** Two orientations of a prepared cap and their shared triangulation. */
+interface ICap {
+  front: ISolidSplitVertex[];
+  back: ISolidSplitVertex[];
+  triangles: readonly number[];
+}
+
+function capPlan(
+  outer: readonly IAutoMoviePlanarPoint[],
+  holes: readonly (readonly IAutoMoviePlanarPoint[])[],
+): IAutoMovieResult<IAutoMovieRegionTriangulation, IAutoMovieGeometryError, null> {
+  const plan = triangulateRegion(outer, holes, "solid split cap");
+  if (plan.success) return plan;
+  return {
+    ...plan,
+    errors: plan.errors.map((finding) => ({
+      ...finding,
+      path: finding.path.replace("$input", "$output.cap"),
+    })),
+  };
 }

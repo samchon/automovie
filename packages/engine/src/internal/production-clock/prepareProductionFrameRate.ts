@@ -13,7 +13,10 @@ export function prepareProductionFrameRate(
   path: string,
 ): IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieConstraintError, null> {
   const checked: ReturnType<typeof admitProductionFrameRate> =
-    admitProductionFrameRate(props.frameRate ?? props.fps, props.frameRate === undefined ? `${path}.fps` : `${path}.frameRate`);
+    admitProductionFrameRate(
+      props.frameRate ?? props.fps,
+      props.frameRate === undefined ? `${path}.fps` : `${path}.frameRate`,
+    );
   if (!checked.success) return checked;
   const rate: IAutoMovieProductionFrameRate = checked.value;
   if (props.frameRate !== undefined && props.fps !== rate.numerator / rate.denominator)

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IEquinePitchTilt } from "../internal/equine-body-placement/IEquinePitchTilt";
 import { headQuadrupedLamenessArchetype } from "../internal/equine-body-placement/headQuadrupedLamenessArchetype";
 import { pelvisQuadrupedLamenessArchetype } from "../internal/equine-body-placement/pelvisQuadrupedLamenessArchetype";
@@ -11,7 +12,6 @@ import type { IQuadrupedStridePlanPlan } from "../internal/quadruped-gait/IQuadr
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
 /**
  * An authored forelimb or hindlimb lameness at the walk or trot: the head and

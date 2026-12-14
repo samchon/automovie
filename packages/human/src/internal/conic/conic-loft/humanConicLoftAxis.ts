@@ -6,19 +6,19 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicRecentre,
   IAutoMovieLoftSectionFrame,
   IAutoMovieNaturalCubicSpline,
-  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanConicRecentreAxis } from "../conic-recentre/humanConicRecentreAxis";
 import { humanConicLoftEased } from "./humanConicLoftEased";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * The part's path as the engine reads it, its chart turned by the part's

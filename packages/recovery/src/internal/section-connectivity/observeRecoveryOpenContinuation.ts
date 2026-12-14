@@ -44,9 +44,13 @@ export function observeRecoveryOpenContinuation(
   for (const key of ["stepMm", "toleranceMm", "chordToleranceMm", "maxSections", "maxSpans", "exactCoordinateAliases", "sourceOrientationSign", "cornerDegrees"] as const)
     if (policy[key] !== input[key]) return refusePolicy(key);
   function refusePolicy(key: "axis" | "reference" | "stepMm" | "toleranceMm" | "chordToleranceMm" | "maxSections" | "maxSpans" | "exactCoordinateAliases" | "sourceOrientationSign" | "cornerDegrees"): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
-    return refuseRecoveryAdmission(`$input.bundle.policy.${key}`, { saved: policy[key], requested: input[key] },
-      "The registration and fitting value recorded in the section bundle.", "Saved fitting and station policy must remain unchanged",
-      "Resume with the original policy or acquire a new section bundle.");
+    return refuseRecoveryAdmission(
+      `$input.bundle.policy.${key}`,
+      { saved: policy[key], requested: input[key] },
+      "The registration and fitting value recorded in the section bundle.",
+      "Saved fitting and station policy must remain unchanged",
+      "Resume with the original policy or acquire a new section bundle.",
+    );
   }
   const vertices: IAutoMovieRecoveryInput["verticesMm"] = input.verticesMm;
   const aliases: Map<string, number> = new Map();
@@ -86,12 +90,14 @@ export function observeRecoveryOpenContinuation(
     candidates?: readonly number[],
     select?: (triangle: number) => boolean,
   ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(mesh, heights);
-  const open: ReturnType<typeof prepareRecoveryOpenSlabGraph> = prepareRecoveryOpenSlabGraph({
-    vertices,
-    triangles: mesh.triangles,
-    canon,
-    heights,
-  });
+  const open: ReturnType<typeof prepareRecoveryOpenSlabGraph> = prepareRecoveryOpenSlabGraph(
+    {
+      vertices,
+      triangles: mesh.triangles,
+      canon,
+      heights,
+    },
+  );
   if (!open.success) return open;
   const edgeFaces: Map<string, Set<number>> = new Map(),
     vertexFaces: Map<number, Set<number>> = new Map();
@@ -323,6 +329,9 @@ export function observeRecoveryOpenContinuation(
   function retain(
     refusal: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission>,
   ): IAutoMovieResult.IFailure<IAutoMovieRecoveryOpenContinuation | null, IAutoMovieRecoveryError.IAdmission> {
-    return { ...refusal, value: output.orientations.length === 0 ? null : output };
+    return {
+      ...refusal,
+      value: output.orientations.length === 0 ? null : output,
+    };
   }
 }

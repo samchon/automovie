@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegmentState } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegmentState,
+} from "@automovie/interface";
 
 import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
 

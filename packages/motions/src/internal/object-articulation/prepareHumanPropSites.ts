@@ -9,9 +9,9 @@ import type {
 
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 import { prepareHumanPerformancePropSnapshot } from "../performance-state/prepareHumanPerformancePropSnapshot";
-import { locateHumanObjectFinding } from "./locateHumanObjectFinding";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { composeHumanPropSite } from "./composeHumanPropSite";
+import { locateHumanObjectFinding } from "./locateHumanObjectFinding";
 import type { ISite } from "./prepare-human-prop-sites/ISite";
 import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
 import { prepareHumanPropSite } from "./prepareHumanPropSite";
@@ -49,7 +49,11 @@ export function prepareHumanPropSites(
   });
   const snapshot: ReturnType<typeof prepareHumanPerformancePropSnapshot> | undefined =
     sites.some((site: ISite): boolean => site.read !== undefined)
-      ? prepareHumanPerformancePropSnapshot(prop, frame, (t: number): ReturnType<typeof state.travel> => state.travel(t))
+      ? prepareHumanPerformancePropSnapshot(
+          prop,
+          frame,
+          (t: number): ReturnType<typeof state.travel> => state.travel(t),
+        )
       : undefined;
   return (t: number): ReturnType<ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSites"]>>> => {
     const sample: IHumanPerformancePropSnapshot | undefined = snapshot?.(t);
@@ -60,7 +64,9 @@ export function prepareHumanPropSites(
     for (const finding of sample?.diagnostics ?? [])
       (finding.severity === "warning" ? warnings : errors).push(locateHumanObjectFinding(finding, t, world!.position));
     const material: IHumanPerformancePropSnapshot | undefined =
-      sample?.diagnostics === undefined ? sample : { ...sample, diagnostics: [] };
+      sample?.diagnostics === undefined
+        ? sample
+        : { ...sample, diagnostics: [] };
     for (const site of sites) {
       if (site.read === undefined) {
         frames.push(composeHumanPropSite(world!, site.translation, site.turn));
@@ -69,7 +75,11 @@ export function prepareHumanPropSites(
       const named: IAutoMovieAffordance | undefined = material?.posed.affordances?.find(
         (entry: IAutoMovieAffordance): boolean => entry.id === site.id,
       );
-      const sampled: ReturnType<typeof site.read> = site.read(t, material, named);
+      const sampled: ReturnType<typeof site.read> = site.read(
+        t,
+        material,
+        named,
+      );
       warnings.push(...(sampled.warnings ?? []));
       if (!sampled.success) errors.push(...sampled.errors);
       if (sampled.value !== null) frames.push(sampled.value);
@@ -80,6 +90,10 @@ export function prepareHumanPropSites(
       errors,
       ...(warnings.length === 0 ? {} : { warnings }),
     };
-    return { success: true, value: frames, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value: frames,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   };
 }

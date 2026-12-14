@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
@@ -21,9 +25,12 @@ export function measureHumanReachClosedCollar(
   const last: number = first + humanTimingTransport(
     AutoMovieEngineVector3.distance(opening.position, clear.position),
   );
-  return { ...fitted, value: {
-    opening: first,
-    clear: last,
-    end: last + HUMAN_TIMING_PAUSES.brief,
-  } };
+  return {
+    ...fitted,
+    value: {
+      opening: first,
+      clear: last,
+      end: last + HUMAN_TIMING_PAUSES.brief,
+    },
+  };
 }

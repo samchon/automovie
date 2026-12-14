@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionGround,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { footholdFind } from "../internal/motion-foothold/footholdFind";
 import { footholdPrepareSlide } from "../internal/motion-foothold/footholdPrepareSlide";
-import { AutoMovieEnginePhysicalProp } from "../physics/AutoMovieEnginePhysicalProp";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import { AutoMovieEnginePhysicalProp } from "../physics/AutoMovieEnginePhysicalProp";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**

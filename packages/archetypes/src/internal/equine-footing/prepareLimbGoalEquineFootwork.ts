@@ -49,7 +49,9 @@ export function prepareLimbGoalEquineFootwork(
       placement: IAutoMovieTransform,
     ): ReturnType<EquineFootworkLimbGoal> => {
       const result = scramble(t, goal, placement);
-      return result.success ? { ...result, value: step(t, result.value) } : result;
+      return result.success
+        ? { ...result, value: step(t, result.value) }
+        : result;
     };
   }
   const slide: (t: number, goal: IQuadrupedRidePoseGoal) => IQuadrupedRidePoseGoal =
@@ -68,9 +70,11 @@ export function prepareLimbGoalEquineFootwork(
     const result = scramble(t, goal, placement);
     if (!result.success) return result;
     const placed = bank(t, slide(t, result.value), placement);
-    return result.warnings === undefined ? placed : {
-      ...placed,
-      warnings: [...result.warnings, ...(placed.warnings ?? [])],
-    };
+    return result.warnings === undefined
+      ? placed
+      : {
+          ...placed,
+          warnings: [...result.warnings, ...(placed.warnings ?? [])],
+        };
   };
 }

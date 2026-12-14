@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -21,7 +21,9 @@ export function planHumanTravel<Instant extends string>(
   if (props.pass !== undefined) return passing(context, props, props.pass);
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
-  const walked: ReturnType<ReturnType<typeof prepareRouted>> = prepareRouted(context, props)(start);
+  const walked: ReturnType<ReturnType<typeof prepareRouted>> = prepareRouted(context, props)(
+    start,
+  );
   if (!walked.success && walked.value === null) return { ...walked, value: null };
   const plan: IHumanPlan = walked.value!;
   const seconds: number = plan.end;
@@ -39,18 +41,33 @@ export function planHumanTravel<Instant extends string>(
     }], start, context.entry.posture.root);
     return {
       ...timing,
-      errors: walked.success ? timing.errors : [...walked.errors, ...timing.errors],
+      errors: walked.success
+        ? timing.errors
+        : [...walked.errors, ...timing.errors],
       ...(walked.warnings === undefined ? {} : { warnings: walked.warnings }),
     };
   }
-  const placed: ReturnType<typeof placeHumanTravelLeg> = placeHumanTravelLeg(context, plan, start, props.phases.end, walked.success);
-  const warnings: readonly IAutoMovieMotionError[] = [...(walked.warnings ?? []), ...(placed.warnings ?? [])];
-  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const placed: ReturnType<typeof placeHumanTravelLeg> = placeHumanTravelLeg(
+    context,
+    plan,
+    start,
+    props.phases.end,
+    walked.success,
+  );
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(walked.warnings ?? []),
+    ...(placed.warnings ?? []),
+  ];
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (walked.success) return { ...placed, ...notes };
   return {
     ...walked,
     value: placed.value,
-    errors: placed.success ? walked.errors : [...walked.errors, ...placed.errors],
+    errors: placed.success
+      ? walked.errors
+      : [...walked.errors, ...placed.errors],
     ...notes,
   };
 }

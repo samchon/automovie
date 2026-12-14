@@ -1,4 +1,3 @@
-import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
@@ -18,6 +17,7 @@ import {
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
+import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
@@ -72,7 +72,9 @@ export function readHumanScheduleProximity(
   const initial: IAutoMovieVector3 | undefined = target(placed.start);
   if (initial === undefined) return undefined;
   function gap(t: number): number | undefined {
-    const point: IAutoMovieVector3 | undefined = t === placed.start ? initial : target(t);
+    const point: IAutoMovieVector3 | undefined = t === placed.start
+      ? initial
+      : target(t);
     if (point === undefined) return undefined;
     return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(effector(t), point)) - cut.distance;
   }
@@ -87,7 +89,10 @@ export function readHumanScheduleProximity(
       additionalDisplay,
       HUMAN_SCHEDULE_CUT_TOLERANCE,
     );
-  const impact: ReturnType<NonNullable<typeof precise>> = precise?.(effector, (): IAutoMovieVector3 => initial);
+  const impact: ReturnType<NonNullable<typeof precise>> = precise?.(
+    effector,
+    (): IAutoMovieVector3 => initial,
+  );
   if (impact?.success === true) {
     const crossing = impact.value;
     // The engine searches [start, end). At the closing time an authored

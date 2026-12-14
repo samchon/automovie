@@ -10,10 +10,20 @@ export function admitQuadrupedGaitArchetype(
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.IGait> {
   const found: AutoMovieArchetypeQuadrupedGait.IGait | undefined = species.table.gaits[gait];
   if (found !== undefined) return { success: true, value: found };
-  return { success: false, value: null, errors: [createArchetypeError({
-    kind: "parameter", archetype: species.archetype, axis: "gait", path, value: gait,
-    feasible: { kind: "alternatives", values: [...species.table.order] },
-    reason: `a ${species.archetype} has no declared ${gait}`,
-    fix: "name one of its gaits",
-  })] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      createArchetypeError({
+        kind: "parameter",
+        archetype: species.archetype,
+        axis: "gait",
+        path,
+        value: gait,
+        feasible: { kind: "alternatives", values: [...species.table.order] },
+        reason: `a ${species.archetype} has no declared ${gait}`,
+        fix: "name one of its gaits",
+      }),
+    ],
+  };
 }

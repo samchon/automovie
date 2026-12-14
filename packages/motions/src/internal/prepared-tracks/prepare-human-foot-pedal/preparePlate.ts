@@ -16,8 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
 import type { IPlate } from "./IPlate";
 import type { IPlateFrame } from "./IPlateFrame";
@@ -33,7 +33,9 @@ export function preparePlate(
     return plateRefusal("target", target.type, "name a pedal affordance on a fixed prop", context.offset);
   const subject: string = target.entity;
   const found: IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): IAutoMovieMotionHumanPropReader => context.prop(subject));
+    readHumanValidation(context, (): IAutoMovieMotionHumanPropReader =>
+      context.prop(subject),
+    );
   if (!found.success) return found;
   const source: IAutoMovieMotionHumanPropReader = found.value;
   const { prop } = source;
@@ -70,9 +72,7 @@ export function preparePlate(
   if (project === undefined && articulate === undefined)
     return plateRefusal("articulation", articulation, "provide the prop's articulation reader", context.offset);
   const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-    AutoMovieEngineRigidTransform.prepareCompose(
-      source.frame(context.offset),
-    );
+    AutoMovieEngineRigidTransform.prepareCompose(source.frame(context.offset));
   function at(travel: number, filmTime: number): ReturnType<IPlate["at"]> {
     const state: Readonly<Record<string, number>> = { [articulation]: travel };
     let posed: IAutoMovieAffordance | undefined = project?.(site, state);
@@ -109,10 +109,21 @@ export function preparePlate(
     }
 
     function report(finding: IAutoMovieArchetypeError): IAutoMovieMotionError {
-      return toHumanMotionError({
-        kind: "affordance", axis: finding.path, value: finding.value, performer: context.subject,
-        feasible: finding.feasible, reason: finding.reason, fix: finding.fix, source: finding,
-      }, finding.location?.filmTime ?? filmTime, finding.location?.point, finding.severity);
+      return toHumanMotionError(
+        {
+          kind: "affordance",
+          axis: finding.path,
+          value: finding.value,
+          performer: context.subject,
+          feasible: finding.feasible,
+          reason: finding.reason,
+          fix: finding.fix,
+          source: finding,
+        },
+        finding.location?.filmTime ?? filmTime,
+        finding.location?.point,
+        finding.severity,
+      );
     }
   }
   return {

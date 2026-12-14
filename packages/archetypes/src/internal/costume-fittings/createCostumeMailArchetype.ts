@@ -1,5 +1,3 @@
-
-
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeMail } from "../../weapons/AutoMovieArchetypeCostumeMail";
 import { buildCostumeConstruction } from "./buildCostumeConstruction";

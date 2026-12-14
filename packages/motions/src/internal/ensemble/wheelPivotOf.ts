@@ -21,12 +21,17 @@ export function wheelPivotOf(
   // The front rank of the first block, its files in order.
   const front: IWheelFront[] = [];
   for (const walk of walks) {
-    const local: ReturnType<typeof humanFormationLocal> = humanFormationLocal(manoeuvre.from, walk.member.index);
+    const local: ReturnType<typeof humanFormationLocal> = humanFormationLocal(
+      manoeuvre.from,
+      walk.member.index,
+    );
     if (!local.success) return local;
     if (local.value.rank === 0 && local.value.block === 0)
       front.push({ walk, place: local.value });
   }
-  front.sort((a: IWheelFront, b: IWheelFront): number => a.place.file - b.place.file);
+  front.sort(
+    (a: IWheelFront, b: IWheelFront): number => a.place.file - b.place.file,
+  );
   if (front.length === 0) return { success: true, value: walks[0]?.start ?? { x: 0, y: 0, z: 0 } };
   const side: WheelPivotOfSide = manoeuvre.pivot ?? "left";
   if (side === "centre") {
@@ -39,5 +44,8 @@ export function wheelPivotOf(
     return { success: true, value };
   }
   // The layout's files run from the frame's left (file 0) to its right.
-  return { success: true, value: (side === "left" ? front[0]! : front[front.length - 1]!).walk.start };
+  return {
+    success: true,
+    value: (side === "left" ? front[0]! : front[front.length - 1]!).walk.start,
+  };
 }

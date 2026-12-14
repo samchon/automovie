@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import type { IHumanNeckLoopCourse } from "./IHumanNeckLoopCourse";
-import { prepareNeckLoopBearing } from "./prepareNeckLoopBearing";
 import { prepareHumanNeckLoopCourse as course } from "./prepareHumanNeckLoopCourse";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareNeckLoopBearing } from "./prepareNeckLoopBearing";
 
 /** Carry the ring on a fixed, certified course and transfer it to the wearer. */
 export function prepareHumanReachNeckLoop<Instant extends string>(
@@ -38,13 +38,23 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
     route: IHumanNeckLoopCourse,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     const bearing: ReturnType<typeof prepareNeckLoopBearing> = prepareNeckLoopBearing(
-      context, props, route, { lifted, placed, release }, props.phases.end,
+      context,
+      props,
+      route,
+      { lifted, placed, release },
+      props.phases.end,
     );
     if (!bearing.success) return bearing;
     const warnings: IAutoMovieMotionError[] = [...(bearing.warnings ?? [])];
     const braced: ReturnType<typeof prepareHumanOverHeadBrace> | undefined = route.bothHeld
       ? undefined
-      : prepareHumanOverHeadBrace(context, route.other, route.path.frames[1]!, lifted, bearing.value.part);
+      : prepareHumanOverHeadBrace(
+          context,
+          route.other,
+          route.path.frames[1]!,
+          lifted,
+          bearing.value.part,
+        );
     warnings.push(...(braced?.warnings ?? []));
     if (braced?.success === false) return { ...braced, warnings };
     const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
@@ -67,6 +77,8 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
         }],
       }),
     ]);
-    return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+    return warnings.length === 0
+      ? { success: true, value }
+      : { success: true, value, warnings };
   }
 }

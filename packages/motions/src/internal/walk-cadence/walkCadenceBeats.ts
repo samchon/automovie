@@ -24,7 +24,10 @@ export function walkCadenceBeats(
   const named: readonly IAutoMovieScheduleCue[] = track.filter(
     (c: IAutoMovieScheduleCue): boolean => c.name === "beat",
   );
-  return { ...placed, value: (named.length === 0 ? track : named).map(
-    (c: IAutoMovieScheduleCue): number => c.time,
-  ) };
+  return {
+    ...placed,
+    value: (named.length === 0 ? track : named).map(
+      (c: IAutoMovieScheduleCue): number => c.time,
+    ),
+  };
 }

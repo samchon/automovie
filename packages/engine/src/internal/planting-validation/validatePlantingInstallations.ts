@@ -1,5 +1,6 @@
 import type {
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintValidation,
   IAutoMovieFluidDomain,
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingCluster,
@@ -10,7 +11,6 @@ import type {
   IAutoMoviePlantingSupport,
   IAutoMovieSoftBounds,
   IAutoMovieValidatePlantingInstallations,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";

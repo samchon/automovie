@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IGrasp } from "./IGrasp";
 import { OPPOSED } from "./OPPOSED";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A later stage's goal on the prop just gripped, as a goal of the gripping

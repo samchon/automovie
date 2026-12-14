@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,13 +9,13 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { ITablewareModel } from "./ITablewareModel";
 import { TABLEWARE_BANDS } from "./TABLEWARE_BANDS";
 import { TABLEWARE_MODELS } from "./TABLEWARE_MODELS";
 import { TABLEWARE_OUTLINE } from "./TABLEWARE_OUTLINE";
 import { TABLEWARE_UNITS } from "./TABLEWARE_UNITS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build a level ceramic plate, platter or saucer with its base at model Y zero. */
 export function createTablewareArchetype(

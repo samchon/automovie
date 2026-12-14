@@ -1,15 +1,15 @@
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { triangulateSolidBoundary } from "../solid-chart-mesh/triangulateSolidBoundary";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { insertSolidMeshPoints } from "../solid-chart-mesh/insertSolidMeshPoints";
 import { legalizeSolidMesh } from "../solid-chart-mesh/legalizeSolidMesh";
+import { triangulateSolidBoundary } from "../solid-chart-mesh/triangulateSolidBoundary";
 import { regionSolidMesh } from "../solid-construction/regionSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshConstraintsSplit } from "./solidMeshConstraintsSplit";
@@ -28,7 +28,11 @@ export function solidMeshPlanTriangulate(
   scale: number = 1,
   local?: IAutoMovieSolidMeshPlan.LocalMetric,
 ): IAutoMovieSolidMeshPlan.IResult {
-  const splitResult: IAutoMovieResult<IAutoMovieSolidMeshConstraints.IEdge[], IAutoMovieGeometryError, null> = solidMeshConstraintsSplit(vertices, constraints, period);
+  const splitResult: IAutoMovieResult<IAutoMovieSolidMeshConstraints.IEdge[], IAutoMovieGeometryError, null> = solidMeshConstraintsSplit(
+    vertices,
+    constraints,
+    period,
+  );
   if (!splitResult.success) return solidMeshPlanRefused(splitResult);
   const split: IAutoMovieSolidMeshConstraints.IEdge[] = splitResult.value;
   const edges: IAutoMovieSolidMeshConstraints.ISegment[] = [...split];
@@ -112,14 +116,7 @@ export function solidMeshPlanTriangulate(
     }
   }
   const inserted: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =
-    insertSolidMeshPoints(
-      vertices,
-      split,
-      triangles,
-      keeps,
-      period,
-      indexed,
-    );
+    insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed);
   if (!inserted.success) return solidMeshPlanRefused(inserted);
   const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =
     legalizeSolidMesh(

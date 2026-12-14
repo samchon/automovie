@@ -6,8 +6,8 @@ import type {
 
 import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
 import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
-import type { prepareSurfaces } from "./prepareSurfaces";
 import type { PrepareMoved as HumanSupportStepPlantsPrepareMoved } from "./PrepareMoved";
+import type { prepareSurfaces } from "./prepareSurfaces";
 
 /**
  * What the assignment reads of the step.

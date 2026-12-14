@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionAttitude, type AutoMovieEngineMotionProfile, type IAutoMovieEngineKernelError } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionAttitude,
+  type AutoMovieEngineMotionProfile,
+  type IAutoMovieEngineKernelError,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFrameSample,
@@ -18,7 +22,9 @@ export function slew<Link extends string>(
   props: AutoMovieMotionSpacecraft.ISlew<Link>,
 ): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>, null> {
   const position: IAutoMovieVector3 = { ...props.position };
-  const turn: ReturnType<typeof AutoMovieEngineMotionAttitude.prepareSlew> = AutoMovieEngineMotionAttitude.prepareSlew(props.turn);
+  const turn: ReturnType<typeof AutoMovieEngineMotionAttitude.prepareSlew> = AutoMovieEngineMotionAttitude.prepareSlew(
+    props.turn,
+  );
   if (!turn.success) return turn;
   const { start, end, at }: AutoMovieEngineMotionAttitude.ISlewPlan = turn.value;
   return bindEntityRootMotion(props.entity, {

@@ -1,16 +1,16 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { COAT_PARTNER_COLLAR } from "./COAT_PARTNER_COLLAR";
 
 /**
@@ -32,14 +32,20 @@ export function wardrobeCollar(
     target: { type: "link", entity, link: "rightUpperArm" },
   })(0);
   const errors: IAutoMovieMotionError[] = [root, left, right].flatMap(
-    (frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>>): readonly IAutoMovieMotionError[] => frame.success ? [] : frame.errors,
+    (frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>>): readonly IAutoMovieMotionError[] =>
+      frame.success ? [] : frame.errors,
   );
   if (!root.success || !left.success || !right.success)
     return withContactWarnings({ success: false, value: null, errors }, root, left, right);
   const value: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.prepareLerp(left.value.position, right.value.position)(0.5),
-      AutoMovieEngineQuaternion.rotateVector(root.value.rotation, COAT_PARTNER_COLLAR),
+      AutoMovieEngineVector3.prepareLerp(left.value.position, right.value.position)(
+        0.5,
+      ),
+      AutoMovieEngineQuaternion.rotateVector(
+        root.value.rotation,
+        COAT_PARTNER_COLLAR,
+      ),
     ),
     rotation: root.value.rotation,
   };

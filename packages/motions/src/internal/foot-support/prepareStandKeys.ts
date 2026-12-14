@@ -31,23 +31,36 @@ export function prepareStandKeys(
   });
   if (!stood.success) return stood;
   const stand: IHumanStandSettle = stood.value;
-  const timed: ReturnType<ReturnType<typeof prepareStandClock>> = prepareStandClock(context, stand)(duration);
+  const timed: ReturnType<ReturnType<typeof prepareStandClock>> = prepareStandClock(context, stand)(
+    duration,
+  );
   if (!timed.success) return withContactWarnings(timed, stood);
-  const surface: ReturnType<typeof prepareStandSurface> = prepareStandSurface(context, stand.on);
+  const surface: ReturnType<typeof prepareStandSurface> = prepareStandSurface(
+    context,
+    stand.on,
+  );
   if (!surface.success) return withContactWarnings(surface, stood, timed);
   const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
     context.body,
     stand,
   );
   let carry: ReturnType<typeof prepareStandCarry>;
-  const warnings: readonly IAutoMovieMotionError[] = [...(stood.warnings ?? []), ...(timed.warnings ?? []), ...(surface.warnings ?? [])];
-  return { success: true, ...(warnings.length === 0 ? {} : { warnings }), value: {
-    supports: stand.supports,
-    entry: (): IAutoMovieMotionHumanPosture =>
-      prepareHumanArmSwing(context.body, SIDES)(pose(0, NO_SWAY)),
-    settled: (): IAutoMovieMotionHumanPosture => {
-      carry ??= prepareStandCarry(surface.value, context.offset);
-      return pose(1, NO_SWAY, carry?.(context.offset + duration));
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(stood.warnings ?? []),
+    ...(timed.warnings ?? []),
+    ...(surface.warnings ?? []),
+  ];
+  return {
+    success: true,
+    ...(warnings.length === 0 ? {} : { warnings }),
+    value: {
+      supports: stand.supports,
+      entry: (): IAutoMovieMotionHumanPosture =>
+        prepareHumanArmSwing(context.body, SIDES)(pose(0, NO_SWAY)),
+      settled: (): IAutoMovieMotionHumanPosture => {
+        carry ??= prepareStandCarry(surface.value, context.offset);
+        return pose(1, NO_SWAY, carry?.(context.offset + duration));
+      },
     },
-  } };
+  };
 }

@@ -14,9 +14,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanMountRiderClosed } from "../mount-transfers/prepareHumanMountRiderClosed";
 import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Close each holding hand's fingers once on the support's own colliders where

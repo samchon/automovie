@@ -53,7 +53,9 @@ export async function runRenderCommand(
   }
   const request: IAutoMovieCapturePlanRequest =
     render.AutoMovieRenderCapture.parsePlanRequest(options.request);
-  const passes: readonly string[] = options.request.has("passes") ? request.passes : [];
+  const passes: readonly string[] = options.request.has("passes")
+    ? request.passes
+    : [];
   assertRenderBackgroundPasses(options.background, passes);
   const data: unknown =
     options.props === null
@@ -68,15 +70,17 @@ export async function runRenderCommand(
       loadProductionDependency<FfmpegStaticPath>(root, id),
   });
   if (options.draft !== undefined) {
-    const draft: Awaited<ReturnType<typeof runRenderDraft>> = await runRenderDraft({
-      root,
-      env: props.env,
-      options: { ...options, draft: options.draft },
-      request,
-      data,
-      ffmpeg,
-      render: render.AutoMovieRenderVideo.renderPreview,
-    });
+    const draft: Awaited<ReturnType<typeof runRenderDraft>> = await runRenderDraft(
+      {
+        root,
+        env: props.env,
+        options: { ...options, draft: options.draft },
+        request,
+        data,
+        ffmpeg,
+        render: render.AutoMovieRenderVideo.renderPreview,
+      },
+    );
     for (const warning of draft.warnings ?? [])
       process.stderr.write(`${describeCliFinding(warning)}\n`);
     if (!draft.success) {

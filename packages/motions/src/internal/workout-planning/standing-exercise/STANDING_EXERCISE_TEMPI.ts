@@ -25,35 +25,67 @@ export const STANDING_EXERCISE_TEMPI: Readonly<
   Record<IAutoMovieMotionHumanExercise.Kind, IStandingExerciseTempo>
 > = {
   squat: {
-    tempo: { eccentricDuration: 2, bottomPauseDuration: 0, concentricDuration: 1 },
+    tempo: {
+      eccentricDuration: 2,
+      bottomPauseDuration: 0,
+      concentricDuration: 1,
+    },
     top: 0.3,
   },
   lunge: {
-    tempo: { eccentricDuration: 2, bottomPauseDuration: 0, concentricDuration: 1 },
+    tempo: {
+      eccentricDuration: 2,
+      bottomPauseDuration: 0,
+      concentricDuration: 1,
+    },
     top: 0.3,
   },
   splitSquat: {
-    tempo: { eccentricDuration: 2, bottomPauseDuration: 0, concentricDuration: 1 },
+    tempo: {
+      eccentricDuration: 2,
+      bottomPauseDuration: 0,
+      concentricDuration: 1,
+    },
     top: 0.3,
   },
   lungeTwist: {
-    tempo: { eccentricDuration: 2, bottomPauseDuration: 0.5, concentricDuration: 1 },
+    tempo: {
+      eccentricDuration: 2,
+      bottomPauseDuration: 0.5,
+      concentricDuration: 1,
+    },
     top: 0.3,
   },
   buttKicks: {
-    tempo: { eccentricDuration: 0.3, bottomPauseDuration: 0, concentricDuration: 0.3 },
+    tempo: {
+      eccentricDuration: 0.3,
+      bottomPauseDuration: 0,
+      concentricDuration: 0.3,
+    },
     top: 0,
   },
   highKnees: {
-    tempo: { eccentricDuration: 0.35, bottomPauseDuration: 0, concentricDuration: 0.35 },
+    tempo: {
+      eccentricDuration: 0.35,
+      bottomPauseDuration: 0,
+      concentricDuration: 0.35,
+    },
     top: 0,
   },
   stepUp: {
-    tempo: { eccentricDuration: 2, bottomPauseDuration: 0, concentricDuration: 2 },
+    tempo: {
+      eccentricDuration: 2,
+      bottomPauseDuration: 0,
+      concentricDuration: 2,
+    },
     top: 0,
   },
   jumpingJack: {
-    tempo: { eccentricDuration: 0.18, bottomPauseDuration: 0.3, concentricDuration: 0.18 },
+    tempo: {
+      eccentricDuration: 0.18,
+      bottomPauseDuration: 0.3,
+      concentricDuration: 0.18,
+    },
     top: 0.3,
   },
 };

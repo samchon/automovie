@@ -33,8 +33,7 @@ export function clearsOverheadSweep(
     return check(start, mid) && check(mid, end);
   }
   const first: number = gap(0);
-  if (!(first >= minimum && travel >= 0))
-    return refuse(0, first);
+  if (!(first >= minimum && travel >= 0)) return refuse(0, first);
   const last: number = gap(1);
   if (!(last >= minimum)) return refuse(1, last);
   return check(0, 1);

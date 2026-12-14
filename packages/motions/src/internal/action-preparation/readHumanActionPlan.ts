@@ -29,7 +29,14 @@ export function readHumanActionPlan(
   if (isSettled && stops !== undefined && stops.length !== 0)
     action.stop?.(stops);
   const placed: ReturnType<typeof readPreparedHumanPlan> =
-    isSettled ? readPreparedHumanPlan(action) : { success: true, value: action };
+    isSettled
+      ? readPreparedHumanPlan(action)
+      : { success: true, value: action };
   if (placed.success) return { ...placed, value: planHumanAction(placed.value, isSettled) };
-  return { ...placed, value: placed.value === null ? null : planHumanAction(placed.value, isSettled) };
+  return {
+    ...placed,
+    value: placed.value === null
+      ? null
+      : planHumanAction(placed.value, isSettled),
+  };
 }

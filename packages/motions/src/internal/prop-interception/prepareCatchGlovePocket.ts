@@ -16,13 +16,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
-import type { PocketContext } from "./prepare-catch-glove-pocket/PocketContext";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { PocketContext } from "./prepare-catch-glove-pocket/PocketContext";
 
 /*
  * A glove a catching hand wears, as a catch reads it: where its `pocket` stands
@@ -43,7 +42,10 @@ export function prepareCatchGlovePocket(
   subject: string,
   sides: readonly AutoMovieHumanSide[],
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!bound.success) return bound;
   const read: IAutoMovieMotionHumanPropReader = bound.value;
   const side: AutoMovieHumanSide = sides[0]!;
@@ -83,15 +85,22 @@ export function prepareCatchGlovePocket(
       reason: `${subject} declares no pocket to catch in`,
       fix: "wear a glove that declares its pocket, as createGlove does",
     }, context.offset);
-  const site: ReturnType<NonNullable<typeof read.prepareSite>> | undefined = read.prepareSite?.(pocket.id);
+  const site: ReturnType<NonNullable<typeof read.prepareSite>> | undefined = read.prepareSite?.(
+    pocket.id,
+  );
   const frame: ReturnType<NonNullable<typeof site>> = site === undefined
-    ? readHumanValidation(context, (): IAutoMovieRigidTransform => read.frame(context.offset))
+    ? readHumanValidation(context, (): IAutoMovieRigidTransform =>
+        read.frame(context.offset),
+      )
     : site(context.offset);
   if (!frame.success) return { ...frame, value: null };
   const at: IAutoMovieVector3 = site === undefined
     ? AutoMovieEngineVector3.add(
         frame.value.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.value.rotation, pocket.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.value.rotation,
+          pocket.frame.translation,
+        ),
       )
     : frame.value.position;
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [
@@ -102,10 +111,13 @@ export function prepareCatchGlovePocket(
     side,
     "palm",
   )(bones);
-  return { ...frame, value: AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(
-      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+  return {
+    ...frame,
+    value: AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+      ),
+      AutoMovieEngineVector3.subtract(at, palm),
     ),
-    AutoMovieEngineVector3.subtract(at, palm),
-  ) };
+  };
 }

@@ -1,5 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
 import { createBroomArchetype } from "./createBroomArchetype";
 import { createFishingRodArchetype } from "./createFishingRodArchetype";
 import { createForestAxeArchetype } from "./createForestAxeArchetype";
@@ -10,8 +12,6 @@ import { createStageSlingArchetype } from "./createStageSlingArchetype";
 import { createStageSpongeRammerArchetype } from "./createStageSpongeRammerArchetype";
 import { createStageTrailHandspikeArchetype } from "./createStageTrailHandspikeArchetype";
 import { createStageWormArchetype } from "./createStageWormArchetype";
-import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /** Read a saved long implement recipe and call the producer for its kind. */
 export function createLongToolArchetype(

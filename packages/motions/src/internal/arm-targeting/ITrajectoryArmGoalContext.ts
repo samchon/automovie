@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -10,11 +13,14 @@ export function sequenceRefusal(
   fix: string,
   filmTime: number,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return refuseHumanMotion({
-    kind: "parameter",
-    axis,
-    value,
-    reason,
-    fix,
-  }, filmTime);
+  return refuseHumanMotion(
+    {
+      kind: "parameter",
+      axis,
+      value,
+      reason,
+      fix,
+    },
+    filmTime,
+  );
 }

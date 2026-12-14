@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -30,7 +33,11 @@ export function craftJumpRopeSwing(
         AutoMovieEngineVector3.create(sign * half, leg, 0));
   function at(index: number): IAutoMovieVector3 {
     const angle: number = Math.PI * index / count;
-    return AutoMovieEngineVector3.create(half * Math.cos(angle), leg + half * Math.sin(angle), 0);
+    return AutoMovieEngineVector3.create(
+      half * Math.cos(angle),
+      leg + half * Math.sin(angle),
+      0,
+    );
   }
   let from: IAutoMovieVector3 = at(0);
   for (let i: number = 1; i <= count; ++i) {
@@ -39,17 +46,24 @@ export function craftJumpRopeSwing(
     from = to;
   }
   builder.affordance({
-    id: "ropeTurn", kind: "crank",
+    id: "ropeTurn",
+    kind: "crank",
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(0, 0, 0),
       AutoMovieEngineVector3.create(1, 0, 0),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
-    extent: null, radius: reach, parts,
+    extent: null,
+    radius: reach,
+    parts,
   });
   builder.affordance({
-    id: "cordTop", kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, reach + r, 0)),
-    extent: null, rides: "ropeTurn",
+    id: "cordTop",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, reach + r, 0),
+    ),
+    extent: null,
+    rides: "ropeTurn",
   });
 }

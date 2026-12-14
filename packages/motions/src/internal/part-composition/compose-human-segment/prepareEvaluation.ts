@@ -12,17 +12,17 @@ import type {
 
 import type { IStep } from "../../evaluator/IStep";
 import { prepareEvaluation as prepareTracks } from "../../evaluator/prepareEvaluation";
-import { prepareFirstHumanBinding } from "../../reference-frames/prepareFirstHumanBinding";
 import { readsOwnFrame } from "../../human-performance-reading/readsOwnFrame";
 import { prepareExternalHumanFrame } from "../../reference-frames/prepareExternalHumanFrame";
+import { prepareFirstHumanBinding } from "../../reference-frames/prepareFirstHumanBinding";
 import { prepareLiveHumanFrame } from "../../reference-frames/prepareLiveHumanFrame";
 import type { Evaluate } from "./Evaluate";
 import type { IEvaluationSource } from "./IEvaluationSource";
 import type { IInput } from "./IInput";
 import { NO_FRAMES } from "./NO_FRAMES";
 import { continued } from "./continued";
-import { prepareLiveInputs } from "./prepareLiveInputs";
 import { poseInput } from "./poseInput";
+import { prepareLiveInputs } from "./prepareLiveInputs";
 
 /**
  * The evaluation of an action's motion with overlays written over it. A live
@@ -44,7 +44,11 @@ export function prepareEvaluation(
   for (const track of motion.tracks)
     if (track.type !== "prop" && track.source !== undefined && track.source >= 0)
       used.add(track.source);
-  const whole: ReturnType<typeof prepareTracks> = prepareTracks(body, motion, still);
+  const whole: ReturnType<typeof prepareTracks> = prepareTracks(
+    body,
+    motion,
+    still,
+  );
   if (used.size === 0)
     return (t, channels, near): ReturnType<Evaluate> =>
       whole(t, NO_FRAMES, channels, beneath, fits(near));
@@ -70,7 +74,11 @@ export function prepareEvaluation(
         poseInput(frame.pose(before!, t)),
     };
   }
-  const batch: ReturnType<typeof prepareLiveInputs> = prepareLiveInputs(context, motion.inputs, used);
+  const batch: ReturnType<typeof prepareLiveInputs> = prepareLiveInputs(
+    context,
+    motion.inputs,
+    used,
+  );
   const hasSelf: boolean = inputs.some(({ own }: IInput): boolean => own);
   const free: ReturnType<typeof prepareTracks> =
     hasSelf

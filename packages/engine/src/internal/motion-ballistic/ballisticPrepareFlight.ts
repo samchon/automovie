@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieProjectile,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -9,10 +9,10 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import { copyFlightBoundary } from "./copyFlightBoundary";
 import { prepareFlightAttitude } from "./prepareFlightAttitude";
 import { prepareFree } from "./prepareFree";
-import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
  * Prepare one bounded point or sphere leg under constant gravity.

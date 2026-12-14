@@ -1,16 +1,16 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
-import { admitQuadrupedGaitArchetype } from "../internal/quadruped-gait/admitQuadrupedGaitArchetype";
-import { admitPhaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/admitPhaseQuadrupedGaitArchetype";
-import { admitRangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/admitRangeQuadrupedGaitArchetype";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { QUADRUPED_GAIT_LIMBS } from "../internal/quadruped-gait/QUADRUPED_GAIT_LIMBS";
 import { QUADRUPED_LEADED_GAITS } from "../internal/quadruped-gait/QUADRUPED_LEADED_GAITS";
+import { admitPhaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/admitPhaseQuadrupedGaitArchetype";
+import { admitQuadrupedGaitArchetype } from "../internal/quadruped-gait/admitQuadrupedGaitArchetype";
+import { admitRangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/admitRangeQuadrupedGaitArchetype";
 import { prepareTimingQuadrupedGaitArchetype } from "../internal/quadruped-gait/prepareTimingQuadrupedGaitArchetype";
-import { scaleQuadrupedGaitArchetype } from "../internal/quadruped-gait/scaleQuadrupedGaitArchetype";
 import { readTimingQuadrupedGaitArchetype } from "../internal/quadruped-gait/readTimingQuadrupedGaitArchetype";
+import { scaleQuadrupedGaitArchetype } from "../internal/quadruped-gait/scaleQuadrupedGaitArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
 /**
  * Reads stride periods, stance fractions and touchdown phases from species
@@ -192,7 +192,13 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     tempo: number | undefined = undefined,
     withers: number | undefined = undefined,
   ): AutoMovieArchetype.IAdmission<ITiming> {
-    return readTimingQuadrupedGaitArchetype(species, gait, speed, tempo, withers);
+    return readTimingQuadrupedGaitArchetype(
+      species,
+      gait,
+      speed,
+      tempo,
+      withers,
+    );
   }
 
   /** Read timing at a speed, reporting any violation of the prepared domain. */

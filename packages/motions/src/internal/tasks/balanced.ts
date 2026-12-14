@@ -25,8 +25,16 @@ export function balanced(
   const balance: IAutoMovieMotionHumanBalance | undefined =
     context.params.balance;
   if (balance === undefined) return { parts: [] };
-  const start: ReturnType<typeof bound> = bound(balance.from, "strokeStart", "balance.from");
-  const end: ReturnType<typeof bound> = bound(balance.to, "strokeEnd", "balance.to");
+  const start: ReturnType<typeof bound> = bound(
+    balance.from,
+    "strokeStart",
+    "balance.from",
+  );
+  const end: ReturnType<typeof bound> = bound(
+    balance.to,
+    "strokeEnd",
+    "balance.to",
+  );
   if (!start.success || !end.success)
     return {
       parts: [
@@ -36,7 +44,13 @@ export function balanced(
     };
   const window: ReturnType<typeof readBalanceWindow> = readBalanceWindow(
     context.params,
-    { balance: { by: "hips", from: { event: start.value }, to: { event: end.value } } },
+    {
+      balance: {
+        by: "hips",
+        from: { event: start.value },
+        to: { event: end.value },
+      },
+    },
     context.offset,
     { end: phases.end, events: [] },
     context.time,
@@ -51,5 +65,7 @@ export function balanced(
     ),
     window,
   );
-  return kept.success ? { parts: [kept], balanceWindow: window.value } : { parts: [kept] };
+  return kept.success
+    ? { parts: [kept], balanceWindow: window.value }
+    : { parts: [kept] };
 }

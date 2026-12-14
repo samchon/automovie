@@ -1,8 +1,8 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieMotionInterval } from "../motion/IAutoMovieMotionInterval";
 import type { IAutoMovieResolveContactEventsAffinePath } from "./IAutoMovieResolveContactEventsAffinePath";
 import type { IAutoMovieResolveContactEventsClearance } from "./IAutoMovieResolveContactEventsClearance";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResolveContactEventsNoEntry } from "./IAutoMovieResolveContactEventsNoEntry";
 import type { IAutoMovieResolveContactEventsPolynomialPath } from "./IAutoMovieResolveContactEventsPolynomialPath";
 import type { IAutoMovieResolveContactEventsRigidPath } from "./IAutoMovieResolveContactEventsRigidPath";

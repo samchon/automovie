@@ -93,11 +93,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     prepareQuadrupedFrames(animal, QUADRUPED_SKELETON_BONES);
   const rest: readonly (IAutoMovieTransform | undefined)[] = framesOf(animal);
   const prepared: IEquineExpressionPosePrepared =
-    prepareEquineExpressionPose(
-      animal,
-      species,
-      rest,
-    );
+    prepareEquineExpressionPose(animal, species, rest);
   const head: IAutoMovieModelPart = partEquineModel(animal, "head");
   if (
     head.geometry.type !== "primitive" ||
@@ -264,7 +260,9 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     )
       return undefined;
     const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
-    const current: readonly (IAutoMovieTransform | undefined)[] = framesOf(base.archetype);
+    const current: readonly (IAutoMovieTransform | undefined)[] = framesOf(
+      base.archetype,
+    );
     const target: IAutoMovieVector3 | undefined = heading?.aim === undefined
       ? undefined
       : localEquineExpressionAdmission(base, heading.aim(t));
@@ -275,7 +273,11 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
       if (head.success) channels.head = { turn: head.value, share: 1 };
       else errors.push(...head.errors);
     }
-    let posed: AutoMovieArchetypeRide.IPose<Id, D> = pose(base, current, channels);
+    let posed: AutoMovieArchetypeRide.IPose<Id, D> = pose(
+      base,
+      current,
+      channels,
+    );
     if (heading?.cue.kind === "reach" && channels.head !== undefined) {
       errors.push(...clearReach!(posed.archetype, target!));
       if (errors.length !== 0) {
@@ -286,7 +288,10 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     return reportArchetypeRideArticulation(
       { ...base, placement: posed.placement },
       posed.archetype,
-      errors.map((finding) => ({ ...finding, location: { filmTime: t, ...finding.location } })),
+      errors.map((finding) => ({
+        ...finding,
+        location: { filmTime: t, ...finding.location },
+      })),
     );
   }
 
@@ -313,7 +318,11 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
       after !== undefined && after.cue.from === cue.to
         ? Infinity
         : (cue.to - t) / cue.ease;
-    const goal: AutoMovieArchetype.IAdmission<IEquineHeadReachTurn> = turn(bars, cue, target);
+    const goal: AutoMovieArchetype.IAdmission<IEquineHeadReachTurn> = turn(
+      bars,
+      cue,
+      target,
+    );
     if (!goal.success || (rising >= 1 && falling >= 1)) return goal;
     const start: AutoMovieArchetype.IAdmission<IEquineHeadReachTurn> =
       rising < falling && before !== undefined && before.cue.to === cue.from

@@ -1,10 +1,10 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -37,39 +37,43 @@ export function prepareHumanLegPlantTrack(
   const requested = prepareReadPreparedLimbFrame(track);
   const swivel = prepareReadPreparedScalar(track.swivel);
   const twist = prepareReadPreparedScalar(track.twist);
-  const fitted: ReturnType<typeof prepareHumanAdaptiveKnotsResult> = prepareHumanAdaptiveKnotsResult({
-    start: track.start,
-    end: track.end,
-    requiredTimes: track.position.times,
-    finest: HUMAN_ARM_TRAJECTORY_STEP,
-    tolerance: {
-      kind: "absolute",
-      absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
+  const fitted: ReturnType<typeof prepareHumanAdaptiveKnotsResult> = prepareHumanAdaptiveKnotsResult(
+    {
+      start: track.start,
+      end: track.end,
+      requiredTimes: track.position.times,
+      finest: HUMAN_ARM_TRAJECTORY_STEP,
+      tolerance: {
+        kind: "absolute",
+        absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
+      },
+      evaluate: (time: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
+        const observed: ReturnType<typeof read> = read(
+          humanOutgoingTrackSecond(time, track.end),
+        );
+        if (!observed.success) return observed;
+        const posture: IAutoMovieMotionHumanPosture = observed.value;
+        const parent = place(posture);
+        const offset = socket(posture);
+        const asked: IPreparedLimbGoal = {
+          ...requested(time),
+          swivel: swivel(time),
+          twist: twist(time),
+        };
+        const fit = (position: IAutoMovieVector3) =>
+          displayed(parent, close(parent, { ...asked, position }));
+        const { target } = refineHumanLimbSocketContact(
+          anchor,
+          offset,
+          asked.position,
+          fit(asked.position),
+          fit,
+          (shown) => shown,
+        );
+        return { ...observed, value: [target.x, target.y, target.z] };
+      },
     },
-    evaluate: (time: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
-      const observed: ReturnType<typeof read> = read(humanOutgoingTrackSecond(time, track.end));
-      if (!observed.success) return observed;
-      const posture: IAutoMovieMotionHumanPosture = observed.value;
-      const parent = place(posture);
-      const offset = socket(posture);
-      const asked: IPreparedLimbGoal = {
-        ...requested(time),
-        swivel: swivel(time),
-        twist: twist(time),
-      };
-      const fit = (position: IAutoMovieVector3) =>
-        displayed(parent, close(parent, { ...asked, position }));
-      const { target } = refineHumanLimbSocketContact(
-        anchor,
-        offset,
-        asked.position,
-        fit(asked.position),
-        fit,
-        (shown) => shown,
-      );
-      return { ...observed, value: [target.x, target.y, target.z] };
-    },
-  });
+  );
   // The displayed curve reads local seconds instead of normalised time.
   if (!fitted.success) return fitted;
   const knots: typeof fitted.value = fitted.value;
@@ -80,8 +84,11 @@ export function prepareHumanLegPlantTrack(
         axis.map((value: number, power: number): number => value / end ** power),
       ),
   );
-  return { ...fitted, value: {
-    ...track,
-    position: { times: knots.times, width: 3, degree: 5, coefficients },
-  } };
+  return {
+    ...fitted,
+    value: {
+      ...track,
+      position: { times: knots.times, width: 3, degree: 5, coefficients },
+    },
+  };
 }

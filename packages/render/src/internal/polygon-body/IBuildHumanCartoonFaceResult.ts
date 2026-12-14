@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
 
 export interface IBuildHumanCartoonFaceResult {

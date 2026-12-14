@@ -3,11 +3,14 @@ import {
   AutoMovieEngineVector3,
   type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
-import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
 
 /**
@@ -33,14 +36,24 @@ export function standingLariatArchetype(
     for (let k: number = 0; k <= segments; ++k) points.push(line(k / segments));
     return { success: true, value: { points, taut: true, sag: 0 } };
   }
-  const prepared: ReturnType<typeof AutoMovieEngineMotionCatenary.prepare> = AutoMovieEngineMotionCatenary.prepare({ from, to, length });
+  const prepared: ReturnType<typeof AutoMovieEngineMotionCatenary.prepare> = AutoMovieEngineMotionCatenary.prepare(
+    { from, to, length },
+  );
   function finding(source: IAutoMovieEngineKernelError<AutoMovieEngineMotionCatenary.RefusalKind>): IAutoMovieArchetypeError {
     return createArchetypeError({
-      kind: "parameter", archetype: "lariat", axis: source.axis, value: source.value,
-      reason: source.reason, fix: source.fix, feasible: source.feasible, source,
+      kind: "parameter",
+      archetype: "lariat",
+      axis: source.axis,
+      value: source.value,
+      reason: source.reason,
+      fix: source.fix,
+      feasible: source.feasible,
+      source,
     });
   }
-  const warnings: readonly IAutoMovieArchetypeError[] | undefined = prepared.warnings?.map(finding);
+  const warnings: readonly IAutoMovieArchetypeError[] | undefined = prepared.warnings?.map(
+    finding,
+  );
   if (!prepared.success)
     return { success: false, value: null, errors: prepared.errors.map(finding), ...(warnings === undefined ? {} : { warnings }) };
   const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
@@ -57,7 +70,11 @@ export function standingLariatArchetype(
       : Math.hypot(middle.x - from.x, middle.z - from.z) / horizontal;
   return {
     success: true,
-    value: { points, taut: false, sag: from.y + share * (to.y - from.y) - middle.y },
+    value: {
+      points,
+      taut: false,
+      sag: from.y + share * (to.y - from.y) - middle.y,
+    },
     ...(warnings === undefined ? {} : { warnings }),
   };
 }

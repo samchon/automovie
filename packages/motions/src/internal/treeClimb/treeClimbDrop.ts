@@ -292,9 +292,14 @@ export function treeClimbDrop(
   return {
     ...prepareDrop(plan, entered),
     prepare: (): ReturnType<typeof readPreparedHumanPlan> => {
-      const hanging: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(plan);
+      const hanging: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+        plan,
+      );
       return hanging.success
-        ? { ...hanging, value: prepareDrop(hanging.value, capture(hanging.value)) }
+        ? {
+            ...hanging,
+            value: prepareDrop(hanging.value, capture(hanging.value)),
+          }
         : hanging;
     },
   };

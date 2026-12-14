@@ -1,4 +1,7 @@
-import type { IAutoMovieResult, IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -6,10 +9,10 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArch
 import type { IQuadrupedCarriageOfResult } from "../../internal/quadruped-placement/IQuadrupedCarriageOfResult";
 import { QuadrupedRecord } from "../../internal/quadruped-placement/QuadrupedRecord";
 import { ofQuadrupedCarriage } from "../../internal/quadruped-placement/ofQuadrupedCarriage";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * Canonical coarse rig poses with their carried tack and contact marks.
@@ -19,7 +22,9 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
  */
 export function archetypeCaptureAnimals(): IArchetypeCaptureSubject {
   const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
-    requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "both" }, 12));
+    requireArchetypeFixture(
+      AutoMovieArchetypeHorse.create({ tack: "both" }, 12),
+    );
   // The carrier of each part and contact at its place, as every ride binds
   // them: head tack on the head, neck tack and the nodding contacts on the
   // neck, the rest on the trunk; a bone part, the face bones included, has none.

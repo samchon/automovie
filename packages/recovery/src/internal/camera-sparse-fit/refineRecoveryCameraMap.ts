@@ -195,7 +195,9 @@ export function refineRecoveryCameraMap(
     }
     return { cost, squared, blocks };
   }
-  let charged: ReturnType<typeof charge> = charge(2 * observationCount * (cameraWidth + 4) + 512);
+  let charged: ReturnType<typeof charge> = charge(
+    2 * observationCount * (cameraWidth + 4) + 512,
+  );
   if (charged?.success === false) return charged;
   let current: IAutoMovieRecoveryMapEvaluation | null = evaluate(
     poses,

@@ -27,7 +27,10 @@ export namespace AutoMovieArchetypeHalter {
     head: AutoMovieArchetypeHalter.IHead & AutoMovieArchetypeHalter.IParams,
     params: AutoMovieArchetypeHalter.IParams | undefined = undefined,
   ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeHalter.Affordance, never> {
-    return createHalter(head, typeof params === "object" && params !== null ? params : head);
+    return createHalter(
+      head,
+      typeof params === "object" && params !== null ? params : head,
+    );
   }
 
   /**

@@ -5,14 +5,15 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBreath,
-  IAutoMovieResult,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import type { IBreathKey } from "./prepare-breath/IBreathKey";
 import type { IExertionRead } from "./prepare-breath/IExertionRead";
 import type { ITidal } from "./prepare-breath/ITidal";
@@ -22,7 +23,6 @@ import { breaths } from "./prepare-breath/breaths";
 import { prepareCycles } from "./prepare-breath/prepareCycles";
 import { prepareExertion } from "./prepare-breath/prepareExertion";
 import { restingRate } from "./prepare-breath/restingRate";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Breathing as an additive layer: the chest, the upper chest and the lumbar
@@ -79,12 +79,23 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 export function prepareBreath(
   options: IAutoMovieMotionHumanBreath.IOptions = {},
 ): IAutoMovieResult<IAutoMovieMotionHumanLayer, IAutoMovieMotionError, IAutoMovieMotionHumanLayer | null> {
-  const bouts: ReturnType<typeof admitExertion> = admitExertion(options.exertion ?? []);
-  const errors: IAutoMovieMotionError[] = bouts.success ? [] : [...bouts.errors];
+  const bouts: ReturnType<typeof admitExertion> = admitExertion(
+    options.exertion ?? [],
+  );
+  const errors: IAutoMovieMotionError[] = bouts.success
+    ? []
+    : [...bouts.errors];
   if (options.rate !== undefined) {
     const rate: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-      "rate", options.rate,
-      { kind: "range", minimum: 0, maximum: null, unit: "breaths per minute", open: "minimum" },
+      "rate",
+      options.rate,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "breaths per minute",
+        open: "minimum",
+      },
     );
     if (!rate.success) return { success: false, value: null, errors: [...errors, ...rate.errors] };
   }
@@ -129,5 +140,7 @@ export function prepareBreath(
       });
     },
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

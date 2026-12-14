@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { CreateConstructionComposedEndV2 } from "./CreateConstructionComposedEndV2";
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";
 import type { ICreateConstructionComposedEndNearestItem } from "./ICreateConstructionComposedEndNearestItem";
@@ -276,7 +276,7 @@ export function createConstructionComposedEnd(
   }
   const tagged: ILobe[][] = [];
   for (const [i, s] of sections.entries()) {
-      const cuts: ICreateConstructionComposedEndCut[] = [
+    const cuts: ICreateConstructionComposedEndCut[] = [
         ...(i > 0
           ? seams[i - 1]!.forks.map(
               (
@@ -302,26 +302,26 @@ export function createConstructionComposedEnd(
       ].sort(
         (a, b): number => a.phase - b.phase,
       );
-      const out: ILobe[] = [];
-      for (const [k, from] of cuts.entries()) {
-          const next: ICreateConstructionComposedEndNext = cuts[(k + 1) % cuts.length]!;
-          const to: number =
+    const out: ILobe[] = [];
+    for (const [k, from] of cuts.entries()) {
+      const next: ICreateConstructionComposedEndNext = cuts[(k + 1) % cuts.length]!;
+      const to: number =
             k + 1 < cuts.length ? next.phase : next.phase + turn;
-          const sampled = s.at((from.phase + to) / 2);
-          if (!sampled.success) return sampled;
-          const middle = flat(sampled.value.point);
-          const covered: boolean =
+      const sampled = s.at((from.phase + to) / 2);
+      if (!sampled.success) return sampled;
+      const middle = flat(sampled.value.point);
+      const covered: boolean =
             (i > 0 && inside(polygons[i - 1]!, middle)) ||
             (i + 1 < sections.length && inside(polygons[i + 1]!, middle));
-          if (!covered)
+      if (!covered)
             out.push({
               from: from.phase,
               to,
               first: from.fork,
               last: next.fork,
             });
-      }
-      tagged.push(out);
+    }
+    tagged.push(out);
   }
 
   // The outline: from the first section's lobe, each piece ends in a fork at which the neighbouring section's lobe begins.

@@ -8,8 +8,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareReleaseHand } from "./prepareReleaseHand";
-
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -23,8 +21,9 @@ import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
-import { THROW_CUTS } from "./THROW_CUTS";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { THROW_CUTS } from "./THROW_CUTS";
+import { prepareReleaseHand } from "./prepareReleaseHand";
 
 /**
  * Deliver a sports ball one-handed from planted feet, with the parts of a
@@ -45,9 +44,14 @@ export function throwingThrowObject(
       reason: "the delivery needs a planted standing base through recovery",
       fix: "place the delivery after a planted stand",
     });
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!entered.success) return entered;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const hand: ReturnType<typeof admitHumanEntryHeld> = ball === undefined
     ? admitHumanEntryFreeHand(context, { side, axis: "side" })
@@ -62,12 +66,15 @@ export function throwingThrowObject(
         fix: `enter with ${ball} held solely in the ${side} hand`,
       });
   type Phase = "deliver" | "release";
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase>> = AutoMovieMotionHumanPhases.sequenceResult<Phase>(context, {
-    phases: [
-      { name: "deliver", length: deliver, fixed: true, event: false },
-      { name: "release", length: recover, fixed: true },
-    ],
-  });
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase>> = AutoMovieMotionHumanPhases.sequenceResult<Phase>(
+    context,
+    {
+      phases: [
+        { name: "deliver", length: deliver, fixed: true, event: false },
+        { name: "release", length: recover, fixed: true },
+      ],
+    },
+  );
   if (!timed.success) return timed;
   const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> = timed.value;
   const base: IAutoMovieMotionHumanPreparedPart =

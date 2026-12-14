@@ -8,8 +8,9 @@ import type {
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createPlatformBedArchetype } from "../bed-geometry/createPlatformBedArchetype";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
 import { createHingedCabinetArchetype } from "../storage-mechanisms/createHingedCabinetArchetype";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
@@ -17,7 +18,6 @@ import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
 import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 
 /**
  * Furnish a bedroom: a bed with its head centred on the `-z` wall, and a
@@ -43,7 +43,9 @@ export function createBedroomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams,
   defaultGap: number,
 ): IAutoMovieEnvironmentItem["use"] {
-  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(params);
+  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(
+    params,
+  );
   const chestGap: number = params.chestGap ?? defaultGap;
   const bedKind = params.bed ?? "double";
   const front: IAutoMovieFurnishingClearance = {
@@ -78,18 +80,15 @@ export function createBedroomKit(
       }));
     if (layout.refusals.length !== 0)
       return refuseFurnishRoomLayout(context.id, layout.refusals);
-    const bed: IAutoMovieModel = requireStockArchetype(createPlatformBedArchetype(
-      { kind: bedKind },
-      draw("bed"),
-    ));
-    const wardrobe: IAutoMovieModel = requireStockArchetype(createHingedCabinetArchetype(
-      { kind: "wardrobe" },
-      draw("wardrobe"),
-    ));
-    const chest: IAutoMovieModel = requireStockArchetype(createDrawerUnitArchetype(
-      { kind: "chest" },
-      draw("chest"),
-    ));
+    const bed: IAutoMovieModel = requireStockArchetype(
+      createPlatformBedArchetype({ kind: bedKind }, draw("bed")),
+    );
+    const wardrobe: IAutoMovieModel = requireStockArchetype(
+      createHingedCabinetArchetype({ kind: "wardrobe" }, draw("wardrobe")),
+    );
+    const chest: IAutoMovieModel = requireStockArchetype(
+      createDrawerUnitArchetype({ kind: "chest" }, draw("chest")),
+    );
     const bedBox: IAutoMoviePropBox = measureFurnishRoom(bed);
     return furnishRoom(context, {
       layout,

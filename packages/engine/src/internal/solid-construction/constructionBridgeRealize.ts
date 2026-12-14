@@ -1,4 +1,3 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieConstructionBridgeRealize,
   IAutoMovieConstructionNode,
@@ -16,6 +15,7 @@ import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChai
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
 import { fanConstructionSplitBand } from "../construction-split/fanConstructionSplitBand";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { restoreConstructionState } from "./restoreConstructionState";
 import { snapConstructionState } from "./snapConstructionState";

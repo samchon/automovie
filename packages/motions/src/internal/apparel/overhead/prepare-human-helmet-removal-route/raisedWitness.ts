@@ -19,10 +19,7 @@ export function raisedWitness(
   // Schulman et al. 2014, Sec. 4.1 and 4.2, signed distance and swept hulls.
   // https://people.eecs.berkeley.edu/~pabbeel/papers/2014-IJRR-trajopt.pdf
   const give: number = AutoMovieEngineFilmTolerance.RIGID;
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    upward,
-    give,
-  );
+  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(upward, give);
   const distance: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
     AutoMovieEnginePhysics.preparePhysicalShapeGjk();
   let displacement: number = 0;
@@ -39,7 +36,10 @@ export function raisedWitness(
     points.push(shifted);
   }
   if (displacement <= give) return { points, radius: swept.radius };
-  const excess: number = AutoMovieEngineMath.adjacentFloat64(displacement - give, true);
+  const excess: number = AutoMovieEngineMath.adjacentFloat64(
+    displacement - give,
+    true,
+  );
   return {
     points,
     radius: AutoMovieEngineMath.adjacentFloat64(swept.radius + excess, true),

@@ -84,18 +84,31 @@ export function rigQuadrupedBodyArchetype(
 
   // When a full barrel-depth cap would place its centre on the wrong side of
   // the trunk join, the measured croup bounds the axial cap and its collar.
-  const rear: IAutoMovieVector3 = { x: 0, y: back - barrel.halfDepth, z: -trunk / 2 };
+  const rear: IAutoMovieVector3 = {
+    x: 0,
+    y: back - barrel.halfDepth,
+    z: -trunk / 2,
+  };
   if (!(buttock.z < rear.z)) throw new RangeError("The point of buttock must lie behind the trunk join");
   const shortCroup: boolean = rear.z - buttock.z < barrel.halfDepth;
   const quarters: IAutoMovieVector3 = shortCroup
-    ? AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(rear, buttock), 0.5)
+    ? AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(rear, buttock),
+        0.5,
+      )
     : { x: 0, y: buttock.y, z: buttock.z + barrel.halfDepth };
   const quartersCapDepth: number | undefined = shortCroup
     ? AutoMovieEngineVector3.distance(quarters, buttock)
     : undefined;
   const limbs: ReturnType<typeof conformQuadrupedAttachments> = conformQuadrupedAttachments(
     joints,
-    solidsQuadrupedAttachments({ back, trunk, barrel, quarters, quartersCapDepth }),
+    solidsQuadrupedAttachments({
+      back,
+      trunk,
+      barrel,
+      quarters,
+      quartersCapDepth,
+    }),
     body.bones.pastern * h,
   );
   const dock: IAutoMovieVector3 = tailDock();
@@ -132,7 +145,10 @@ export function rigQuadrupedBodyArchetype(
     const drop: number = body.tail.dock * barrel.halfDepth;
     if (quartersCapDepth === undefined)
       return { x: 0, y: quarters.y + drop, z: quarters.z - drop };
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(buttock, quarters);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      buttock,
+      quarters,
+    );
     const uy: number = axis.y / quartersCapDepth;
     const uz: number = axis.z / quartersCapDepth;
     // The measured dock height is relative to the standing hip. The

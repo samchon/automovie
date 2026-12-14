@@ -15,7 +15,11 @@ export function createCricketBatArchetype(
   AutoMovieArchetypeCricketBat.Affordance,
   AutoMovieArchetypeCricketBat.Dimension
 > {
-  const admitted = drawStickBuild<AutoMovieArchetypeCricketBat.Affordance>("cricketBat", params, seed);
+  const admitted = drawStickBuild<AutoMovieArchetypeCricketBat.Affordance>(
+    "cricketBat",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   const length: number = d.length!;

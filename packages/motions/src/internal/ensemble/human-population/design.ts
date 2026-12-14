@@ -48,7 +48,9 @@ export function design(
           : "the ensemble has no population member",
       fix: "give the ensemble a formation and declare its background members `population`",
     });
-  const prepared: ReturnType<typeof prepareFormation> = prepareFormation(formation);
+  const prepared: ReturnType<typeof prepareFormation> = prepareFormation(
+    formation,
+  );
   const time: number = props.time ?? 0;
   if (!prepared.success && (prepared.value === null || prepared.value.end === null || time > prepared.value.end))
     return { ...prepared, value: null };

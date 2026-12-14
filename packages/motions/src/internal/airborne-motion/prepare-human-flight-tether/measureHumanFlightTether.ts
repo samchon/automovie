@@ -11,5 +11,7 @@ export function measureHumanFlightTether(
   props: IAutoMovieMotionHumanFlight.IMeasureTether,
 ): IAutoMovieMotionHumanFlight.ITetherMeasure {
   const tether = prepareHumanFlightTetherPrepareTether(context, props, 0);
-  return tether.success ? { ...tether, value: tether.value.measure } : { ...tether, value: null };
+  return tether.success
+    ? { ...tether, value: tether.value.measure }
+    : { ...tether, value: null };
 }

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import type { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
+import type { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
 
 /**
  * What an arms' plan builds its problem from.

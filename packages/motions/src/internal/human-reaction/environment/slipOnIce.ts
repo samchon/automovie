@@ -12,17 +12,22 @@ import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHum
 import type { AutoMovieMotionHumanReaction } from "../../../reaction/AutoMovieMotionHumanReaction";
 import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /** Compose a bearing heel slide and a trunk recovery on an entered stance. */
 export function slipOnIce(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanReaction.IIceSlip>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!standing.success) return standing;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   if (context.carrier !== undefined || context.entry.supports.some(({ support }: (typeof context.entry.supports)[number]): boolean =>
     support.kind !== "ground" || support.frame !== undefined))
@@ -35,32 +40,53 @@ export function slipOnIce(
     }]);
 
   const { side, travel, slip, recover, lean }: typeof context.params = context.params;
-  for (const [axis, value, unit] of [["travel", travel, "m"], ["slip", slip, "s"], ["recover", recover, "s"]] as const) {
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum: 0, maximum: null, unit, open: "minimum",
-    });
+  for (const [axis, value, unit] of [
+    ["travel", travel, "m"],
+    ["slip", slip, "s"],
+    ["recover", recover, "s"],
+  ] as const) {
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit,
+        open: "minimum",
+      },
+    );
     if (!admitted.success) return humanValidationFailure(context, admitted.errors);
   }
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"slipped" | "caught", "recovered">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "slipped", length: slip, fixed: true },
-      { name: "caught", length: recover, fixed: true },
-    ],
-    names: { end: "recovered" },
-  });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"slipped" | "caught", "recovered">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "slipped", length: slip, fixed: true },
+        { name: "caught", length: recover, fixed: true },
+      ],
+      names: { end: "recovered" },
+    },
+  );
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(context, { phases });
-  const backward: ReturnType<typeof AutoMovieMotionHumanTrunk.lean<string>> = AutoMovieMotionHumanTrunk.lean(context, {
-    phases,
-    start: "slipped",
-    end: "recovered",
-    rise: slip,
-    fall: recover,
-    toward: { type: "heading", azimuth: 180 },
-    angle: lean,
-    share: "spine",
-  });
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
+  const backward: ReturnType<typeof AutoMovieMotionHumanTrunk.lean<string>> = AutoMovieMotionHumanTrunk.lean(
+    context,
+    {
+      phases,
+      start: "slipped",
+      end: "recovered",
+      rise: slip,
+      fall: recover,
+      toward: { type: "heading", azimuth: 180 },
+      angle: lean,
+      share: "spine",
+    },
+  );
   if (!backward.success) return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [backward] }), clock);
   const heel: ReturnType<typeof AutoMovieMotionHumanFoot.slide<string>> = AutoMovieMotionHumanFoot.slide(
     AutoMovieMotionHumanAuthoring.over(context, [base, backward.value]),

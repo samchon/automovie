@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -8,8 +7,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { frameHumanSurface } from "./frameHumanSurface";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { frameHumanSurface } from "./frameHumanSurface";
 
 /**
  * Admit the share and place the point from the centre's +X toward its +Z.
@@ -20,7 +20,9 @@ export function readRingFrameTargetOffset(
   target: Extract<IAutoMovieMotionFrameTarget, { type: "ring" }>,
 ): IAutoMovieResult<IAutoMovieMotionFrameTargetOffset, IAutoMovieMotionError, null> {
   const share: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "target.share", target.share, { kind: "range", minimum: 0, maximum: 1, unit: "" },
+    "target.share",
+    target.share,
+    { kind: "range", minimum: 0, maximum: 1, unit: "" },
   );
   if (!share.success) return share;
   const angle: number = 2 * Math.PI * share.value;

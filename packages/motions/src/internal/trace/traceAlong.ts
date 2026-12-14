@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHand,
   IAutoMovieMotionHumanHand,
@@ -7,19 +8,19 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
   IAutoMoviePose,
-  IAutoMovieRigidTransform,
-  IAutoMovieMotionError,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import type { IHandTraceObservation } from "../trace-placement/prepare-human-hand-trace-track/IHandTraceObservation";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
 import { humanTraceExtremes } from "../trace-placement/humanTraceExtremes";
+import type { IHandTraceObservation } from "../trace-placement/prepare-human-hand-trace-track/IHandTraceObservation";
 import { prepareHumanHandTraceTrack } from "../trace-placement/prepareHumanHandTraceTrack";
 import { prepareHumanToolTrace } from "../trace-placement/prepareHumanToolTrace";
 import { prepareHumanTraceContacts } from "../trace-placement/prepareHumanTraceContacts";
@@ -31,7 +32,6 @@ import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfac
 import type { IHeld } from "./IHeld";
 import { handOf } from "./handOf";
 import { holdAt } from "./holdAt";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Move a hand surface or a point of a held prop along a path over a window.
@@ -71,15 +71,18 @@ export function traceAlong<Instant extends string>(
   const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";
   const begins: number = props.phases.time(props.start);
   const ends: number = props.phases.time(props.end);
-  const timing: ReturnType<typeof prepareHumanTraceTimed> = prepareHumanTraceTimed(context, {
-    path: props.path,
-    frame: props.frame,
-    start: begins,
-    end: ends,
-    axis: "end",
-    label: String(props.end),
-    ...(props.ratios === undefined ? {} : { ratios: props.ratios }),
-  });
+  const timing: ReturnType<typeof prepareHumanTraceTimed> = prepareHumanTraceTimed(
+    context,
+    {
+      path: props.path,
+      frame: props.frame,
+      start: begins,
+      end: ends,
+      axis: "end",
+      label: String(props.end),
+      ...(props.ratios === undefined ? {} : { ratios: props.ratios }),
+    },
+  );
   if (!timing.success) return withContactWarnings(timing, effector);
   const traced: IHumanTraceTimed = timing.value;
   const size: IHumanTraceSize = traced.size;
@@ -93,7 +96,10 @@ export function traceAlong<Instant extends string>(
     const placed: ReturnType<typeof frame.at> =
       frame.at((): IAutoMovieMotionHumanPosture => lower.value, time);
     if (!placed.success) return withContactWarnings(placed, lower);
-    return withContactWarnings({ ...placed, value: { posture: lower.value, transform: placed.value } }, lower);
+    return withContactWarnings(
+      { ...placed, value: { posture: lower.value, transform: placed.value } },
+      lower,
+    );
   }
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
     context.beneath?.length

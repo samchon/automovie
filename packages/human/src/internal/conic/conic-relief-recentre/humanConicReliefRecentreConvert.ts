@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineLoftRelief,
   AutoMovieEngineSolidVector,
@@ -10,6 +9,7 @@ import type {
 
 import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { humanConicReliefRecentreAngle } from "./humanConicReliefRecentreAngle";
 import { humanConicReliefRecentreComposed } from "./humanConicReliefRecentreComposed";
 import { humanConicReliefRecentreLay } from "./humanConicReliefRecentreLay";

@@ -1,6 +1,6 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanAuthoringDrive } from "./IAutoMovieMotionHumanAuthoringDrive";
 import type { IAutoMovieMotionHumanAuthoringHold } from "./IAutoMovieMotionHumanAuthoringHold";
 import type { IAutoMovieMotionHumanAuthoringLaunch } from "./IAutoMovieMotionHumanAuthoringLaunch";
@@ -89,7 +89,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
       >;
 
   /** Compose prepared parts and the outcomes of commands that form them. */
-  export interface IPrepareResult extends Omit<IPrepare, "base" | "parts" | "phases"> {
+  export interface IPrepareResult extends Omit<
+    IPrepare,
+    "base" | "parts" | "phases"
+  > {
     /** The realized end, authored events and variation uses of the phase clock. */
     phases: Pick<IPrepare["phases"], "end" | "events" | "uses">;
 

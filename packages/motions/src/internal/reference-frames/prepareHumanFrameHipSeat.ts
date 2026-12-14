@@ -17,8 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
 
 /** The pelvis's upper outer support point follows the hips, with chest axes. */
 export function prepareHumanFrameHipSeat(

@@ -479,7 +479,9 @@ export function buildHumanF1Native(
   ) {
     const trunk: ReturnType<typeof family> = family("trunk");
     const breast: ReturnType<typeof family> = family("breast");
-    const port: IAutoMovieHumanF1NativeRoot.IRootSpec = rootPorts.get(breast.name)!;
+    const port: IAutoMovieHumanF1NativeRoot.IRootSpec = rootPorts.get(
+      breast.name,
+    )!;
     nativeAttachment = humanF1BreastProjectionAttachment(
       {
         trunk: originals.get(trunk.name)!,

@@ -1,7 +1,7 @@
 import {
+  IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieEnvironmentInstant,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   type IAutoMovieAnalysisWorkplane,
   type IAutoMovieDaylightRequest,

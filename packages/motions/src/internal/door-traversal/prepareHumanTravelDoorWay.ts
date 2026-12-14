@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanTravelDoor,
   IAutoMovieMotionObstacleAperture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanTravelDoorWayWay } from "./IHumanTravelDoorWayWay";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanTravelDoorWayWay } from "./IHumanTravelDoorWayWay";
 
 /**
  * The way through a door: the named obstacle's named opening (its only one when

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanCut, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanCut,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { prepareHumanCutRow } from "./prepareHumanCutRow";
 
@@ -15,6 +19,8 @@ export function prepareHumanPhaseCut(
     blend: props.blend ?? "smooth",
     keep: props.keep ?? ["stanceFoot"],
   };
-  const row: ReturnType<typeof prepareHumanCutRow> = prepareHumanCutRow(authored);
+  const row: ReturnType<typeof prepareHumanCutRow> = prepareHumanCutRow(
+    authored,
+  );
   return row.success ? { ...row, value: authored } : row;
 }

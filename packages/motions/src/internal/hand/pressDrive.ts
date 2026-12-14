@@ -1,18 +1,18 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import type { IPressStop } from "./IPressStop";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import type { IPressStop } from "./IPressStop";
 
 /**
  * The drive of the pressed site's articulation: from its state at the
@@ -38,7 +38,10 @@ export function pressDrive(
       fix: "press a site of the prop whose articulation it drives",
     }, context.offset);
   const subject: string = target.entity;
-  const bound: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> = readHumanValidation(context, () => context.prop(subject));
+  const bound: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> = readHumanValidation(
+    context,
+    () => context.prop(subject),
+  );
   if (!bound.success) return bound;
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const declared: number | undefined = reader.prop.affordances?.find(

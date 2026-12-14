@@ -18,13 +18,19 @@ export function prepareLayPreparedLimb(
   inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
   posture: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture {
-  const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(body, track);
+  const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(
+    body,
+    track,
+  );
   return (
     t: number,
     inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture => {
-    const result: IAutoMovieMotionHumanPosture = { ...posture, joints: { ...posture.joints } };
+    const result: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      joints: { ...posture.joints },
+    };
     write(t, inputs, result);
     return result;
   };

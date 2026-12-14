@@ -25,13 +25,13 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
 import type { Goals } from "./Goals";
 import type { IDigitMiss } from "./IDigitMiss";
 import type { IInstrumentDigit } from "./IInstrumentDigit";
 import type { IInstrumentDigitFits } from "./IInstrumentDigitFits";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Read the actual fitted tip or pad against its requested contact point. */
 export function prepare(

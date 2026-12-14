@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResult,
@@ -24,8 +24,13 @@ export function prepareFallAt(
   const entry: IAutoMovieMotionHumanPosture = entered.value;
   const fall: ReturnType<typeof prepareHumanFallPrepare> =
     prepareHumanFallPrepare(context, props, entry.root, start);
-  return withContactWarnings(fall.value === null ? noHumanMotionValue(fall) : {
-    ...fall,
-    value: { entry, path: fall.value },
-  }, entered);
+  return withContactWarnings(
+    fall.value === null
+      ? noHumanMotionValue(fall)
+      : {
+          ...fall,
+          value: { entry, path: fall.value },
+        },
+    entered,
+  );
 }

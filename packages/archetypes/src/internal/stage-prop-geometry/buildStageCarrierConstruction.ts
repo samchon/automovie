@@ -1,8 +1,8 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import { HOLSTER_MODELS } from "../costume-fittings/HOLSTER_MODELS";
@@ -10,13 +10,14 @@ import { HOLSTER_SCABBARD_BLADES } from "../costume-fittings/HOLSTER_SCABBARD_BL
 import { HOLSTER_SHEATH_BLADES } from "../costume-fittings/HOLSTER_SHEATH_BLADES";
 import { HOLSTER_SLOTS } from "../costume-fittings/HOLSTER_SLOTS";
 import { HOLSTER_UNITS } from "../costume-fittings/HOLSTER_UNITS";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
 import type { IStageCarrierConstructionRide } from "./IStageCarrierConstructionRide";
 import { STAGE_CARRIER_NAMES } from "./STAGE_CARRIER_NAMES";
 import type { StageCarrierConstructionBuild } from "./StageCarrierConstructionBuild";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Assemble a display carrier from its stored form.

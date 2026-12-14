@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionCycle, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
 import { prepareCycle } from "./prepareCycle";

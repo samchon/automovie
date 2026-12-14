@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
-  IAutoMovieSolidMeshPlan,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IInsertSolidMeshPointsBoundary } from "./IInsertSolidMeshPointsBoundary";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { incircleSolidChart } from "./incircleSolidChart";
@@ -86,7 +86,9 @@ export function insertSolidMeshPointsCavity(
     return { success: true, value: null };
   }
   for (const hit of hits) {
-    const added: IAutoMovieResult<null, IAutoMovieGeometryError, null> = add(hit);
+    const added: IAutoMovieResult<null, IAutoMovieGeometryError, null> = add(
+      hit,
+    );
     if (!added.success) return added;
   }
   for (let cursor: number = 0; cursor < pending.length; cursor++) {

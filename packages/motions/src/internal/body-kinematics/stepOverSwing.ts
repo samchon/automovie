@@ -261,7 +261,9 @@ export function stepOverSwing(
       }
       const prepared: number = lift?.[side](t) ?? 0;
       let height: number = start.y + prepared;
-      let deficit: number = clearance(prepared === 0 ? start : { ...start, y: height });
+      let deficit: number = clearance(
+        prepared === 0 ? start : { ...start, y: height },
+      );
       if (lift === undefined || side === measure) {
         // Measure the vertical correction with the passive ankle and toes
         // following the fitted shank. The complete span's allowance then

@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { mirrorHumanSide } from "../bone-symmetry/mirrorHumanSide";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";

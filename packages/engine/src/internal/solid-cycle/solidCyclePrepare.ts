@@ -1,7 +1,11 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidCycle } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidCycle,
+} from "@automovie/interface";
 
-import { prepareSolidCycleChart } from "./solidCyclePreparePolyline";
 import { solidCycleOn } from "./solidCycleOn";
+import { prepareSolidCycleChart } from "./solidCyclePreparePolyline";
 import { solidCycleRead } from "./solidCycleRead";
 
 /** Cache the exact winding segments for repeated queries on one chart. */
@@ -14,11 +18,18 @@ export function solidCyclePrepare(
   if (curve !== undefined && prepared.ends !== undefined) {
     const on: boolean[] = [];
     for (const [index, a] of cycle.chart.entries()) {
-      const checked = solidCycleOn(curve, a, cycle.chart[(index + 1) % cycle.chart.length]!);
+      const checked = solidCycleOn(
+        curve,
+        a,
+        cycle.chart[(index + 1) % cycle.chart.length]!,
+      );
       if (!checked.success) return checked;
       on.push(checked.value);
     }
     prepared.on = on;
   }
-  return { success: true, value: (u, v) => solidCycleRead(cycle, u, v, period, prepared) };
+  return {
+    success: true,
+    value: (u, v) => solidCycleRead(cycle, u, v, period, prepared),
+  };
 }

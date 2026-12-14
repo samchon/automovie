@@ -40,7 +40,9 @@ export namespace AutoMovieEngineTypography {
   export function buildTextGeometry(
     props: IAutoMovieBuildTextGeometry.IProps,
   ): IAutoMovieTessellation {
-    const prepared: ReturnType<typeof buildTextGeometryInternal> = buildTextGeometryInternal(props);
+    const prepared: ReturnType<typeof buildTextGeometryInternal> = buildTextGeometryInternal(
+      props,
+    );
     if (prepared.success) return prepared.value;
     throw new Error(prepared.errors[0]!.reason);
   }
@@ -66,7 +68,9 @@ export namespace AutoMovieEngineTypography {
   export function layoutText(
     props: IAutoMovieLayoutText.IProps,
   ): IAutoMovieLayoutText.IResult {
-    const prepared: ReturnType<typeof layoutTextInternal> = layoutTextInternal(props);
+    const prepared: ReturnType<typeof layoutTextInternal> = layoutTextInternal(
+      props,
+    );
     if (prepared.success) return prepared.value;
     throw new Error(prepared.errors[0]!.reason);
   }

@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
@@ -23,7 +23,10 @@ export function knockdown(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const hold: ReturnType<typeof admitHumanNumericRange> =
     admitHumanNumericRange("hold", context.params.hold ?? 1, {
-      kind: "range", minimum: 0, maximum: null, unit: "s",
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
     });
   if (!hold.success) return hold;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<

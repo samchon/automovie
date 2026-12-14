@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
@@ -15,8 +15,8 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
+import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
 import { prepareHumanKeptReach } from "../reach-placement/prepareHumanKeptReach";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import type { IReachObservation } from "./IReachObservation";
@@ -108,7 +108,10 @@ export function reachPrepareArm<Instant extends string>(
     uses,
   );
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(observed?.warnings ?? []), ...(frozen.warnings ?? []), ...(planned.warnings ?? []), ...(recruited.warnings ?? []),
+    ...(observed?.warnings ?? []),
+    ...(frozen.warnings ?? []),
+    ...(planned.warnings ?? []),
+    ...(recruited.warnings ?? []),
   ];
   if (!recruited.success)
     return { ...recruited, ...(warnings.length === 0 ? {} : { warnings }) };
@@ -206,10 +209,15 @@ export function reachPrepareArm<Instant extends string>(
             },
           },
         );
-  const findings: readonly IAutoMovieMotionError[] = [...warnings, ...(plan.warnings ?? [])];
+  const findings: readonly IAutoMovieMotionError[] = [
+    ...warnings,
+    ...(plan.warnings ?? []),
+  ];
   const metadata = findings.length === 0 ? {} : { warnings: findings };
   if (!plan.success) return { ...plan, ...metadata };
-  const keyed = "track" in plan.value ? plan.value : { track: plan.value, inputs: [] };
+  const keyed = "track" in plan.value
+    ? plan.value
+    : { track: plan.value, inputs: [] };
   return {
     ...planned,
     ...metadata,

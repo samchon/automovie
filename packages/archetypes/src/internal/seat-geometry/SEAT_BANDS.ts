@@ -33,7 +33,13 @@ const BENCH: Readonly<
     0.61,
     "NKBA Kitchen Planning Guideline 9, 24 in (610 mm) of width per seated diner (https://kb.nkba.org/uploads/2022/05/Kitchen-Planning-Guidelines.pdf), applied to a bench place",
   ),
-  mass: AutoMovieArchetypeBand.of("kg", 6, 12, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+  mass: AutoMovieArchetypeBand.of(
+    "kg",
+    6,
+    12,
+    AutoMovieArchetypeBand.TYPICAL_MASS,
+    true,
+  ),
 };
 
 /**

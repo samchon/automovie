@@ -38,6 +38,7 @@ import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-h
 import {
   preparePlaceHumanHandSurface,
 } from "../hand-placement/preparePlaceHumanHandSurface";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
@@ -49,14 +50,6 @@ import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { radiansHumanCurve } from "./radiansHumanCurve";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-
-interface IWrapKey {
-  point: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  swivel: number;
-  twist: number;
-}
 
 /**
  * Prepare a rear embrace on a fixed partner's displayed chest. Use the neutral
@@ -248,12 +241,15 @@ export function prepareHumanReachWrap<Instant extends string>(
     ...keep,
     clearance,
   };
-  const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey({
-    body,
-    limb,
-    command: "AutoMovieMotionHumanReach.wrap",
-    ...(context.work === undefined ? {} : { work: context.work }),
-  }, [{}, { retainFittedWrist: true }]);
+  const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey(
+    {
+      body,
+      limb,
+      command: "AutoMovieMotionHumanReach.wrap",
+      ...(context.work === undefined ? {} : { work: context.work }),
+    },
+    [{}, { retainFittedWrist: true }],
+  );
   // Fit each distinct stationary pose once. The hold and withdrawal reuse
   // those exact wrist positions and swivel branches in reverse clock order.
   function stop(time: number, goal: IHumanLimbKey["goal"], index: number): IAutoMovieResult<IWrapKey, IAutoMovieMotionError, null> {
@@ -271,17 +267,27 @@ export function prepareHumanReachWrap<Instant extends string>(
       const finding: IAutoMovieMotionError = fitted.errors[0]!;
       if (finding.kind !== "reach") return fitted;
       const failure: ReturnType<typeof unreachable> = unreachable(
-        partner, finding.value, `the ${side} arm cannot follow the flank route: ${finding.reason}`, undefined, finding,
+        partner,
+        finding.value,
+        `the ${side} arm cannot follow the flank route: ${finding.reason}`,
+        undefined,
+        finding,
       );
-      return { ...fitted, errors: [...failure.errors, ...fitted.errors.slice(1)] };
+      return {
+        ...fitted,
+        errors: [...failure.errors, ...fitted.errors.slice(1)],
+      };
     }
     const seed: Extract<ReturnType<typeof fit>, { success: true }>["value"] = fitted.value;
-    return { ...fitted, value: {
-      point: seed.wrist?.position ?? goal.point,
-      rotation: seed.wrist?.rotation ?? goal.rotation,
-      swivel: seed.swivel,
-      twist: seed.twist ?? 0,
-    } };
+    return {
+      ...fitted,
+      value: {
+        point: seed.wrist?.position ?? goal.point,
+        rotation: seed.wrist?.rotation ?? goal.rotation,
+        swivel: seed.swivel,
+        twist: seed.twist ?? 0,
+      },
+    };
   }
   const opened: ReturnType<typeof stop> = stop(0, start, 0);
   if (!opened.success) return opened;
@@ -300,26 +306,47 @@ export function prepareHumanReachWrap<Instant extends string>(
     ...(retract ? [{ time: retreat, ...around }, { time: duration, ...open }] : []),
   ];
   const track: IAutoMovieMotionHumanPreparedLimb = {
-      type: "limb",
-      limb,
-      start: 0,
-      end: trackEnd,
-      position: prepareHumanCurve({
-        type: "vector",
-        keys: keys.map(({ time, point }) => ({ type: "stop", time, value: point })),
-      }),
-      rotation: prepareHumanCurve({
-        type: "rotation",
-        keys: keys.map(({ time, rotation }) => ({ type: "stop", time, value: rotation })),
-      }),
-      swivel: radiansHumanCurve(prepareHumanCurve({
-        type: "scalar", angle: true,
-        keys: keys.map(({ time, swivel }) => ({ type: "stop", time, value: swivel })),
+    type: "limb",
+    limb,
+    start: 0,
+    end: trackEnd,
+    position: prepareHumanCurve({
+      type: "vector",
+      keys: keys.map(({ time, point }) => ({
+        type: "stop",
+        time,
+        value: point,
       })),
-      twist: radiansHumanCurve(prepareHumanCurve({
+    }),
+    rotation: prepareHumanCurve({
+      type: "rotation",
+      keys: keys.map(({ time, rotation }) => ({
+        type: "stop",
+        time,
+        value: rotation,
+      })),
+    }),
+    swivel: radiansHumanCurve(
+      prepareHumanCurve({
         type: "scalar",
-        keys: keys.map(({ time, twist }) => ({ type: "stop", time, value: twist })),
-      })),
+        angle: true,
+        keys: keys.map(({ time, swivel }) => ({
+          type: "stop",
+          time,
+          value: swivel,
+        })),
+      }),
+    ),
+    twist: radiansHumanCurve(
+      prepareHumanCurve({
+        type: "scalar",
+        keys: keys.map(({ time, twist }) => ({
+          type: "stop",
+          time,
+          value: twist,
+        })),
+      }),
+    ),
   };
   const fingers = HumanHandShape(side, "flat");
   const laid = prepareLayPreparedLimb(body, track)(contact, [], entry.posture);
@@ -364,10 +391,21 @@ export function prepareHumanReachWrap<Instant extends string>(
     ...(rounded.warnings ?? []),
     ...(contacted.warnings ?? []),
   ];
-  return { success: true, ...(warnings.length === 0 ? {} : { warnings }), value: prepareHumanPart({
-    tracks,
-    contacts: [contactWindow],
-    events: [{ name: props.time, time: contact }],
-    defaults: gap === undefined ? [margin] : [gap.use, margin],
-  }) };
+  return {
+    success: true,
+    ...(warnings.length === 0 ? {} : { warnings }),
+    value: prepareHumanPart({
+      tracks,
+      contacts: [contactWindow],
+      events: [{ name: props.time, time: contact }],
+      defaults: gap === undefined ? [margin] : [gap.use, margin],
+    }),
+  };
+}
+
+interface IWrapKey {
+  point: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  swivel: number;
+  twist: number;
 }

@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * This performer's contact frame of a shared meeting.

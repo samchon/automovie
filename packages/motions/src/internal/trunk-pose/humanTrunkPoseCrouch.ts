@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { readBalanceWindow } from "../law/human-physics/readBalanceWindow";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
+import { readBalanceWindow } from "../law/human-physics/readBalanceWindow";
 import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanTrunkPoseCrouch } from "./IHumanTrunkPoseCrouch";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import type { LegChannel } from "./LegChannel";
@@ -37,8 +37,12 @@ export function humanTrunkPoseCrouch(
   props: IHumanTrunkPoseCrouch,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrimitive, IAutoMovieMotionError, null> {
   const requested: ReturnType<typeof readBalanceWindow> = readBalanceWindow(
-    props, { balance: { by: "hips" } }, 0, { end: props.clock.end, events: [] },
-    undefined, () => props.clock.events(),
+    props,
+    { balance: { by: "hips" } },
+    0,
+    { end: props.clock.end, events: [] },
+    undefined,
+    () => props.clock.events(),
   );
   if (!requested.success) return requested;
   const window: IAutoMovieMotionHumanBalance.Window = requested.value;

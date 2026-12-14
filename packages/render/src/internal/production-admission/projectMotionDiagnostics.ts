@@ -65,7 +65,9 @@ export function projectMotionDiagnostics(
       }
     } else if (second === undefined) untimed.push(projected);
     else if (frame !== undefined) {
-      const existing: IAutoMovieInspectionDiagnostics.IFinding[] | undefined = instants.get(frame);
+      const existing: IAutoMovieInspectionDiagnostics.IFinding[] | undefined = instants.get(
+        frame,
+      );
       if (existing === undefined) instants.set(frame, [projected]);
       else existing.push(projected);
     }

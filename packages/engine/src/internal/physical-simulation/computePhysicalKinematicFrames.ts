@@ -31,7 +31,9 @@ export async function computePhysicalKinematicFrames(
   coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun,
 ): Promise<IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError>> {
   const count: number = Math.round(input.duration * input.rate);
-  const profiles: Record<string, IAutoMoviePhysicalProfile> = indexPhysicalSimulationProfiles(input);
+  const profiles: Record<string, IAutoMoviePhysicalProfile> = indexPhysicalSimulationProfiles(
+    input,
+  );
   for (const body of input.bodies)
     for (const segment of body.profile.segments)
       cache.ownership.push({
@@ -58,13 +60,15 @@ export async function computePhysicalKinematicFrames(
   const bind = geometry === undefined
     ? undefined
     : prepareBindPhysicalKinematicFrame(input, geometry, profiles, coupling);
-  const floorBodies = bind === undefined ? [] : input.bodies.map((body) => ({
-    id: body.id,
-    segments: body.profile.segments.map((segment) => ({
-      bone: segment.bone,
-      shapes: preparePhysicalFloorShapes(segment.shapes, input.floorBounds),
-    })),
-  }));
+  const floorBodies = bind === undefined
+    ? []
+    : input.bodies.map((body) => ({
+        id: body.id,
+        segments: body.profile.segments.map((segment) => ({
+          bone: segment.bone,
+          shapes: preparePhysicalFloorShapes(segment.shapes, input.floorBounds),
+        })),
+      }));
   let previous: IAutoMoviePhysicalFrame | undefined = cache.frames.at(-1);
   for (let step: number = 0; step <= count; step++) {
     signal?.throwIfAborted();

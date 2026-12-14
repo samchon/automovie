@@ -11,7 +11,11 @@ export function bowlVesselConstruction(
   params: Omit<AutoMovieArchetypeVessel.IParams, "kind">,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<VesselConstructionBowlContact, AutoMovieArchetypeVessel.Dimension> {
-  const admitted = drawVesselConstruction<VesselConstructionBowlContact>("bowl", params, seed);
+  const admitted = drawVesselConstruction<VesselConstructionBowlContact>(
+    "bowl",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   dishGripVesselConstruction(builder, "two-hand");

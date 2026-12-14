@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanWalkTiming } from "./IHumanWalkTiming";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import type { IHumanWalkTiming } from "./IHumanWalkTiming";
 
 /**
  * The step times an entrained walk keeps. Walkers holding hands fall into
@@ -26,7 +26,9 @@ export function entrainedTiming(
   for (const { name, time } of [...partner.events].sort(
     (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number => a.time - b.time,
   )) {
-    const event: RegExpExecArray | null = /^(?:left|right)(ToeOff|HeelStrike)\d+$/.exec(name);
+    const event: RegExpExecArray | null = /^(?:left|right)(ToeOff|HeelStrike)\d+$/.exec(
+      name,
+    );
     if (event !== null) (event[1] === "ToeOff" ? lifts : lands).push(time);
   }
   if (lifts.length !== steps || lands.length !== steps)

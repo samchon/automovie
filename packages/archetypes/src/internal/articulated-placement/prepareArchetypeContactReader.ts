@@ -51,9 +51,7 @@ export function prepareArchetypeContactReader(
   ): IAutoMovieAffordance | undefined => {
     const contact: IAutoMovieAffordance | undefined = contacts.get(id);
     if (contact === undefined || spanGuard?.held.has(id)) return undefined;
-    const projected = project(
-      AutoMovieArchetypeArticulation.travels(state),
-    );
+    const projected = project(AutoMovieArchetypeArticulation.travels(state));
     if (!projected.success) return undefined;
     const pose: AutoMovieArchetypeArticulation.IProjection = projected.value;
     if (spanGuard !== undefined)

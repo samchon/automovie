@@ -81,5 +81,8 @@ export function prepareMovingMeetingBearing(
       )?.errors;
     },
   };
-  return { success: true, value: prepareHumanPart({ tracks: [track], contacts: [sites.contact] }) };
+  return {
+    success: true,
+    value: prepareHumanPart({ tracks: [track], contacts: [sites.contact] }),
+  };
 }

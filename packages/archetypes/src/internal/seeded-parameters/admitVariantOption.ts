@@ -27,13 +27,19 @@ export function admitVariantOption<Value extends string, Narrow extends Value>(
     (alternative: Narrow): boolean => alternative === value,
   );
   if (found !== undefined) return { success: true, value: found };
-  return { success: false, value: null, errors: [createArchetypeError({
-    kind: "parameter",
-    archetype,
-    axis,
-    value,
-    feasible: { kind: "alternatives", values: alternatives },
-    reason: `${axis} "${value}" is not one this variant makes`,
-    fix: `set ${axis} to one of the listed values`,
-  })] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      createArchetypeError({
+        kind: "parameter",
+        archetype,
+        axis,
+        value,
+        feasible: { kind: "alternatives", values: alternatives },
+        reason: `${axis} "${value}" is not one this variant makes`,
+        fix: `set ${axis} to one of the listed values`,
+      }),
+    ],
+  };
 }

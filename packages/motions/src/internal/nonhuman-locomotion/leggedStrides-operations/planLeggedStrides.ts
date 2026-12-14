@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
 
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import { type ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
 import { prepareLeggedTableCall } from "../leggedTable-operations/prepareLeggedTableCall";
 import { prepareLeggedTableDuties } from "../leggedTable-operations/prepareLeggedTableDuties";
@@ -170,10 +170,7 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
     const lead: IAutoMovieMotionLegged.Lead = prepared.leaded
       ? (props.cues[cue]?.lead ?? props.lead(state.distance))
       : "left";
-    const refused: ILeggedRefusal | null = prepared.admit(
-      state,
-      cue,
-    );
+    const refused: ILeggedRefusal | null = prepared.admit(state, cue);
     if (refused !== null) return refused;
 
     const previous: ILeggedStride<Gait> | undefined = strides[n - 1];

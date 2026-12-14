@@ -8,6 +8,10 @@ export function unitQuadrupedLocomotion(
   axis: string,
 ): ReturnType<typeof refuseQuadrupedLocomotion> | null {
   return value < 0 || value > 1
-    ? refuseQuadrupedLocomotion(axis, value, "supply a fraction from zero through one")
+    ? refuseQuadrupedLocomotion(
+        axis,
+        value,
+        "supply a fraction from zero through one",
+      )
     : null;
 }

@@ -15,26 +15,29 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "../../prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
 import type { HumanPropLaunchRead } from "../../prop-flight/HumanPropLaunchRead";
 import type { IHumanPerformancePropFlightReader } from "../../prop-flight/IHumanPerformancePropFlightReader";
 import type { IHumanPropFlightOwnership } from "../../prop-flight/IHumanPropFlightOwnership";
+import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import type { IFlight } from "./IFlight";
 import type { IFlightWindow } from "./IFlightWindow";
 import { STEP } from "./STEP";
 import { TOLERANCE } from "./TOLERANCE";
 import { launched } from "./launched";
 import { sameWindow } from "./sameWindow";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the admitted launch and the flight interval the receiver can observe. */
 export function read(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ISolve,
 ): IAutoMovieResult<IFlight, IAutoMovieMotionError, null> {
-  const bound: IHumanPerformancePropFlightReader | undefined = readHumanFrameProp(context, props.prop);
+  const bound: IHumanPerformancePropFlightReader | undefined = readHumanFrameProp(
+    context,
+    props.prop,
+  );
   if (bound === undefined)
     return refuseHumanMotion({
       performer: context.subject,
@@ -174,9 +177,12 @@ export function read(
   const confirmedApproach: typeof approach = approach;
   const sample: (t: number) => IAutoMovieRigidTransform =
     confirmedApproach !== undefined && confirmedApproach.launch === launch
-      ? (t: number): IAutoMovieRigidTransform => t === end
-        ? confirmedApproach.frame
-        : t === start ? confirmedApproach.before : confirmedApproach.sample(film(t))
+      ? (t: number): IAutoMovieRigidTransform =>
+          t === end
+            ? confirmedApproach.frame
+            : t === start
+              ? confirmedApproach.before
+              : confirmedApproach.sample(film(t))
       : (t: number): IAutoMovieRigidTransform => reader.frame(film(t));
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = launch.sphere;
   const value: IFlight = {
@@ -203,5 +209,9 @@ export function read(
           );
     },
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

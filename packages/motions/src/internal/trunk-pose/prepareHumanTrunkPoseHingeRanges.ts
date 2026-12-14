@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import type { IInterval } from "./IInterval";
@@ -18,7 +19,6 @@ import { nearestTurn } from "./nearestTurn";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 import { prepareHumanTrunkPoseShoulder } from "./prepareHumanTrunkPoseShoulder";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * All shared hinge intervals, in degrees, with absent wrists leaving the

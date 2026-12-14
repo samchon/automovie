@@ -10,8 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { humanGap } from "../approach-placement/humanGap";
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { WALK_APPROACH_CLEARANCE } from "./WALK_APPROACH_CLEARANCE";
 import { WALK_APPROACH_HORIZON } from "./WALK_APPROACH_HORIZON";
@@ -23,8 +25,6 @@ import { planWalkApproachTo as to } from "./planWalkApproachTo";
 import { planWalkApproachTurnBetween as turnBetween } from "./planWalkApproachTurnBetween";
 import { prepareWalkStation } from "./prepareWalkStation";
 import { walkDelayed } from "./walkDelayed";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Plan an approach: the stop point from the gap, waypoints round the people
@@ -54,7 +54,9 @@ export function planWalkApproach(
   if (!aim.success) return aim;
   const aimed: IAutoMovieMotionHumanApproach.IAim = aim.value;
   const bound: ReturnType<typeof readHumanPerformerBinding> | undefined =
-    target.kind === "person" ? readHumanPerformerBinding(context, target.subject) : undefined;
+    target.kind === "person"
+      ? readHumanPerformerBinding(context, target.subject)
+      : undefined;
   if (bound?.success === false) return withContactWarnings(bound, aim);
   const participant: IAutoMovieMotionHumanPerformerReader | undefined = bound?.value;
   const measured: ReturnType<typeof humanGap> = humanGap(
@@ -144,12 +146,11 @@ export function planWalkApproach(
         .map((p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, y: 0 }));
 
   // The walk there, begun late enough to arrive `LAG` after the person has stopped, so it never gets ahead of them on their own line.
-  const walked: ReturnType<typeof to> = withContactWarnings(to(
-    context,
-    gap,
-    there,
-    path,
-  ), aim, measured);
+  const walked: ReturnType<typeof to> = withContactWarnings(
+    to(context, gap, there, path),
+    aim,
+    measured,
+  );
   if (!walked.success) return walked;
   const walk: IAutoMovieMotionHumanActionPlan = walked.value;
   if (tracking === "pace") {
@@ -160,7 +161,9 @@ export function planWalkApproach(
       context.offset,
       rests,
     );
-    const warnings: IAutoMovieMotionError[] = [...new Set([...(walked.warnings ?? []), ...(paced.warnings ?? [])])];
+    const warnings: IAutoMovieMotionError[] = [
+      ...new Set([...(walked.warnings ?? []), ...(paced.warnings ?? [])]),
+    ];
     return { ...paced, ...(warnings.length === 0 ? {} : { warnings }) };
   }
   const wait: number = Math.max(

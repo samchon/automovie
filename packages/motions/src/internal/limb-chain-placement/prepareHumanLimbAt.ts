@@ -53,7 +53,9 @@ export function prepareHumanLimbAt(
     capture?: (source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace) => void,
   ) => {
     const read: IHumanLimbRead = request(pose, goal);
-    const source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace = placerOf(read);
+    const source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace = placerOf(
+      read,
+    );
     // A left arm or leg is solved in its mirror, so only the unreflected
     // workspace can read the contact on the returned pose directly.
     if (!left) capture?.(source);

@@ -1,5 +1,8 @@
 import { mergeGeometries } from "#three-addon/utils/BufferGeometryUtils";
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
@@ -31,8 +34,14 @@ export function flattenRigidParts(
   const errors: IAutoMovieConstraintError[] = [];
   function refusal(path: string, value: unknown, reason: string, fix: string): void {
     errors.push({
-      domain: "constraint", kind: "type", severity: "error", path, value,
-      expected: "A compatible rigid mesh representation", reason, fix,
+      domain: "constraint",
+      kind: "type",
+      severity: "error",
+      path,
+      value,
+      expected: "A compatible rigid mesh representation",
+      reason,
+      fix,
     });
   }
   for (const [index, mesh] of parts.entries()) {
@@ -46,8 +55,12 @@ export function flattenRigidParts(
     if (!isMaterial(mesh.material))
       refusal(`${part}.material`, mesh.material.length, `${owner} has a multi-material source mesh.`,
         "Split the mesh into rigid parts with one material each.");
-    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = mesh.geometry.getAttribute("position");
-    const color: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = mesh.geometry.getAttribute("color");
+    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = mesh.geometry.getAttribute(
+      "position",
+    );
+    const color: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = mesh.geometry.getAttribute(
+      "color",
+    );
     if (position === undefined)
       refusal(`${part}.geometry.position`, mesh.name,
         `${owner} has a source mesh with no vertex positions.`,
@@ -180,9 +193,12 @@ export function flattenRigidParts(
       ),
     );
   } catch (error) {
-    reportSceneRetirement(merged === undefined ? [] : [(): void => merged!.dispose()], {
-      error,
-    });
+    reportSceneRetirement(
+      merged === undefined ? [] : [(): void => merged!.dispose()],
+      {
+        error,
+      },
+    );
     throw error;
   }
   return merged === undefined

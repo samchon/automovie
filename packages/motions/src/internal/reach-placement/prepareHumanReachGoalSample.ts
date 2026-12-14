@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -37,7 +40,10 @@ export function prepareHumanReachGoalSample<Hint>(
     const result: ReturnType<typeof goal> = goal(posture, time, at, pole);
     if (!result.success || trace === undefined) return result;
     const placed: IAutoMovieHumanLimbGoal = result.value;
-    const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(at.rotation, trace(time));
+    const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      at.rotation,
+      trace(time),
+    );
     return {
       ...result,
       value: {
@@ -48,7 +54,12 @@ export function prepareHumanReachGoalSample<Hint>(
     };
   }
   function read(posture: IAutoMovieMotionHumanPosture, time: number): IAutoMovieHumanLimbGoal {
-    const admitted: ReturnType<typeof goal> = place(posture, time, frame(posture, time), hint(posture, time));
+    const admitted: ReturnType<typeof goal> = place(
+      posture,
+      time,
+      frame(posture, time),
+      hint(posture, time),
+    );
     if (!admitted.success) throw new Error("Playback requested a reach goal outside its admitted trajectory.");
     return admitted.value;
   }
@@ -57,11 +68,24 @@ export function prepareHumanReachGoalSample<Hint>(
     time: number,
     axes?: (rotation: IAutoMovieQuaternion) => void,
   ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> {
-    const at: ReturnType<typeof observeHumanReach<IAutoMovieRigidTransform>> = observeHumanReach(frame, posture, time, axes);
+    const at: ReturnType<typeof observeHumanReach<IAutoMovieRigidTransform>> = observeHumanReach(
+      frame,
+      posture,
+      time,
+      axes,
+    );
     if (!at.success) return at;
-    const pole: ReturnType<typeof observeHumanReach<Hint>> = observeHumanReach(hint, posture, time);
+    const pole: ReturnType<typeof observeHumanReach<Hint>> = observeHumanReach(
+      hint,
+      posture,
+      time,
+    );
     if (!pole.success) return withContactWarnings(pole, at);
-    return withContactWarnings(place(posture, time, at.value, pole.value), at, pole);
+    return withContactWarnings(
+      place(posture, time, at.value, pole.value),
+      at,
+      pole,
+    );
   }
   return Object.assign(read, { observe });
 }

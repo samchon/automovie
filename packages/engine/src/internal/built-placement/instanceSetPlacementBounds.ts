@@ -55,7 +55,9 @@ export function instanceSetPlacementBounds(
     };
   if (layout.kind === "along-route")
     throw new Error("Population admission accepted a production-world route layout.");
-  const warnings = admission.warnings === undefined ? {} : { warnings: admission.warnings };
+  const warnings = admission.warnings === undefined
+    ? {}
+    : { warnings: admission.warnings };
   const corners: IAutoMovieVector3[] = prototypeBoxCorners(prototypeBounds);
   const facing: IAutoMovieQuaternion =
     prepareAxisAngle(UP)(set.facingDeg);

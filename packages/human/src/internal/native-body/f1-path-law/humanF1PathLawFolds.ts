@@ -14,9 +14,9 @@ import type { AutoMovieHumanF1PathLaw } from "../../../generation/AutoMovieHuman
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionChain } from "../../conic/conic-section/humanConicSectionChain";
+import { humanResultReason } from "../../result/humanResultReason";
 import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import { humanF1PathLawHalfLeast } from "./humanF1PathLawHalfLeast";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Every turn of a family against the turn rule: the reach is the family's own section read toward the centre of curvature at the

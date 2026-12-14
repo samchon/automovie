@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
 import { AutoMovieArchetypeShavingRazor } from "../../props/AutoMovieArchetypeShavingRazor";
 import { GROOMING_PROP_DRAW_CARTRIDGE } from "./GROOMING_PROP_DRAW_CARTRIDGE";
 import { addHeadGroomingPropDraw } from "./addHeadGroomingPropDraw";
 import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
-import type { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
 
 /** Build a razor with the handle at Z zero and cartridge toward `+Z`. */
 export function createShavingRazorArchetype(

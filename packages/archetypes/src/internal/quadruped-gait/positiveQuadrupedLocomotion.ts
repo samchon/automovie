@@ -5,5 +5,7 @@ export function positiveQuadrupedLocomotion(
   value: number,
   axis: string,
 ): ReturnType<typeof refuseQuadrupedLocomotion> | null {
-  return value <= 0 ? refuseQuadrupedLocomotion(axis, value, "supply a positive value") : null;
+  return value <= 0
+    ? refuseQuadrupedLocomotion(axis, value, "supply a positive value")
+    : null;
 }

@@ -1,10 +1,10 @@
 import { AutoMovieEngineWaterSurface } from "@automovie/engine";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
-  IAutoMovieConstraintError,
   IAutoMovieResult,
   IAutoMovieWaterSurfaceGerstner,
   IAutoMovieWaterSurfaceSea,

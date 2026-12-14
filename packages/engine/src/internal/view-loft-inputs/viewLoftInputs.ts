@@ -1,17 +1,17 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieViewLoftInputsQuarters,
   AutoMovieViewLoftInputsScalar,
+  IAutoMovieGeometryError,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
   IAutoMovieViewLoftInputsInputs,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewOutline } from "../../geometry/AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewOutlineRead } from "../../geometry/AutoMovieEngineViewOutlineRead";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 
 export function viewLoftInputs(
   part: IAutoMovieViewPart,
@@ -73,7 +73,11 @@ export function viewLoftInputs(
         station,
       );
       if (!value.success) {
-        report("outline", `${name}: ${readGeometryFailureReason(value)}`, value.errors);
+        report(
+          "outline",
+          `${name}: ${readGeometryFailureReason(value)}`,
+          value.errors,
+        );
         return null;
       }
       return value.value;

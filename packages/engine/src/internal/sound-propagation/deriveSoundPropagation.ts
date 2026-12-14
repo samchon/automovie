@@ -1,4 +1,7 @@
-import type { IAutoMovieDeriveSoundPropagation, IAutoMovieProductionSoundEvent } from "@automovie/interface";
+import type {
+  IAutoMovieDeriveSoundPropagation,
+  IAutoMovieProductionSoundEvent,
+} from "@automovie/interface";
 
 import { prepareSoundPropagation } from "./prepareSoundPropagation";
 
@@ -6,7 +9,9 @@ import { prepareSoundPropagation } from "./prepareSoundPropagation";
 export function deriveSoundPropagation(
   props: IAutoMovieDeriveSoundPropagation.IProps,
 ): NonNullable<IAutoMovieProductionSoundEvent["propagation"]> {
-  const result: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation(props);
+  const result: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation(
+    props,
+  );
   if (result.success) return result.value;
   throw new Error(result.errors[0]!.reason);
 }

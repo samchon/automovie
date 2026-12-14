@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { motionHumanCrawl } from "./motionHumanCrawl";
 import { prepareInchwormCrawl } from "./prepareInchwormCrawl";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Prepare an inchworm or diagonal crawl on the selected gait's own clock. */
 export function prepareHumanCrawl(

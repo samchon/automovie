@@ -1,4 +1,8 @@
-import type { IAutoMovieResult, IAutoMovieDeliveryDecodeError } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryDecodeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 import type { IMp4Box } from "./mp4/IMp4Box";
 import type { IMp4Edit } from "./mp4/IMp4Edit";

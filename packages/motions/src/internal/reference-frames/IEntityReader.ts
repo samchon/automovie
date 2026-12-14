@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionFrameTarget, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { HumanPostureAt } from "./HumanPostureAt";
 

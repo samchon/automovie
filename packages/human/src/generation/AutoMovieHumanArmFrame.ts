@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieHumanArmFrame,
   IAutoMovieGeometryError,
+  IAutoMovieHumanArmFrame,
   IAutoMovieResult,
 } from "@automovie/interface";
 

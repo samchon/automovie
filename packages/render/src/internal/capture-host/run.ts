@@ -333,12 +333,11 @@ export async function run(
     // first; their own refusals are not the cause.
     failed = true;
     await Promise.allSettled(
-      asking.map(
-        (pending: Promise<ICaptureCellRequest>): Promise<unknown> =>
-          pending.then(
-            (settled: ICaptureCellRequest): Promise<unknown> | undefined =>
-              settled.type === "drawn" ? settled.drawing : undefined,
-          ),
+      asking.map((pending: Promise<ICaptureCellRequest>): Promise<unknown> =>
+        pending.then(
+          (settled: ICaptureCellRequest): Promise<unknown> | undefined =>
+            settled.type === "drawn" ? settled.drawing : undefined,
+        ),
       ),
     );
     throw error;
@@ -394,5 +393,7 @@ export async function run(
     section: props.section ?? null,
     ...(diagnostics === undefined ? {} : { diagnostics }),
   });
-  return comparison === null ? { success: true, value } : { ...comparison, value };
+  return comparison === null
+    ? { success: true, value }
+    : { ...comparison, value };
 }

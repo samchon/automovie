@@ -1,14 +1,14 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IWriter } from "./prepare-human-driven-prop/IWriter";
 import type { Source } from "./prepare-human-driven-prop/Source";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Index independent prop paths as their actions place and prepare again.

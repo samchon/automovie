@@ -1,8 +1,8 @@
 import type {
+  IAutoMovieBuiltEnvironment,
   IAutoMovieConstraintError,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieBuiltEnvironment,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 

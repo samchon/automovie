@@ -1,10 +1,13 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { unsupported } from "./unsupported";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { shift as humanPhysicsShift } from "../human-physics-2/shift";
 import type { IBalanced as IHumanPhysicsBalanced } from "./IBalanced";
 import type { ILaw as IHumanPhysicsLaw } from "./ILaw";
+import { unsupported } from "./unsupported";
 
 /**
  * Admit absent and zero-weight requests on a planner whose contact
@@ -15,7 +18,10 @@ export function fixed(
   reason: string,
   law?: IHumanPhysicsLaw,
 ): IAutoMovieResult<null, IAutoMovieMotionError> {
-  const request: ReturnType<typeof humanPhysicsShift> = humanPhysicsShift(params, law);
+  const request: ReturnType<typeof humanPhysicsShift> = humanPhysicsShift(
+    params,
+    law,
+  );
   if (!request.success) return request;
   if (request.value === null || request.value.weight <= 0)
     return { ...request, value: null };

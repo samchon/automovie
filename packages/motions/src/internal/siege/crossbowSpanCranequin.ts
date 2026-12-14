@@ -111,7 +111,11 @@ export function crossbowSpanCranequin(
       AutoMovieMotionHumanGrip.on(context, {
         phases,
         side: supportHand,
-        target: { type: "site", entity: context.params.crossbow, site: "foreEnd" },
+        target: {
+          type: "site",
+          entity: context.params.crossbow,
+          site: "foreEnd",
+        },
         start: "start",
         time: "wind",
         release: "spanned",

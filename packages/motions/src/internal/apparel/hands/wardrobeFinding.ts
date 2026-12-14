@@ -3,7 +3,13 @@ import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHuman
 /** Preserve the authored field and original fitting finding across wardrobe stages. */
 export function wardrobeFinding(axis: string, value: unknown, reason: string): IHumanMotionFinding {
   return {
-    kind: axis === "opening" ? "affordance" : axis === "reach" ? "reach" : axis === "base" ? "base" : "parameter",
+    kind: axis === "opening"
+      ? "affordance"
+      : axis === "reach"
+        ? "reach"
+        : axis === "base"
+          ? "base"
+          : "parameter",
     axis,
     value,
     feasible: null,

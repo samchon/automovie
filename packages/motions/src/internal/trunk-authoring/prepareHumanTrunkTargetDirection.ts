@@ -4,10 +4,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunkTarget,
-  IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";

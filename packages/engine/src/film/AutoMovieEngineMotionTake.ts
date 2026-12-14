@@ -190,7 +190,14 @@ export namespace AutoMovieEngineMotionTake {
       sourceSeconds = playbackSampleAt(sequence, entries, chosen, seconds).time;
     return {
       success: true,
-      value: { sequence: sequence.id, entry: chosen.entry, shot: chosen.shot, outputSeconds: seconds, sourceSeconds, side },
+      value: {
+        sequence: sequence.id,
+        entry: chosen.entry,
+        shot: chosen.shot,
+        outputSeconds: seconds,
+        sourceSeconds,
+        side,
+      },
     };
   }
 

@@ -7,9 +7,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanLimbTrackKeys } from "../prepared-tracks/IHumanLimbTrackKeys";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Prepare the limb keys and name an exact reach failure on the authored input. */
 export function fitFootCommand(
@@ -22,7 +22,8 @@ export function fitFootCommand(
   input: IAutoMovieMotionHumanPreparedInput | undefined,
   distance: number | (() => IAutoMovieResult.IFailure<null, IAutoMovieMotionError>),
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
-  const result: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
+  const result: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
       body: context.body,
       limb: `${side}Leg`,
       start,
@@ -31,7 +32,8 @@ export function fitFootCommand(
       ...(input === undefined ? {} : { input: input.name }),
       ...(context.work === undefined ? {} : { work: context.work }),
       keys,
-  });
+    },
+  );
   if (result.success) return result;
   return {
     ...result,

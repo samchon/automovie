@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 

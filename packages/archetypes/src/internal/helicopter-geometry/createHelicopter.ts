@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,10 +9,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHelicopter } from "../../vehicles/AutoMovieArchetypeHelicopter";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { HELICOPTER_BANDS } from "./HELICOPTER_BANDS";
 import { HELICOPTER_UNITS } from "./HELICOPTER_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build the light helicopter standing on its skids. */
 export function createHelicopter(
@@ -103,11 +103,13 @@ export function createHelicopter(
   const fin: number = FIN * length;
   builder.convex(
     "fin",
-    [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap((x: number): IAutoMovieVector3[] => [
-      AutoMovieEngineVector3.create(x, boom - fin, tail),
-      AutoMovieEngineVector3.create(x, boom + fin, tail),
-      AutoMovieEngineVector3.create(x, boom, tail + fin),
-    ]),
+    [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap(
+      (x: number): IAutoMovieVector3[] => [
+        AutoMovieEngineVector3.create(x, boom - fin, tail),
+        AutoMovieEngineVector3.create(x, boom + fin, tail),
+        AutoMovieEngineVector3.create(x, boom, tail + fin),
+      ],
+    ),
     undefined,
     { color: BODY },
   );
@@ -119,7 +121,11 @@ export function createHelicopter(
     builder.rod(
       `${side}-skid`,
       SKID_RADIUS,
-      AutoMovieEngineVector3.create((x * tread) / 2, SKID_RADIUS, nose - SKID_AHEAD * length),
+      AutoMovieEngineVector3.create(
+        (x * tread) / 2,
+        SKID_RADIUS,
+        nose - SKID_AHEAD * length,
+      ),
       AutoMovieEngineVector3.create((x * tread) / 2, SKID_RADIUS, back),
       { color: TRIM },
     );
@@ -138,9 +144,14 @@ export function createHelicopter(
 
   // The main rotor's two blades across the body at rest and its hub,
   // turning about +Y on the `mainRotor` crank.
-  builder.ball("rotor-hub", HUB_RADIUS, AutoMovieEngineVector3.create(0, hub, 0), {
-    color: TRIM,
-  });
+  builder.ball(
+    "rotor-hub",
+    HUB_RADIUS,
+    AutoMovieEngineVector3.create(0, hub, 0),
+    {
+      color: TRIM,
+    },
+  );
   for (const [blade, x] of SIDES)
     builder.box(
       `${blade}-rotor-blade`,
@@ -153,7 +164,9 @@ export function createHelicopter(
     kind: "crank",
     extent: null,
     parts: ["rotor-hub", "left-rotor-blade", "right-rotor-blade"],
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, hub, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, hub, 0),
+    ),
   });
 
   // The tail rotor on the boom's left (+X) side, its two blades upright at

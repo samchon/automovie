@@ -79,7 +79,11 @@ export function* streamRecoveryChartFitRows(
     }
     for (const [index, direction] of sample.physicalJet.directions.entries()) {
       if (direction.du === 0 && direction.dv === 0) {
-        yield refuse(`${directionsPath}[${index}]`, direction, "Nonzero physical directional operators are required");
+        yield refuse(
+          `${directionsPath}[${index}]`,
+          direction,
+          "Nonzero physical directional operators are required",
+        );
         return;
       }
       const coefficients: number[] = Array.from(
@@ -97,7 +101,11 @@ export function* streamRecoveryChartFitRows(
         !coefficients.every((value: number): boolean => Number.isFinite(value)) ||
         !coefficients.some((value: number): boolean => value !== 0)
       ) {
-        yield refuse(`${directionsPath}[${index}]`, direction, "The physical directional operator is not representable");
+        yield refuse(
+          `${directionsPath}[${index}]`,
+          direction,
+          "The physical directional operator is not representable",
+        );
         return;
       }
       yield {

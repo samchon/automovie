@@ -4,8 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitHumanTraceKeySeconds } from "./admitHumanTraceKeySeconds";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { admitHumanTraceKeySeconds } from "./admitHumanTraceKeySeconds";
 
 /** Place authored trace beats on the action clock. */
 export function humanTraceRatioTimes(

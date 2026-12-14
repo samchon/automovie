@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { prepareMachineRide } from "./prepareMachineRide";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { prepareMachineRide } from "./prepareMachineRide";
 
 /** Drive the machine's two sliders on one catch, drive, finish and recovery clock. */
 export function prepareMachineRowing(
@@ -23,9 +23,17 @@ export function prepareMachineRowing(
     ["handleStroke", handleStroke, seatStroke, "m"],
   ];
   for (const [axis, value, minimum, unit] of measures) {
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum, maximum: null, unit, open: "minimum",
-    });
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum,
+        maximum: null,
+        unit,
+        open: "minimum",
+      },
+    );
     if (!admitted.success) return humanValidationFailure(context, admitted.errors);
   }
   if (seatTravel === handleTravel)
@@ -34,11 +42,22 @@ export function prepareMachineRowing(
       reason: "the handle and seat use separate slides",
       fix: "name the independent seat and handle axes on the ergometer",
     }]);
-  const quantity: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
-    kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
-  });
+  const quantity: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "count",
+    count,
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: null,
+      unit: "",
+      whole: true,
+    },
+  );
   if (!quantity.success) return humanValidationFailure(context, quantity.errors);
-  const reps: number[] = Array.from({ length: quantity.value }, (_, index: number): number => index + 1);
+  const reps: number[] = Array.from(
+    { length: quantity.value },
+    (_, index: number): number => index + 1,
+  );
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "acquire", length: ready, fixed: true },
@@ -66,9 +85,27 @@ export function prepareMachineRowing(
       ]),
     ];
   }
-  const motion: ReturnType<typeof prepareMachineRide> = prepareMachineRide(context, context.params, phases, [
-    { id: seatTravel, kind: "slider", keys: curve(seatStroke, seatStroke), followers: [seat] },
-    { id: handleTravel, kind: "slider", keys: curve(handleStroke, seatStroke), followers: [hands.left, hands.right] },
-  ], `finish${count}`);
-  return clock.warnings === undefined ? motion : { ...motion, warnings: [...clock.warnings, ...(motion.warnings ?? [])] };
+  const motion: ReturnType<typeof prepareMachineRide> = prepareMachineRide(
+    context,
+    context.params,
+    phases,
+    [
+      {
+        id: seatTravel,
+        kind: "slider",
+        keys: curve(seatStroke, seatStroke),
+        followers: [seat],
+      },
+      {
+        id: handleTravel,
+        kind: "slider",
+        keys: curve(handleStroke, seatStroke),
+        followers: [hands.left, hands.right],
+      },
+    ],
+    `finish${count}`,
+  );
+  return clock.warnings === undefined
+    ? motion
+    : { ...motion, warnings: [...clock.warnings, ...(motion.warnings ?? [])] };
 }

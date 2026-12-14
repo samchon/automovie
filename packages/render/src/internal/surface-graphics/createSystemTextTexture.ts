@@ -36,10 +36,22 @@ export function createSystemTextTexture(
     reason: string,
     fix: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-    return { success: false, value: null, errors: [{
-      domain: "constraint", kind: "range", severity: "error",
-      path: `${path}.${field}`, value, expected, reason, fix,
-    }] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        {
+          domain: "constraint",
+          kind: "range",
+          severity: "error",
+          path: `${path}.${field}`,
+          value,
+          expected,
+          reason,
+          fix,
+        },
+      ],
+    };
   }
   const em: number = layer.size * faceDepth;
   const width: number = (layer.width * faceWidth * SYSTEM_TEXT_EM) / em;

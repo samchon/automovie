@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
@@ -22,24 +22,53 @@ export function flightPrepareFall(
   props: IAutoMovieMotionHumanFlight.IMeasureFall,
   start: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IPreparedFall, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("start", start, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "start",
+    start,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!admitted.success) return admitted;
-  const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(context, props, start);
+  const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(
+    context,
+    props,
+    start,
+  );
   if (!fall.success) {
     if (fall.value === null) return { ...fall, value: null };
     const { entry, path }: IPreparedFallAt = fall.value;
     const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"descent">> =
       AutoMovieMotionHumanPhases.sequenceResult<"descent">(context, {
-      phases: [{ name: "descent", length: start + path.measure.land, fixed: true, event: false }],
+        phases: [
+          {
+            name: "descent",
+            length: start + path.measure.land,
+            fixed: true,
+            event: false,
+          },
+        ],
       });
     if (!clock.success) return withContactWarnings({ ...clock, errors: [...fall.errors, ...clock.errors] }, fall);
     const prefix: ReturnType<typeof prepareHumanFallPart<"start" | "descent" | "end">> =
-      prepareHumanFallPart(context, { phases: clock.value, end: "end" }, {
-      start, end: start + path.measure.land,
-    }, entry, path);
-    const warnings: IAutoMovieMotionError[] = [...(fall.warnings ?? []), ...(clock.warnings ?? []), ...(prefix.warnings ?? [])];
+      prepareHumanFallPart(
+        context,
+        { phases: clock.value, end: "end" },
+        {
+          start,
+          end: start + path.measure.land,
+        },
+        entry,
+        path,
+      );
+    const warnings: IAutoMovieMotionError[] = [
+      ...(fall.warnings ?? []),
+      ...(clock.warnings ?? []),
+      ...(prefix.warnings ?? []),
+    ];
     return {
       ...fall,
       value: prefix.value,

@@ -32,8 +32,13 @@ export function prepareSupportPinFloor(
   body: IAutoMovieMotionHumanBody,
   contact: IAutoMovieMotionHumanSupport.IContact,
   at: IAutoMovieVector3 | null,
-  form: ReturnType<typeof prepareSupportContactForm> = prepareSupportContactForm(body, false),
-  minima: (bones: IAutoMovieResolvedBones) => number[] = prepareHumanColliderMinima(body),
+  form: ReturnType<typeof prepareSupportContactForm> = prepareSupportContactForm(
+    body,
+    false,
+  ),
+  minima: (bones: IAutoMovieResolvedBones) => number[] = prepareHumanColliderMinima(
+    body,
+  ),
   posedByBone?: Map<
     AutoMovieHumanoidBone,
     (

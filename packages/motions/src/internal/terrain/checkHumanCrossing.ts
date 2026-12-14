@@ -17,10 +17,13 @@ export function checkHumanCrossing(
   const prepared: ReturnType<typeof prepareCrossingClearance> =
     prepareCrossingClearance(context, props.obstacles);
   if (!prepared.success) return prepared;
-  return withContactWarnings(prepared.value({
-    end: props.end,
-    contacts: [],
-    events: [],
-    posture: prepareHumanBeneathObservation(context, props.end),
-  }), prepared);
+  return withContactWarnings(
+    prepared.value({
+      end: props.end,
+      contacts: [],
+      events: [],
+      posture: prepareHumanBeneathObservation(context, props.end),
+    }),
+    prepared,
+  );
 }

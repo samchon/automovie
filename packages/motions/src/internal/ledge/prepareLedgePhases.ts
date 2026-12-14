@@ -13,7 +13,10 @@ export function prepareLedgePhases<Name extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPhases.ISequence<Name>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPhases<Name | "start" | "end">, IAutoMovieMotionError, null> {
-  const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["hanging"]);
+  const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["hanging"],
+  );
   if (!entry.success) return entry;
   return AutoMovieMotionHumanPhases.sequenceResult(context, props);
 }

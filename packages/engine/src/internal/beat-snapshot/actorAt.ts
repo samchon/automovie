@@ -20,18 +20,22 @@ export function prepareActorAt(
   context: Omit<IBeatSnapshotContext, "instant" | "channels" | "channelsAt">,
   node: IAutoMovieSceneNode,
 ): (frame: Pick<IBeatSnapshotContext, "instant" | "channels" | "channelsAt">) => IAutoMovieBeatEndActorState {
-  const performed: IPerformanceEntry | undefined = context.performanceByNode.get(node.id);
+  const performed: IPerformanceEntry | undefined = context.performanceByNode.get(
+    node.id,
+  );
   const motionId: string | null =
     performed === undefined ? node.motion : performed.performance.motion;
   const motion: IAuthoredMotion | undefined =
     motionId === null ? undefined : context.motionById.get(motionId);
   if (motionId !== null && motion === undefined)
     throw new Error(`motion "${motionId}" was not provided`);
-  const identified: IIdentifiedClip | null = motion === undefined ? null : {
-    id: motion.motion.id,
-    clip: motion.motion,
-    velocity: prepareRootVelocityOf(node, motion),
-  };
+  const identified: IIdentifiedClip | null = motion === undefined
+    ? null
+    : {
+        id: motion.motion.id,
+        clip: motion.motion,
+        velocity: prepareRootVelocityOf(node, motion),
+      };
   const baked: boolean = context.bakedNodes.has(node.id);
   const transformAt: ReturnType<typeof prepareBakedTransform> | null =
     baked ? prepareBakedTransform(context.keys, node.id) : null;
@@ -49,10 +53,12 @@ export function prepareActorAt(
       ? instant
       : Math.max(0, instant - performed.performance.startOffset);
     const transform: IAutoMovieTransform | null = transformAt?.(channels) ?? null;
-    const world: IWorldOverride | null = transform === null ? null : {
-      transform,
-      rootVelocity: velocityAt!(channels, channelsAt, instant, start),
-    };
+    const world: IWorldOverride | null = transform === null
+      ? null
+      : {
+          transform,
+          rootVelocity: velocityAt!(channels, channelsAt, instant, start),
+        };
     return actorState({
       node,
       motion: identified,

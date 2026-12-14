@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { requireModel } from "./requireModel";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { requireModel } from "./requireModel";
 
 /**
  * Find the one compiled shot that stages an actor; an actor in several shots
@@ -50,7 +50,8 @@ export function findCompiledActor(
       { path: "$input.shot", value: shotId },
     );
   if (matches.length === 1) return { success: true, value: matches[0]! };
-  return refuseGeometry("measurement",
+  return refuseGeometry(
+    "measurement",
     `Actor "${actor}" does not exist${shotId === undefined ? "" : ` in shot "${shotId}"`} in current compiled scenes. Compile the owning shot or correct the selector.`,
     { path: "$input.actor", value: actor },
   );

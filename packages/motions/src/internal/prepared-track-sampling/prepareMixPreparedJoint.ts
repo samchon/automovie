@@ -26,7 +26,9 @@ export function prepareMixPreparedJoint(
       angles: readonly [number, number, number],
       _weight: number,
     ): readonly [number, number, number] => angles;
-  const blend: ReturnType<ReturnType<typeof prepareBlendHumanJoint>> = prepareBlendHumanJoint(body)(bone);
+  const blend: ReturnType<ReturnType<typeof prepareBlendHumanJoint>> = prepareBlendHumanJoint(body)(
+    bone,
+  );
   return (
     beneath: readonly [number, number, number] | undefined,
     angles: readonly [number, number, number],

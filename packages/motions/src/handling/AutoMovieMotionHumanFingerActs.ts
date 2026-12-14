@@ -274,7 +274,6 @@ export namespace AutoMovieMotionHumanFingerActs {
     duration: number;
   }
 
-
   /** The desired held prop pose in its authored reference frame. */
   interface IHeldFingerTarget {
     /** The reference frame in which the final pose is authored. */

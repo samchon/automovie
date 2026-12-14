@@ -1,8 +1,8 @@
 import {
   IAutoMovieCastMember,
+  IAutoMovieConstraintValidation,
   IAutoMovieForgeEntry,
   IAutoMovieModel,
-  IAutoMovieConstraintValidation,
   type IAutoMovieForgedCast,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";

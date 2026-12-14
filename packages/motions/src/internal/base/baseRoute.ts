@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieResult,
@@ -27,7 +27,9 @@ export function baseRoute(
   if (!prepared.success) return prepared;
   const routed: ReturnType<ReturnType<typeof preparePlanHumanRoute>> = prepared.value;
   if (!routed.success && routed.value === null) return { ...routed, value: null };
-  const walks: readonly IHumanPlan[] = routed.value!.map(({ plan }): IHumanPlan => plan);
+  const walks: readonly IHumanPlan[] = routed.value!.map(
+    ({ plan }): IHumanPlan => plan,
+  );
   const last: IHumanPlan = walks.at(-1)!;
   const before: number = walks
     .slice(0, -1)

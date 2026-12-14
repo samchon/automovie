@@ -17,7 +17,10 @@ export function declareHumanPolygonFace(
     (part: THREE.Object3D): boolean => previous === undefined || part.parent !== previous,
   );
   const newMarks: Map<string, THREE.Object3D> = new Map(
-    face.children.map((mark: THREE.Object3D): [string, THREE.Object3D] => [mark.name, mark]),
+    face.children.map((mark: THREE.Object3D): [string, THREE.Object3D] => [
+      mark.name,
+      mark,
+    ]),
   );
   const exclusions: (readonly [THREE.Object3D, THREE.Object3D])[] = [];
   for (const [a, b] of body?.exclusions ?? []) {

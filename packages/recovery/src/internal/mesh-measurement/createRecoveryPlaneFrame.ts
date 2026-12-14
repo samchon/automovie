@@ -24,7 +24,9 @@ export function createRecoveryPlaneFrame(
   if (AutoMovieEngineSolidVector.norm(normal) === 0)
     return refuseRecoveryAdmission(normalPath, normal, "A nonzero plane normal.",
       "Cutting plane normal is zero", "Supply the registered sweep direction.");
-  const n: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(normal);
+  const n: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+    normal,
+  );
   const projected: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
     reference,
     AutoMovieEngineSolidVector.scale(
@@ -40,5 +42,8 @@ export function createRecoveryPlaneFrame(
   const v: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
     projected,
   );
-  return { success: true, value: { origin, n, u: AutoMovieEngineSolidVector.cross(v, n), v } };
+  return {
+    success: true,
+    value: { origin, n, u: AutoMovieEngineSolidVector.cross(v, n), v },
+  };
 }

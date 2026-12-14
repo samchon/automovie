@@ -1,10 +1,14 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionPhases, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionPhases,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IHumanInfluenceShapeKey } from "./IHumanInfluenceShapeKey";
-import { prepareHumanInfluenceQuintic } from "./prepareHumanInfluenceQuintic";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanInfluenceShapeKey } from "./IHumanInfluenceShapeKey";
+import { prepareHumanInfluenceQuintic } from "./prepareHumanInfluenceQuintic";
 
 /**
  * A scalar keyed at instants: the first value until the first key, the last

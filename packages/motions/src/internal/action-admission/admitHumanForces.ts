@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Refuse a force whose window leaves the motion or that acts on the performer.
@@ -15,7 +15,7 @@ export function admitHumanForces(
   end: number,
 ): IAutoMovieMotionError | undefined {
   for (const [j, force] of part.forces.entries()) {
-      if (force.start < 0 || force.start > force.end || force.end > end)
+    if (force.start < 0 || force.start > force.end || force.end > end)
         return toHumanMotionError({
           kind: "parameter",
           axis: `${name}.forces[${j}]`,
@@ -24,7 +24,7 @@ export function admitHumanForces(
           reason: `the force acts from ${force.start} s to ${force.end} s of a ${end} s motion`,
           fix: "give the force a window within the motion, its end at or after its start",
         });
-      if (force.subject === subject)
+    if (force.subject === subject)
         return toHumanMotionError({
           kind: "parameter",
           axis: `${name}.forces[${j}].subject`,

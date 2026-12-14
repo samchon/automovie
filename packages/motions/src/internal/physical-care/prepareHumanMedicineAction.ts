@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -16,6 +15,7 @@ import type {
   AutoMovieMotionHumanHousehold,
 } from "../../daily/AutoMovieMotionHumanHousehold";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Guide a held dose through the staged hand-to-mouth contact.
@@ -31,36 +31,42 @@ export function prepareHumanMedicineAction(
   }: AutoMovieMotionHumanHousehold.ITakeMedicine = context.params;
   const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     "start" | "raise" | "atLips" | "tipped" | "lower" | "end"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "raise", length: raiseSeconds, fixed: true, event: false },
-      { name: "atLips", length: tipSeconds, fixed: true },
-      { name: "tipped", length: dwellSeconds, fixed: true },
-      { name: "lower", length: lowerSeconds, fixed: true },
-    ],
-  });
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "raise", length: raiseSeconds, fixed: true, event: false },
+        { name: "atLips", length: tipSeconds, fixed: true },
+        { name: "tipped", length: dwellSeconds, fixed: true },
+        { name: "lower", length: lowerSeconds, fixed: true },
+      ],
+    },
+  );
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "raise" | "atLips" | "tipped" | "lower" | "end"
   > = timing.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.move(context, {
-        phases,
-        prop: cup,
-        lead: side,
-        frame: mouth,
-        path: [
-          { time: "atLips", pose: atLips },
-          { time: "tipped", pose: tipped },
-          { time: "lower", pose: tipped },
-          { time: "end", pose: lowered },
-        ],
-      }),
-    ],
-    decisive: "tipped",
-    interrupts: HOUSEHOLD_END_CUT,
-  }), timing);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanCustody.move(context, {
+          phases,
+          prop: cup,
+          lead: side,
+          frame: mouth,
+          path: [
+            { time: "atLips", pose: atLips },
+            { time: "tipped", pose: tipped },
+            { time: "lower", pose: tipped },
+            { time: "end", pose: lowered },
+          ],
+        }),
+      ],
+      decisive: "tipped",
+      interrupts: HOUSEHOLD_END_CUT,
+    }),
+    timing,
+  );
 }

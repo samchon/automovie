@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieHumanTrunkAxis,
   IAutoMovieGeometryError,
+  IAutoMovieHumanTrunkAxis,
+  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanTrunkAxisCreate } from "../internal/trunk/trunk-axis/humanTrunkAxisCreate";

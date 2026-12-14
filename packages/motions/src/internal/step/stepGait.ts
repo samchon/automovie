@@ -25,7 +25,10 @@ export function stepGait(
     ...props,
     gait: typeof props.gait === "string" ? runGait(props.gait) : props.gait,
   });
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(gait, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    gait,
+    context,
+  );
   if (!placed.success && placed.value === null) return { ...placed, value: null };
   const plan: IHumanPlan = placed.value!;
   return { ...placed, value: { ...prepareHumanPlan(plan), end: plan.end } };

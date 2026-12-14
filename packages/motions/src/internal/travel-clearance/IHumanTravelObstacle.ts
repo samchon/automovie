@@ -1,4 +1,7 @@
-import type { IAutoMovieCrowdAgent, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCrowdAgent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** One floor obstacle and its time-indexed clearance witness. */
 export interface IHumanTravelObstacle {

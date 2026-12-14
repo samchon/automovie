@@ -1,11 +1,11 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSharedCarry,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -30,7 +30,9 @@ export function indexSharedCarry(
     if (!result.success) self.diagnostics.push(...result.errors);
   }
   for (const { prop, sharedCarry: episodes } of carried) {
-    episodes.sort((a: typeof episodes[number], b: typeof episodes[number]): number => a.start - b.start);
+    episodes.sort(
+      (a: typeof episodes[number], b: typeof episodes[number]): number => a.start - b.start,
+    );
     let accepted: number = 0;
     for (const episode of episodes) {
       const previous: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined = episodes[accepted - 1];

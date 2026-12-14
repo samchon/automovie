@@ -4,7 +4,9 @@ import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClu
 /**
  * What draw prepares for its caller.
  */
-export interface IClubBuildDrawResult<Id extends AutoMovieArchetypeClub.Affordance> {
+export interface IClubBuildDrawResult<
+  Id extends AutoMovieArchetypeClub.Affordance,
+> {
   /**
    * The prepared `builder` this call returns.
    */

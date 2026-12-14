@@ -14,11 +14,11 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import type { HumanClinicalAxis } from "../../body-kinematics/HumanClinicalAxis";
-import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import type { IHumanArmChart } from "../../arm-placement/IHumanArmChart";
 import type { IHumanArmPlanningSetup } from "../../arm-placement/IHumanArmPlanningSetup";
 import { prepareHumanArmChart } from "../../arm-placement/prepareHumanArmChart";
+import type { HumanClinicalAxis } from "../../body-kinematics/HumanClinicalAxis";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 
 /**
  * An arm's setup.

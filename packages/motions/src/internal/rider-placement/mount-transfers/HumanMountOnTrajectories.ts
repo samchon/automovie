@@ -104,7 +104,10 @@ export function HumanMountOnTrajectories(
   function prepareBearing(
     read: IAutoMovieMotionHumanActionPlan.Read,
   ): IAutoMovieMotionHumanActionPlan.Read {
-    return (...args: Parameters<typeof read>): ReturnType<typeof read> => arms(read(...args), 1);
+    return (...args: Parameters<typeof read>): ReturnType<typeof read> => arms(
+      read(...args),
+      1,
+    );
   }
   const bearing: IAutoMovieMotionHumanActionPlan = {
     ...swung,

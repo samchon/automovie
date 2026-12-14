@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPreparedCurve, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 

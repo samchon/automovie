@@ -83,7 +83,9 @@ export function stepCapture<Instant extends string>(
       fix: "enter the act standing on both feet",
     }, context.offset, context.entry.posture.root);
   const total: number = props.phases.end;
-  const opening = readHumanValidation(context, () => props.phases.time(props.time));
+  const opening = readHumanValidation(context, () =>
+    props.phases.time(props.time),
+  );
   if (!opening.success) return opening;
   const start: number = opening.value;
   const body: IAutoMovieMotionHumanBody = context.body;
@@ -112,15 +114,20 @@ export function stepCapture<Instant extends string>(
       support: placed.base,
     });
   const locate = (source: IAutoMovieConstraintError): IAutoMovieMotionError =>
-    toHumanMotionError({
-      kind: "base",
-      axis: source.axis ?? "impulse",
-      value: source.value,
-      feasible: source.feasible ?? null,
-      reason: source.reason,
-      fix: source.fix,
-      source,
-    }, context.offset + start, source.location?.point ?? placed.centre, source.severity);
+    toHumanMotionError(
+      {
+        kind: "base",
+        axis: source.axis ?? "impulse",
+        value: source.value,
+        feasible: source.feasible ?? null,
+        reason: source.reason,
+        fix: source.fix,
+        source,
+      },
+      context.offset + start,
+      source.location?.point ?? placed.centre,
+      source.severity,
+    );
   const warnings = decision.warnings === undefined
     ? {}
     : { warnings: decision.warnings.map(locate) };
@@ -143,7 +150,9 @@ export function stepCapture<Instant extends string>(
     }, context.offset + start, placed.centre), ...warnings };
   if (outcome.outcome === "absorb" || outcome.steps.length === 0)
     return { success: true, value: prepareHumanPart({ defaults }), ...warnings };
-  const limit = outcome.steps.findIndex((_, i) => start + (i + 1) * period.value > total + 1e-9);
+  const limit = outcome.steps.findIndex(
+    (_, i) => start + (i + 1) * period.value > total + 1e-9,
+  );
   const timeRefusal = limit === -1 ? undefined : toHumanMotionError({
       kind: "parameter",
       axis: "time",
@@ -224,18 +233,34 @@ export function stepCapture<Instant extends string>(
     },
     [],
   );
-  const origin = AutoMovieEngineVector3.prepareLerp(feet.left.ankle, feet.right.ankle)(0.5);
+  const origin = AutoMovieEngineVector3.prepareLerp(feet.left.ankle, feet.right.ankle)(
+    0.5,
+  );
   const root = context.entry.posture.root;
   const heading = humanPostureHeading(context.entry.posture);
-  const hips = prepareHipJoints(body)(root, heading, context.entry.posture.joints.hips);
+  const hips = prepareHipJoints(body)(
+    root,
+    heading,
+    context.entry.posture.joints.hips,
+  );
   const short = prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE);
-  const position: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [{ type: "stop", time: start, value: root }];
+  const position: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [
+    { type: "stop", time: start, value: root },
+  ];
   const errors: IAutoMovieMotionError[] = [];
   for (const { stood } of planned) {
-    const middle = AutoMovieEngineVector3.prepareLerp(stood.left.ankle, stood.right.ankle)(0.5);
+    const middle = AutoMovieEngineVector3.prepareLerp(stood.left.ankle, stood.right.ankle)(
+      0.5,
+    );
     const moved = { x: middle.x - origin.x, y: 0, z: middle.z - origin.z };
-    const leftDrop = short(AutoMovieEngineVector3.add(hips.left, moved), stood.left.ankle);
-    const rightDrop = short(AutoMovieEngineVector3.add(hips.right, moved), stood.right.ankle);
+    const leftDrop = short(
+      AutoMovieEngineVector3.add(hips.left, moved),
+      stood.left.ankle,
+    );
+    const rightDrop = short(
+      AutoMovieEngineVector3.add(hips.right, moved),
+      stood.right.ankle,
+    );
     if (leftDrop === -Infinity || rightDrop === -Infinity) {
       errors.push(toHumanMotionError({
         kind: "reach", axis: "impulse", value: props.impulse,
@@ -244,11 +269,15 @@ export function stepCapture<Instant extends string>(
       }, context.offset + stood.time, leftDrop === -Infinity ? stood.left.ankle : stood.right.ankle));
       break;
     }
-    position.push({ type: "stop", time: stood.time, value: {
-      x: root.x + moved.x,
-      y: root.y - Math.max(0, leftDrop, rightDrop),
-      z: root.z + moved.z,
-    } });
+    position.push({
+      type: "stop",
+      time: stood.time,
+      value: {
+        x: root.x + moved.x,
+        y: root.y - Math.max(0, leftDrop, rightDrop),
+        z: root.z + moved.z,
+      },
+    });
   }
   if (errors.length === 0 && timeRefusal !== undefined) errors.push(timeRefusal);
   if (position.length === 1) return { success: false, value: null, errors, ...warnings };

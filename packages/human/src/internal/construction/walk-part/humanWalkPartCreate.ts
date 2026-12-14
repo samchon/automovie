@@ -1,13 +1,13 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanSiteViewPartCreate } from "../../calibration/site-view-part/humanSiteViewPartCreate";
-import { humanWalkPartSource } from "./humanWalkPartSource";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanWalkPartSource } from "./humanWalkPartSource";
 
 /**
  * Build and loft the walk.
@@ -22,9 +22,7 @@ export function humanWalkPartCreate(
     IAutoMovieHumanWalkPart.ISource,
     IAutoMovieGeometryError,
     null
-  > = humanWalkPartSource(
-    input,
-  );
+  > = humanWalkPartSource(input);
   return !built.success
     ? {
         part: null,

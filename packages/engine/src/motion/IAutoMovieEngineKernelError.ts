@@ -4,8 +4,9 @@ import type {
 } from "@automovie/interface";
 
 /** A named physical or numeric constraint reported by an engine kernel. */
-export interface IAutoMovieEngineKernelError<Cause extends string = string>
-  extends IAutoMovieConstraintError {
+export interface IAutoMovieEngineKernelError<
+  Cause extends string = string,
+> extends IAutoMovieConstraintError {
   /** The condition diagnosed by the kernel. */
   readonly cause: Cause;
 

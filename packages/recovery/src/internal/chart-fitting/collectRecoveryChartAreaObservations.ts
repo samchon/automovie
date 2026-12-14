@@ -226,13 +226,13 @@ export function collectRecoveryChartAreaObservations(
       )
         continue;
       const jet: ReturnType<typeof createRecoveryChartPhysicalJet> | undefined = input.physicalGradientLengthMm
-          ? createRecoveryChartPhysicalJet({
-              pointsMm: [source[0]!.point, source[1]!.point, source[2]!.point],
-              parameters: [source[0]!.uv, source[1]!.uv, source[2]!.uv],
-              bounds: [u0, u1, v0, v1],
-              lengthMm: input.physicalGradientLengthMm,
-            })
-          : undefined;
+        ? createRecoveryChartPhysicalJet({
+            pointsMm: [source[0]!.point, source[1]!.point, source[2]!.point],
+            parameters: [source[0]!.uv, source[1]!.uv, source[2]!.uv],
+            bounds: [u0, u1, v0, v1],
+            lengthMm: input.physicalGradientLengthMm,
+          })
+        : undefined;
       if (jet?.success === false)
         return retain({
           ...jet,
@@ -338,9 +338,18 @@ export function collectRecoveryChartAreaObservations(
   return { success: true, value: measured(maximumRelativeAreaDiscrepancy) };
 
   function measured(discrepancy: number): IAutoMovieRecoveryChartAreaObservations.IResult {
-    return { observations, sourceAreaMm2, integratedAreaMm2, children, maximumRelativeAreaDiscrepancy: discrepancy };
+    return {
+      observations,
+      sourceAreaMm2,
+      integratedAreaMm2,
+      children,
+      maximumRelativeAreaDiscrepancy: discrepancy,
+    };
   }
   function retain(refusal: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission>, discrepancy: number = maximumRelativeAreaDiscrepancy): IAutoMovieResult.IFailure<IAutoMovieRecoveryChartAreaObservations.IResult | null, IAutoMovieRecoveryError.IAdmission> {
-    return { ...refusal, value: observations.length === 0 ? null : measured(discrepancy) };
+    return {
+      ...refusal,
+      value: observations.length === 0 ? null : measured(discrepancy),
+    };
   }
 }

@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCustody,
@@ -12,8 +12,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanCustodyWorn } from "./IHumanCustodyWorn";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanCustodyWorn } from "./IHumanCustodyWorn";
 
 /**
  * The records a placement leaves from the ratio it lands at: a wear on its
@@ -34,8 +34,14 @@ export function prepareHumanCustodyPlaced(
     case "rest":
       return { success: true, value: { wears: [], mounts: [] } };
     case "wear": {
-      const wearing: ReturnType<typeof humanCustodyWorn> = humanCustodyWorn(context, destination, filmTime);
-      const tiedTo: ReturnType<typeof humanCustodyLink> | undefined = bond === undefined ? undefined : humanCustodyLink(bond, filmTime);
+      const wearing: ReturnType<typeof humanCustodyWorn> = humanCustodyWorn(
+        context,
+        destination,
+        filmTime,
+      );
+      const tiedTo: ReturnType<typeof humanCustodyLink> | undefined = bond === undefined
+        ? undefined
+        : humanCustodyLink(bond, filmTime);
       if (!wearing.success || tiedTo?.success === false) return {
         success: false,
         value: null,
@@ -53,23 +59,29 @@ export function prepareHumanCustodyPlaced(
           : { wearer: wearing.value.wearer }),
         ...(tiedTo === undefined ? {} : { link: tiedTo.value }),
       };
-      return { success: true, value: {
-        wears: [{ prop, bone: wearing.value.bone, start: ratio, ...tied }],
-        mounts: [],
-      } };
+      return {
+        success: true,
+        value: {
+          wears: [{ prop, bone: wearing.value.bone, start: ratio, ...tied }],
+          mounts: [],
+        },
+      };
     }
     case "mount":
-      return { success: true, value: {
-        wears: [],
-        mounts: [
-          {
-            prop,
-            onto: destination.entity,
-            point: destination.site,
-            start: ratio,
-          },
-        ],
-      } };
+      return {
+        success: true,
+        value: {
+          wears: [],
+          mounts: [
+            {
+              prop,
+              onto: destination.entity,
+              point: destination.site,
+              start: ratio,
+            },
+          ],
+        },
+      };
   }
 }
 

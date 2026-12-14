@@ -1,14 +1,14 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanCrowd,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanGroup,
-  IAutoMovieMotionError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { steer as humanCrowdSteer } from "../gait-admission/human-crowd/steer";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**

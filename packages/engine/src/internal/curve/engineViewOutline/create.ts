@@ -1,11 +1,11 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieNaturalCubicSpline,
   IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
@@ -88,8 +88,7 @@ export function create(
     IAutoMovieGeometryError,
     null
   > = prepareViewParameter(outline.parameter ?? inferred);
-  if (!prepared.success)
-    return prefix(prepared);
+  if (!prepared.success) return prefix(prepared);
   retainWarnings(prepared.warnings);
   const chosen: IAutoMovieConstructionOutlineParameter | undefined =
     prepared.value;
@@ -151,8 +150,7 @@ export function create(
   const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError, null> | undefined =
     requested ? createViewHermite(spline, knots, outline.range) : undefined;
   // An outline without declared jets or range has no Hermite curve to refuse.
-  if (hermite !== undefined && !hermite.success)
-    return prefix(hermite);
+  if (hermite !== undefined && !hermite.success) return prefix(hermite);
   retainWarnings(hermite?.warnings);
   return {
     success: true,

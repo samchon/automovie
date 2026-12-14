@@ -28,7 +28,9 @@ export function timeHumanPath(
     if (speed === 0 || !Number.isFinite(speed)) return undefined;
     const next: number = times[i]! + (2 * ds) / speed;
     if (!Number.isFinite(next)) return undefined;
-    accelerations.push((parametrization[i + 1]! - parametrization[i]!) / (2 * ds));
+    accelerations.push(
+      (parametrization[i + 1]! - parametrization[i]!) / (2 * ds),
+    );
     times.push(next);
   }
   return { times, velocities, accelerations };

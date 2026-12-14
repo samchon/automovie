@@ -5,7 +5,6 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFork } from "../../props/AutoMovieArchetypeFork";
 import { HAND_TOOL_DRAW_TINES } from "./HAND_TOOL_DRAW_TINES";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-
 import { handleHandToolDraw } from "./handleHandToolDraw";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
 

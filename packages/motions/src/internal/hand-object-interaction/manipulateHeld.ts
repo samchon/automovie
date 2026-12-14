@@ -36,10 +36,10 @@ import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan keyed presses by the free thumb of the hand that holds a prop.
@@ -208,7 +208,10 @@ export function manipulateHeld(
         reason: "the overlay claims only the holding thumb",
         fix: "use the thumb of the hand holding the prop",
       }, context.offset + time));
-    const contactPoint: ReturnType<typeof pointOf> = pointOf(contact.site, context.offset + time);
+    const contactPoint: ReturnType<typeof pointOf> = pointOf(
+      contact.site,
+      context.offset + time,
+    );
     if (!contactPoint.success) return failed(contactPoint);
     const site: IAutoMovieMotionHumanHeld.IPointResult = contactPoint.value;
     const affordance: IAutoMovieAffordance = held.affordances.find(
@@ -282,28 +285,35 @@ export function manipulateHeld(
     knots.push({ time: duration, angles: rest });
     const body: IAutoMovieMotionHumanBody = { ...context.body, skeleton };
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const blends: readonly ReturnType<typeof prepareBlendHumanJointBetween>[] = bones.map((bone) => prepareBlendHumanJointBetween(body, bone));
+    const blends: readonly ReturnType<typeof prepareBlendHumanJointBetween>[] = bones.map(
+      (bone) => prepareBlendHumanJointBetween(body, bone),
+    );
     const segmentAt: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareSegment(
         knots.length,
         (index: number): number => knots[index]!.time,
         "next",
       );
-    const segments: readonly ((t: number) => IAutoMovieMotionHumanPosture["joints"])[] = knots.slice(0, -1).map((before, index) => {
-      const after: IKnot = knots[index + 1]!;
-      const progress: ReturnType<typeof prepareMotionIntervalProgress> = prepareMotionIntervalProgress(before.time, after.time);
-      const read: readonly ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>[] = blends.map((blend, joint) =>
-        blend(before.angles[joint]!, after.angles[joint]!),
-      );
-      return (t: number): IAutoMovieMotionHumanPosture["joints"] => {
-        const ratio: number = progress(t);
-        const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-        bones.forEach((bone: AutoMovieHumanoidBone, index: number): void => {
-          joints[bone] = read[index]!(ratio);
-        });
-        return joints;
-      };
-    });
+    const segments: readonly ((t: number) => IAutoMovieMotionHumanPosture["joints"])[] = knots.slice(0, -1).map(
+      (before, index) => {
+        const after: IKnot = knots[index + 1]!;
+        const progress: ReturnType<typeof prepareMotionIntervalProgress> = prepareMotionIntervalProgress(
+          before.time,
+          after.time,
+        );
+        const read: readonly ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>[] = blends.map(
+          (blend, joint) => blend(before.angles[joint]!, after.angles[joint]!),
+        );
+        return (t: number): IAutoMovieMotionHumanPosture["joints"] => {
+          const ratio: number = progress(t);
+          const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+          bones.forEach((bone: AutoMovieHumanoidBone, index: number): void => {
+            joints[bone] = read[index]!(ratio);
+          });
+          return joints;
+        };
+      },
+    );
     return {
       end: duration,
       events: pressTimes.map(

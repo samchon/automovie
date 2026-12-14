@@ -25,22 +25,28 @@ export function prepareHumanChopstickPinch(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { chopsticks, side, indexSite, pinchSeconds, dwellSeconds, openSeconds }: AutoMovieMotionHumanUtensilTasks.IPinchChopsticks =
     context.params;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"closing" | "pinched" | "opening">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "closing", length: pinchSeconds, fixed: true, event: false },
-      { name: "pinched", length: dwellSeconds, fixed: true },
-      { name: "opening", length: openSeconds, fixed: true },
-    ],
-  });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"closing" | "pinched" | "opening">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "closing", length: pinchSeconds, fixed: true, event: false },
+        { name: "pinched", length: dwellSeconds, fixed: true },
+        { name: "opening", length: openSeconds, fixed: true },
+      ],
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "closing" | "pinched" | "opening" | "end"> = clock.value;
-  const custody: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
-    phases,
-    prop: chopsticks,
-    sides: [side],
-    start: "start",
-    end: "end",
-  });
+  const custody: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
+    context,
+    {
+      phases,
+      prop: chopsticks,
+      sides: [side],
+      start: "start",
+      end: "end",
+    },
+  );
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

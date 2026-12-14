@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
@@ -29,7 +30,6 @@ import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/Archetyp
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The capture catalog's armoury: the firearms, their holsters and magazines,
@@ -147,7 +147,9 @@ function token(kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype {
 function bow(kind: AutoMovieArchetypeBow.Kind): AutoMovieArchetype {
   return kind === "crossbow"
     ? requireArchetypeFixture(AutoMovieArchetypeStageStockBowProp.create())
-    : requireArchetypeFixture(AutoMovieArchetypeStageHandBowProp.create({ kind }));
+    : requireArchetypeFixture(
+        AutoMovieArchetypeStageHandBowProp.create({ kind }),
+      );
 }
 
 /*

@@ -95,13 +95,27 @@ export class AutoMovieArchetypeAssembly<
     );
     if (!prepared.success) return prepared;
     const [props, state]: typeof prepared.value = prepared.value;
-    const pose: ReturnType<typeof preparePoseArchetype<AutoMovieArchetypeAssembly.Ids<M>>> = preparePoseArchetype(props);
-    const admitted: ReturnType<typeof pose> = pose(travelsArticulationArchetype(state));
-    const warnings: readonly IAutoMovieArchetypeError[] = [...(prepared.warnings ?? []), ...(admitted.warnings ?? [])];
+    const pose: ReturnType<typeof preparePoseArchetype<AutoMovieArchetypeAssembly.Ids<M>>> = preparePoseArchetype(
+      props,
+    );
+    const admitted: ReturnType<typeof pose> = pose(
+      travelsArticulationArchetype(state),
+    );
+    const warnings: readonly IAutoMovieArchetypeError[] = [
+      ...(prepared.warnings ?? []),
+      ...(admitted.warnings ?? []),
+    ];
     if (!admitted.success) return { ...admitted, warnings };
     return {
       success: true,
-      value: new AutoMovieArchetypeAssembly<M>(members, props, state, undefined, pose, admitted.value),
+      value: new AutoMovieArchetypeAssembly<M>(
+        members,
+        props,
+        state,
+        undefined,
+        pose,
+        admitted.value,
+      ),
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
@@ -133,13 +147,27 @@ export class AutoMovieArchetypeAssembly<
     if (!coupled.success) return { ...coupled, value: this };
     const props: AutoMovieArchetype.IProps<AutoMovieArchetypeAssembly.Ids<M>, never> = coupled.value;
     const state: Partial<Record<AutoMovieArchetypeAssembly.Ids<M>, number>> = this.state;
-    const pose: ReturnType<typeof preparePoseArchetype<AutoMovieArchetypeAssembly.Ids<M>>> = preparePoseArchetype(props);
-    const admitted: ReturnType<typeof pose> = pose(travelsArticulationArchetype(state));
-    const warnings: readonly IAutoMovieArchetypeError[] = [...(coupled.warnings ?? []), ...(admitted.warnings ?? [])];
+    const pose: ReturnType<typeof preparePoseArchetype<AutoMovieArchetypeAssembly.Ids<M>>> = preparePoseArchetype(
+      props,
+    );
+    const admitted: ReturnType<typeof pose> = pose(
+      travelsArticulationArchetype(state),
+    );
+    const warnings: readonly IAutoMovieArchetypeError[] = [
+      ...(coupled.warnings ?? []),
+      ...(admitted.warnings ?? []),
+    ];
     if (!admitted.success) return { ...admitted, value: this, warnings };
     return {
       success: true,
-      value: new AutoMovieArchetypeAssembly<M>(this.#members, props, state, this.preparedShapes, pose, admitted.value),
+      value: new AutoMovieArchetypeAssembly<M>(
+        this.#members,
+        props,
+        state,
+        this.preparedShapes,
+        pose,
+        admitted.value,
+      ),
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }

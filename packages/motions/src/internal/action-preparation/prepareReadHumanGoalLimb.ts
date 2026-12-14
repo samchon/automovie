@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -27,9 +30,13 @@ export function prepareReadHumanGoalLimb(
   ) => IPreparedLimbGoal = prepareReadPosedLimb(body, limb);
   const parent: AutoMovieHumanoidBone = body.chains[limb]!.parent!;
   const parentIndex: number = AutoMovieEngineBoneIndex[parent];
-  const carrier: number | undefined = on === undefined ? undefined : AutoMovieEngineBoneIndex[on];
+  const carrier: number | undefined = on === undefined
+    ? undefined
+    : AutoMovieEngineBoneIndex[on];
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
-    body.poseResolution.prepareBones(on === undefined ? [parent] : [parent, on]);
+    body.poseResolution.prepareBones(
+      on === undefined ? [parent] : [parent, on],
+    );
   return (pose: IAutoMoviePose): IPreparedLimbGoal => {
     const bones: IAutoMovieResolvedBones = demand.map(pose);
     const goal: IPreparedLimbGoal = read(

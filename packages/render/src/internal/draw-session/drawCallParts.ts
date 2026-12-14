@@ -21,8 +21,7 @@ export function drawCallParts(
   loaded: ILoaded,
   call: IAutoMovieDrawCall,
 ): Promise<IReadDrawResultParts> {
-  return queueDrawSubmission(
-    loaded,
-    (): ReturnType<typeof submitDrawCall> => submitDrawCall(loaded, call),
+  return queueDrawSubmission(loaded, (): ReturnType<typeof submitDrawCall> =>
+    submitDrawCall(loaded, call),
   );
 }

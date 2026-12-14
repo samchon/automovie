@@ -1,10 +1,10 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieHumanSurfacePole,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
@@ -43,7 +43,11 @@ export function humanBodySurfacePolesDomeBase(
   const radii: number[] = [];
   const centres: [number, number, number][] = [];
   for (const layer of layers) {
-    const sampled: ReturnType<typeof AutoMovieEngineLoftChain.ring> = AutoMovieEngineLoftChain.ring(target, layer.y, probes);
+    const sampled: ReturnType<typeof AutoMovieEngineLoftChain.ring> = AutoMovieEngineLoftChain.ring(
+      target,
+      layer.y,
+      probes,
+    );
     if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
     if (!sampled.success) return { ...sampled, warnings };
     const ring: [number, number, number][] = sampled.value;
@@ -82,6 +86,8 @@ export function humanBodySurfacePolesDomeBase(
     calibrated.point[1] - centre[1],
     calibrated.point[2] - centre[2],
   );
-  const value: number | null = apex >= HUMAN_BODY_SURFACE_POLES_ASPECT * radius ? layers[k]!.y : null;
+  const value: number | null = apex >= HUMAN_BODY_SURFACE_POLES_ASPECT * radius
+    ? layers[k]!.y
+    : null;
   return { success: true, value, warnings };
 }

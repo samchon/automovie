@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,10 +9,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeAircraft } from "../../vehicles/AutoMovieArchetypeAircraft";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
 import { AIRCRAFT_UNITS } from "./AIRCRAFT_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build the high-wing light aircraft standing on its gear. */
 export function createAircraft(
@@ -134,12 +134,14 @@ export function createAircraft(
   );
   builder.convex(
     "fin",
-    [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap((x: number): IAutoMovieVector3[] => [
-      AutoMovieEngineVector3.create(x, tailTop, tail),
-      AutoMovieEngineVector3.create(x, tailTop, tail + FIN_ROOT * length),
-      AutoMovieEngineVector3.create(x, height, tail + FIN_TIP * length),
-      AutoMovieEngineVector3.create(x, height, tail),
-    ]),
+    [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap(
+      (x: number): IAutoMovieVector3[] => [
+        AutoMovieEngineVector3.create(x, tailTop, tail),
+        AutoMovieEngineVector3.create(x, tailTop, tail + FIN_ROOT * length),
+        AutoMovieEngineVector3.create(x, height, tail + FIN_TIP * length),
+        AutoMovieEngineVector3.create(x, height, tail),
+      ],
+    ),
     undefined,
     { color: BODY },
   );
@@ -152,14 +154,26 @@ export function createAircraft(
       `${side}-gear-leg`,
       GEAR_LEG_RADIUS,
       AutoMovieEngineVector3.create(x * half, bottom, 0),
-      AutoMovieEngineVector3.create(x * (track / 2 - TYRE_WIDTH / 2), MAIN_TYRE_RADIUS, 0),
+      AutoMovieEngineVector3.create(
+        x * (track / 2 - TYRE_WIDTH / 2),
+        MAIN_TYRE_RADIUS,
+        0,
+      ),
       { color: TRIM },
     );
     builder.rod(
       `${side}-wheel`,
       MAIN_TYRE_RADIUS,
-      AutoMovieEngineVector3.create(x * (track / 2 - TYRE_WIDTH / 2), MAIN_TYRE_RADIUS, 0),
-      AutoMovieEngineVector3.create(x * (track / 2 + TYRE_WIDTH / 2), MAIN_TYRE_RADIUS, 0),
+      AutoMovieEngineVector3.create(
+        x * (track / 2 - TYRE_WIDTH / 2),
+        MAIN_TYRE_RADIUS,
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        x * (track / 2 + TYRE_WIDTH / 2),
+        MAIN_TYRE_RADIUS,
+        0,
+      ),
       { color: TYRE },
     );
   }
@@ -183,9 +197,14 @@ export function createAircraft(
 
   // The two-bladed propeller at rest with its blades upright, and its
   // spinner, turning about +Z on the `propeller` crank.
-  builder.ball("spinner", SPINNER_RADIUS, AutoMovieEngineVector3.create(0, axis, propeller), {
-    color: SPINNER,
-  });
+  builder.ball(
+    "spinner",
+    SPINNER_RADIUS,
+    AutoMovieEngineVector3.create(0, axis, propeller),
+    {
+      color: SPINNER,
+    },
+  );
   for (const [blade, y] of [
     ["upper-blade", 1],
     ["lower-blade", -1],

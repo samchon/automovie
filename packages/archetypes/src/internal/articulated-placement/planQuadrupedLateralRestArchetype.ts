@@ -18,15 +18,15 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
-import { QUADRUPED_EQUID_ARCHETYPES } from "../quadruped-anatomy/QUADRUPED_EQUID_ARCHETYPES";
-import { planQuadrupedRestArchetype } from "../quadruped-anatomy/planQuadrupedRestArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { QUADRUPED_EQUID_ARCHETYPES } from "../quadruped-anatomy/QUADRUPED_EQUID_ARCHETYPES";
+import { planQuadrupedRestArchetype } from "../quadruped-anatomy/planQuadrupedRestArchetype";
+import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
-import { copyArchetypePose } from "./copyArchetypePose";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { copyArchetypePose } from "./copyArchetypePose";
 
 /** Insert a supported lateral hold and authored roll into a sternal rest clip. */
 export function planQuadrupedLateralRestArchetype<Id extends string, D extends string>(
@@ -48,7 +48,9 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   if (rollDegrees <= 0 || rollDegrees > 180) refuse("rollDegrees", rollDegrees, "Choose a roll in (0, 180] degrees.");
   if (tuckDegrees < 0 || tuckDegrees >= 90) refuse("tuckDegrees", tuckDegrees, "Choose a tuck in [0, 90) degrees.");
   const supported = planQuadrupedRestArchetype(animal, restParams);
-  const advisory = supported.warnings === undefined ? {} : { warnings: supported.warnings };
+  const advisory = supported.warnings === undefined
+    ? {}
+    : { warnings: supported.warnings };
   if (!supported.success)
     return { ...supported, errors: [...supported.errors, ...errors] };
   const rest: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, D> = supported.value;
@@ -61,7 +63,11 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   const extended: number = sternal - start;
   const end: number = rest.duration + extended;
   if (!(start < sideOn && sideOn <= sideOff && sideOff < sternal && sternal <= end)) {
-    refuse("turnSeconds", turnSeconds, "Choose roll times representable on the prepared rest clock.");
+    refuse(
+      "turnSeconds",
+      turnSeconds,
+      "Choose roll times representable on the prepared rest clock.",
+    );
     return { success: false, value: rest, errors, ...advisory };
   }
   const sign: number = side === "left" ? 1 : -1;
@@ -75,7 +81,11 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     rest.sample(start);
   const base: Bound = support(held.animal, rotation(0));
   if (!held.bellySupported || Math.abs(base.lowest - floorY) > 1e-9) {
-    refuse("floorY", floorY, "Begin the lateral roll from a sternal pose supported by the floor.");
+    refuse(
+      "floorY",
+      floorY,
+      "Begin the lateral roll from a sternal pose supported by the floor.",
+    );
     return { success: false, value: rest, errors, ...advisory };
   }
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
@@ -140,7 +150,10 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     );
     if (part?.geometry.type !== "primitive" || part.geometry.shape.type !== "capsule")
       return false;
-    const centre: number = AutoMovieArchetypeFrame.point(sidePlacement, root.translation).y;
+    const centre: number = AutoMovieArchetypeFrame.point(
+      sidePlacement,
+      root.translation,
+    ).y;
     return Math.abs(centre - part.geometry.shape.radius - sideSole.lowest) <= 1e-9;
   }
   if (
@@ -174,11 +187,17 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   };
 
   function refuse(axis: string, value: number, fix: string): void {
-    errors.push(createArchetypeError({
-      kind: "parameter", archetype: animal.archetype, axis, value,
-      path: `$input.${axis}`,
-      reason: `The lateral rest cannot be prepared with this ${axis}.`, fix,
-    }));
+    errors.push(
+      createArchetypeError({
+        kind: "parameter",
+        archetype: animal.archetype,
+        axis,
+        value,
+        path: `$input.${axis}`,
+        reason: `The lateral rest cannot be prepared with this ${axis}.`,
+        fix,
+      }),
+    );
   }
 
   /**

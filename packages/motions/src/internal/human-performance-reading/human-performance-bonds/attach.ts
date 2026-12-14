@@ -1,25 +1,25 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropWearLink,
 } from "@automovie/interface";
 
+import { findHumanPerson } from "../../action-placement/findHumanPerson";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../action-placement/human-segment-clock/FADE";
 import { composeHumanPerson } from "../../frame-composition/composeHumanPerson";
 import { prepareReadHumanGrips } from "../../human-contact-windows/prepareReadHumanGrips";
+import { prepareHumanBoundTarget } from "../../human-performance-aim/prepareHumanBoundTarget";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { wear as admitHumanBindingWear } from "../../law/admit-human-binding/wear";
 import { prepareHumanLayerWindow } from "../../performance-layers/prepareHumanLayerWindow";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-import { findHumanPerson } from "../../action-placement/findHumanPerson";
-import { prepareHumanBoundTarget } from "../../human-performance-aim/prepareHumanBoundTarget";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { refuseMissingHumanPerformer } from "../refuseMissingHumanPerformer";
-import { carrier } from "./carrier";
-import { readBound } from "./readBound";
 import type { IBound } from "./IBound";
 import { admit } from "./admit";
+import { carrier } from "./carrier";
 import { layer as layer2 } from "./layer";
+import { readBound } from "./readBound";
 
 /*
  * The bindings of a performance: each worn prop whose wear carries a link
@@ -46,15 +46,25 @@ export function attach(self: IHumanPerformanceState): void {
           segment.offset + wear.start * segment.motion.end;
         if (from < segment.entryTime || from >= segment.end) continue;
         const wearer: string = wear.wearer ?? person.performer.subject;
-        const bound: IAutoMovieMotionHumanSegment.IPerson | undefined = findHumanPerson(self, wearer);
+        const bound: IAutoMovieMotionHumanSegment.IPerson | undefined = findHumanPerson(
+          self,
+          wearer,
+        );
         if (bound === undefined) {
-          self.diagnostics?.push(toHumanMotionError(refuseMissingHumanPerformer(self, wearer), from));
+          self.diagnostics?.push(
+            toHumanMotionError(refuseMissingHumanPerformer(self, wearer), from),
+          );
           continue;
         }
         const link: IAutoMovieMotionPropWearLink = admitHumanBindingWear(
           wear.link,
         );
-        const admitted: ReturnType<typeof admit> = admit(wearer, wear, link, from);
+        const admitted: ReturnType<typeof admit> = admit(
+          wearer,
+          wear,
+          link,
+          from,
+        );
         self.diagnostics?.push(...(admitted.warnings ?? []));
         if (!admitted.success) {
           self.diagnostics?.push(...admitted.errors);
@@ -63,7 +73,9 @@ export function attach(self: IHumanPerformanceState): void {
         const limbs: readonly IBound[] = admitted.value;
         let target: IAutoMovieMotionFrameTarget;
         if (link.type === "target") {
-          const aimed: ReturnType<ReturnType<typeof bound.layer.prepareAim>> = bound.layer.prepareAim(link.target)(from);
+          const aimed: ReturnType<ReturnType<typeof bound.layer.prepareAim>> = bound.layer.prepareAim(link.target)(
+            from,
+          );
           self.diagnostics?.push(...(aimed.warnings ?? []));
           if (!aimed.success) {
             self.diagnostics?.push(...aimed.errors);
@@ -71,7 +83,9 @@ export function attach(self: IHumanPerformanceState): void {
           }
           target = prepareHumanBoundTarget(link.target)(aimed.value.point);
         } else target = { type: "link", link: carrier(limbs) };
-        const frame: ReturnType<typeof readBound> | undefined = target.type === "link" ? undefined : readBound(self, wearer, target, from);
+        const frame: ReturnType<typeof readBound> | undefined = target.type === "link"
+          ? undefined
+          : readBound(self, wearer, target, from);
         self.diagnostics?.push(...(frame?.warnings ?? []));
         if (frame?.success === false) {
           self.diagnostics?.push(...frame.errors);

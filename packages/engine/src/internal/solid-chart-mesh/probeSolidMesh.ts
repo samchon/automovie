@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { probeSolidMeshCorridor } from "./probeSolidMeshCorridor";
 
 export function probeSolidMesh(
@@ -41,5 +41,8 @@ export function probeSolidMesh(
             : [point[0], point[1] + walk.lifts[k]! * (period ?? 0)],
       };
   }
-  return refuseGeometry("mesh", "visibility left-side probe has no admitted represented corridor");
+  return refuseGeometry(
+    "mesh",
+    "visibility left-side probe has no admitted represented corridor",
+  );
 }

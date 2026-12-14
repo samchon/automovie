@@ -116,8 +116,7 @@ export function prepareMotionHumanAuditDepths(
           const bz: number = lz - ball.centre.z;
           const squared: number = bx * bx + by * by + bz * bz;
           const ordinary: boolean = squared >= 2 ** -1000 && squared <= 2 ** 1000;
-          if (!wantRoom && ordinary && squared >= ball.outsideSquared)
-            continue;
+          if (!wantRoom && ordinary && squared >= ball.outsideSquared) continue;
           const apart: number = ordinary
             ? Math.sqrt(squared)
             : AutoMovieEngineVector3.distance(

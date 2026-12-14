@@ -41,15 +41,9 @@ export function constructionKnownPort(
     return refuseGeometry("construction",
       "A periodic known port must own one complete original clock period.",
     );
-  const first = constructionKnownPortSide(
-    source,
-    definition.parent,
-  );
+  const first = constructionKnownPortSide(source, definition.parent);
   if (!first.success) return first;
-  const last = constructionKnownPortSide(
-    source,
-    definition.child,
-  );
+  const last = constructionKnownPortSide(source, definition.child);
   if (!last.success) return last;
   const parent = first.value;
   const child = last.value;

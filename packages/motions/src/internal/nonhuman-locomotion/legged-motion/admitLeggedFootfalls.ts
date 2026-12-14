@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
 
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import { refuseLeggedPosture } from "../refuseLeggedPosture";
 
 /**

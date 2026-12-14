@@ -2,8 +2,8 @@ import type {
   IAutoMovieBuiltPlacementBody,
   IAutoMovieBuiltPopulation,
   IAutoMovieConstraintError,
-  IAutoMovieResult,
   IAutoMovieResolveBuiltPlacementBody,
+  IAutoMovieResult,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
@@ -40,7 +40,9 @@ export function resolvePlacementBody(
   }
   const id: string = props.target.id;
   const populations: readonly IAutoMovieBuiltPopulation[] = props.environment.populations ?? [];
-  const index: number = populations.findIndex((candidate) => candidate.set.id === id);
+  const index: number = populations.findIndex(
+    (candidate) => candidate.set.id === id,
+  );
   const population: IAutoMovieBuiltPopulation | undefined = populations[index];
   if (population === undefined) return { success: true, value: null };
   const measured = instanceSetPlacementBounds(

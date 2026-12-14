@@ -20,11 +20,20 @@ import { solveRecoveryChartFit } from "./solveRecoveryChartFit";
 export function fitRecoveryChart(
   input: IAutoMovieRecoveryChartFit.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartFit.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartFit.IResult | null> {
-  const prepared: ReturnType<typeof prepareRecoveryChartFit> = prepareRecoveryChartFit(input);
+  const prepared: ReturnType<typeof prepareRecoveryChartFit> = prepareRecoveryChartFit(
+    input,
+  );
   if (!prepared.success) return prepared;
-  const system: ReturnType<typeof createRecoveryChartFitSystem> = createRecoveryChartFitSystem(input, prepared.value);
+  const system: ReturnType<typeof createRecoveryChartFitSystem> = createRecoveryChartFitSystem(
+    input,
+    prepared.value,
+  );
   if (!system.success) return system;
-  const solution: ReturnType<typeof solveRecoveryChartFit> = solveRecoveryChartFit(input, prepared.value, system.value);
+  const solution: ReturnType<typeof solveRecoveryChartFit> = solveRecoveryChartFit(
+    input,
+    prepared.value,
+    system.value,
+  );
   if (!solution.success && solution.value === null) return { ...solution, value: null };
   const report: ReturnType<typeof createRecoveryChartFitReport> = createRecoveryChartFitReport(
     input,

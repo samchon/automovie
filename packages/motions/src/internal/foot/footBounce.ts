@@ -59,7 +59,12 @@ export function footBounce<Instant extends string>(
   const { phases, side } = props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  const windowed: ReturnType<typeof forward> = forward(context, props.end, start, end);
+  const windowed: ReturnType<typeof forward> = forward(
+    context,
+    props.end,
+    start,
+    end,
+  );
   if (!windowed.success) return windowed;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
   if (entry.base.kind !== "seated" || !foot.planted)
@@ -73,9 +78,17 @@ export function footBounce<Instant extends string>(
   const counted = "count" in props;
   const count: number | undefined = counted ? props.count : undefined;
   if (count !== undefined) {
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
-      kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
-    });
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "count",
+      count,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        whole: true,
+        unit: "",
+      },
+    );
     if (!admitted.success) return admitted;
   }
   const period: number = counted ? (end - start) / props.count : 1 / props.rate;
@@ -165,13 +178,18 @@ export function footBounce<Instant extends string>(
     const u: number = index / segments;
     const angle: number = peak * share(u);
     const rotated: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.multiply(rotation, HUMAN_FOOT_ROTATION_PITCH(angle));
+      AutoMovieEngineQuaternion.multiply(
+        rotation,
+        HUMAN_FOOT_ROTATION_PITCH(angle),
+      );
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       pivot,
       AutoMovieEngineQuaternion.rotateVector(rotated, ball),
     );
     const flexion: number =
-      angle === 0 ? toeFlexion : (correction?.(angle, point, rotated) ?? toeFlexion);
+      angle === 0
+        ? toeFlexion
+        : (correction?.(angle, point, rotated) ?? toeFlexion);
     if (flexion > (toeRange?.maximum ?? Infinity) ||
           flexion < (toeRange?.minimum ?? -Infinity))
       return withContactWarnings(refuseRocker(), bound);

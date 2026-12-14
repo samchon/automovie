@@ -77,11 +77,15 @@ export async function runVideo(
       "Select the file's frames or seconds instead of a played cue.",
     );
   const drawingRequest: "views" | "passes" | "sweep" | "inspection" | undefined =
-    request.views.join(";") !== "film" ? "views"
-      : request.passes.length !== 1 || request.passes[0] !== "beauty" ? "passes"
-      : request.sweep !== null ? "sweep"
-      : formatInspectionRequest(request.inspection).length !== 0 ? "inspection"
-      : undefined;
+    request.views.join(";") !== "film"
+      ? "views"
+      : request.passes.length !== 1 || request.passes[0] !== "beauty"
+        ? "passes"
+        : request.sweep !== null
+          ? "sweep"
+          : formatInspectionRequest(request.inspection).length !== 0
+            ? "inspection"
+            : undefined;
   if (drawingRequest !== undefined)
     return refuseCaptureAdmission(
       "source", `$input.request.${drawingRequest}`, request[drawingRequest],
@@ -209,6 +213,9 @@ export async function runVideo(
       };
     },
   });
-  const warnings = [...(replanned.warnings ?? []), ...(captured.warnings ?? [])];
+  const warnings = [
+    ...(replanned.warnings ?? []),
+    ...(captured.warnings ?? []),
+  ];
   return { ...captured, ...(warnings.length === 0 ? {} : { warnings }) };
 }

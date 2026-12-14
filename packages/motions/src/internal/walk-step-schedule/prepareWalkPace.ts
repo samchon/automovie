@@ -90,7 +90,9 @@ export function prepareWalkPace(
     farExcess = excess(paceAt(props, far));
   }
   if (farExcess > 0 === grows) return paceAt(props, far);
-  const [low, high]: readonly [number, number] = grows ? [near, far] : [far, near];
+  const [low, high]: readonly [number, number] = grows
+    ? [near, far]
+    : [far, near];
   const crossing: AutoMovieEngineMath.IBracketedCrossingResult =
     AutoMovieEngineMath.bracketedCrossing({
       f: (step: number): number => excess(paceAt(props, step)),

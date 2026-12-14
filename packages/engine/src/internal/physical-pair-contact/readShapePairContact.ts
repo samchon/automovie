@@ -466,7 +466,12 @@ function solveConvexPairContact(
 
     const first: IHullSegmentVertex = supports[0]!;
     const hasOffset: boolean = tx !== 0 || ty !== 0 || tz !== 0;
-    support(hasOffset ? -tx : 1, hasOffset ? -ty : 0, hasOffset ? -tz : 0, first);
+    support(
+      hasOffset ? -tx : 1,
+      hasOffset ? -ty : 0,
+      hasOffset ? -tz : 0,
+      first,
+    );
     let simplex: IHullSegmentSimplex = gjk.first;
     let reduced: IHullSegmentSimplex = gjk.second;
     isolateHullSegmentVertex(simplex, first);

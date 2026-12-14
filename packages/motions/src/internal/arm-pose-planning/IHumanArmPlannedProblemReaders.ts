@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanArmAngles, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 

@@ -9,13 +9,14 @@ import type {
 
 import { HUMAN_MANOEUVRES } from "../../ensemble/HUMAN_MANOEUVRES";
 import type { IPrepared as IHumanFormationPrepared } from "../../ensemble/human-formation/IPrepared";
-import { create as admitFormation } from "../../ensemble/human-formation/create";
 import { count as formationCount } from "../../ensemble/human-formation/count";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { create as admitFormation } from "../../ensemble/human-formation/create";
 import { rear as humanFormationRear } from "../../ensemble/human-formation/rear";
 import { manoeuvreCrossings } from "../../ensemble/manoeuvreCrossings";
 import { manoeuvreSteered } from "../../ensemble/manoeuvreSteered";
 import { manoeuvreWheel } from "../../ensemble/manoeuvreWheel";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { ALONE } from "./ALONE";
 import { INTERVAL as IHumanManoeuvreNTERVAL } from "./INTERVAL";
 import type { IWalk as IHumanManoeuvreWalk } from "./IWalk";
@@ -23,7 +24,6 @@ import type { IWalked } from "./IWalked";
 import type { PlanPartsArrive } from "./PlanPartsArrive";
 import { flanked } from "./flanked";
 import { travelSpeeds } from "./travelSpeeds";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Manoeuvres planned as each member's own travel, and appended to the members'
@@ -85,9 +85,13 @@ export function plan(
     }, at);
 
   // Where each member stands, and the slot it takes.
-  const source: ReturnType<typeof admitFormation> = admitFormation(manoeuvre.from);
+  const source: ReturnType<typeof admitFormation> = admitFormation(
+    manoeuvre.from,
+  );
   if (!source.success) return { ...source, value: null };
-  const target: ReturnType<typeof admitFormation> = admitFormation(manoeuvre.to);
+  const target: ReturnType<typeof admitFormation> = admitFormation(
+    manoeuvre.to,
+  );
   if (!target.success) return withContactWarnings({ ...target, value: null }, source);
   const column: IHumanFormationPrepared = source.value;
   const line: IHumanFormationPrepared = target.value;
@@ -100,7 +104,8 @@ export function plan(
       fix: "Supply a starting slot for every member.",
     }, at), source, target);
   const warnings: IAutoMovieMotionError[] = [
-    ...(source.warnings ?? []), ...(target.warnings ?? []),
+    ...(source.warnings ?? []),
+    ...(target.warnings ?? []),
   ];
   const origins: IAutoMovieMotionHumanFormation.ISlot[] = [];
   const starts: IAutoMovieVector3[] = [];
@@ -112,7 +117,10 @@ export function plan(
     origins.push(origin);
     starts.push(origin.at);
   }
-  const assigned: ReturnType<typeof line.assign> = line.assign(starts, rule.assign);
+  const assigned: ReturnType<typeof line.assign> = line.assign(
+    starts,
+    rule.assign,
+  );
   if (!assigned.success) return withContactWarnings(assigned, { warnings });
   warnings.push(...(assigned.warnings ?? []));
   const slots: number[] = assigned.value(at);
@@ -144,7 +152,9 @@ export function plan(
   if (wheeled?.success === false) return withContactWarnings(wheeled, { warnings });
   const wheel: IAutoMovieMotionHumanManoeuvreWheel.IWheel | null = wheeled?.value ?? null;
   const steered: ReturnType<typeof manoeuvreSteered> | undefined =
-    rule.path === "steered" ? manoeuvreSteered(ensemble, manoeuvre, walks) : undefined;
+    rule.path === "steered"
+      ? manoeuvreSteered(ensemble, manoeuvre, walks)
+      : undefined;
   if (steered?.success === false) return withContactWarnings(steered, { warnings }, wheeled);
   const flankHeading: number | undefined =
     rule.path === "flank" ? line.frame(at).heading : undefined;
@@ -243,10 +253,18 @@ export function plan(
   );
   // A wheel's turn is rigid, so no two of its members come closer than they stand.
   const clearance: ReturnType<typeof manoeuvreCrossings> | undefined =
-    rule.path !== "steered" && wheel === null ? manoeuvreCrossings(ensemble, parts, speeds, at) : undefined;
+    rule.path !== "steered" && wheel === null
+      ? manoeuvreCrossings(ensemble, parts, speeds, at)
+      : undefined;
   if (clearance?.success === false) return withContactWarnings(clearance, { warnings }, wheeled, steered);
   warnings.push(
-    ...(wheeled?.warnings ?? []), ...(steered?.warnings ?? []), ...(clearance?.warnings ?? []),
+    ...(wheeled?.warnings ?? []),
+    ...(steered?.warnings ?? []),
+    ...(clearance?.warnings ?? []),
   );
-  return { success: true, value: parts, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: parts,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

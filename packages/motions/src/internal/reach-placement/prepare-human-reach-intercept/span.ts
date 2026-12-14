@@ -1,11 +1,15 @@
-import type { IAutoMovieErrorRange, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieErrorRange,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { ICandidate } from "./ICandidate";
-import type { prepareCandidates } from "./prepareCandidates";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import type { ICandidate } from "./ICandidate";
 import type { IFlight } from "./IFlight";
 import { STEP } from "./STEP";
 import { meets } from "./meets";
+import type { prepareCandidates } from "./prepareCandidates";
 
 /**
  * The seconds of the flight at which some hand could meet the prop, on the
@@ -26,12 +30,18 @@ export function span(
     const sample: ReturnType<typeof candidates> = candidates(t);
     if (!sample.success) return withContactWarnings(sample, { warnings });
     warnings.push(...(sample.warnings ?? []));
-    if (sample.value.some((hand: ICandidate): boolean => meets(hand.reading, t))) {
+    if (sample.value.some((hand: ICandidate): boolean =>
+      meets(hand.reading, t),
+    )) {
       if (opening === null) opening = t;
       closing = t;
     }
   }
-  return { success: true, ...(warnings.length === 0 ? {} : { warnings }), value: opening === null
-    ? null
-    : { kind: "range", minimum: opening, maximum: closing, unit: "s" } };
+  return {
+    success: true,
+    ...(warnings.length === 0 ? {} : { warnings }),
+    value: opening === null
+      ? null
+      : { kind: "range", minimum: opening, maximum: closing, unit: "s" },
+  };
 }

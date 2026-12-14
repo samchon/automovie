@@ -2,8 +2,8 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMoviePose,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";

@@ -16,7 +16,10 @@ export type IAutoMovieResult<
 /** Branch shapes of a public SDK operation result. */
 export namespace IAutoMovieResult {
   /** Successful realization of the requested operation. */
-  export interface ISuccess<T, Error extends IAutoMovieError = IAutoMovieError> {
+  export interface ISuccess<
+    T,
+    Error extends IAutoMovieError = IAutoMovieError,
+  > {
     /** Successful realization discriminant. */
     readonly success: true;
 
@@ -28,7 +31,10 @@ export namespace IAutoMovieResult {
   }
 
   /** The operation's reported value and its collected errors. */
-  export interface IFailure<T, Error extends IAutoMovieError = IAutoMovieError> {
+  export interface IFailure<
+    T,
+    Error extends IAutoMovieError = IAutoMovieError,
+  > {
     /** Failed realization discriminant. */
     readonly success: false;
 

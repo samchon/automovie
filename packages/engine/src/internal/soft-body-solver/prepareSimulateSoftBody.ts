@@ -33,10 +33,10 @@ export function prepareSimulateSoftBody(
       : null;
   if (unresolved !== null)
     return (): never => {
-      throw new Error(
-        `soft body "${domain.id}" needs resolved moving boundaries for ${unresolved}`,
-      );
-    };
+    throw new Error(
+      `soft body "${domain.id}" needs resolved moving boundaries for ${unresolved}`,
+    );
+  };
   const begin: ReturnType<typeof prepareSoftBodyIntegrator> =
     prepareSoftBodyIntegrator(domain, state, undefined);
   let previous: ISoftBodyIntegrator | null = null;

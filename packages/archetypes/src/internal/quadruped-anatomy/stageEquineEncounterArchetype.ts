@@ -1,4 +1,8 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
 import { AutoMovieArchetypeEquineExpression } from "../../animals/AutoMovieArchetypeEquineExpression";
@@ -127,12 +131,25 @@ export function stageEquineEncounterArchetype<Id extends string, D extends strin
       }
     }
     const expressed: AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineExpression.IRide<Id, D>> =
-      AutoMovieArchetypeEquineExpression.layer(animals[horse], stances[horse], cues);
+      AutoMovieArchetypeEquineExpression.layer(
+        animals[horse],
+        stances[horse],
+        cues,
+      );
     return expressed.success
-      ? { ...expressed, value: retreatedEquineEncounter(expressed.value, horses[horse].retreat) }
+      ? {
+          ...expressed,
+          value: retreatedEquineEncounter(
+            expressed.value,
+            horses[horse].retreat,
+          ),
+        }
       : { ...expressed, value: stances[horse] };
   }
-  return combine(stagedOf(0), stagedOf(1), [...(first.warnings ?? []), ...(second.warnings ?? [])]);
+  return combine(stagedOf(0), stagedOf(1), [
+    ...(first.warnings ?? []),
+    ...(second.warnings ?? []),
+  ]);
 
   function combine(
     left: Outcome,
@@ -140,14 +157,21 @@ export function stageEquineEncounterArchetype<Id extends string, D extends strin
     preceding: readonly IAutoMovieArchetypeError[] = [],
   ): IAutoMovieResult<EquineEncounterPair<Ride>, IAutoMovieArchetypeError> {
     const value: EquineEncounterPair<Ride> = [left.value, right.value];
-    const warnings: IAutoMovieArchetypeError[] = [...preceding, ...(left.warnings ?? []), ...(right.warnings ?? [])];
+    const warnings: IAutoMovieArchetypeError[] = [
+      ...preceding,
+      ...(left.warnings ?? []),
+      ...(right.warnings ?? []),
+    ];
     const advisory = warnings.length === 0 ? {} : { warnings };
     return left.success && right.success
       ? { success: true, value, ...advisory }
       : {
           success: false,
           value,
-          errors: [...(left.success ? [] : left.errors), ...(right.success ? [] : right.errors)],
+          errors: [
+            ...(left.success ? [] : left.errors),
+            ...(right.success ? [] : right.errors),
+          ],
           ...advisory,
         };
   }

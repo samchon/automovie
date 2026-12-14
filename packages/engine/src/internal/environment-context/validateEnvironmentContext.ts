@@ -3,8 +3,8 @@ import {
   IAutoMovieEnvironmentContext,
   IAutoMovieEnvironmentInstant,
   IAutoMovieVector3,
-  type IAutoMovieValidateEnvironmentContext,
   type IAutoMovieConstraintValidation,
+  type IAutoMovieValidateEnvironmentContext,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

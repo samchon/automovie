@@ -16,8 +16,6 @@ import type {
 import { UP } from "../reference-frames/UP";
 import type { IPrepareHumanKeyedSupportGoal as IGoal } from "./IPrepareHumanKeyedSupportGoal";
 
-type GjkSolid = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid>;
-
 /** Read the material patch borne by the lowest collider cores of a named bone. */
 export function prepareHumanKeyedSupportBearing(
   body: IAutoMovieMotionHumanBody,
@@ -29,21 +27,33 @@ export function prepareHumanKeyedSupportBearing(
     function solids(): readonly GjkSolid[] {
       const cached = readers.get(bone);
       if (cached !== undefined) return cached;
-      const segment: IAutoMoviePhysicalSegment | undefined = body.profile.segments.find((entry) => entry.bone === bone);
+      const segment: IAutoMoviePhysicalSegment | undefined = body.profile.segments.find(
+        (entry) => entry.bone === bone,
+      );
       const prepared: readonly GjkSolid[] = segment?.shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid) ?? [];
       readers.set(bone, prepared);
       return prepared;
     }
     const read: readonly GjkSolid[] = solids();
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP);
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      UP,
+    );
     return (bones) => {
       const placed = bones[index]!;
       let lowest: number = Infinity;
       const scored: IPalmBearingStation[] = [];
       for (const solid of read) {
-        const { points, radius } = solid({ position: placed.worldPosition, rotation: placed.worldRotation });
+        const { points, radius } = solid({
+          position: placed.worldPosition,
+          rotation: placed.worldRotation,
+        });
         for (const core of points) {
-          const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(core, normal, -radius);
+          const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+            core,
+            normal,
+            -radius,
+          );
           const height: number = AutoMovieEngineVector3.dot(point, normal);
           lowest = Math.min(lowest, height);
           scored.push({ point, height });
@@ -55,6 +65,8 @@ export function prepareHumanKeyedSupportBearing(
     };
   };
 }
+
+type GjkSolid = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid>;
 
 /** The palm bearing's world point and supporting height. */
 interface IPalmBearingStation {

@@ -37,7 +37,13 @@ export function useToolClock(
       { name: `contact${k}`, duration: period / 2 },
     );
   phases.push({ name: "recover", duration: travel });
-  const sequence: ReturnType<typeof motionClockSequence> = motionClockSequence(phases, filmTime);
+  const sequence: ReturnType<typeof motionClockSequence> = motionClockSequence(
+    phases,
+    filmTime,
+  );
   if (!sequence.success) return sequence;
-  return { ...sequence, value: motionMannerTime(sequence.value, modifiers, { holds: [] }) };
+  return {
+    ...sequence,
+    value: motionMannerTime(sequence.value, modifiers, { holds: [] }),
+  };
 }

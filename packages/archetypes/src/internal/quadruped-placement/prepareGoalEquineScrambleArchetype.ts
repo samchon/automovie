@@ -147,17 +147,21 @@ export function prepareGoalEquineScrambleArchetype(
     function land(): ReturnType<EquineScrambleReadLanding> {
       const placed: IAutoMovieTransform = window.place(time);
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          placed.translation,
-          AutoMovieEngineQuaternion.rotateVector(placed.rotation, neutral),
+        placed.translation,
+        AutoMovieEngineQuaternion.rotateVector(placed.rotation, neutral),
       );
       const result = ground.landing(point, placed.rotation);
-      return result.success ? result : {
-        ...result,
-        errors: result.errors.map((error): IAutoMovieArchetypeError => ({
-          ...error,
-          location: { filmTime: time, point, ...error.location },
-        })),
-      };
+      return result.success
+        ? result
+        : {
+            ...result,
+            errors: result.errors.map(
+              (error): IAutoMovieArchetypeError => ({
+                ...error,
+                location: { filmTime: time, point, ...error.location },
+              }),
+            ),
+          };
     }
     if (!fixedFooting) return land;
     const landing = land();
@@ -171,7 +175,10 @@ export function prepareGoalEquineScrambleArchetype(
     function path(): AutoMovieArchetype.IAdmission<IEquineScramblePath> {
       const opening = from();
       const closing = to?.();
-      const warnings: readonly IAutoMovieArchetypeError[] = [...(opening.warnings ?? []), ...(closing?.warnings ?? [])];
+      const warnings: readonly IAutoMovieArchetypeError[] = [
+        ...(opening.warnings ?? []),
+        ...(closing?.warnings ?? []),
+      ];
       const advisory = warnings.length === 0 ? {} : { warnings };
       if (!opening.success || closing?.success === false)
         return {

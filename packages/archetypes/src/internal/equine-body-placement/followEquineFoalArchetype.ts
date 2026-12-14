@@ -1,12 +1,12 @@
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -43,6 +43,9 @@ export function followEquineFoalArchetype<Id extends string, D extends string>(
   const timed = AutoMovieArchetypeTrajectory.timed(foal.archetype, samples);
   if (!timed.success) return timed;
   const followed = AutoMovieArchetypeQuadruped.ride(foal, timed.value);
-  const warnings: IAutoMovieArchetypeError[] = [...(timed.warnings ?? []), ...(followed.warnings ?? [])];
+  const warnings: IAutoMovieArchetypeError[] = [
+    ...(timed.warnings ?? []),
+    ...(followed.warnings ?? []),
+  ];
   return warnings.length === 0 ? followed : { ...followed, warnings };
 }

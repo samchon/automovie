@@ -1,8 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanFootBreadth,
   IAutoMovieHumanFootPart,
   IAutoMovieHumanToePart,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 

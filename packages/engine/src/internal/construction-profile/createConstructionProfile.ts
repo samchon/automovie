@@ -91,7 +91,11 @@ export function createConstructionProfile(
           { path: `definition.loops.${loop.id}.pieces.${piece.id}`, value: piece },
         );
       const retained = constructionProfileSurface(
-        source, definition.name, loop, piece, curve,
+        source,
+        definition.name,
+        loop,
+        piece,
+        curve,
       );
       if (!retained.success) return retained;
       const index: number = records.length;

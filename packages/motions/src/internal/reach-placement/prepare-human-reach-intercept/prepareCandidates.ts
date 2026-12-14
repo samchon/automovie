@@ -29,7 +29,9 @@ export function prepareCandidates(
       ? placed
       : [...placed, props.beneath];
   const posture: ReturnType<typeof prepareHumanBeneathObservation> | undefined =
-    beneath.length === 0 ? undefined : prepareHumanBeneathObservation({ ...context, beneath });
+    beneath.length === 0
+      ? undefined
+      : prepareHumanBeneathObservation({ ...context, beneath });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const toEntry: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> | undefined =
     posture === undefined && context.carrier === undefined
@@ -39,7 +41,9 @@ export function prepareCandidates(
           rotation: humanPostureHeading(entry),
         });
   return (t: number): IAutoMovieResult<readonly ICandidate[], IAutoMovieMotionError, null> => {
-    const observed: ReturnType<NonNullable<typeof posture>> | undefined = posture?.(t);
+    const observed: ReturnType<NonNullable<typeof posture>> | undefined = posture?.(
+      t,
+    );
     if (observed?.success === false) return observed;
     const carried: IAutoMovieMotionHumanPosture | undefined =
       observed?.value ?? context.carrier?.posture(t);
@@ -53,11 +57,19 @@ export function prepareCandidates(
     const warnings: IAutoMovieMotionError[] = [...(observed?.warnings ?? [])];
     const candidates: ICandidate[] = [];
     for (const arm of arms) {
-      const sample: ReturnType<IArm["read"]> = arm.read(point, relative, carried);
+      const sample: ReturnType<IArm["read"]> = arm.read(
+        point,
+        relative,
+        carried,
+      );
       if (!sample.success) return withContactWarnings(sample, { warnings });
       warnings.push(...(sample.warnings ?? []));
       candidates.push({ arm, time: t, point, reading: sample.value });
     }
-    return { success: true, value: candidates, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value: candidates,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   };
 }

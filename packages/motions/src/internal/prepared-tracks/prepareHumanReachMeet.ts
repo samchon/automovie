@@ -39,14 +39,17 @@ import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-h
 import {
   preparePlaceHumanHandSurface,
 } from "../hand-placement/preparePlaceHumanHandSurface";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { SIDES as HUMAN_HAND_SIDES } from "../reference-frames/SIDES";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { groupHumanKeyIndices } from "./groupHumanKeyIndices";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { groupHumanKeyIndices } from "./groupHumanKeyIndices";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
+import type { IFittedHumanLimbKey } from "./prepare-fit-human-limb-key/IFittedHumanLimbKey";
 import { CONTACT_TURNS } from "./prepare-human-reach-meet/CONTACT_TURNS";
 import type { IMeetKey } from "./prepare-human-reach-meet/IMeetKey";
 import type { IMeetPose } from "./prepare-human-reach-meet/IMeetPose";
@@ -57,9 +60,6 @@ import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { radiansHumanCurve } from "./radiansHumanCurve";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import type { IFittedHumanLimbKey } from "./prepare-fit-human-limb-key/IFittedHumanLimbKey";
 
 /**
  * Place the contact surfaces on one frame and prepare two keyed reaches.
@@ -239,7 +239,9 @@ export function prepareHumanReachMeet<Instant extends string>(
     );
     // The named palm socket meets the other hand at one authored point.
     // Its fingers still take the flat shape, independent of the socket.
-    const form: IAutoMovieMotionHumanHand.Shape = surface === "palm" ? "relaxed" : shape;
+    const form: IAutoMovieMotionHumanHand.Shape = surface === "palm"
+      ? "relaxed"
+      : shape;
     const local: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
       body,
       side,
@@ -283,7 +285,9 @@ export function prepareHumanReachMeet<Instant extends string>(
       const { time, bones, pose }: IMeetKey = keys[index]!;
       const hand: IAutoMovieResolvedBone = bones[handSlot]!;
       const key: IHumanLimbKey = {
-        type: "stop", time, pose,
+        type: "stop",
+        time,
+        pose,
         goal: {
           point: hand.worldPosition,
           rotation: hand.worldRotation,
@@ -327,59 +331,62 @@ export function prepareHumanReachMeet<Instant extends string>(
           seeds[i] = attempted.value;
         }
       }
-        const arm: IAutoMovieMotionHumanPreparedLimb = {
-          type: "limb",
-          limb,
-          start: 0,
-          end: trackEnd,
-          position: prepareHumanCurve({
-            type: "vector",
-            keys: stops.map(keyHumanLimbPoint),
-          }),
-          rotation: prepareHumanCurve({
-            type: "rotation",
-            keys: stops.map(({ time, goal }) => ({
-              type: "stop",
-              time,
-              value: goal.rotation,
-            })),
-          }),
-          swivel: angle((seed: IFittedHumanLimbKey): number => seed.swivel, true),
-          twist: angle((seed: IFittedHumanLimbKey): number => seed.twist ?? 0, false),
-        };
-        function angle(
+      const arm: IAutoMovieMotionHumanPreparedLimb = {
+        type: "limb",
+        limb,
+        start: 0,
+        end: trackEnd,
+        position: prepareHumanCurve({
+          type: "vector",
+          keys: stops.map(keyHumanLimbPoint),
+        }),
+        rotation: prepareHumanCurve({
+          type: "rotation",
+          keys: stops.map(({ time, goal }) => ({
+            type: "stop",
+            time,
+            value: goal.rotation,
+          })),
+        }),
+        swivel: angle((seed: IFittedHumanLimbKey): number => seed.swivel, true),
+        twist: angle(
+          (seed: IFittedHumanLimbKey): number => seed.twist ?? 0,
+          false,
+        ),
+      };
+      function angle(
           value: (seed: IFittedHumanLimbKey) => number,
           wrap: boolean,
         ): IAutoMovieMotionHumanPreparedCurve {
-          return radiansHumanCurve(
-            prepareHumanCurve({
-              type: "scalar",
-              angle: wrap,
-              keys: stops.map(({ time }, i) => ({
-                type: "stop",
-                time,
-                value: value(seeds[i]!),
-              })),
-            }),
-          );
-        }
-        const lay: ReturnType<typeof prepareLayPreparedLimb> =
+        return radiansHumanCurve(
+          prepareHumanCurve({
+            type: "scalar",
+            angle: wrap,
+            keys: stops.map(({ time }, i) => ({
+              type: "stop",
+              time,
+              value: value(seeds[i]!),
+            })),
+          }),
+        );
+      }
+      const lay: ReturnType<typeof prepareLayPreparedLimb> =
           prepareLayPreparedLimb(body, arm);
-        for (const { time, resting, posture } of keys) {
-          if (resting) continue;
-          const laid: IAutoMovieMotionHumanPosture = lay(time, [], posture);
-          const shown: IAutoMoviePose = assemble({
-            ...laid,
-            joints: { ...laid.joints, ...fingers },
-          }).pose;
-          const gap: number = AutoMovieEngineVector3.distance(
-            readPoint(material(shown)),
-            site.position,
-          );
+      for (const { time, resting, posture } of keys) {
+        if (resting) continue;
+        const laid: IAutoMovieMotionHumanPosture = lay(time, [], posture);
+        const shown: IAutoMoviePose = assemble({
+          ...laid,
+          joints: { ...laid.joints, ...fingers },
+        }).pose;
+        const gap: number = AutoMovieEngineVector3.distance(
+          readPoint(material(shown)),
+          site.position,
+        );
           // Give each hand half the budget so their mutual gap also stays
           // within the contact bound.
-          if (gap > touch.value / 2) {
-            refusal ??= toHumanMotionError({
+        if (gap > touch.value / 2) {
+          refusal ??= toHumanMotionError({
               performer: subject,
               kind: "reach",
               axis: "site",
@@ -388,21 +395,32 @@ export function prepareHumanReachMeet<Instant extends string>(
               reason: `the displayed surface misses the shared contact at ${time} s`,
               fix: "move or turn the site to where both hands can meet it",
             }, context.offset + time, site.position);
-            continue candidate;
-          }
+          continue candidate;
         }
-        return { success: true, value: arm, ...(notices.length === 0 ? {} : { warnings: notices }) };
+      }
+      return {
+        success: true,
+        value: arm,
+        ...(notices.length === 0 ? {} : { warnings: notices }),
+      };
     }
-    return withContactWarnings(refuseHumanMotion({
-      performer: subject,
-      kind: "reach",
-      axis: "site",
-      value: refusal!.value,
-      feasible: refusal!.feasible,
-      reason: `${subject}'s ${side} arm cannot meet the site: ${refusal!.reason}`,
-      fix: "move or turn the site to where both hands can reach it",
-      source: refusal!,
-    }, refusal?.location?.filmTime ?? context.offset + ready, site.position), { warnings: fixed });
+    return withContactWarnings(
+      refuseHumanMotion(
+        {
+          performer: subject,
+          kind: "reach",
+          axis: "site",
+          value: refusal!.value,
+          feasible: refusal!.feasible,
+          reason: `${subject}'s ${side} arm cannot meet the site: ${refusal!.reason}`,
+          fix: "move or turn the site to where both hands can reach it",
+          source: refusal!,
+        },
+        refusal?.location?.filmTime ?? context.offset + ready,
+        site.position,
+      ),
+      { warnings: fixed },
+    );
 
     function stop(key: IMeetKey, wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
       const { pose, time, bones }: IMeetKey = key;
@@ -427,18 +445,21 @@ export function prepareHumanReachMeet<Instant extends string>(
         wrist.point,
         bones[AutoMovieEngineBoneIndex.head]!.worldPosition,
       );
-      return { success: true, value: {
-        type: "stop",
-        time,
-        pose,
-        goal: {
-          ...wrist,
-          bend: pole === null
-            ? elbow
-            : AutoMovieEngineVector3.add(shoulder, pole),
-          reach: "exact",
+      return {
+        success: true,
+        value: {
+          type: "stop",
+          time,
+          pose,
+          goal: {
+            ...wrist,
+            bend: pole === null
+              ? elbow
+              : AutoMovieEngineVector3.add(shoulder, pole),
+            reach: "exact",
+          },
         },
-      } };
+      };
     }
   }
 }

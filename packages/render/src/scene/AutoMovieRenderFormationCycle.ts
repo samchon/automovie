@@ -97,13 +97,18 @@ export namespace AutoMovieRenderFormationCycle {
   export function bakeFormationCycle(
     input: IAutoMovieRenderBakeFormationCycleProps,
   ): IAutoMovieRenderFormationCycle | null {
-    const baked: ReturnType<typeof bakeFormationCycleImplementation> = bakeFormationCycleImplementation(input);
+    const baked: ReturnType<typeof bakeFormationCycleImplementation> = bakeFormationCycleImplementation(
+      input,
+    );
     if (baked.success) return baked.value;
     const error: Error = new Error(baked.errors[0]!.reason);
     reportSceneRetirement(
-      baked.value === null ? [] : [...baked.value.takes.values()].map(
-        (take: IAutoMovieRenderFormationCycleTake): (() => void) => (): void => take.texture.dispose(),
-      ),
+      baked.value === null
+        ? []
+        : [...baked.value.takes.values()].map(
+            (take: IAutoMovieRenderFormationCycleTake): (() => void) => (): void =>
+              take.texture.dispose(),
+          ),
       { error },
     );
     throw error;

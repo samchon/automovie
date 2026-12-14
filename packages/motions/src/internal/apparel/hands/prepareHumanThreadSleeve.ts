@@ -1,5 +1,3 @@
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineRigidTransform,
@@ -22,8 +20,10 @@ import type {
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { wardrobeCollar } from "../../wardrobe/wardrobeCollar";
 import { wardrobeSleeve } from "../../wardrobe/wardrobeSleeve";
 import type { HumanThreadInput } from "../overhead/HumanThreadInput";
@@ -69,7 +69,10 @@ function prepareSleeve(
     return refuseHumanMotion(wardrobeFinding(
       "opening", props.opening, `use the staged garment's ${side}SleeveOpening aperture`,
     ));
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.garment);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.garment,
+  );
   if (!binding.success) return binding;
   const reader: typeof binding.value = binding.value;
   if (reader.prop.soft !== undefined)

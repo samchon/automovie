@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Place the selected public course on the authored climb clock. */
 export function climbCourse(
@@ -23,12 +23,20 @@ export function climbCourse(
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
   const base: ReturnType<typeof AutoMovieMotionHumanBase.climb<"climb">> =
-    AutoMovieMotionHumanBase.climb(context, { phases, route, start: "start", end: "end" });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: !base.success && base.value !== null
-      ? { end: base.value.end, events: (): [] => [] }
-      : phases,
-    base,
-    parts: [],
-  }), clock);
+    AutoMovieMotionHumanBase.climb(context, {
+      phases,
+      route,
+      start: "start",
+      end: "end",
+    });
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: !base.success && base.value !== null
+        ? { end: base.value.end, events: (): [] => [] }
+        : phases,
+      base,
+      parts: [],
+    }),
+    clock,
+  );
 }

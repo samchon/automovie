@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanDefault,
@@ -24,8 +24,9 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
 import type { IMove } from "./IMove";
 import { INTERRUPTS } from "./INTERRUPTS";
 import type { Moved } from "./Moved";
@@ -37,7 +38,6 @@ import { elbowOf } from "./elbowOf";
 import { hangingPort } from "./hangingPort";
 import { restGoal } from "./restGoal";
 import { shapeOf } from "./shapeOf";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /*
  * Standing with the hands at rest places: in the front pockets, on the hips,
@@ -93,9 +93,17 @@ export function rest(
     context.params.right ?? "side";
   const admitted: ReturnType<typeof admit> = admit(left, right);
   if (!admitted.success) return admitted;
-  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? 2, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    context.params.hold ?? 2,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!held.success) return held;
   const hold: number = held.value;
   // Crossed arms are set together, before either moves, and once for both.
@@ -334,7 +342,10 @@ export function rest(
   const standing: ReturnType<typeof AutoMovieMotionHumanBase.stand> =
     context.carrier === undefined
       ? AutoMovieMotionHumanBase.stand(context, { phases })
-      : { success: true, value: AutoMovieMotionHumanBase.entered(context, { phases }) };
+      : {
+          success: true,
+          value: AutoMovieMotionHumanBase.entered(context, { phases }),
+        };
   if (!standing.success) return withContactWarnings(standing, admitted, held, { warnings }, timed);
   const base: IAutoMovieMotionHumanPreparedPart = standing.value;
   // Fit both closures against the same base and reaching parts the take plays.
@@ -407,16 +418,23 @@ export function rest(
             };
           },
         );
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    decisive: "placed",
-    parts: [
-      ...reaching,
-      ...wrapping,
-      ...(drops.length === 0 ? [] : [reportHumanVariations(drops)]),
-    ],
-    interrupts: INTERRUPTS,
-    overlay: true,
-  }), admitted, held, { warnings }, timed, standing);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      decisive: "placed",
+      parts: [
+        ...reaching,
+        ...wrapping,
+        ...(drops.length === 0 ? [] : [reportHumanVariations(drops)]),
+      ],
+      interrupts: INTERRUPTS,
+      overlay: true,
+    }),
+    admitted,
+    held,
+    { warnings },
+    timed,
+    standing,
+  );
 }

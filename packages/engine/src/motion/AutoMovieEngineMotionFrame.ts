@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IAt } from "../internal/motion-frame/IAt";

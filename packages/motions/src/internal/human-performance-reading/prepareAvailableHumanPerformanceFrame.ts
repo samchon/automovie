@@ -35,6 +35,9 @@ export function prepareAvailableHumanPerformanceFrame(
     if (placed.success) return { ...placed, value: frame(placed.value, channels) };
     // An unresolved future has no action to sample. Keep the last placed
     // posture for the preview, without extending it through an idle interval.
-    return { ...placed, value: frame(person.segments.at(-1)?.end ?? 0, channels) };
+    return {
+      ...placed,
+      value: frame(person.segments.at(-1)?.end ?? 0, channels),
+    };
   };
 }

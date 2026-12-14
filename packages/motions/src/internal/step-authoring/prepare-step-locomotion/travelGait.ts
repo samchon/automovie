@@ -10,13 +10,13 @@ import type {
 
 import { WALK_FROUDE } from "../../gait-admission/WALK_FROUDE";
 import { runGait } from "../../gait-admission/runGait";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { HUMAN_GAIT_SNEAK } from "../../locomotion/HUMAN_GAIT_SNEAK";
 import { WALK_FACING_BACKWARD } from "../../locomotion/WALK_FACING_BACKWARD";
 import { prepareHumanGaitSneaking } from "../../locomotion/prepareHumanGaitSneaking";
 import { walkWalking } from "../../locomotion/walkWalking";
-import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Select the existing walking or running gait at the body's requested pace. */
 export function travelGait(
@@ -48,8 +48,8 @@ export function travelGait(
       success: true,
       value: profile !== undefined && pace !== undefined
         ? {
-          ...walking,
-          froude: walking.froude * WALK_FROUDE[pace] / WALK_FROUDE.normal,
+            ...walking,
+            froude: walking.froude * WALK_FROUDE[pace] / WALK_FROUDE.normal,
           }
         : walking,
     };

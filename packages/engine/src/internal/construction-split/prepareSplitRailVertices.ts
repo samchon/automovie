@@ -1,4 +1,9 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidCycle, IAutoMovieSolidMesh } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidCycle,
+  IAutoMovieSolidMesh,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
@@ -27,10 +32,21 @@ export function prepareSplitRailVertices(
     const point = surface.jet(station.value, phase);
     if (!point.success) return point;
     chart.push([station.value, phase]);
-    indices.push(AutoMovieEngineSolidMeshWrite.vertex(mesh, point.value.p, owner, station.value, phase));
+    indices.push(
+      AutoMovieEngineSolidMeshWrite.vertex(
+        mesh,
+        point.value.p,
+        owner,
+        station.value,
+        phase,
+      ),
+    );
   }
   const phase: number = phases[0]! + Math.sign(phases.at(-1)! - phases[0]!) * turn;
   const closing = child.rail.at(phase);
   if (!closing.success) return closing;
-  return { ...closing, value: { indices, chart, closing: [closing.value, phase] } };
+  return {
+    ...closing,
+    value: { indices, chart, closing: [closing.value, phase] },
+  };
 }

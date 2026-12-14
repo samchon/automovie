@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanPropReader,
@@ -18,12 +18,12 @@ import {
 import {
   AutoMovieMotionHumanObject,
 } from "../../../perform/AutoMovieMotionHumanObject";
-import { FORWARD } from "../../reference-frames/FORWARD";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { FORWARD } from "../../reference-frames/FORWARD";
+import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import type { ISeat } from "./ISeat";
 import { at } from "./at";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 
 /**
  * Resolve a named seat on the staged prop: a level, bounded seat below 0.4 of
@@ -37,9 +37,14 @@ export function seated(
 ): IAutoMovieResult<ISeat, IAutoMovieMotionError, null> {
   const ref: IAutoMovieMotionHumanAssistedTransfer.ISeatReference =
     context.params[end];
-  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, ref.prop);
+  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    ref.prop,
+  );
   if (reader === undefined) return refuse(ref.prop, "the named seat carrier is absent");
-  const affordances: IAutoMovieAffordance[] = [...(reader.prop.affordances ?? [])];
+  const affordances: IAutoMovieAffordance[] = [
+    ...(reader.prop.affordances ?? []),
+  ];
   const found: IAutoMovieAffordance | undefined = affordances.find(
     (a: IAutoMovieAffordance): boolean =>
       a.id === ref.point && a.kind === "seat",
@@ -77,7 +82,10 @@ export function seated(
   const along: number = ref.along ?? 0;
   if (Math.abs(along) >= found.width / 2)
     return withContactWarnings(refuse(along, "the requested seated station lies beyond the edge"), opening);
-  const prepared: ReturnType<typeof AutoMovieMotionHumanObject.prepareSeat> = AutoMovieMotionHumanObject.prepareSeat({ affordances }, ref.point);
+  const prepared: ReturnType<typeof AutoMovieMotionHumanObject.prepareSeat> = AutoMovieMotionHumanObject.prepareSeat(
+    { affordances },
+    ref.point,
+  );
   if (!prepared.success)
     return withContactWarnings({
       ...prepared,
@@ -86,25 +94,34 @@ export function seated(
         location: { ...error.location, filmTime: context.offset, point: frame.position, subject: ref.prop },
       })),
     }, opening);
-  const record: IAutoMovieMotionHumanSeated.ISeat = prepared.value(reader.frame(context.offset));
+  const record: IAutoMovieMotionHumanSeated.ISeat = prepared.value(
+    reader.frame(context.offset),
+  );
   const edge: IAutoMovieVector3 = at(frame, { x: along, y: 0, z: 0 });
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, FORWARD);
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    frame.rotation,
+    FORWARD,
+  );
   const heading: number =
     (Math.atan2(forward.x, forward.z) *
       180) /
     Math.PI;
-  return withContactWarnings({
-    success: true,
-    value: {
-      site,
-      frame,
-      along,
-      station: Math.min(found.depth / 2, context.body.measure.stature * 0.1),
-      turn: ((heading - context.entry.posture.yaw + 540) % 360) - 180,
-      edge,
-      seat: { ...record, at: edge },
+  return withContactWarnings(
+    {
+      success: true,
+      value: {
+        site,
+        frame,
+        along,
+        station: Math.min(found.depth / 2, context.body.measure.stature * 0.1),
+        turn: ((heading - context.entry.posture.yaw + 540) % 360) - 180,
+        edge,
+        seat: { ...record, at: edge },
+      },
     },
-  }, opening, prepared);
+    opening,
+    prepared,
+  );
 
   function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {

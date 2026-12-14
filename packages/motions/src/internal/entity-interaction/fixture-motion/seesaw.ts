@@ -1,5 +1,3 @@
-import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
-import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
@@ -11,7 +9,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
+import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
 import type { IRock } from "./seesaw-operations/IRock";
 import { beamStops } from "./seesaw-operations/beamStops";
 import { spaced } from "./seesaw-operations/spaced";
@@ -34,7 +34,9 @@ export function seesaw<Link extends string>(
   if (refused !== null) return refuseFixture(props, "seesaw", props.settle, refused);
   const spacing = spaced(props);
   const { settle, rock, limit } = props;
-  const pushes: readonly number[] = spacing === null ? props.pushes : props.pushes.slice(0, spacing.index);
+  const pushes: readonly number[] = spacing === null
+    ? props.pushes
+    : props.pushes.slice(0, spacing.index);
   // Prepare each rock's starting side. A read needs only the latest rock.
   const rocks: IRock[] = [
     { start: settle, from: 0, to: limit },
@@ -82,5 +84,7 @@ export function seesaw<Link extends string>(
         ),
       ],
   };
-  return spacing === null ? { success: true, value } : refuseFixture(props, "seesaw", spacing.value, spacing, value);
+  return spacing === null
+    ? { success: true, value }
+    : refuseFixture(props, "seesaw", spacing.value, spacing, value);
 }

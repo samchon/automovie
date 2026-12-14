@@ -10,9 +10,6 @@ import type {
 import { AutoMovieMotionHumanCue } from "../../perform/AutoMovieMotionHumanCue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
-/** Quick-time infantry march cadence in beats per minute (US Army TC 3-21.5). */
-const QUICK_TIME_BPM: number = 120;
-
 /**
  * Prepare a synchronized infantry line-volley cue package:
  * - `drum`: beat/downbeat cadence track from `AutoMovieMotionHumanCue.beats`
@@ -120,3 +117,6 @@ export function prepareHumanRifleVolleyTrack(props: {
     ...(warnings.length === 0 ? {} : { warnings }),
   };
 }
+
+/** Quick-time infantry march cadence in beats per minute (US Army TC 3-21.5). */
+const QUICK_TIME_BPM: number = 120;

@@ -1,24 +1,18 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 export function straightConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.IStraightInput,
 ): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError, null> {
-  const pa = input.host.jet(
-    input.station,
-    input.seam.startPhaseRad,
-  );
-  const pb = input.host.jet(
-    input.station,
-    input.seam.endPhaseRad,
-  );
+  const pa = input.host.jet(input.station, input.seam.startPhaseRad);
+  const pb = input.host.jet(input.station, input.seam.endPhaseRad);
   if (!pa.success) return pa;
   if (!pb.success) return pb;
   const A: AutoMovieVector3Tuple = pa.value.p;

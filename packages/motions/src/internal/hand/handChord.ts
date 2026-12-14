@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
-import { pressing } from "./pressing";
-import type { IChordAudit } from "./IChordAudit";
-import { surfaceOf } from "./surfaceOf";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IChordAudit } from "./IChordAudit";
+import { pressing } from "./pressing";
+import { surfaceOf } from "./surfaceOf";
 
 /**
  * Presses several fingertips of one hand down at once, each on its own key or
@@ -29,10 +29,12 @@ export function handChord<Instant extends string>(
       fix: "name at least one key",
     }, context.offset);
   const filmTime: number = context.offset + props.phases.time(props.time);
-  const digits: IChordAudit["digits"] = props.keys.map((key: IAutoMovieMotionHumanHand.IChordKey) => ({
-    digit: `${props.side}${surfaceOf(key.digit).digit}` as AutoMovieHumanDigit,
-    surface: key.digit,
-  }));
+  const digits: IChordAudit["digits"] = props.keys.map(
+    (key: IAutoMovieMotionHumanHand.IChordKey) => ({
+      digit: `${props.side}${surfaceOf(key.digit).digit}` as AutoMovieHumanDigit,
+      surface: key.digit,
+    }),
+  );
   const used: Map<AutoMovieHumanDigit, number> = new Map();
   for (const [index, { digit, surface }] of digits.entries()) {
     if (used.has(digit))

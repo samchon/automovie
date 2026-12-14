@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { IQuadrupedFootingGeometry } from "./IQuadrupedFootingGeometry";
 

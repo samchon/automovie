@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -22,33 +22,47 @@ export function waterGlide(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { approach, duration, feet, grips, pull, crouch }: AutoMovieMotionHumanVehicleRiding.IWaterGlide = context.params;
   for (const side of ["left", "right"] as const) {
-    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: `grips.${side}` });
+    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+      context,
+      { side, axis: `grips.${side}` },
+    );
     if (!free.success) return free;
   }
-  const clock: ReturnType<typeof approachClock<typeof cue>> = approachClock(context, approach, duration, cue);
+  const clock: ReturnType<typeof approachClock<typeof cue>> = approachClock(
+    context,
+    approach,
+    duration,
+    cue,
+  );
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanBase.glide> = AutoMovieMotionHumanBase.glide(context, {
-    phases,
-    on: { type: "deck", feet, pull },
-    ...(crouch === undefined ? {} : { crouch }),
-  });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanBase.glide> = AutoMovieMotionHumanBase.glide(
+    context,
+    {
+      phases,
+      on: { type: "deck", feet, pull },
+      ...(crouch === undefined ? {} : { crouch }),
+    },
+  );
   if (!prepared.success) return withContactWarnings(prepared.value === null
     ? { ...prepared, value: null }
     : AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases: { end: prepared.value.end, events: () => [] }, base: prepared, parts: [],
       }), clock);
   const base: typeof prepared.value = prepared.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: prepared,
-    parts: gripPair(
-      AutoMovieMotionHumanAuthoring.over(context, [base]),
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      grips,
-      cue,
-      base,
-    ),
-    decisive: cue,
-  }), clock);
+      base: prepared,
+      parts: gripPair(
+        AutoMovieMotionHumanAuthoring.over(context, [base]),
+        phases,
+        grips,
+        cue,
+        base,
+      ),
+      decisive: cue,
+    }),
+    clock,
+  );
 }

@@ -7,6 +7,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
@@ -28,13 +29,15 @@ export function validateInitialPropMounts(
     if (mounted === undefined) return -1;
     const parent: number | undefined = index.get(mounted.prop);
     if (parent !== undefined) return parent;
-    errors.push(toHumanMotionError({
-      kind: "participant",
-      axis: `props.${subject}.mounted.prop`,
-      value: mounted.prop,
-      reason: `no prop is named ${mounted.prop}`,
-      fix: "name a prop declared in this performance",
-    }));
+    errors.push(
+      toHumanMotionError({
+        kind: "participant",
+        axis: `props.${subject}.mounted.prop`,
+        value: mounted.prop,
+        reason: `no prop is named ${mounted.prop}`,
+        fix: "name a prop declared in this performance",
+      }),
+    );
     return -1;
   });
   // One marks the current traversal, and two marks a chain already admitted.
@@ -45,15 +48,17 @@ export function validateInitialPropMounts(
     while (place >= 0 && traced[place] !== 2) {
       const prop: IAutoMovieMotionHumanProp = props[place]!;
       if (traced[place] === 1) {
-        errors.push(toHumanMotionError({
-          kind: "parameter",
-          axis: `props.${prop.subject}.mounted`,
-          value: [...path, place].map(
-            (i: number): string => props[i]!.subject,
-          ),
-          reason: `initial mounts return to ${prop.subject}`,
-          fix: "break the chain at a prop with an independent placement",
-        }));
+        errors.push(
+          toHumanMotionError({
+            kind: "parameter",
+            axis: `props.${prop.subject}.mounted`,
+            value: [...path, place].map(
+              (i: number): string => props[i]!.subject,
+            ),
+            reason: `initial mounts return to ${prop.subject}`,
+            fix: "break the chain at a prop with an independent placement",
+          }),
+        );
         parents[place] = -1;
         break;
       }
@@ -64,19 +69,23 @@ export function validateInitialPropMounts(
     for (const slot of path) traced[slot] = 2;
   }
 
-  const value: readonly IAutoMovieMotionHumanProp[] = props.map((prop, i): IAutoMovieMotionHumanProp => {
-    const mount: IAutoMovieMotionHumanProp.IMounted | undefined = prop.mounted;
-    if (mount === undefined) return prop;
-    const parent = props[parents[i]!];
-    if (parent !== undefined) {
-      const admission = admit(prop, mount, parent);
-      if (admission === null) return prop;
-      errors.push(admission);
-    }
-    const { mounted: _omitted, ...placed } = prop;
-    return placed;
-  });
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  const value: readonly IAutoMovieMotionHumanProp[] = props.map(
+    (prop, i): IAutoMovieMotionHumanProp => {
+      const mount: IAutoMovieMotionHumanProp.IMounted | undefined = prop.mounted;
+      if (mount === undefined) return prop;
+      const parent = props[parents[i]!];
+      if (parent !== undefined) {
+        const admission = admit(prop, mount, parent);
+        if (admission === null) return prop;
+        errors.push(admission);
+      }
+      const { mounted: _omitted, ...placed } = prop;
+      return placed;
+    },
+  );
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 
   function admit(
     prop: IAutoMovieMotionHumanProp,

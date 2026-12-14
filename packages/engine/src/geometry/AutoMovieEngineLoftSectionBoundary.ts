@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftViewRead,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 

@@ -21,17 +21,28 @@ export function prepareHumanTetherLine(
   tether: IAutoMovieMotionHumanTether,
 ): IAutoMovieResult<IAutoMovieMotionHumanPerformanceState.ITethered, IAutoMovieMotionError, null> {
   const { length }: IAutoMovieMotionHumanTether = tether;
-  const near: ReturnType<typeof prepareHumanTetherPoint> = prepareHumanTetherPoint(source.prop, tether.from);
-  const target: ReturnType<typeof findHumanProp> = findHumanProp(self, tether.to.prop);
+  const near: ReturnType<typeof prepareHumanTetherPoint> = prepareHumanTetherPoint(
+    source.prop,
+    tether.from,
+  );
+  const target: ReturnType<typeof findHumanProp> = findHumanProp(
+    self,
+    tether.to.prop,
+  );
   const destination: ReturnType<typeof readDeclaredHumanTetherProp> =
     readDeclaredHumanTetherProp(target, tether.to.prop);
   const far: ReturnType<typeof prepareHumanTetherPoint> = destination.success
     ? prepareHumanTetherPoint(destination.value, tether.to.point)
     : destination;
-  const out: ReturnType<typeof prepareHumanTetherLength> = prepareHumanTetherLength(tether);
+  const out: ReturnType<typeof prepareHumanTetherLength> = prepareHumanTetherLength(
+    tether,
+  );
   const driver: ReturnType<typeof readDeclaredHumanTetherProp> | undefined = length.kind === "free"
     ? undefined
-    : readDeclaredHumanTetherProp(findHumanProp(self, length.articulation.prop), length.articulation.prop);
+    : readDeclaredHumanTetherProp(
+        findHumanProp(self, length.articulation.prop),
+        length.articulation.prop,
+      );
   if (!near.success || !far.success || !out.success || driver?.success === false)
     return {
       success: false, value: null,

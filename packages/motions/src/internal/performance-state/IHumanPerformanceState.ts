@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPerformanceState,
+} from "@automovie/interface";
 
 import type { IHumanPerformanceIndex } from "../action-placement/IHumanPerformanceIndex";
 import type { IHumanPlacementBasis } from "../frame-composition/IHumanPlacementBasis";

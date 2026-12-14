@@ -13,12 +13,12 @@ import { HUMAN_VARIATION_STROKES as STROKES } from "./HUMAN_VARIATION_STROKES";
 import type { IHumanSubmovementSpan } from "./IHumanSubmovementSpan";
 import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
 import { humanSubmovement } from "./humanSubmovement";
+import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
 import { positiveHumanVariationFinding } from "./positiveHumanVariationFinding";
 import { prepareHumanVariationInstance as prepareInstance } from "./prepareHumanVariationInstance";
 import { prepareHumanVariationLaw as prepareLaw } from "./prepareHumanVariationLaw";
 import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
-import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
 
 /** Partition an admitted movement into timed correction strokes. */
 export function varyHumanSubmovements(

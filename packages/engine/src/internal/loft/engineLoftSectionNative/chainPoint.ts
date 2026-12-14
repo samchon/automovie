@@ -26,7 +26,11 @@ export function chainPoint(
         "The split-quarter chain has no admitted phase reading.",
         { path: "$input.phase", value: phi },
       );
-    const direction: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> = towards(at.point);
-    return direction.success ? { ...direction, value: direction.value.p } : direction;
+    const direction: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> = towards(
+      at.point,
+    );
+    return direction.success
+      ? { ...direction, value: direction.value.p }
+      : direction;
   };
 }

@@ -24,7 +24,6 @@ export function appendNested(
     );
   }
 
-  if (!validation.success)
-    for (const error of validation.errors) append(error);
+  if (!validation.success) for (const error of validation.errors) append(error);
   for (const warning of validation.warnings ?? []) append(warning);
 }

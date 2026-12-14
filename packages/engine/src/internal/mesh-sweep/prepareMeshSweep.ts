@@ -74,18 +74,19 @@ export function prepareMeshSweep(
   const rings: ISweepMeshRing[] = [];
   for (const [r, u] of rows.entries()) {
     const row: ISweepSectionRow = surface.prepareRow(u, false);
-    const first: IAutoMovieSweepSection.IPoint = row.shape(
-      parameters[0]![0]!,
-    );
+    const first: IAutoMovieSweepSection.IPoint = row.shape(parameters[0]![0]!);
     const scale: number = surface.scale(u);
     const loops: IAutoMovieProfilePoint[][] = parameters.map(
       (ts: number[], l: number): IAutoMovieProfilePoint[] =>
-        ts.map(
-          (t: number, k: number): IAutoMovieProfilePoint =>
-            scalePoint(l === 0 && k === 0 ? first : row.shape(t, l), scale),
+        ts.map((t: number, k: number): IAutoMovieProfilePoint =>
+          scalePoint(l === 0 && k === 0 ? first : row.shape(t, l), scale),
         ),
     );
-    const admitted = canonicalRegion(loops[0]!, loops.slice(1), `sweep mesh ring ${r}`);
+    const admitted = canonicalRegion(
+      loops[0]!,
+      loops.slice(1),
+      `sweep mesh ring ${r}`,
+    );
     if (!admitted.success)
       return {
         ...admitted,
@@ -96,8 +97,9 @@ export function prepareMeshSweep(
       };
     const plan: Omit<IAutoMovieRegionTriangulation, "triangles"> = admitted.value;
     const frame: IAutoMovieSweepFrame = surface.frame(u);
-    const winding: number[] = loops.map((loop: IAutoMovieProfilePoint[]): number =>
-      Math.sign(measurePlanarArea(loop)),
+    const winding: number[] = loops.map(
+      (loop: IAutoMovieProfilePoint[]): number =>
+        Math.sign(measurePlanarArea(loop)),
     );
     if (r > 0)
       for (const [loop, sign] of winding.entries())
@@ -110,12 +112,11 @@ export function prepareMeshSweep(
       along: u * length,
       winding,
       plan,
-      points: plan.points.map(
-        (p: IAutoMovieProfilePoint): IAutoMovieVector3 =>
-          add(
-            frame.origin,
-            add(scaleVector(frame.x, p.x), scaleVector(frame.y, p.y)),
-          ),
+      points: plan.points.map((p: IAutoMovieProfilePoint): IAutoMovieVector3 =>
+        add(
+          frame.origin,
+          add(scaleVector(frame.x, p.x), scaleVector(frame.y, p.y)),
+        ),
       ),
     });
   }

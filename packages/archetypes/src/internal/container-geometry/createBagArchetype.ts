@@ -1,13 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BAG_HANDLE } from "./BAG_HANDLE";
 import { BAG_LOADS } from "./BAG_LOADS";
 import { BAG_MODELS } from "./BAG_MODELS";
@@ -16,8 +18,6 @@ import { BAG_UNITS } from "./BAG_UNITS";
 import { BAG_WALL } from "./BAG_WALL";
 import type { IBagModel } from "./IBagModel";
 import type { IBagPull } from "./IBagPull";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A carried bag: a tote open at the top with handles and a shoulder strap, its

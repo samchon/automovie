@@ -13,20 +13,20 @@ import type {
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "../human-reaction/fall/prepare-human-fall/IHumanFallPath";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "../human-reaction/fall/prepare-human-fall/IHumanFallPath";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { admitHumanKeyCurve } from "./admitHumanKeyCurve";
+import type { IRotationKeyTrack } from "./i-human-key-track/IRotationKeyTrack";
+import type { IVectorKeyTrack } from "./i-human-key-track/IVectorKeyTrack";
 import type { IShape } from "./prepare-human-fall-part/IShape";
 import { matchInstant } from "./prepare-human-fall-part/matchInstant";
 import { preparePosition } from "./prepare-human-fall-part/preparePosition";
 import { sameInstant } from "./prepare-human-fall-part/sameInstant";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { admitHumanKeyCurve } from "./admitHumanKeyCurve";
 import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
-import type { IRotationKeyTrack } from "./i-human-key-track/IRotationKeyTrack";
-import type { IVectorKeyTrack } from "./i-human-key-track/IVectorKeyTrack";
 
 /** Place the fall and its airborne shape keys on the action clock. */
 export function prepareHumanFallPart<Instant extends string>(
@@ -41,12 +41,19 @@ export function prepareHumanFallPart<Instant extends string>(
   const inflated: number | undefined = path.inflated === undefined
     ? undefined
     : start + path.inflated;
-  const opening: ReturnType<typeof readHumanValidation<number | undefined>> = readHumanValidation(context, (): number | undefined =>
-    props.open === undefined ? undefined : phases.time(props.open));
+  const opening: ReturnType<typeof readHumanValidation<number | undefined>> = readHumanValidation(
+    context,
+    (): number | undefined =>
+      props.open === undefined ? undefined : phases.time(props.open),
+  );
   if (!opening.success) return opening;
   const open: number | undefined = opening.value;
-  const canopyOpened: number | undefined = path.landed !== false ? open
-    : path.opened === undefined ? (inflated === undefined ? undefined : start + path.measure.open)
+  const canopyOpened: number | undefined = path.landed !== false
+    ? open
+    : path.opened === undefined
+      ? inflated === undefined
+        ? undefined
+        : start + path.measure.open
       : start + path.opened;
   if (path.landed !== false && (inflated !== undefined || open !== undefined)) {
     const matched: ReturnType<typeof matchInstant> = matchInstant(
@@ -56,13 +63,20 @@ export function prepareHumanFallPart<Instant extends string>(
     );
     if (!matched.success) return matched;
   }
-  const touchdown: ReturnType<typeof matchInstant> = matchInstant("end", end, start + path.measure.land);
+  const touchdown: ReturnType<typeof matchInstant> = matchInstant(
+    "end",
+    end,
+    start + path.measure.land,
+  );
   if (!touchdown.success) return touchdown;
 
   let previous: number = -Infinity;
   const shapes: IShape[] = [];
   for (const [index, key] of (props.keys ?? []).entries()) {
-    const reading: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, (): number => phases.time(key.time));
+    const reading: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(
+      context,
+      (): number => phases.time(key.time),
+    );
     if (!reading.success) return reading;
     const time: number = reading.value;
     if (path.landed === false && time > end) continue;
@@ -128,9 +142,18 @@ export function prepareHumanFallPart<Instant extends string>(
     for (const bone of Object.keys(joints) as AutoMovieHumanoidBone[]) bones.add(bone);
   const rotation: IRotationKeyTrack = {
     type: "rotation",
-    keys: shapes.map(({ time, type, heading }: IShape): AutoMovieEngineMotionKeyCurve.IRotationKey => ({ time, type, value: heading })),
+    keys: shapes.map(
+      ({ time, type, heading }: IShape): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+        time,
+        type,
+        value: heading,
+      }),
+    ),
   };
-  const heading: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(rotation, context);
+  const heading: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(
+    rotation,
+    context,
+  );
   const errors: IAutoMovieMotionError[] = [
     ...(placed.success ? [] : placed.errors),
     ...(heading.success ? [] : heading.errors),
@@ -140,12 +163,17 @@ export function prepareHumanFallPart<Instant extends string>(
   for (const bone of bones) {
     const angles: IVectorKeyTrack = {
       type: "vector",
-      keys: shapes.map(({ time, type, joints }: IShape): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-        const [x, y, z]: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
-        return { time, type, value: { x, y, z } };
-      }),
+      keys: shapes.map(
+        ({ time, type, joints }: IShape): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          const [x, y, z]: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
+          return { time, type, value: { x, y, z } };
+        },
+      ),
     };
-    const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(angles, context);
+    const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(
+      angles,
+      context,
+    );
     warnings.push(...(read.warnings ?? []));
     if (!read.success) errors.push(...read.errors);
     else joints.push(prepareHumanJointTrack({
@@ -173,5 +201,12 @@ export function prepareHumanFallPart<Instant extends string>(
     ...(placed.success && path.landed !== false ? { ends: { kind: "airborne" } } : {}),
     flights: 1,
   });
-  return withContactWarnings({ ...placed, value, warnings }, opening, touchdown, curve, placed, heading);
+  return withContactWarnings(
+    { ...placed, value, warnings },
+    opening,
+    touchdown,
+    curve,
+    placed,
+    heading,
+  );
 }

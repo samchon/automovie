@@ -9,10 +9,10 @@ import type {
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
+import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { latency as humanResponseLatency } from "../seeded-variation/human-response/latency";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
-import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 
 /**
  * Draw latency on the action occurrence's seeded stream. A same-occurrence

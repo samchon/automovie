@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -8,10 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { readAdmittedHumanPosture } from "../reference-frames/readAdmittedHumanPosture";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
+import { readAdmittedHumanPosture } from "../reference-frames/readAdmittedHumanPosture";
 
 /** Read the prop from the hand turning it while planning the incoming grip. */
 export function withTurningProp(
@@ -22,16 +22,25 @@ export function withTurningProp(
 ): IAutoMovieMotionHumanActionContext {
   const under: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [turn]);
-  const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(under, end);
+  const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+    under,
+    end,
+  );
   const held: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
     context, { type: "held", prop },
   )(readAdmittedHumanPosture(beneath)).pose;
-  const moving: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(context, { type: "held", prop });
+  const moving: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
+    context,
+    { type: "held", prop },
+  );
   function observe(film: number): ReturnType<typeof moving.at> {
     const t: number = film - context.offset;
     const posture: ReturnType<typeof beneath> = beneath(t);
     if (!posture.success) return posture;
-    return withContactWarnings(moving.at((): typeof posture.value => posture.value, t), posture);
+    return withContactWarnings(
+      moving.at((): typeof posture.value => posture.value, t),
+      posture,
+    );
   }
   const before: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const frame: IAutoMovieMotionHumanPropReader["frame"] =

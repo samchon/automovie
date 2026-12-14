@@ -56,5 +56,9 @@ export function solve(
     : { warnings: result.warnings.map(mirrorHumanArmRefusal) };
   return result.success
     ? { ...result, ...warnings }
-    : { ...result, ...warnings, errors: result.errors.map(mirrorHumanArmRefusal) };
+    : {
+        ...result,
+        ...warnings,
+        errors: result.errors.map(mirrorHumanArmRefusal),
+      };
 }

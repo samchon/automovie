@@ -36,10 +36,8 @@ export function createProjectileArchetype(
     >
   > = {
     ball: (p, s) => AutoMovieArchetypeStageBallProp.create(p, s),
-    arrow: (p, s) =>
-      createStageShaftTokenArchetype({ ...p, kind: "arrow" }, s),
-    bolt: (p, s) =>
-      createStageShaftTokenArchetype({ ...p, kind: "bolt" }, s),
+    arrow: (p, s) => createStageShaftTokenArchetype({ ...p, kind: "arrow" }, s),
+    bolt: (p, s) => createStageShaftTokenArchetype({ ...p, kind: "bolt" }, s),
     roundShot: createStageRoundPropArchetype,
     grenade: (p, s) => AutoMovieArchetypeStageGrenadeProp.create(p, s),
     cartridge: (p, s) => AutoMovieArchetypeStageCartridgeProp.create(p, s),

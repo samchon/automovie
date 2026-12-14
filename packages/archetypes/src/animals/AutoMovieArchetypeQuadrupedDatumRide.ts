@@ -130,15 +130,27 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
       raise(ride.frame(id, seconds)),
     ...(ride.read === undefined ? {} : { read: readWorld }),
   };
-  const warnings = [...(footing.warnings ?? []), ...(start.warnings ?? []), ...(prepared.warnings ?? [])];
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  const warnings = [
+    ...(footing.warnings ?? []),
+    ...(start.warnings ?? []),
+    ...(prepared.warnings ?? []),
+  ];
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 
   function readWorld(seconds: number): AutoMovieArchetypeRide.IReading<Affordance, Dimension> {
-    const reading: AutoMovieArchetypeRide.IReading<Affordance, Dimension> = ride.read!(seconds);
+    const reading: AutoMovieArchetypeRide.IReading<Affordance, Dimension> = ride.read!(
+      seconds,
+    );
     return {
       sample: {
-        get archetype(): AutoMovieArchetype<Affordance, Dimension> { return reading.sample.archetype; },
-        get articulation(): AutoMovieArchetypeRide.ISample<Affordance, Dimension>["articulation"] { return reading.sample.articulation; },
+        get archetype(): AutoMovieArchetype<Affordance, Dimension> {
+          return reading.sample.archetype;
+        },
+        get articulation(): AutoMovieArchetypeRide.ISample<Affordance, Dimension>["articulation"] {
+          return reading.sample.articulation;
+        },
         trajectory: reading.sample.trajectory,
         placement: raise(reading.sample.placement),
       },

@@ -35,11 +35,19 @@ export function prepareStretchStandingShift(
     );
   }
   const under: IAutoMovieVector3 = middle(side);
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(under, middle(away));
-  const centre: IAutoMovieVector3 = AutoMovieMotionHumanBalance.prepareCentre(context)({
-    posture: context.entry.posture,
-  }).centre;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(under, centre);
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    under,
+    middle(away),
+  );
+  const centre: IAutoMovieVector3 = AutoMovieMotionHumanBalance.prepareCentre(context)(
+    {
+      posture: context.entry.posture,
+    },
+  ).centre;
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    under,
+    centre,
+  );
   const distance: number = Math.max(
     0,
     AutoMovieEngineVector3.dot(
@@ -65,4 +73,3 @@ export function prepareStretchStandingShift(
     },
   };
 }
-

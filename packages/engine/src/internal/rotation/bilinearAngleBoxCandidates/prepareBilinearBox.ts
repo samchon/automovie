@@ -92,8 +92,12 @@ export function prepareBilinearBox(
       const px: number = sign * py + intercept;
       appendTightPair(
         points,
-        Math.abs(px) <= 1024 ? liftTightX(anchorX, px) : (liftX(anchorX, px) ?? null),
-        Math.abs(py) <= 1024 ? liftTightY(anchorY, py) : (liftY(anchorY, py) ?? null),
+        Math.abs(px) <= 1024
+          ? liftTightX(anchorX, px)
+          : (liftX(anchorX, px) ?? null),
+        Math.abs(py) <= 1024
+          ? liftTightY(anchorY, py)
+          : (liftY(anchorY, py) ?? null),
       );
     }
     return true;

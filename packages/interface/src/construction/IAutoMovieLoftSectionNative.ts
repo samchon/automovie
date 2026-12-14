@@ -1,6 +1,6 @@
-import type { AutoMovieVector2Tuple } from "../geometry/AutoMovieVector2Tuple";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { AutoMovieVector2Tuple } from "../geometry/AutoMovieVector2Tuple";
 import type { IAutoMovieLoftSectionPhase } from "./IAutoMovieLoftSectionPhase";
 
 /**

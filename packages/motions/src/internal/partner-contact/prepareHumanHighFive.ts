@@ -12,11 +12,11 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
@@ -89,24 +89,27 @@ export function prepareHumanHighFive(
       effector: goal.effector,
     })(0);
   if (!travel.success) return withContactWarnings(travel, result);
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "meet" | "rebound">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "approach", length: shared.time, fixed: true, event: false },
-      {
-        name: "meet",
-        length: AutoMovieMotionHumanMeeting.dwell(shared),
-        still: true,
-        fixed: true,
-      },
-      {
-        name: "rebound",
-        length: {
-          type: "transport",
-          reach: travel.value.travel,
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "meet" | "rebound">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "approach", length: shared.time, fixed: true, event: false },
+        {
+          name: "meet",
+          length: AutoMovieMotionHumanMeeting.dwell(shared),
+          still: true,
+          fixed: true,
         },
-      },
-    ],
-  });
+        {
+          name: "rebound",
+          length: {
+            type: "transport",
+            reach: travel.value.travel,
+          },
+        },
+      ],
+    },
+  );
   if (!clock.success) return withContactWarnings(clock, result, travel);
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "meet" | "rebound" | "end"> = clock.value;
   const prop: string | undefined = params.prop;

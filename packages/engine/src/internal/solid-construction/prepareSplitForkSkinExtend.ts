@@ -25,12 +25,15 @@ export function prepareSplitForkSkinExtend(
       [y, a.value[key]],
       [z, b.value[key]],
     ]);
-  return { success: true, value: {
-    p: sample("p", 3, -3, 1),
-    u: sample("u", 0, 3, -2),
-    v: sample("v", 3, -3, 1),
-    uu: sample("uu", 0, -3, 4),
-    uv: sample("uv", 0, 3, -2),
-    vv: sample("vv", 3, -3, 1),
-  } };
+  return {
+    success: true,
+    value: {
+      p: sample("p", 3, -3, 1),
+      u: sample("u", 0, 3, -2),
+      v: sample("v", 3, -3, 1),
+      uu: sample("uu", 0, -3, 4),
+      uv: sample("uv", 0, 3, -2),
+      vv: sample("vv", 3, -3, 1),
+    },
+  };
 }

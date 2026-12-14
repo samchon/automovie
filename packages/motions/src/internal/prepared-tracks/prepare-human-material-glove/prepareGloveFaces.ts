@@ -1,5 +1,9 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanGloveMaterialKey } from "../../glove-fit/IHumanGloveMaterialKey";
 import type { IBodyEnvelope } from "./IBodyEnvelope";
@@ -15,11 +19,17 @@ export function prepareGloveFaces(
 ): IAutoMovieResult<IGloveInterval[], IAutoMovieMotionError, null> {
   const intervals: IGloveInterval[] = [];
   for (const [index, { time, points }] of samples.entries()) {
-    const previous: readonly IAutoMovieVector3[] = samples[Math.max(0, index - 1)]!.points;
+    const previous: readonly IAutoMovieVector3[] = samples[Math.max(
+      0,
+      index - 1,
+    )]!.points;
     const faces: IBodyEnvelope[] = [];
     for (let face: number = 0; face < indices.length; face += 3) {
       const vertices: IAutoMovieVector3[] = indices.slice(face, face + 3).flatMap(
-        (particle: number): IAutoMovieVector3[] => [previous[particle]!, points[particle]!],
+        (particle: number): IAutoMovieVector3[] => [
+          previous[particle]!,
+          points[particle]!,
+        ],
       );
       const minZ: number = Math.min(...vertices.map(({ z }): number => z));
       if (minZ < firstCuff - AutoMovieEngineFilmTolerance.SITE)

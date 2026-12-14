@@ -36,12 +36,18 @@ export function dressPartner(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const planned = planDressPartner(context);
   if (!planned.success) return planned;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    ...planned.value,
-    family: "dressPartner",
-    interrupts: {},
-  });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      ...planned.value,
+      family: "dressPartner",
+      interrupts: {},
+    },
+  );
   return planned.warnings === undefined
     ? prepared
-    : { ...prepared, warnings: [...planned.warnings, ...(prepared.warnings ?? [])] };
+    : {
+        ...prepared,
+        warnings: [...planned.warnings, ...(prepared.warnings ?? [])],
+      };
 }

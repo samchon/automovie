@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanBody, IAutoMovieResult } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Require the hands to reach a wall's top from the first wall step.

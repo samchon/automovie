@@ -50,20 +50,30 @@ export function constructionSplitBandSections(
     (_: unknown, k: number): number => (2 * Math.PI * k) / n,
   );
   const columns: number[][] = clocks.map((clock: number): number[] =>
-    profiles.map((profile): number => weightConstructionSplitBand(clock, profile)),
+    profiles.map((profile): number =>
+      weightConstructionSplitBand(clock, profile),
+    ),
   );
   const lengthSquared: number = L * L;
   const sections: IConstructionSplitBandSectionsResultItem[] = [];
   for (const t of shares) {
     const station: number = t * L;
-    const depthJets: [number, number, number][] = depths.map((depth) => depth(t));
+    const depthJets: [number, number, number][] = depths.map((depth) =>
+      depth(t),
+    );
     const jets: IConstructionSplitBandSectionsResultItem["jets"] = [];
     for (const [k, c] of clocks.entries()) {
-      const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = plain.jet(station, c);
+      const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = plain.jet(
+        station,
+        c,
+      );
       if (!sampled.success) return sampled;
       const { p, u, uu } = sampled.value;
       const d1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(u, L);
-      const d2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(uu, lengthSquared);
+      const d2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+        uu,
+        lengthSquared,
+      );
       const carried: ReturnType<IAutoMovieSolidSurface["jet"]> =
         normals === plain ? sampled : normals.jet(station, c);
       if (!carried.success) return carried;
@@ -85,9 +95,18 @@ export function constructionSplitBandSections(
         depth[2] += weight * bend;
       }
       jets.push([
-        AutoMovieEngineSolidVector.sub(p, AutoMovieEngineSolidVector.scale(normal, depth[0])),
-        AutoMovieEngineSolidVector.sub(d1, AutoMovieEngineSolidVector.scale(normal, depth[1])),
-        AutoMovieEngineSolidVector.sub(d2, AutoMovieEngineSolidVector.scale(normal, depth[2])),
+        AutoMovieEngineSolidVector.sub(
+          p,
+          AutoMovieEngineSolidVector.scale(normal, depth[0]),
+        ),
+        AutoMovieEngineSolidVector.sub(
+          d1,
+          AutoMovieEngineSolidVector.scale(normal, depth[1]),
+        ),
+        AutoMovieEngineSolidVector.sub(
+          d2,
+          AutoMovieEngineSolidVector.scale(normal, depth[2]),
+        ),
       ]);
     }
     sections.push({ t, jets });

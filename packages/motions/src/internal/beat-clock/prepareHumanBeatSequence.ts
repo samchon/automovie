@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -7,10 +6,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
-import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
+import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
 
 /** Place a fixed lead-in before each beat and hold after the last one. */
 export function prepareHumanBeatSequence(
@@ -27,13 +27,28 @@ export function prepareHumanBeatSequence(
   );
   if (clock.value === null) return noHumanMotionValue(clock);
   const { beats: times, spans }: IAutoMovieMotionHumanPhasesBeats = clock.value;
-  const first: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("first beat", times[0]!, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const first: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "first beat",
+    times[0]!,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!first.success) return first;
-  const lead: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("lead", props.lead, {
-    kind: "range", minimum: 0, maximum: 1, unit: "",
-  });
+  const lead: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "lead",
+    props.lead,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: 1,
+      unit: "",
+    },
+  );
   if (!lead.success) return lead;
   const windows: IAutoMovieMotionHumanPhases.IBeatWindow[] = [];
   const lengths: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
@@ -62,15 +77,29 @@ export function prepareHumanBeatSequence(
     length: spans.at(-1) ?? nominal,
     fixed: true,
   });
-  const timing: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string, string>> = prepareAuthoredHumanPhaseSequenceResult(context, {
+  const timing: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string, string>> = prepareAuthoredHumanPhaseSequenceResult(
+    context,
+    {
       phases: lengths,
       ...(props.finish === undefined ? {} : { names: { [previous]: props.finish } }),
-    });
+    },
+  );
   if (!timing.success) return withContactWarnings({
     ...timing, errors: clock.success ? timing.errors : [...clock.errors, ...timing.errors],
   }, clock);
-  const value: IAutoMovieMotionHumanPhases.IBeatSequence = { phases: timing.value, windows };
-  return withContactWarnings(clock.success ? { ...timing, value } : {
-    ...timing, success: false, value, errors: clock.errors,
-  }, clock);
+  const value: IAutoMovieMotionHumanPhases.IBeatSequence = {
+    phases: timing.value,
+    windows,
+  };
+  return withContactWarnings(
+    clock.success
+      ? { ...timing, value }
+      : {
+          ...timing,
+          success: false,
+          value,
+          errors: clock.errors,
+        },
+    clock,
+  );
 }

@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { COSTUME_ARMOUR_PIECES } from "./COSTUME_ARMOUR_PIECES";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { armourMailWall } from "./armourMailWall";
@@ -78,5 +78,8 @@ export function createArmourProfile(
       kind,
       "the selected record or fitting boundary cannot contain a positive actual wall",
     );
-  return { ...measured, value: { kind, model, fitted, record, outer, inner, plate, pad, wall } };
+  return {
+    ...measured,
+    value: { kind, model, fitted, record, outer, inner, plate, pad, wall },
+  };
 }

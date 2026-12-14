@@ -1,16 +1,16 @@
 import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
   IAutoMovieConstraintError,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanObjectOver,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionObstacleAperture,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSoftAnchor,
   IAutoMovieSoftCollider,
@@ -212,7 +212,11 @@ export namespace AutoMovieMotionHumanObject {
     IAutoMovieMotionError | IAutoMovieConstraintError,
     null
   > {
-    return createHumanObjectTextile(prop(subject, model, placement), model.record, props);
+    return createHumanObjectTextile(
+      prop(subject, model, placement),
+      model.record,
+      props,
+    );
   }
 
   /**
@@ -411,7 +415,6 @@ export namespace AutoMovieMotionHumanObject {
   ): IAutoMovieResult<IAutoMovieMotionHumanObjectOver, IAutoMovieMotionError, null> {
     return readHumanObjectOverSurface(context, props);
   }
-
 
   /** The published shape and material data of a textile prop. */
   interface ITextileObjectRecord {

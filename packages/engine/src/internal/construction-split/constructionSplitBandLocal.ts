@@ -1,15 +1,15 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
   IAutoMovieConstructionLocalScaleMinorant,
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { createConstructionLocalScaleMinorant } from "../solid-construction/createConstructionLocalScaleMinorant";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH";
@@ -231,10 +231,12 @@ export function constructionSplitBandLocal(
     return {
       success: false,
       value: null,
-      errors: result.errors.map((error): IAutoMovieGeometryError => ({
-        ...error,
-        reason: `${prefix}: ${error.reason}`,
-      })),
+      errors: result.errors.map(
+        (error): IAutoMovieGeometryError => ({
+          ...error,
+          reason: `${prefix}: ${error.reason}`,
+        }),
+      ),
       ...(result.warnings === undefined ? {} : { warnings: result.warnings }),
     };
   }

@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedProp,
 } from "@automovie/interface";
 

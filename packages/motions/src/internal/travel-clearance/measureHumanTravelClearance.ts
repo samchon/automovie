@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import type { IHumanTravelObstacle } from "./IHumanTravelObstacle";
 import type { IHumanTravelClearance } from "./IHumanTravelClearance";
+import type { IHumanTravelObstacle } from "./IHumanTravelObstacle";
 
 /** Read endpoints and closest swept-chord witnesses of a timed floor route. */
 export function measureHumanTravelClearance(

@@ -31,8 +31,7 @@ export function prepareHumanBodyFitRowsLow(
   for (const bone of owners) columns.set(bone, []);
   for (let i: number = 0; i < moves.length; ++i) {
     const carried: IAutoMovieMotionHumanJacobian.IMotion["moves"] = moves[i]!;
-    if (carried === null)
-      for (const active of columns.values()) active.push(i);
+    if (carried === null) for (const active of columns.values()) active.push(i);
     else for (const bone of carried) columns.get(bone)?.push(i);
   }
   for (const [bone, active] of columns) {

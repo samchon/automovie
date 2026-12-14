@@ -100,17 +100,23 @@ export function prepareEnteredDescent(
     },
   };
   const measured = planKneel(
-      {
-        ...reference,
-        params: { kind: "one", knee: lead, hold, rise: false },
-      },
-      "free",
+    {
+      ...reference,
+      params: { kind: "one", knee: lead, hold, rise: false },
+    },
+    "free",
   );
   if (!measured.success) return { ...measured, value: null };
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(measured, reference);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    measured,
+    reference,
+  );
   if (!placed.success) return { ...placed, value: null };
   const plan: IHumanPlan = placed.value;
-  return { ...placed, value: { ...prepareHumanPlan(plan), end: plan.end, interrupts: {} } };
+  return {
+    ...placed,
+    value: { ...prepareHumanPlan(plan), end: plan.end, interrupts: {} },
+  };
 
   function foot(side: AutoMovieHumanSide): IAutoMovieMotionHumanEntryState.IFoot {
     const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;

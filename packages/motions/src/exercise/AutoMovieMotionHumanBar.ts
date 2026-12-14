@@ -1,12 +1,11 @@
-import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
 import type {
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieResult,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,6 +18,7 @@ import type { IBarRepetition } from "../internal/exercise-bar/IBarRepetition";
 import type { IBarStance } from "../internal/exercise-bar/IBarStance";
 import { barStances } from "../internal/exercise-bar/barStances";
 import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
 
 /**
  * Bar exercises over the hang planner ({@link AutoMovieMotionHumanBase.hang}):
@@ -99,9 +99,17 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext<IPullUp>,
   ): ReturnType<typeof planned> {
     const { bar, grip, stay }: IPullUp = context.params;
-    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", context.params.count, {
-      kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
-    });
+    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "count",
+      context.params.count,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        unit: "",
+        whole: true,
+      },
+    );
     if (!repetitions.success) return repetitions;
     const count: number = repetitions.value;
     const under: boolean = grip === "underhand";
@@ -141,9 +149,17 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext<IOverhead>,
   ): ReturnType<typeof planned> {
     const { bar, stay }: IOverhead = context.params;
-    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", context.params.count, {
-      kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
-    });
+    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "count",
+      context.params.count,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        unit: "",
+        whole: true,
+      },
+    );
     if (!repetitions.success) return repetitions;
     const count: number = repetitions.value;
     return overhead(
@@ -179,9 +195,17 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext<IParallel>,
   ): ReturnType<typeof planned> {
     const { left, right, stay }: IParallel = context.params;
-    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", context.params.count, {
-      kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
-    });
+    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "count",
+      context.params.count,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        unit: "",
+        whole: true,
+      },
+    );
     if (!repetitions.success) return repetitions;
     const count: number = repetitions.value;
     return parallel(
@@ -220,9 +244,17 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext<IParallel>,
   ): ReturnType<typeof planned> {
     const { left, right, stay }: IParallel = context.params;
-    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", context.params.count, {
-      kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
-    });
+    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "count",
+      context.params.count,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        unit: "",
+        whole: true,
+      },
+    );
     if (!repetitions.success) return repetitions;
     const count: number = repetitions.value;
     return parallel(
@@ -259,7 +291,9 @@ export namespace AutoMovieMotionHumanBar {
   ): ReturnType<typeof planned> {
     const feet: ReturnType<typeof sole> = sole(context);
     if (!feet.success) return feet;
-    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(feet.value);
+    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
+      feet.value,
+    );
     return withContactWarnings(planned(context, [
       ...(barStances.held(context.entry)
         ? []
@@ -279,7 +313,9 @@ export namespace AutoMovieMotionHumanBar {
   ): ReturnType<typeof planned> {
     const feet: ReturnType<typeof sole> = sole(context);
     if (!feet.success) return feet;
-    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(feet.value);
+    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
+      feet.value,
+    );
     return withContactWarnings(planned(context, [
       ...(barStances.held(context.entry)
         ? []
@@ -294,7 +330,9 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieMotionError, null> {
     function at(site: string): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
-      return AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", site } })(0);
+      return AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", site } })(
+        0,
+      );
     }
     const left: ReturnType<typeof at> = at("soleLeft");
     const right: ReturnType<typeof at> = at("soleRight");
@@ -302,7 +340,10 @@ export namespace AutoMovieMotionHumanBar {
       success: false, value: null,
       errors: [...(left.success ? [] : left.errors), ...(right.success ? [] : right.errors)],
     }, left, right);
-    const value: [IAutoMovieVector3, IAutoMovieVector3] = [left.value.position, right.value.position];
+    const value: [IAutoMovieVector3, IAutoMovieVector3] = [
+      left.value.position,
+      right.value.position,
+    ];
     return withContactWarnings({ success: true, value }, left, right);
   }
 
@@ -337,18 +378,23 @@ export namespace AutoMovieMotionHumanBar {
       ],
     };
     const authored: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-      withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base: AutoMovieMotionHumanBase.hang(context, {
+      withContactWarnings(
+        AutoMovieMotionHumanAuthoring.prepareResult(context, {
           phases,
-          stances: stances.map(({ event, stance }: IBarStance): IAutoMovieMotionHumanBase.IHangStance<string> => ({
-            ...stance,
-            time: event,
-          })),
+          base: AutoMovieMotionHumanBase.hang(context, {
+            phases,
+            stances: stances.map(
+              ({ event, stance }: IBarStance): IAutoMovieMotionHumanBase.IHangStance<string> => ({
+                ...stance,
+                time: event,
+              }),
+            ),
+          }),
+          parts: [],
+          interrupts: cuts,
         }),
-        parts: [],
-        interrupts: cuts,
-      }), clock);
+        clock,
+      );
     if (!authored.success) return authored;
     if (stay !== true)
       return { ...authored, value: { ...authored.value, ends: { kind: "standing" } } };

@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -12,9 +11,10 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { partner as admitHumanBindingPartner } from "../law/admit-human-binding/partner";
-import { planDressPartner } from "./planDressPartner";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { partner as admitHumanBindingPartner } from "../law/admit-human-binding/partner";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { planDressPartner } from "./planDressPartner";
 
 /**
  * Bind another performer with a held restraint: handcuffs closed on a wrist and
@@ -59,19 +59,28 @@ export function bindPartner(
     });
   const target: ReturnType<typeof AutoMovieMotionHumanFrame.of> =
     link.type === "region"
-      ? { success: true, value: {
-          type: "link",
-          entity: context.params.partner,
-          link: regions[link.region].bone,
-        } }
+      ? {
+          success: true,
+          value: {
+            type: "link",
+            entity: context.params.partner,
+            link: regions[link.region].bone,
+          },
+        }
       : AutoMovieMotionHumanFrame.of(context, { target: link.target });
   if (!target.success) return target;
-  const planned: ReturnType<typeof planDressPartner> = planDressPartner(context, { to: target.value, length: link.slack });
+  const planned: ReturnType<typeof planDressPartner> = planDressPartner(
+    context,
+    { to: target.value, length: link.slack },
+  );
   if (!planned.success) return withContactWarnings(planned, target);
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    ...planned.value,
-    family: "bindPartner",
-    interrupts: {},
-  });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      ...planned.value,
+      family: "bindPartner",
+      interrupts: {},
+    },
+  );
   return withContactWarnings(prepared, target, planned);
 }

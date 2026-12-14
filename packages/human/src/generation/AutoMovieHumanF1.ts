@@ -1,5 +1,3 @@
-import { humanCalibratedSection } from "../internal/result/humanCalibratedSection";
-import { humanCalibratedValue } from "../internal/result/humanCalibratedValue";
 import {
   AutoMovieEngineConstruction,
   AutoMovieEngineLoftPoint,
@@ -37,6 +35,8 @@ import { computeHumanNosePortRetreat } from "../internal/native-body/port-loop/c
 import { createHumanStraightTrunkChart } from "../internal/native-body/port-loop/createHumanStraightTrunkChart";
 import { retractHumanSectionExtremes } from "../internal/native-body/section-offset/retractHumanSectionExtremes";
 import { stretchHumanCutterMouth } from "../internal/native-body/section-offset/stretchHumanCutterMouth";
+import { humanCalibratedSection } from "../internal/result/humanCalibratedSection";
+import { humanCalibratedValue } from "../internal/result/humanCalibratedValue";
 import { buildHumanBreastFanFill } from "../internal/trunk-connections/breast-projection/buildHumanBreastFanFill";
 import { buildHumanCrotchHostCut } from "../internal/trunk-connections/crotch-split/buildHumanCrotchHostCut";
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
@@ -703,10 +703,9 @@ export namespace AutoMovieHumanF1 {
       d[2]! * up[0]! - d[0]! * up[2]!,
       d[0]! * up[1]! - d[1]! * up[0]!,
     ];
-    const stationAt: (t: number) => number[] = humanCalibratedSection(AutoMovieEngineLoftPoint.sampler(
-      chain,
-      station,
-    ));
+    const stationAt: (t: number) => number[] = humanCalibratedSection(
+      AutoMovieEngineLoftPoint.sampler(chain, station),
+    );
     function side(t: number): number {
       const p: number[] = stationAt(t);
       return (
@@ -2169,10 +2168,9 @@ export namespace AutoMovieHumanF1 {
       AutoMovieEngineNaturalSpline.periodic([
         ...PARAMS.legacyPorts.breastChestMm,
       ]);
-    const railAt: (t: number) => number[] = humanCalibratedSection(AutoMovieEngineLoftPoint.sampler(
-      chain,
-      rail,
-    ));
+    const railAt: (t: number) => number[] = humanCalibratedSection(
+      AutoMovieEngineLoftPoint.sampler(chain, rail),
+    );
     const columns: number = PARAMS.bands.shoulderColumns;
     const ring: number[][] = Array.from(
       { length: 4 * columns },
@@ -2241,7 +2239,11 @@ export namespace AutoMovieHumanF1 {
       { length: 4 * columns },
       (_: unknown, j: number): IHumanTrunkChartPoint => {
         const psi: number = (2 * Math.PI * j) / (4 * columns);
-        return chart(humanCalibratedValue(AutoMovieEngineLoftPoint.point(chain, along(psi), psi)));
+        return chart(
+          humanCalibratedValue(
+            AutoMovieEngineLoftPoint.point(chain, along(psi), psi),
+          ),
+        );
       },
     );
     const radius: number =

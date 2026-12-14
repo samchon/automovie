@@ -8,5 +8,7 @@ import type {
 export function readPreparedHumanPlan(
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
-  return plan.prepare === undefined ? { success: true, value: plan } : plan.prepare();
+  return plan.prepare === undefined
+    ? { success: true, value: plan }
+    : plan.prepare();
 }

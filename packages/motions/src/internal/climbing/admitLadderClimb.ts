@@ -5,17 +5,17 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLadder,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import type { IAdmitted } from "./admit-ladder-climb/IAdmitted";
 import { admitLadderRange } from "./admitLadderRange";
 
@@ -46,7 +46,8 @@ export function admitLadderClimb(
   const drop: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "ladder.gripDrop" });
   const facingCheck: ReturnType<typeof admitLadderRange> = admitLadderRange(
-    context, "facing",
+    context,
+    "facing",
     Math.abs(
       AutoMovieEngineMath.wrapDegrees(
         context.entry.posture.yaw - ladder.frame.yaw,
@@ -58,10 +59,14 @@ export function admitLadderClimb(
   );
   if (!facingCheck.success) return facingCheck;
   const leftToe: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "leftToes" } })(0);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "leftToes" } })(
+      0,
+    );
   if (!leftToe.success) return leftToe;
   const rightToe: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "rightToes" } })(0);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "rightToes" } })(
+      0,
+    );
   if (!rightToe.success) return withContactWarnings(rightToe, leftToe);
   const local: ReturnType<typeof prepareHumanFrameLocal> =
     prepareHumanFrameLocal(ladder.frame);
@@ -81,17 +86,22 @@ export function admitLadderClimb(
   );
   if (!toesCheck.success) return withContactWarnings(toesCheck, leftToe, rightToe);
   const leftFoot: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "leftFoot" } })(0);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "leftFoot" } })(
+      0,
+    );
   if (!leftFoot.success) return withContactWarnings(leftFoot, leftToe, rightToe);
   const rightFoot: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "rightFoot" } })(0);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "rightFoot" } })(
+      0,
+    );
   if (!rightFoot.success) return withContactWarnings(rightFoot, leftToe, rightToe, leftFoot);
   const feet: Record<AutoMovieHumanSide, number> = {
     left: local(leftFoot.value.position).x,
     right: local(rightFoot.value.position).x,
   };
   const besideCheck: ReturnType<typeof admitLadderRange> = admitLadderRange(
-    context, "beside",
+    context,
+    "beside",
     Math.abs((feet.left + feet.right) / 2),
     0,
     ladder.width / 2,
@@ -115,7 +125,8 @@ export function admitLadderClimb(
       0,
     );
   const rungsCheck: ReturnType<typeof admitLadderRange> = admitLadderRange(
-    context, "rungs",
+    context,
+    "rungs",
     hands + count,
     1,
     ladder.count,
@@ -144,5 +155,11 @@ export function admitLadderClimb(
     toes,
     defaults: [facing.use, near.use, drop.use],
   };
-  return withContactWarnings({ success: true, value }, leftToe, rightToe, leftFoot, rightFoot);
+  return withContactWarnings(
+    { success: true, value },
+    leftToe,
+    rightToe,
+    leftFoot,
+    rightFoot,
+  );
 }

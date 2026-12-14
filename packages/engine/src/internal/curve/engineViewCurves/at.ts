@@ -1,14 +1,14 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewCurves,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { at as atViewOutlineRead } from "../engineViewOutlineRead/at";
 
 /** Locate one source edge; invalid input stays an explicit failure. */
@@ -28,7 +28,10 @@ export function at(
   try {
     frame = axis.at(station);
   } catch (error: unknown) {
-    return refuseGeometry("surface", `${curve.name} at ${station}: the actual source axis failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+    return refuseGeometry(
+      "surface",
+      `${curve.name} at ${station}: the actual source axis failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
+    );
   }
   const direction: readonly number[] = frame[curve.direction];
   const point: [number, number, number] = [0, 1, 2].map(

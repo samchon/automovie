@@ -25,7 +25,8 @@ export function fitRecoveryHomography(
 ): IAutoMovieResult<IAutoMovieRecoveryHomographyFitting.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      "$input", value,
+      "$input",
+      value,
       "Four or more paired pixels admitting a representable invertible homography.",
       reason,
       "Supply distinct matched points that constrain both projective axes.",
@@ -33,9 +34,15 @@ export function fitRecoveryHomography(
   }
   if (first.length !== second.length || first.length < 4)
     return refuse({ first: first.length, second: second.length }, "camera-homography: at least four paired points required");
-  const normalizedFirst: ReturnType<typeof normalizeRecoveryImagePoints> = normalizeRecoveryImagePoints(first, "$input.first");
+  const normalizedFirst: ReturnType<typeof normalizeRecoveryImagePoints> = normalizeRecoveryImagePoints(
+    first,
+    "$input.first",
+  );
   if (!normalizedFirst.success) return normalizedFirst;
-  const normalizedSecond: ReturnType<typeof normalizeRecoveryImagePoints> = normalizeRecoveryImagePoints(second, "$input.second");
+  const normalizedSecond: ReturnType<typeof normalizeRecoveryImagePoints> = normalizeRecoveryImagePoints(
+    second,
+    "$input.second",
+  );
   if (!normalizedSecond.success) return normalizedSecond;
   const a: IAutoMovieRecoveryImagePointsNormalization.IResult = normalizedFirst.value;
   const b: IAutoMovieRecoveryImagePointsNormalization.IResult = normalizedSecond.value;
@@ -97,5 +104,8 @@ export function fitRecoveryHomography(
           (singular.rightColumns[at]![row]! *
             singular.leftColumns[at]![column]!) /
           singular.singularValues[at]!;
-  return { success: true, value: { matrix, inverse, designSingularRatio: ratio } };
+  return {
+    success: true,
+    value: { matrix, inverse, designSingularRatio: ratio },
+  };
 }

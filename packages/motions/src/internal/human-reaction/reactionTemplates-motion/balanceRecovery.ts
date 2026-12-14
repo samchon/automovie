@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -34,43 +34,67 @@ export function balanceRecovery(
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared | null
 > {
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!entered.success) return entered;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const { impulse, wait, recover }: AutoMovieMotionHumanReaction.IBalanceRecovery = context.params;
-  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("recover", recover, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-  });
+  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "recover",
+    recover,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
+    },
+  );
   if (!duration.success) return duration;
-  const schedule: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"wait" | "disturbed">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "wait", length: wait, fixed: true, event: false },
-      { name: "disturbed", length: duration.value, fixed: true },
-    ],
-  });
+  const schedule: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"wait" | "disturbed">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "wait", length: wait, fixed: true, event: false },
+        { name: "disturbed", length: duration.value, fixed: true },
+      ],
+    },
+  );
   if (!schedule.success) return schedule;
   const phases: typeof schedule.value = schedule.value;
-  const capture: ReturnType<typeof AutoMovieMotionHumanStep.capture<"start" | "wait" | "disturbed" | "end">> = AutoMovieMotionHumanStep.capture(context, {
-    phases, impulse, time: "disturbed",
-  });
-  if (capture.success) {
-    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      interrupts: defineHumanCuts({
-        rows: [
-          {
-            target: "any",
-            window: { start: "disturbed", end: 1 },
-            blend: "smooth",
-            keep: ["grip"],
-          },
-        ],
-      }),
+  const capture: ReturnType<typeof AutoMovieMotionHumanStep.capture<"start" | "wait" | "disturbed" | "end">> = AutoMovieMotionHumanStep.capture(
+    context,
+    {
       phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [capture.value],
-      decisive: "disturbed",
-    });
+      impulse,
+      time: "disturbed",
+    },
+  );
+  if (capture.success) {
+    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+      context,
+      {
+        interrupts: defineHumanCuts({
+          rows: [
+            {
+              target: "any",
+              window: { start: "disturbed", end: 1 },
+              blend: "smooth",
+              keep: ["grip"],
+            },
+          ],
+        }),
+        phases,
+        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        parts: [capture.value],
+        decisive: "disturbed",
+      },
+    );
     return withContactWarnings(prepared, schedule, capture);
   }
   const captured: typeof capture.value = capture.value;
@@ -79,25 +103,42 @@ export function balanceRecovery(
   const prefix: typeof phases = {
     ...phases,
     end,
-    events: (): IAutoMovieMotionEvent[] => phases.events().filter((event: IAutoMovieMotionEvent): boolean => event.time < end),
+    events: (): IAutoMovieMotionEvent[] =>
+      phases.events().filter(
+        (event: IAutoMovieMotionEvent): boolean => event.time < end,
+      ),
   };
-  const parts: IAutoMovieMotionHumanPreparedPart[] = captured === null ? [] : [{
-    ...captured,
-    contacts: captured.contacts.map((contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact => ({
-      ...contact,
-      start: (contact.start * phases.end) / end,
-      end: (contact.end * phases.end) / end,
-    })),
-  }];
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: prefix,
-    base: AutoMovieMotionHumanBase.entered(context, { phases: prefix }),
-    parts,
-  });
-  return withContactWarnings({
-    ...capture,
-    value: prepared.value,
-    warnings: [...(capture.warnings ?? []), ...(prepared.warnings ?? [])],
-    errors: prepared.success ? capture.errors : [...capture.errors, ...prepared.errors],
-  }, schedule);
+  const parts: IAutoMovieMotionHumanPreparedPart[] = captured === null
+    ? []
+    : [
+        {
+          ...captured,
+          contacts: captured.contacts.map(
+            (contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact => ({
+              ...contact,
+              start: (contact.start * phases.end) / end,
+              end: (contact.end * phases.end) / end,
+            }),
+          ),
+        },
+      ];
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      phases: prefix,
+      base: AutoMovieMotionHumanBase.entered(context, { phases: prefix }),
+      parts,
+    },
+  );
+  return withContactWarnings(
+    {
+      ...capture,
+      value: prepared.value,
+      warnings: [...(capture.warnings ?? []), ...(prepared.warnings ?? [])],
+      errors: prepared.success
+        ? capture.errors
+        : [...capture.errors, ...prepared.errors],
+    },
+    schedule,
+  );
 }

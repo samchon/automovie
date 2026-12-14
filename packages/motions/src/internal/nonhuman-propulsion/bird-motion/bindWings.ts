@@ -11,8 +11,8 @@ import type {
 
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
 import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
-import type { WingTravels } from "../prepareBirdWingJoints-operations/WingTravels";
 import { prepareBirdWingJoints } from "../prepareBirdWingJoints";
+import type { WingTravels } from "../prepareBirdWingJoints-operations/WingTravels";
 
 /**
  * Bind the wings to a prepared course.
@@ -84,10 +84,12 @@ export function bindWings<Link extends string>(
     stroke.frequency === 0
       ? (): IAutoMovieMotionPose<Link>["travels"] => ({})
       : (t: number): IAutoMovieMotionPose<Link>["travels"] =>
-          write(
-            stroke.at(Math.max(start, Math.min(t, end)) - start),
-          );
-  const plan: IAutoMovieMotionEntityPlan<Link> = bindEntityRootMotion(entity, course, travels).value;
+          write(stroke.at(Math.max(start, Math.min(t, end)) - start));
+  const plan: IAutoMovieMotionEntityPlan<Link> = bindEntityRootMotion(
+    entity,
+    course,
+    travels,
+  ).value;
   return {
     success: true,
     value: cycle === undefined ? plan : { ...plan, cycles: [cycle.value] },
@@ -99,7 +101,9 @@ export function bindWings<Link extends string>(
   ): AutoMovieMotionBird.IBindingError {
     return {
       ...finding,
-      path: finding.cause === "frequency" ? "$input.wings.frequency" : "$input.course.end",
+      path: finding.cause === "frequency"
+        ? "$input.wings.frequency"
+        : "$input.course.end",
     };
   }
 }

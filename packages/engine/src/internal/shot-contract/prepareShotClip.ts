@@ -18,13 +18,15 @@ export function prepareShotClip<Value>(
     return {
       success: false,
       value: null,
-      errors: [shotContractDiagnostic({
-        ...source,
-        kind: error.kind,
-        path: error.path,
-        value: error.value,
-        reason: error.message,
-      })],
+      errors: [
+        shotContractDiagnostic({
+          ...source,
+          kind: error.kind,
+          path: error.path,
+          value: error.value,
+          reason: error.message,
+        }),
+      ],
     };
   }
 }

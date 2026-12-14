@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IWardrobePropParams } from "./IWardrobePropParams";
 import { WARDROBE_GRIP_MISS } from "./WARDROBE_GRIP_MISS";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareWardrobeArmGrip } from "./prepareWardrobeArmGrip";
 import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 import { wardrobeFinding } from "./wardrobeFinding";

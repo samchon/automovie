@@ -33,7 +33,10 @@ export function humanMassPartDefine(
     return {
       part: null,
       view: null,
-      diagnostics: [...diagnostics, { producer, level: 3, contract: "mass", detail }],
+      diagnostics: [
+        ...diagnostics,
+        { producer, level: 3, contract: "mass", detail },
+      ],
     };
   }
 
@@ -41,7 +44,10 @@ export function humanMassPartDefine(
   // where the caller asks) and the caller's up.
   let j: IAutoMovieSolidSurface.IJet;
   if (input.originalSource === undefined) {
-    const host: ReturnType<IAutoMovieSolidSurface["jet"]> | undefined = input.host?.jet(input.centre[0], input.centre[1]);
+    const host: ReturnType<IAutoMovieSolidSurface["jet"]> | undefined = input.host?.jet(
+      input.centre[0],
+      input.centre[1],
+    );
     if (host === undefined)
       return fail("The mass has no actual parent world2 reader");
     diagnostics.push(...humanMassDiagnostics(producer, "parent surface", host));
@@ -55,7 +61,9 @@ export function humanMassPartDefine(
         input.centre[0],
         input.centre[1],
       );
-    diagnostics.push(...humanMassDiagnostics(producer, "parent surface", original));
+    diagnostics.push(
+      ...humanMassDiagnostics(producer, "parent surface", original),
+    );
     if (!original.success) return { part: null, view: null, diagnostics };
     j = original.value;
   }

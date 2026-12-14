@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBearingPlane } from "../collider-placement/humanBearingPlane";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
+import { humanBearingPlane } from "../collider-placement/humanBearingPlane";
 import { bisectCatchSphereHandOffset } from "./bisectCatchSphereHandOffset";
 import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
 import { listResolvedBones } from "./listResolvedBones";

@@ -10,6 +10,8 @@ import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 export function observeRecoverySlabGraph(
   input: IAutoMovieRecoverySlabGraph.IObserveInput,
 ): ReturnType<NonNullable<ReturnType<typeof prepareRecoverySlabGraph>["value"]>> {
-  const prepared: ReturnType<typeof prepareRecoverySlabGraph> = prepareRecoverySlabGraph(input);
+  const prepared: ReturnType<typeof prepareRecoverySlabGraph> = prepareRecoverySlabGraph(
+    input,
+  );
   return prepared.success ? prepared.value(input) : prepared;
 }

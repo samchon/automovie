@@ -1,5 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -10,8 +8,10 @@ import type {
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { admitDriveOrder } from "./ordered";
 
 /**
@@ -27,12 +27,28 @@ export function gripSoft<Instant extends string>(
   const end: number = props.phases.time(props.end);
   if (props.start !== undefined) {
     const reaches: ReturnType<typeof admitDriveOrder> =
-      admitDriveOrder("at", props.phases.time(props.start), start, false, context.offset + start);
+      admitDriveOrder(
+        "at",
+        props.phases.time(props.start),
+        start,
+        false,
+        context.offset + start,
+      );
     if (!reaches.success) return reaches;
   }
-  const releases: ReturnType<typeof admitDriveOrder> = admitDriveOrder("until", start, end, true, context.offset + end);
+  const releases: ReturnType<typeof admitDriveOrder> = admitDriveOrder(
+    "until",
+    start,
+    end,
+    true,
+    context.offset + end,
+  );
   if (!releases.success) return releases;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop, start);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+    start,
+  );
   if (!binding.success) return withContactWarnings(binding, releases);
   if (props.particle !== undefined && binding.value.prop.soft === undefined)
     return refuseHumanMotion({

@@ -15,7 +15,12 @@ export function createPuckArchetype(
   AutoMovieArchetypePuck.Affordance,
   AutoMovieArchetypePuck.Dimension
 > {
-  const prepared = drawBallBuild<AutoMovieArchetypePuck.Affordance>("puck", params, seed, "rubber");
+  const prepared = drawBallBuild<AutoMovieArchetypePuck.Affordance>(
+    "puck",
+    params,
+    seed,
+    "rubber",
+  );
   if (!prepared.success) return prepared;
   const { builder, d } = prepared.value;
   const diameter: number = d.diameter!;
@@ -45,5 +50,8 @@ export function createPuckArchetype(
   });
   // A puck slides flat on the ice: its ground resistance is its sliding
   // friction on ice, about 0.05 (A. Hache, The Physics of Hockey, 2002).
-  return { success: true, value: builder.build(d.mass!, { outcome: { rolling: 0.05 } }) };
+  return {
+    success: true,
+    value: builder.build(d.mass!, { outcome: { rolling: 0.05 } }),
+  };
 }

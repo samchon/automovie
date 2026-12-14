@@ -30,7 +30,9 @@ export function inspectHumanVerdictReport(
     ...packet,
     motionDiagnostics: report.errors.map((error) => {
       const time: number | undefined = error.location?.filmTime;
-      return time === undefined ? error : { ...error, location: { ...error.location, filmTime: time - start } };
+      return time === undefined
+        ? error
+        : { ...error, location: { ...error.location, filmTime: time - start } };
     }),
   };
 }

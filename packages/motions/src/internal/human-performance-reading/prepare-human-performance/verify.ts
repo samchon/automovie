@@ -10,6 +10,7 @@ import type {
 import { findHumanAnchor } from "../../action-placement";
 import { previewHumanMotion } from "../../action-placement/previewHumanMotion";
 import { composeHumanPerson } from "../../frame-composition/composeHumanPerson";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 import { recordHumanMotionFinding } from "../../human-refusal-diagnostics/recordHumanMotionFinding";
 import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
 import { clearHumanDrivenProps } from "../../object-articulation/clearHumanDrivenProps";
@@ -18,7 +19,6 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
 import { prepareHumanBearingDisplay } from "../prepareHumanBearingDisplay";
 import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Have each action verify its contacts with other performers on what is
@@ -48,8 +48,10 @@ export function verify(
         if (track.type === "posture") {
           try {
             const findings: readonly IAutoMovieMotionError[] | undefined =
-              track.verifyDisplayed?.(prepareBones, { start: entryTime, end }, (window, anchor) =>
-                translation(person, segment, window, anchor),
+              track.verifyDisplayed?.(
+                prepareBones,
+                { start: entryTime, end },
+                (window, anchor) => translation(person, segment, window, anchor),
               );
             for (const finding of findings ?? []) {
               recordHumanMotionFinding(self, finding);

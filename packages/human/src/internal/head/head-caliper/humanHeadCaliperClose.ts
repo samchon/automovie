@@ -12,10 +12,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanHeadMassPartOf } from "../head-mass-part/humanHeadMassPartOf";
 import { humanHeadTreeSource } from "../head-tree/humanHeadTreeSource";
 import { humanHeadVaultClosing } from "../head-vault/humanHeadVaultClosing";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Close L on the actual posterior cranial source after tragion placement. The

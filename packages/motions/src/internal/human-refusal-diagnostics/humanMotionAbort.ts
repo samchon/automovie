@@ -3,10 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { formatHumanRefusal } from "./formatHumanRefusal";
-import { toHumanMotionError } from "./toHumanMotionError";
 import type { IHumanMotionAbortPlace } from "./IHumanMotionAbortPlace";
 import type { IHumanMotionAbortProps } from "./IHumanMotionAbortProps";
+import { formatHumanRefusal } from "./formatHumanRefusal";
+import { toHumanMotionError } from "./toHumanMotionError";
 
 const ABORT: unique symbol = Symbol("human motion preparation");
 
@@ -38,7 +38,10 @@ export function createHumanMotionAborts(findings: readonly IHumanMotionAbortFind
   const first: IHumanMotionAbortFinding | undefined = findings[0];
   if (first === undefined) throw new Error("An incomplete motion stage needs a finding.");
   return build(
-    { ...first.refusal, structural: findings.some(({ refusal }) => refusal.structural) },
+    {
+      ...first.refusal,
+      structural: findings.some(({ refusal }) => refusal.structural),
+    },
     findings,
   );
 }
@@ -80,5 +83,7 @@ function build(
         : createHumanMotionAbort({ ...props, performer, act, instance });
     },
   };
-  return structural ? Object.assign(new Error(abort.message, { cause: finding }), abort) : abort;
+  return structural
+    ? Object.assign(new Error(abort.message, { cause: finding }), abort)
+    : abort;
 }

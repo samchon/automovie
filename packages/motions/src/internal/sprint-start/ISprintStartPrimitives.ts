@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { SprintStartFlexedBone } from "./SprintStartFlexedBone";
 import type { ISprintSetFit } from "./ISprintSetFit";
+import type { SprintStartFlexedBone } from "./SprintStartFlexedBone";
 
 /** The clock and placement readers for the sprint set primitives. */
 export interface ISprintStartPrimitives {

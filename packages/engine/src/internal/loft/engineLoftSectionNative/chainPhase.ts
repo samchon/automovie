@@ -17,11 +17,19 @@ export function chainPhase(
   read: Reader,
 ): IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> {
   return (phi: number): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> => {
-    const at: IAutoMovieResult<IAutoMovieViewChain.IReading, IAutoMovieGeometryError, null> = met(read, phi);
+    const at: IAutoMovieResult<IAutoMovieViewChain.IReading, IAutoMovieGeometryError, null> = met(
+      read,
+      phi,
+    );
     if (!at.success) return at;
-    const direction: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> = towards(at.value.point);
+    const direction: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> = towards(
+      at.value.point,
+    );
     if (!direction.success) return direction;
     const radial: IAutoMovieViewChain.IReading["radial"] = at.value.radial;
-    return { ...at, value: polarPhase(direction.value, [radial[0], radial[2], radial[5]]) };
+    return {
+      ...at,
+      value: polarPhase(direction.value, [radial[0], radial[2], radial[5]]),
+    };
   };
 }

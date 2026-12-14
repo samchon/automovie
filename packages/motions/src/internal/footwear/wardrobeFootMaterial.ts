@@ -60,9 +60,17 @@ export function wardrobeFootMaterial(
     legs.map(({ index }) => segments[index]!),
     (_segment, index): number => legs[index]!.index,
   );
-  const workingLeg: ReadonlySet<number> = new Set(legs.filter(({ bone }) => bone.startsWith(side)).map(({ index }) => index));
-  const oppositeLeg: ReadonlySet<number> = new Set(legs.filter(({ bone }) => !bone.startsWith(side)).map(({ index }) => index));
-  const graspLinks: ReadonlySet<number> = new Set(arms.filter(({ bone }) => bone === `${hand}Hand` || HUMAN_ARM_CLEARANCE_DIGITS.test(bone)).map(({ index }) => index));
+  const workingLeg: ReadonlySet<number> = new Set(
+    legs.filter(({ bone }) => bone.startsWith(side)).map(({ index }) => index),
+  );
+  const oppositeLeg: ReadonlySet<number> = new Set(
+    legs.filter(({ bone }) => !bone.startsWith(side)).map(({ index }) => index),
+  );
+  const graspLinks: ReadonlySet<number> = new Set(
+    arms.filter(({ bone }) => bone === `${hand}Hand` || HUMAN_ARM_CLEARANCE_DIGITS.test(bone)).map(
+      ({ index }) => index,
+    ),
+  );
   const pairDepth = AutoMovieEngineFilmTolerance.SELF;
   const solidDepth = AutoMovieEngineFilmTolerance.RIGID;
   const shoeIndex: number = segments.length;
@@ -100,7 +108,9 @@ export function wardrobeFootMaterial(
     (workingLeg.has(a) && oppositeLeg.has(b)) ||
     (b === chairIndex && (workingLeg.has(a) || oppositeLeg.has(a))),
   );
-  const touches = pairs.filter(({ a, b }) => b === shoeIndex && graspLinks.has(a));
+  const touches = pairs.filter(
+    ({ a, b }) => b === shoeIndex && graspLinks.has(a),
+  );
   const touchPairs = new Set(touches);
 
   if (entryFootwear !== undefined) {
@@ -139,7 +149,11 @@ export function wardrobeFootMaterial(
     footwear?: IAutoMovieRigidTransform,
     grasped: boolean = false,
   ): IWardrobeFootMaterialWitness | undefined {
-    return judge(framesAt(bones, footwear), footwear === undefined ? legsOnly : pairs, grasped);
+    return judge(
+      framesAt(bones, footwear),
+      footwear === undefined ? legsOnly : pairs,
+      grasped,
+    );
   }
 
   function prepareRelease(
@@ -155,7 +169,11 @@ export function wardrobeFootMaterial(
       if (gap < -pair.tolerance) depth.set(pair, -gap - pair.tolerance);
     }
     return (bones, footwear, progress) => judge(
-      framesAt(bones, footwear), pairs, false, depth, 1 - progress,
+      framesAt(bones, footwear),
+      pairs,
+      false,
+      depth,
+      1 - progress,
     );
   }
 

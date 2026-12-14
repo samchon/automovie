@@ -6,12 +6,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { DOUBLE_SUPPORT } from "./DOUBLE_SUPPORT";
 import { SETTLE } from "./SETTLE";
 import { STEP_OVER_CUTS } from "./STEP_OVER_CUTS";
@@ -31,8 +31,8 @@ export function standingTransitionsStepOver(
     ...landing
   }: IAutoMovieMotionHumanActionParams["stepOver"] = context.params;
   const measured = AutoMovieMotionHumanStep.measureOver(context, {
-      obstacle,
-      ...(landing.lead === undefined ? {} : { lead: landing.lead }),
+    obstacle,
+    ...(landing.lead === undefined ? {} : { lead: landing.lead }),
   });
   if (!measured.success) return measured;
   const { lead, trail }: typeof measured.value = measured.value;
@@ -49,21 +49,24 @@ export function standingTransitionsStepOver(
     });
   if (!clock.success) return withContactWarnings(clock, measured);
   const phases: IAutoMovieMotionHumanPhases<StepOverInstant> = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanStep.over(context, {
-      ...landing,
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
       phases,
-      obstacle,
-      times: {
-        leadToeOff: "leadToeOff",
-        leadContact: "leadContact",
-        trailToeOff: "trailToeOff",
-        trailContact: "trailContact",
-      },
-    }),
-    parts: [],
-    interrupts: STEP_OVER_CUTS,
-  });
+      base: AutoMovieMotionHumanStep.over(context, {
+        ...landing,
+        phases,
+        obstacle,
+        times: {
+          leadToeOff: "leadToeOff",
+          leadContact: "leadContact",
+          trailToeOff: "trailToeOff",
+          trailContact: "trailContact",
+        },
+      }),
+      parts: [],
+      interrupts: STEP_OVER_CUTS,
+    },
+  );
   return withContactWarnings(prepared, measured, clock);
 }

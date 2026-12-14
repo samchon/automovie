@@ -119,10 +119,21 @@ export function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
     return {
       success: false,
       value,
-      errors: errors.map((source) => toHumanMotionError({
-        kind: "reach", axis: `assist.${phase}`, value: source.value, feasible: source.feasible ?? null,
-        reason: source.reason, fix: source.fix, source,
-      }, undefined, source.location?.point)),
+      errors: errors.map((source) =>
+        toHumanMotionError(
+          {
+            kind: "reach",
+            axis: `assist.${phase}`,
+            value: source.value,
+            feasible: source.feasible ?? null,
+            reason: source.reason,
+            fix: source.fix,
+            source,
+          },
+          undefined,
+          source.location?.point,
+        ),
+      ),
     };
   }
 }

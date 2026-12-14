@@ -45,11 +45,12 @@ import {
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { readMotionManner } from "../phase-clock/readMotionManner";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { DOWN as PALM } from "../reference-frames/DOWN";
@@ -64,6 +65,7 @@ import { TOOL_AMPLITUDE_ELITE } from "./TOOL_AMPLITUDE_ELITE";
 import { TOOL_AMPLITUDE_NOVICE } from "./TOOL_AMPLITUDE_NOVICE";
 import { admitHumanToolCycleCount } from "./admitHumanToolCycleCount";
 import type { IPlanFace } from "./motion-human-tool-cycles/IPlanFace";
+import { prepareSameFrame } from "./prepare-tool-playback/prepareSameFrame";
 import { prepareHumanToolTurn } from "./prepareHumanToolTurn";
 import { prepareHumanToolWork } from "./prepareHumanToolWork";
 import { prepareToolKnotBend } from "./prepareToolKnotBend";
@@ -73,8 +75,6 @@ import { prepareUseToolCycle } from "./prepareUseToolCycle";
 import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { useToolClock } from "./useToolClock";
 import { useToolPose } from "./useToolPose";
-import { prepareSameFrame } from "./prepare-tool-playback/prepareSameFrame";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -88,7 +88,10 @@ export function motionHumanToolCycles(
     context.params.hand ?? selectHeldPropHand(context.entry.holds, subject, undefined);
   // Four cycles when the author names none, the contract's default
   // (`IAutoMovieMotionHumanUseTool.IParams.cycles`).
-  const admitted: ReturnType<typeof admitHumanToolCycleCount> = admitHumanToolCycleCount(context, context.params.count ?? 4);
+  const admitted: ReturnType<typeof admitHumanToolCycleCount> = admitHumanToolCycleCount(
+    context,
+    context.params.count ?? 4,
+  );
   if (!admitted.success) return admitted;
   const cycles: number = admitted.value;
   const manner: ReturnType<typeof readMotionManner> = readMotionManner(
@@ -117,7 +120,9 @@ export function motionHumanToolCycles(
   );
   if (!custody.success) return withContactWarnings(custody, admitted, manner);
   const held: IAutoMovieMotionHumanHeld.IHeld = custody.value;
-  const pointOf: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(held);
+  const pointOf: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(
+    held,
+  );
   const faceSite: ReturnType<typeof pointOf> = pointOf("face", context.offset);
   const gripSite: ReturnType<typeof pointOf> = pointOf("grip", context.offset);
   if (!faceSite.success || !gripSite.success)
@@ -147,12 +152,15 @@ export function motionHumanToolCycles(
     reach,
     1 / length,
   );
-  const task: ReturnType<typeof prepareHumanToolWork> = prepareHumanToolWork(context, {
-    kind,
-    on: context.params.on,
-    forward,
-    length,
-  });
+  const task: ReturnType<typeof prepareHumanToolWork> = prepareHumanToolWork(
+    context,
+    {
+      kind,
+      on: context.params.on,
+      forward,
+      length,
+    },
+  );
   if (!task.success) return withContactWarnings(task, admitted, manner, custody, faceSite, gripSite);
   const work: IHumanToolWork = task.value;
   const on: IAutoMovieVector3 = work.on;
@@ -281,13 +289,16 @@ export function motionHumanToolCycles(
       ),
     ),
   );
-  const timed: ReturnType<typeof useToolClock> = useToolClock({
-    kind,
-    work,
-    travel,
-    cycles,
-    modifiers,
-  }, context.offset);
+  const timed: ReturnType<typeof useToolClock> = useToolClock(
+    {
+      kind,
+      work,
+      travel,
+      cycles,
+      modifiers,
+    },
+    context.offset,
+  );
   if (!timed.success) return withContactWarnings(timed, admitted, manner, custody, faceSite, gripSite, task);
   const clock: IAutoMovieMotionClock = timed.value;
   const duration: number = clock.end;
@@ -417,7 +428,9 @@ export function motionHumanToolCycles(
   }
   // The held goal is identical on approach and recovery in the entry frame.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const sameFrame: ReturnType<typeof prepareSameFrame> = prepareSameFrame(entry);
+  const sameFrame: ReturnType<typeof prepareSameFrame> = prepareSameFrame(
+    entry,
+  );
   const fixed: IAutoMovieMotionHumanArmTarget.ITarget | undefined =
     context.carrier === undefined ? target(entry, ready) : undefined;
   function frame(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieMotionHumanArmTarget.ITarget {
@@ -446,7 +459,14 @@ export function motionHumanToolCycles(
           weight,
         }),
       ],
-    }), admitted, manner, custody, faceSite, gripSite, task, timed,
+    }),
+    admitted,
+    manner,
+    custody,
+    faceSite,
+    gripSite,
+    task,
+    timed,
   );
   if (!movement.success) return movement;
   const composed: IAutoMovieMotionHumanActionPlan = movement.value;
@@ -566,9 +586,11 @@ function tangent(
   );
   if (AutoMovieEngineVector3.length(rejected) > Number.EPSILON)
     return AutoMovieEngineVector3.normalize(rejected);
-  return AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.addScaled(
-    guide,
-    normal,
-    -AutoMovieEngineVector3.dot(guide, normal),
-  ));
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.addScaled(
+      guide,
+      normal,
+      -AutoMovieEngineVector3.dot(guide, normal),
+    ),
+  );
 }

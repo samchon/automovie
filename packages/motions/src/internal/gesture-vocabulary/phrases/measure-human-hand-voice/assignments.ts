@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "../prepare-human-hand-voice-timing/IHumanVoiceTiming";
 import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
 import type { ISpot as IMeasureHumanHandVoiceSpot } from "./ISpot";
@@ -14,9 +16,7 @@ import type { Note as MeasureHumanHandVoiceNote } from "./Note";
 import type { Surface as MeasureHumanHandVoiceSurface } from "./Surface";
 import { TIPS as MEASURE_HUMAN_HAND_VOICE_TIPS } from "./TIPS";
 import { missing as measureHumanHandVoiceMissing } from "./missing";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { tipOf as measureHumanHandVoiceTipOf } from "./tipOf";
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** List the finger assignments that can play one note. */
 export function assignments(
@@ -46,9 +46,16 @@ export function assignments(
   // The stock upright labels its buttons key1..key88 from A0
   // (AutoMovie 326d7b44d1f28a1a4a0b26b2ca7b78c78217692c, AutoMovieArchetypeUprightPiano).
   if (piano) {
-    const key: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(`notes[${index}].pitch`, note.pitch, {
-      kind: "range", minimum: 21, maximum: 108, unit: "",
-    });
+    const key: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      `notes[${index}].pitch`,
+      note.pitch,
+      {
+        kind: "range",
+        minimum: 21,
+        maximum: 108,
+        unit: "",
+      },
+    );
     if (!key.success) return key;
   }
   if (instrument.type === "fretted" && timing.site !== undefined &&

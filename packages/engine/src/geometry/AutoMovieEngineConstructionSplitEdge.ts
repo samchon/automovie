@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionSkinCut,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { carriedConstructionSplitEdge } from "../internal/construction-split/carriedConstructionSplitEdge";

@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionFrameRate, IAutoMovieProductionSoundPlan } from "@automovie/interface";
+import type {
+  IAutoMovieProductionFrameRate,
+  IAutoMovieProductionSoundPlan,
+} from "@automovie/interface";
 
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 import { roundProductionGridTick } from "../production-clock/roundProductionGridTick";
@@ -7,7 +10,9 @@ import { roundProductionGridTick } from "../production-clock/roundProductionGrid
  * Prepare the fixed rational sample clock for every consumer of a sound plan.
  */
 export function prepareSoundSampleClock(plan: IAutoMovieProductionSoundPlan): ISoundSampleClock {
-  const frameRate: IAutoMovieProductionFrameRate = resolveProductionFrameRate(plan);
+  const frameRate: IAutoMovieProductionFrameRate = resolveProductionFrameRate(
+    plan,
+  );
   const sampleRate: number = plan.sampleRate;
   if (sampleRate <= 0)
     throw new Error(`Destination clock ${sampleRate} must be a positive safe integer.`);

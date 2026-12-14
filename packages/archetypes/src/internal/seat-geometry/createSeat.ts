@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "./SEAT_BANDS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /** Build the selected seat and expose its measured contact frames. */
 export function createSeat(
@@ -59,8 +59,19 @@ export function createSeat(
     );
   const kind: AutoMovieArchetypeSeat.Kind = params.kind;
   if (!Object.hasOwn(SEAT_BANDS, kind)) {
-    const variant = refuseArchetypeVariant(draw.archetype, "kind", kind, SEAT_BANDS);
-    return { ...variant, errors: [...variant.errors, ...refusedArchetypeConstruction(errors).errors] };
+    const variant = refuseArchetypeVariant(
+      draw.archetype,
+      "kind",
+      kind,
+      SEAT_BANDS,
+    );
+    return {
+      ...variant,
+      errors: [
+        ...variant.errors,
+        ...refusedArchetypeConstruction(errors).errors,
+      ],
+    };
   }
   const shared: boolean =
     kind === "bench" || kind === "backlessBench" || kind === "sofa";
@@ -349,7 +360,10 @@ export function createSeat(
         ]
       : []),
   ]);
-  return { success: true, value: builder.build(d.mass! * places, { outcome: { fracture } }) };
+  return {
+    success: true,
+    value: builder.build(d.mass! * places, { outcome: { fracture } }),
+  };
 }
 
 /**

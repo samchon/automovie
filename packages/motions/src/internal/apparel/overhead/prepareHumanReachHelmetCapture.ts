@@ -5,11 +5,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHelmetCapture } from "./prepare-human-reach-helmet-capture/IHelmetCapture";
 import {
   prepareHumanHelmetRemovalRoute as prepareRoute,
 } from "./prepareHumanHelmetRemovalRoute";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the two-hand capture and admit the shell's full axial lift. */
 export function prepareHumanReachHelmetCapture<Instant extends string>(
@@ -28,5 +28,7 @@ export function prepareHumanReachHelmetCapture<Instant extends string>(
       fix: "order placed, lifted and release inside the action, with time for the approach and lift",
     });
   const prepared = prepareRoute(context, props, capture);
-  return prepared.success ? { ...prepared, value: { ...prepared.value, capture, lifted, carried } } : prepared;
+  return prepared.success
+    ? { ...prepared, value: { ...prepared.value, capture, lifted, carried } }
+    : prepared;
 }

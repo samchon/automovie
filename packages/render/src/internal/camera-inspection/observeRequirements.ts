@@ -207,7 +207,11 @@ export function observeRequirements(
           point: clipped.cut,
           rank: clipped.depth,
           measurements: [
-            { name: "near-plane-intrusion", value: clipped.depth, unit: "metres" },
+            {
+              name: "near-plane-intrusion",
+              value: clipped.depth,
+              unit: "metres",
+            },
             {
               name: "near-clip-triangles",
               value: clipped.triangles,

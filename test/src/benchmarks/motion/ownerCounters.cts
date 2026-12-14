@@ -25,13 +25,35 @@ interface IObservedCollisionWorld {
 
 /** The persistent-world calls of `inspectFilmProduction.ts` the collision-sync probe times. */
 const COLLISION_SYNC_SITES: readonly (readonly [site: string, pattern: RegExp, replacement: string])[] = [
-  ["sync", /!syncPersistentCollisionWorld\(cache\.world\)/, '!__bench.time("sync", syncPersistentCollisionWorld, cache.world)'],
-  ["create", /cache\.world = createPersistentCollisionWorld\(/, 'cache.world = __bench.time("create", createPersistentCollisionWorld, '],
-  ["observe", /observePersistentLayerCollisions\(\s*cache\.world,/, '__bench.time("observe", observePersistentLayerCollisions, cache.world,'],
+  [
+    "sync",
+    /!syncPersistentCollisionWorld\(cache\.world\)/,
+    '!__bench.time("sync", syncPersistentCollisionWorld, cache.world)',
+  ],
+  [
+    "create",
+    /cache\.world = createPersistentCollisionWorld\(/,
+    'cache.world = __bench.time("create", createPersistentCollisionWorld, ',
+  ],
+  [
+    "observe",
+    /observePersistentLayerCollisions\(\s*cache\.world,/,
+    '__bench.time("observe", observePersistentLayerCollisions, cache.world,',
+  ],
 ];
 
 function emptyCollisionFrame(): ICollisionSyncFrame {
-  return { syncMs: 0, createMs: 0, observeMs: 0, syncs: 0, creates: 0, observes: 0, dirtyProxies: 0, livePairs: 0, proxies: 0 };
+  return {
+    syncMs: 0,
+    createMs: 0,
+    observeMs: 0,
+    syncs: 0,
+    creates: 0,
+    observes: 0,
+    dirtyProxies: 0,
+    livePairs: 0,
+    proxies: 0,
+  };
 }
 
 interface IProbeFile {

@@ -83,10 +83,14 @@ export function repairHumanArmTrajectory(
               : x.map((arm: number[][]): number[] => arm[to + 1]!),
         },
       };
-      const seed: number[][][] = x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
+      const seed: number[][][] = x.map((arm: number[][]): number[][] =>
+        arm.slice(from, to + 1),
+      );
       const free: boolean = !open &&
         local.sites.every((sites) => !sites.slice(1, -1).some((site) => site !== undefined));
-      const optimise: ReturnType<typeof prepareOptimise> = prepareOptimise(local);
+      const optimise: ReturnType<typeof prepareOptimise> = prepareOptimise(
+        local,
+      );
       let answer: ReturnType<typeof optimise> = optimise(seed);
       const originalQuadratic = answer.quadratic;
       // An obstacle can separate the endpoints' clear configurations into

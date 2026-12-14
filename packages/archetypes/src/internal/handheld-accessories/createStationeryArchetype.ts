@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStationery } from "../../props/AutoMovieArchetypeStationery";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { STATIONERY_PRODUCERS } from "./STATIONERY_PRODUCERS";
 import { STATIONERY_PRODUCER_VARIANTS } from "./STATIONERY_PRODUCER_VARIANTS";
 import { createPaperArchetype } from "./createPaperArchetype";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /** Build a saved book, sheet, pen, clipboard or folded map. */
 export function createStationeryArchetype(

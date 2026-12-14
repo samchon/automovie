@@ -4,20 +4,20 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanHand,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { readHumanEffectorProp } from "./readHumanEffectorProp";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
+import { readHumanEffectorProp } from "./readHumanEffectorProp";
 import { readHumanReachDistalShare as distalShare } from "./readHumanReachDistalShare";
 import { readHumanReachEntryHand as handAtEntry } from "./readHumanReachEntryHand";
 import { readHumanReachMiddleBone as middleBone } from "./readHumanReachMiddleBone";
@@ -40,10 +40,15 @@ export function readHumanReachEntryEffector(
       link: middleBone(arm, left),
       share,
     })().at(0);
-    return segment.success ? { ...segment, value: segment.value.position } : segment;
+    return segment.success
+      ? { ...segment, value: segment.value.position }
+      : segment;
   }
   if (arm && (effector?.type === "held" || effector?.type === "worn")) {
-    const held: ReturnType<typeof readHumanEffectorProp> = readHumanEffectorProp(context, effector);
+    const held: ReturnType<typeof readHumanEffectorProp> = readHumanEffectorProp(
+      context,
+      effector,
+    );
     return held.success ? { ...held, value: held.value.position } : held;
   }
   if (arm) {
@@ -68,11 +73,14 @@ export function readHumanReachEntryEffector(
   const foot: IAutoMovieMotionHumanEntryState.IFoot = left
     ? context.entry.feet.left
     : context.entry.feet.right;
-  return { success: true, value: AutoMovieEngineVector3.add(
-    foot.ankle,
-    AutoMovieEngineQuaternion.rotateVector(
-      foot.rotation,
-      context.body.surfaces.sockets[socketName(point, props.side)].point,
+  return {
+    success: true,
+    value: AutoMovieEngineVector3.add(
+      foot.ankle,
+      AutoMovieEngineQuaternion.rotateVector(
+        foot.rotation,
+        context.body.surfaces.sockets[socketName(point, props.side)].point,
+      ),
     ),
-  ) };
+  };
 }

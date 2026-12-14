@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_LIMBS as LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IInput as IPrepareInstancePostureInput } from "./prepare-instance-posture/IInput";
 import type { Reader as PrepareInstancePostureReader } from "./prepare-instance-posture/Reader";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare one member as a phase-shifted rigid copy of its template.
@@ -135,7 +135,10 @@ export function prepareInstancePosture<Body extends object>(
                   }),
             };
     }
-    return { success: true, value: { ...source, root, yaw: source.yaw + turn, limbs } };
+    return {
+      success: true,
+      value: { ...source, root, yaw: source.yaw + turn, limbs },
+    };
   }
   return { success: true, value };
 }

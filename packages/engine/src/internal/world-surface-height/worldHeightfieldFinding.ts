@@ -8,5 +8,14 @@ export function worldHeightfieldFinding(
   reason: string,
   fix: string,
 ): IAutoMovieConstraintError {
-  return { domain: "constraint", kind: "range", severity: "error", path, value, expected, reason, fix };
+  return {
+    domain: "constraint",
+    kind: "range",
+    severity: "error",
+    path,
+    value,
+    expected,
+    reason,
+    fix,
+  };
 }

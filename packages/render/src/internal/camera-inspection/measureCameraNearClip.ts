@@ -1,4 +1,7 @@
-import type { IAutoMovieNearClipError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieNearClipError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import {
   Box3,
   BufferAttribute,

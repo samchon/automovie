@@ -23,19 +23,29 @@ export function readHeldRacket(
   );
   if (!held.success) return held;
   const tool: ReturnType<typeof readStrikingHeldFrame> =
-    readStrikingHeldFrame(held.value, {
-      tip: "face",
-      edge: "face",
-      from: "grip",
-    }, context.entry.time);
+    readStrikingHeldFrame(
+      held.value,
+      {
+        tip: "face",
+        edge: "face",
+        from: "grip",
+      },
+      context.entry.time,
+    );
   if (!tool.success) return tool;
-  const point: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(held.value);
+  const point: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(
+    held.value,
+  );
   const axis: ReturnType<typeof point> = point("sweetSpot", context.entry.time);
   if (!axis.success) return axis;
   const edge: ReturnType<typeof point> = point("face", context.entry.time);
   if (!edge.success) return edge;
   return {
     ...tool,
-    value: { ...tool.value, axis: axis.value.direction, edge: edge.value.direction },
+    value: {
+      ...tool.value,
+      axis: axis.value.direction,
+      edge: edge.value.direction,
+    },
   };
 }

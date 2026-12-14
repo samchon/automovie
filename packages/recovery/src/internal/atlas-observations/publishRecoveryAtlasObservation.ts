@@ -252,7 +252,9 @@ export function publishRecoveryAtlasObservation(
     | undefined;
   let boundaryAuthorities: IAutoMovieBicubicAtlasGeometry["boundaryAuthorities"],
     boundaryBindings: IAutoMovieBicubicAtlasGeometry["boundaryBindings"];
-  const mergedResult: ReturnType<typeof assembleRecoveryChart> = assembleRecoveryChart(fittedCharts);
+  const mergedResult: ReturnType<typeof assembleRecoveryChart> = assembleRecoveryChart(
+    fittedCharts,
+  );
   if (mergedResult.success) {
     const merged: IAutoMovieRecoveryChartAssembly.IResult = mergedResult.value;
     boundaryAuthorities = merged.boundaryAuthorities;

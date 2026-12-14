@@ -4,8 +4,8 @@ import { ASSEMBLY } from "./ASSEMBLY";
 import type { IAssemblyGroup } from "./IAssemblyGroup";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
-import { recordedPartsByUuid } from "./recordedPartsByUuid";
 import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
+import { recordedPartsByUuid } from "./recordedPartsByUuid";
 
 /**
  * Group built parts by root-relative rigid motion in original part order.

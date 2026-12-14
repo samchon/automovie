@@ -1,11 +1,11 @@
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanHandToFaceArm,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchDrink,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,8 +14,8 @@ import { prepareHumanDrinkingPool } from "./drinking/prepareHumanDrinkingPool";
 import { prepareHumanTouchDrinkDrinking } from "./drinking/prepareHumanTouchDrinkDrinking";
 import { prepareHumanTouchDrinkHeld } from "./drinking/prepareHumanTouchDrinkHeld";
 import type { OfAt } from "./prepare-hand-to-face-arm/OfAt";
-import { prepareHumanTouchArmReference } from "./prepareHumanTouchArmReference";
 import { humanTouchEffectorAdmit } from "./prepare-human-touch-effector-pad/humanTouchEffectorAdmit";
+import { prepareHumanTouchArmReference } from "./prepareHumanTouchArmReference";
 import { prepareHumanTouchLaidBend } from "./prepareHumanTouchLaidBend";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 
@@ -41,7 +41,9 @@ export function prepareHandToFaceArm(
   paired: boolean = false,
 ): IAutoMovieResult<IAutoMovieMotionHumanHandToFaceArm.IArm, IAutoMovieMotionError, null> {
   const { body, atFace, turned, side, effector, place, tangent, own } = props;
-  const refusal: ReturnType<typeof humanTouchEffectorAdmit> = humanTouchEffectorAdmit(effector);
+  const refusal: ReturnType<typeof humanTouchEffectorAdmit> = humanTouchEffectorAdmit(
+    effector,
+  );
   if (refusal !== undefined) return refusal;
   const lay: IAutoMovieMotionHumanTouch.ITouch["lay"] = props.upright
     ? "upright"
@@ -77,7 +79,11 @@ export function prepareHandToFaceArm(
     if (props.upright) {
       const held: ReturnType<ReturnType<typeof prepareHumanTouchDrinkHeld>> =
         prepareHumanTouchDrinkHeld(body, side, effector)(
-          atFace, at, own.bend, own.wrist.rotation, after,
+          atFace,
+          at,
+          own.bend,
+          own.wrist.rotation,
+          after,
         );
       if (!held.success) return held;
       tipped = held.value;

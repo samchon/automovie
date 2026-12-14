@@ -41,7 +41,12 @@ export namespace AutoMovieMotionHumanBody {
     anthropometry?: IAutoMovieHumanBodyAnthropometry,
     sex?: AutoMovieHumanSex,
   ): IAutoMovieMotionHumanBody {
-    const prepared: ReturnType<typeof createResult> = createResult(skeleton, profile, anthropometry, sex);
+    const prepared: ReturnType<typeof createResult> = createResult(
+      skeleton,
+      profile,
+      anthropometry,
+      sex,
+    );
     if (!prepared.success)
       throw new RangeError(prepared.errors[0]?.reason ?? "The shoulders cannot support the relaxed stance");
     return prepared.value;

@@ -329,7 +329,9 @@ export function humanPhysicalStandingPoseFit(
   // solve, which still turns the thighs the hands hang beside, and turns
   // only the whole arm about its shoulder anchor, so every anchor stays
   // closed; the checks below read the result.
-  const posed: Record<string, IAutoMovieRigidTransform> = { ...fit.value.targets };
+  const posed: Record<string, IAutoMovieRigidTransform> = {
+    ...fit.value.targets,
+  };
   if (!openHumanPhysicalArms(profile, posed, tolerance))
     return refuse("fit", "$input.targets", posed, "a standing arm pose clear of rigid body colliders", residual);
   if (!anchors(posed)) return refuse("anchor", "$input.targets", posed, "coincident fitted joint anchors", residual);

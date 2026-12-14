@@ -228,9 +228,15 @@ export namespace AutoMovieMotionHumanVariation {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IStrikeDraw,
   ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ITangent, IAutoMovieMotionError, null> {
-    const source: ReturnType<typeof motionHumanVariation> = motionHumanVariation(context, props.manner);
+    const source: ReturnType<typeof motionHumanVariation> = motionHumanVariation(
+      context,
+      props.manner,
+    );
     return source.success
-      ? { ...source, value: humanVariationStrike(source.value, props.key, props) }
+      ? {
+          ...source,
+          value: humanVariationStrike(source.value, props.key, props),
+        }
       : source;
   }
 

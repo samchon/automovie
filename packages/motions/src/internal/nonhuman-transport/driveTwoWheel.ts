@@ -13,11 +13,10 @@ import type {
   IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
-
 import { CADENCE } from "./driveTwoWheel-operations/CADENCE";
 import { prepareContact } from "./driveTwoWheel-operations/prepareContact";
 import { prepareLean } from "./driveTwoWheel-operations/prepareLean";
+import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
 import {
   admitVehicleCoasts,
   admitVehicleForward,
@@ -69,10 +68,12 @@ export function driveTwoWheel<Link extends string>(
     wheels.straight ? (): number => 0 : prepareLean(vehicle);
   const steers: boolean = vehicle.fork !== undefined && !wheels.straight;
   const forkTurn: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareFork> | null =
-    !steers ? null : AutoMovieEngineMotionVehicle.prepareFork({
-      wheelbase: vehicle.wheelbase,
-      caster: vehicle.caster,
-    });
+    !steers
+      ? null
+      : AutoMovieEngineMotionVehicle.prepareFork({
+          wheelbase: vehicle.wheelbase,
+          caster: vehicle.caster,
+        });
   const tilt: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(VEHICLE_FORWARD);
   // The tyres' contact path: the point mass at the centre of mass balances
@@ -111,7 +112,9 @@ export function driveTwoWheel<Link extends string>(
           props.coasts ?? [],
           trajectory,
           props.cadence ?? CADENCE,
-          wheels.straight ? (): number => 0 : (t: number): number => lean(trajectory.at(t)),
+          wheels.straight
+            ? (): number => 0
+            : (t: number): number => lean(trajectory.at(t)),
         );
   if (chain !== null && "success" in chain) return chain;
   const driven: Link | undefined = vehicle.chain?.driven;
@@ -126,10 +129,9 @@ export function driveTwoWheel<Link extends string>(
     return {
       position: base.position,
       rotation: AutoMovieEngineQuaternion.normalize(
-        degrees === 0 ? base.rotation : AutoMovieEngineQuaternion.multiply(
-          base.rotation,
-          tilt(-degrees),
-        ),
+        degrees === 0
+          ? base.rotation
+          : AutoMovieEngineQuaternion.multiply(base.rotation, tilt(-degrees)),
       ),
     };
   };

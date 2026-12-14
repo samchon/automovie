@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 
 /** Read the upper-arm center's lateral clearance from the posed working leg. */
@@ -55,7 +55,8 @@ export function prepareWardrobeFootOutboard(
         );
     }
     const wristOffset = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(wrist, shoulder), outward,
+      AutoMovieEngineVector3.subtract(wrist, shoulder),
+      outward,
     );
     // Set the shoulder far enough out for the inward shoulder–wrist chord at
     // the upper arm's share of the reach. The arm fit still checks true poses.

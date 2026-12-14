@@ -45,8 +45,10 @@ interface IDownsamplerCapabilities {
   readonly isWebGL2?: boolean;
 }
 
-interface IDownsamplerRenderer
-  extends Pick<THREE.WebGLRenderer, "copyFramebufferToTexture"> {
+interface IDownsamplerRenderer extends Pick<
+  THREE.WebGLRenderer,
+  "copyFramebufferToTexture"
+> {
   readonly capabilities?: IDownsamplerCapabilities;
   getContext(): WebGLRenderingContext | IDrawPixelPackContext;
 }

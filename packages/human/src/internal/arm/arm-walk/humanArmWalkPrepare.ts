@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanArmBones,
   IAutoMovieHumanArmBreadth,
   IAutoMovieHumanArmFrame,
@@ -10,16 +11,15 @@ import type {
   IAutoMovieHumanSectionSource,
   IAutoMovieHumanSiteControls,
   IAutoMovieHumanWalkPart,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanSiteControlsPrepare } from "../../calibration/site-controls/humanSiteControlsPrepare";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanArmBreadthFit } from "../arm-breadth/humanArmBreadthFit";
 import { humanArmFrameCreate } from "../arm-frame/humanArmFrameCreate";
 import { humanArmHandControlsCreate } from "../arm-hand-controls/humanArmHandControlsCreate";
 import { HUMAN_ARM_WALK_ORDER } from "./HUMAN_ARM_WALK_ORDER";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Prepare the common scalar/frame laws before either adjoining original is

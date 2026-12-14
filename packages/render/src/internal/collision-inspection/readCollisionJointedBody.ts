@@ -4,8 +4,8 @@ import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRender
 import type { IJointedBinding } from "./IJointedBinding";
 import type { IJointedRecord } from "./IJointedRecord";
 import { JOINTED } from "./JOINTED";
-import { recordedPartsByUuid } from "./recordedPartsByUuid";
 import { readBoundJointedParts } from "./readBoundJointedParts";
+import { recordedPartsByUuid } from "./recordedPartsByUuid";
 
 /**
  * Read surviving parts and exclusions under the bound root.

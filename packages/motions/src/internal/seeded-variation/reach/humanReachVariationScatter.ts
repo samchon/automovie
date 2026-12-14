@@ -64,11 +64,20 @@ export function humanReachVariationScatter(
     });
   const result: IAutoMovieResult<IHumanReachVariationScattered, IAutoMovieMotionError, null> = !drawn.success
     ? drawn
-    : { ...drawn, value: {
-        offset: AutoMovieEngineVector3.scale(direction, drawn.value.offset[0]!),
-        variations: [...accurate.value.uses, drawn.value.use],
-      } };
-  return accurate.warnings === undefined ? result : {
-    ...result, warnings: [...accurate.warnings, ...(result.warnings ?? [])],
-  };
+    : {
+        ...drawn,
+        value: {
+          offset: AutoMovieEngineVector3.scale(
+            direction,
+            drawn.value.offset[0]!,
+          ),
+          variations: [...accurate.value.uses, drawn.value.use],
+        },
+      };
+  return accurate.warnings === undefined
+    ? result
+    : {
+        ...result,
+        warnings: [...accurate.warnings, ...(result.warnings ?? [])],
+      };
 }

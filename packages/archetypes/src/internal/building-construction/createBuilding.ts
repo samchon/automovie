@@ -1,12 +1,12 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { assembleBuilding } from "./assembleBuilding";

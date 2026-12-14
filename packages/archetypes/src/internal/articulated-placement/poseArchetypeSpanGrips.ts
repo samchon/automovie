@@ -10,8 +10,8 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /**
  * Align explicitly held span frames while keeping their carrier origins fixed.
@@ -98,15 +98,15 @@ export function poseArchetypeSpanGrips(
   if (axes.size === 0) return { success: true, value: affordances };
   const value: IAutoMovieAffordance[] = [];
   for (const contact of affordances) {
-      const line: IAutoMovieVector3 | undefined = axes.get(contact.id);
-      if (line === undefined) {
-        value.push(contact);
-        continue;
-      }
-      const q: IAutoMovieAffordance["frame"]["rotation"] =
+    const line: IAutoMovieVector3 | undefined = axes.get(contact.id);
+    if (line === undefined) {
+      value.push(contact);
+      continue;
+    }
+    const q: IAutoMovieAffordance["frame"]["rotation"] =
         contact.frame.rotation;
-      const norm: number = Math.hypot(q.x, q.y, q.z, q.w);
-      if (
+    const norm: number = Math.hypot(q.x, q.y, q.z, q.w);
+    if (
         Math.abs(norm - 1) > 64 * Number.EPSILON ||
         ![
           contact.frame.scale.x,
@@ -119,27 +119,27 @@ export function poseArchetypeSpanGrips(
           contact.frame,
           "a held span requires a unit-scale rigid grip frame",
         );
-      const old: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
-        contact.frame,
-        "x",
-      );
-      const next: IAutoMovieVector3 =
+    const old: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
+      contact.frame,
+      "x",
+    );
+    const next: IAutoMovieVector3 =
         AutoMovieEngineVector3.dot(old, line) < 0
           ? AutoMovieEngineVector3.scale(line, -1)
           : line;
-      value.push({
-        ...contact,
-        frame: {
-          translation: { ...contact.frame.translation },
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineMath.rotationBetween(old, next),
-              q,
-            ),
+    value.push({
+      ...contact,
+      frame: {
+        translation: { ...contact.frame.translation },
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineMath.rotationBetween(old, next),
+            q,
           ),
-          scale: { ...contact.frame.scale },
-        },
-      });
+        ),
+        scale: { ...contact.frame.scale },
+      },
+    });
   }
   return { success: true, value };
 

@@ -1,19 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HANDHOLD_BANDS } from "./HANDHOLD_BANDS";
 import { HANDHOLD_ESTIMATES as ESTIMATES } from "./HANDHOLD_ESTIMATES";
 import { HANDHOLD_LOOP } from "./HANDHOLD_LOOP";
 import { HANDHOLD_STRAPS } from "./HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "./HANDHOLD_UNITS";
 import type { IHandholdStrapModel } from "./IHandholdStrapModel";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A handhold a standing passenger holds in a bus or a train: an upright pole,

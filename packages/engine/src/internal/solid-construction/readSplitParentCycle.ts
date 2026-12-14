@@ -32,11 +32,14 @@ export function readSplitParentCycle(
     }
     const a: number = phases[lo]!;
     const b: number = phases[hi] ?? first + turn;
-    return { ...station, value: {
-      segment: lo,
-      share: Math.max(0, Math.min(1, (phase - a) / (b - a))),
-      distance: Math.abs(u - station.value),
-    } };
+    return {
+      ...station,
+      value: {
+        segment: lo,
+        share: Math.max(0, Math.min(1, (phase - a) / (b - a))),
+        distance: Math.abs(u - station.value),
+      },
+    };
   }
   return {
     ...cycle,

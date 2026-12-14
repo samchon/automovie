@@ -4,15 +4,11 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieResolvedBones,
-  IAutoMovieResult,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -21,6 +17,9 @@ import type {
   IAutoMovieMotionHumanLadder,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -28,15 +27,18 @@ import type {
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { HangBracedLimb } from "../locomotion/HangBracedLimb";
 import type { IHangBracedHold } from "../locomotion/IHangBracedHold";
 import type { IHangBracedStance } from "../locomotion/IHangBracedStance";
 import { planHangBraced } from "../locomotion/planHangBraced";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IPair } from "./ladder-access-rails/IPair";
 import type { IRail } from "./ladder-access-rails/IRail";
 import { prepareRead } from "./ladder-access-rails/prepareRead";
@@ -45,8 +47,6 @@ import { FLOOR_STANCE } from "./plan-ladder-access-bounds/FLOOR_STANCE";
 import { RELEASE } from "./plan-ladder-access-bounds/RELEASE";
 import type { IEnteredHold } from "./prepare-ladder-descent/IEnteredHold";
 import { ORDER } from "./prepare-ladder-descent/ORDER";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { refuse } from "./prepare-ladder-descent/refuse";
 
 /** Reverse a fixed ladder course. */
@@ -57,10 +57,16 @@ export function prepareLadderDescent(
   count: number,
   grips: "rungs" | "rails",
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
-  const base: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["hanging"]);
+  const base: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["hanging"],
+  );
   if (!base.success) return base;
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!binding.success) return binding;
   const prop: IAutoMovieMotionHumanPropReader = binding.value;
   const { motion, point, poseAt, hasArticulations, mounted, worn, held }: typeof prop.prop = prop.prop;
@@ -79,18 +85,30 @@ export function prepareLadderDescent(
   if (grips === "rails" && rails === undefined)
     return refuse("route.grips", grips, "both side rails must be present on the ladder", context.offset);
   const rungs: readonly IAutoMovieMotionHumanLadder.IRung[] = ladder.rungs!;
-  const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(entry.pose);
-  const leftHand: ReturnType<typeof read> = read("left", "leftHand", rails?.left);
+  const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    entry.pose,
+  );
+  const leftHand: ReturnType<typeof read> = read(
+    "left",
+    "leftHand",
+    rails?.left,
+  );
   if (!leftHand.success) return leftHand;
-  const rightHand: ReturnType<typeof read> = read("right", "rightHand", rails?.right);
+  const rightHand: ReturnType<typeof read> = read(
+    "right",
+    "rightHand",
+    rails?.right,
+  );
   if (!rightHand.success) return rightHand;
   const leftFoot: ReturnType<typeof read> = read("left", "leftFoot");
   if (!leftFoot.success) return leftFoot;
   const rightFoot: ReturnType<typeof read> = read("right", "rightFoot");
   if (!rightFoot.success) return rightFoot;
   const incoming: Record<HangBracedLimb, IEnteredHold> = {
-    leftHand: leftHand.value, rightHand: rightHand.value,
-    leftFoot: leftFoot.value, rightFoot: rightFoot.value,
+    leftHand: leftHand.value,
+    rightHand: rightHand.value,
+    leftFoot: leftFoot.value,
+    rightFoot: rightFoot.value,
   };
   const top: number = incoming.leftFoot.level;
   if (top !== incoming.rightFoot.level)
@@ -110,7 +128,9 @@ export function prepareLadderDescent(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
     body,
   );
-  const floorPose: IAutoMovieMotionHumanEntryState["pose"] = resolve(floor).pose;
+  const floorPose: IAutoMovieMotionHumanEntryState["pose"] = resolve(
+    floor,
+  ).pose;
   const floorEntry: IAutoMovieMotionHumanEntryState = {
     ...entry,
     posture: { ...floor, joints: entry.posture.joints },
@@ -128,8 +148,10 @@ export function prepareLadderDescent(
   const firstRightFoot: ReturnType<typeof hold> = hold("rightFoot", 0);
   if (!firstRightFoot.success) return withContactWarnings(firstRightFoot, { warnings });
   let holds: IHangBracedStance["holds"] = {
-    leftHand: firstLeftHand.value, rightHand: firstRightHand.value,
-    leftFoot: firstLeftFoot.value, rightFoot: firstRightFoot.value,
+    leftHand: firstLeftHand.value,
+    rightHand: firstRightHand.value,
+    leftFoot: firstLeftFoot.value,
+    rightFoot: firstRightFoot.value,
   };
   // Admit transfers in playback order. Only reverse the displayed stances
   // when passing them to the ascending braced-hang solver.
@@ -161,7 +183,8 @@ export function prepareLadderDescent(
   const ground: boolean = failure === undefined && count === top;
   const stances: IHangBracedStance[] = descent.reverse().map(
     (stance: IHangBracedStance["holds"], index: number): IHangBracedStance => ({
-      time: setup + index * beat, holds: stance,
+      time: setup + index * beat,
+      holds: stance,
     }),
   );
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"course">> =
@@ -177,12 +200,28 @@ export function prepareLadderDescent(
   );
   const end: number = ground ? source.end : source.end - setup;
   const opening: IAutoMovieMotionHumanPosture = source.posture(source.end);
-  const opened: IAutoMovieResolvedBones = body.poseResolution.resolveMap(resolve(opening).pose);
+  const opened: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    resolve(opening).pose,
+  );
   for (const limb of ORDER) {
     const index: number = AutoMovieEngineBoneIndex[limb];
     if (AutoMovieEngineVector3.distance(shown[index]!.worldPosition, opened[index]!.worldPosition) > AutoMovieEngineFilmTolerance.JUMP) {
-      const mismatch: ReturnType<typeof refuse> = refuse("base", limb, "the displayed limb cannot continue onto the fitted descending course", context.offset);
-      return withContactWarnings({ ...clock, success: false, value: null, errors: [...(failure?.errors ?? []), ...mismatch.errors] }, { warnings }, failure);
+      const mismatch: ReturnType<typeof refuse> = refuse(
+        "base",
+        limb,
+        "the displayed limb cannot continue onto the fitted descending course",
+        context.offset,
+      );
+      return withContactWarnings(
+        {
+          ...clock,
+          success: false,
+          value: null,
+          errors: [...(failure?.errors ?? []), ...mismatch.errors],
+        },
+        { warnings },
+        failure,
+      );
     }
   }
   if (ground)
@@ -211,7 +250,11 @@ export function prepareLadderDescent(
     posture: (t: number): IAutoMovieMotionHumanPosture => source.posture(source.end - t),
   };
 
-  return withContactWarnings(failure === undefined ? { ...clock, value } : { ...failure, value }, { warnings }, failure === undefined ? undefined : clock);
+  return withContactWarnings(
+    failure === undefined ? { ...clock, value } : { ...failure, value },
+    { warnings },
+    failure === undefined ? undefined : clock,
+  );
 
   function groundFoot(side: AutoMovieHumanSide): IAutoMovieMotionHumanEntryState.IFoot {
     const leg: IAutoMovieHumanLimbGoal = floor.limbs[`${side}Leg`]!;
@@ -324,24 +367,27 @@ export function prepareLadderDescent(
     if (rail === undefined ? Math.abs(lane) > rung.width / 2
       : Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(next, rail.center), rail.axis)) > rail.half)
       return refuse("route.rungs", rung.id, "a lower rung or rail has no material at the entered grip lane", context.offset + time);
-    return { success: true, value: {
-      point: down === 0 ? entered.point : next,
-      normal: AutoMovieEngineQuaternion.rotateVector(material.rotation, {
-        x: 0,
-        y: 1,
-        z: 0,
-      }),
-      along: AutoMovieEngineQuaternion.rotateVector(material.rotation, {
-        x: 1,
-        y: 0,
-        z: 0,
-      }),
-      floor: false,
-      kind: hand ? "grip" : "bear",
-      step: false,
-      support: down === 0
-        ? entered.support
-        : { kind: "prop", subject, point: site, carries: false },
-    } };
+    return {
+      success: true,
+      value: {
+        point: down === 0 ? entered.point : next,
+        normal: AutoMovieEngineQuaternion.rotateVector(material.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
+        }),
+        along: AutoMovieEngineQuaternion.rotateVector(material.rotation, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
+        floor: false,
+        kind: hand ? "grip" : "bear",
+        step: false,
+        support: down === 0
+          ? entered.support
+          : { kind: "prop", subject, point: site, carries: false },
+      },
+    };
   }
 }

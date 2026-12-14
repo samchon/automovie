@@ -19,9 +19,10 @@ import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanS
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { prepareFitHumanPlants } from "../foot-support/prepareFitHumanPlants";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { ICrossingPlan } from "./ICrossingPlan";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
+import type { ICrossingPlan } from "./ICrossingPlan";
 import { CONTACT as CROSSING_CLEARANCE_DATA_CONTACT } from "./crossing-clearance-data/CONTACT";
 import { ROOM as CROSSING_CLEARANCE_DATA_ROOM } from "./crossing-clearance-data/ROOM";
 import type { IOptions as ICrossingClearanceOptions } from "./crossing-clearance/IOptions";
@@ -33,7 +34,6 @@ import type { IShape } from "./prepare-crossing-clearance/IShape";
 import { first } from "./prepare-crossing-clearance/first";
 import { overlap } from "./prepare-crossing-clearance/overlap";
 import { prepareBearing } from "./prepare-crossing-clearance/prepareBearing";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Require the fully posed actor to clear named stationary shapes throughout a
@@ -61,7 +61,10 @@ export function prepareCrossingClearance(
 > {
   const fixtures: IFixture[] = [];
   for (const subject of subjects.filter(first)) {
-    const fixture: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, subject);
+    const fixture: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+      context,
+      subject,
+    );
     if (
       fixture?.prop.fixed !== true ||
       fixture.prop.motion !== undefined ||
@@ -161,7 +164,7 @@ export function prepareCrossingClearance(
             const { fixture, bearing } = barriers[place]!;
             if (!overlap(bounds, barrier.bounds)) continue;
             const allowance: number = bearing(bone, ratio)
-              ? options.bearingAllowance ?? CROSSING_CLEARANCE_DATA_CONTACT
+              ? (options.bearingAllowance ?? CROSSING_CLEARANCE_DATA_CONTACT)
               : room;
             const gap: number = gapOf(pose, fixture.pose);
             const excess: number = -gap - allowance;
@@ -212,12 +215,21 @@ export function prepareCrossingClearance(
           " s",
         fix: "change the approach, crossing clearance or staging of the supports",
       }], collision.time);
-      return withContactWarnings(refusal === undefined ? blocked : {
-        ...refusal,
-        errors: [...blocked.errors, ...refusal.errors],
-      }, { warnings });
+      return withContactWarnings(
+        refusal === undefined
+          ? blocked
+          : {
+              ...refusal,
+              errors: [...blocked.errors, ...refusal.errors],
+            },
+        { warnings },
+      );
     }
     if (refusal !== undefined) return withContactWarnings(refusal, { warnings });
-    return { success: true, value: undefined, ...(warnings.length ? { warnings } : {}) };
+    return {
+      success: true,
+      value: undefined,
+      ...(warnings.length ? { warnings } : {}),
+    };
   }
 }

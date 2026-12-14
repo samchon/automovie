@@ -5,9 +5,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IFloorEntryStart } from "./IFloorEntryStart";
 import { prepareStandKeys } from "../foot-support/prepareStandKeys";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
+import type { IFloorEntryStart } from "./IFloorEntryStart";
 import { isStanding } from "./prepare-floor-entry-reference/isStanding";
 import { referenceFrom } from "./prepare-floor-entry-reference/referenceFrom";
 import { readFloorEntryPosture } from "./readFloorEntryPosture";
@@ -31,9 +31,17 @@ export function prepareFloorEntryReference(
   const base: ReturnType<typeof isStanding> = isStanding(context, action);
   if (!base.success) return base;
   if (base.value) {
-    const key: ReturnType<typeof prepareStandKeys> = prepareStandKeys(context, STAND_SETTLE);
-    return key.success ? { ...key, value: { standing: key.value.entry(), entered: null } } : key;
+    const key: ReturnType<typeof prepareStandKeys> = prepareStandKeys(
+      context,
+      STAND_SETTLE,
+    );
+    return key.success
+      ? { ...key, value: { standing: key.value.entry(), entered: null } }
+      : key;
   }
   const entered: IAutoMovieMotionHumanPosture = readFloorEntryPosture(context);
-  return { success: true, value: { standing: referenceFrom(context, over, entered), entered } };
+  return {
+    success: true,
+    value: { standing: referenceFrom(context, over, entered), entered },
+  };
 }

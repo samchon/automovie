@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { chooseHumanTouchStance } from "../touch-placement/chooseHumanTouchStance";
 import type { IHumanTargetFeasible } from "./IHumanTargetFeasible";

@@ -3,15 +3,15 @@ import {
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedProp,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -50,10 +50,14 @@ export function prepareCourse<Instant extends string>(
   // Godot 8bcb7986 (core/math/transform_3d.cpp) composes a local transform
   // by its parent before passing the composed origin and basis on.
   const opened: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> | undefined =
-    frame === undefined ? undefined : AutoMovieMotionHumanFrame.prepareAt(context, { target: frame })(0);
+    frame === undefined
+      ? undefined
+      : AutoMovieMotionHumanFrame.prepareAt(context, { target: frame })(0);
   if (opened?.success === false) return opened;
   const fixed: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
-    opened === undefined ? undefined : AutoMovieEngineRigidTransform.prepareCompose(opened.value);
+    opened === undefined
+      ? undefined
+      : AutoMovieEngineRigidTransform.prepareCompose(opened.value);
   const keys: readonly IShareKey[] = fixed === undefined
     ? path
     : path.map(({ time, pose }: IShareKey): IShareKey => {
@@ -93,7 +97,9 @@ export function prepareCourse<Instant extends string>(
   const rotation: (t: number) => IAutoMovieQuaternion =
     prepareReadPreparedRotation(track.rotation);
   const parent: ReturnType<typeof prepareLiveHumanFrame> | undefined =
-    input === undefined ? undefined : prepareLiveHumanFrame(context, input.target);
+    input === undefined
+      ? undefined
+      : prepareLiveHumanFrame(context, input.target);
   const value: IShareCourse = {
     track,
     ...(input === undefined ? {} : { input }),
@@ -107,5 +113,9 @@ export function prepareCourse<Instant extends string>(
       return { ...placed, value: track.upright === true ? uprightHumanPropFrame(world) : world };
     },
   };
-  return { success: true, value, ...(opened?.warnings === undefined ? {} : { warnings: opened.warnings }) };
+  return {
+    success: true,
+    value,
+    ...(opened?.warnings === undefined ? {} : { warnings: opened.warnings }),
+  };
 }

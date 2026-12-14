@@ -1,10 +1,10 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieViewOutline,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewOutline,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { contains as containsViewParameter } from "../engineViewParameter/contains";
 import { valueAt } from "./valueAt";

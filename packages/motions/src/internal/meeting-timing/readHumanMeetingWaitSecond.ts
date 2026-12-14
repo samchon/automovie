@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPlacedAction,
@@ -23,7 +23,9 @@ export function readHumanMeetingWaitSecond(
     AutoMovieMotionHumanVariation.reaction(context, {
       stimulus: `${props.partner}.${props.event}`,
     }).delay;
-  const placed: ReturnType<IAutoMovieMotionHumanActionContext["action"]> = context.action(props.partner);
+  const placed: ReturnType<IAutoMovieMotionHumanActionContext["action"]> = context.action(
+    props.partner,
+  );
   if (!placed.success) {
     if (context.entity === undefined || placed.errors.some((error): boolean => error.source !== undefined))
       return placed;

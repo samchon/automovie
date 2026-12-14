@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -23,10 +23,19 @@ export function custodyHeld(
         ? "left"
         : undefined;
   if (side === undefined) return { success: true, value: null };
-  const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, props.prop);
+  const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
+    context,
+    side,
+    props.prop,
+  );
   if (!held.success) return held;
   return {
     ...held,
-    value: { subject: context.subject, side, offset: held.value.frame, start: 0 },
+    value: {
+      subject: context.subject,
+      side,
+      offset: held.value.frame,
+      start: 0,
+    },
   };
 }

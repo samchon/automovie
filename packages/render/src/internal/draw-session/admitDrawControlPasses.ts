@@ -1,4 +1,8 @@
-import type { AutoMovieGuidePass, IAutoMovieResult, IAutoMovieVideoEncodingError } from "@automovie/interface";
+import type {
+  AutoMovieGuidePass,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
+} from "@automovie/interface";
 
 import { isGuidePass } from "../capture-guides/isGuidePass";
 import { refuseVideoEncoding } from "../video-rendering/refuseVideoEncoding";
@@ -21,8 +25,11 @@ export function admitDrawControlPasses(
       continue;
     }
     return refuseVideoEncoding(
-      "controls", `$input.controls.passes[${index}]`, pass,
-      "A distinct guide pass beside the film.", reason,
+      "controls",
+      `$input.controls.passes[${index}]`,
+      pass,
+      "A distinct guide pass beside the film.",
+      reason,
       "Name each required guide pass once.",
     );
   }

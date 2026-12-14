@@ -28,8 +28,8 @@ import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluatio
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
-import type { IHumanSupportOpening } from "./IHumanSupportOpening";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
+import type { IHumanSupportOpening } from "./IHumanSupportOpening";
 import type { IHumanBodyFitExterior } from "./exterior/IHumanBodyFitExterior";
 import type { IHumanFitExteriorPair } from "./exterior/IHumanFitExteriorPair";
 import { humanFitExteriorMiss } from "./exterior/humanFitExteriorMiss";
@@ -104,7 +104,12 @@ export function prepareHumanBodyFitFit(
   const exteriorRow: ReturnType<typeof prepareHumanFitExteriorRow> | undefined =
     exterior === undefined
       ? undefined
-      : prepareHumanFitExteriorRow({ units, index }, jacobian.moves, exterior.bones, HUMAN_BODY_FIT_MM);
+      : prepareHumanFitExteriorRow(
+          { units, index },
+          jacobian.moves,
+          exterior.bones,
+          HUMAN_BODY_FIT_MM,
+        );
   const low: ReturnType<typeof prepareHumanBodyFitRowsLow> =
     prepareHumanBodyFitRowsLow(units, body.colliders.bones, jacobian.moves);
   const floorRows: ReturnType<typeof prepareHumanBodyFitFloorRows> =
@@ -121,10 +126,16 @@ export function prepareHumanBodyFitFit(
     );
 
   const translate: ReturnType<typeof prepareSupportTranslation> | undefined =
-    mode === "support" && exterior === undefined ? prepareSupportTranslation(variables) : undefined;
+    mode === "support" && exterior === undefined
+      ? prepareSupportTranslation(variables)
+      : undefined;
   const support: ReturnType<typeof prepareSupportDescent> | undefined =
     mode === "support" && exterior === undefined && n !== 0
-      ? prepareSupportDescent(units, bounds, prepareSupportJacobian(n, jacobian, low, pairRows))
+      ? prepareSupportDescent(
+          units,
+          bounds,
+          prepareSupportJacobian(n, jacobian, low, pairRows),
+        )
       : undefined;
 
   // The objective's curvature in solved units, the same at every iterate:
@@ -248,7 +259,7 @@ export function prepareHumanBodyFitFit(
         (t): boolean => t.frame === undefined && (t.axes?.length ?? 3) > 0,
       );
     const initial: IHumanBodyFitMeritEvaluation | undefined =
-      simultaneous ? opening?.stated ?? merit.evaluate(key) : undefined;
+      simultaneous ? (opening?.stated ?? merit.evaluate(key)) : undefined;
     let admitted: IHumanBodyFitMeritEvaluation | undefined;
     const limits: IAutoMovieMotionHumanQuadraticProgram.IRow[] | undefined =
       initial === undefined ? undefined : bounds(key, Infinity);
@@ -257,9 +268,15 @@ export function prepareHumanBodyFitFit(
     )) {
       if (merit.holds(initial.misses)) admitted = initial;
       else {
-        const translated: Float64Array | undefined = translate?.(key, targets, initial);
+        const translated: Float64Array | undefined = translate?.(
+          key,
+          targets,
+          initial,
+        );
         if (translated !== undefined) {
-          const moved: IHumanBodyFitMeritEvaluation = merit.evaluate(translated);
+          const moved: IHumanBodyFitMeritEvaluation = merit.evaluate(
+            translated,
+          );
           if (merit.holds(moved.misses)) admitted = moved;
         }
       }
@@ -334,18 +351,20 @@ export function prepareHumanBodyFitFit(
     }
 
     const stepRows: ReturnType<typeof prepareHumanBodyFitRows> | undefined =
-      admitted !== undefined ? undefined : prepareHumanBodyFitRows(
-        {
-          body,
-          units,
-          index,
-          targets,
-          angles,
-          ...(props.centre === undefined ? {} : { centre: props.centre }),
-        },
-        jacobian.moves,
-        low,
-      );
+      admitted !== undefined
+        ? undefined
+        : prepareHumanBodyFitRows(
+            {
+              body,
+              units,
+              index,
+              targets,
+              angles,
+              ...(props.centre === undefined ? {} : { centre: props.centre }),
+            },
+            jacobian.moves,
+            low,
+          );
 
     if (floorSimultaneous && initial !== undefined && admitted === undefined) {
       admitted = support?.(merit, key, stepRows, targets, initial, activeLimits);
@@ -480,7 +499,10 @@ export function prepareHumanBodyFitFit(
             (row: IAutoMovieMotionHumanQuadraticProgram.IRow): IAutoMovieMotionHumanQuadraticProgram.IRow =>
               row.weight === undefined
                 ? row
-                : { ...row, weight: (row.weight / HUMAN_BODY_FIT_PRICE) * coefficient },
+                : {
+                    ...row,
+                    weight: (row.weight / HUMAN_BODY_FIT_PRICE) * coefficient,
+                  },
           ),
         };
         // Clarabel.rs b6aa0421, default/data_updating.rs, update_A.
@@ -557,7 +579,9 @@ export function prepareHumanBodyFitFit(
 
     const solved: Pick<IAutoMovieMotionHumanSequentialConvex.IResult<Float64Array, IEvaluation>, "evaluation" | "status"> =
       admitted === undefined
-        ? prepareHumanSequentialConvexMinimise(problem, HUMAN_BODY_FIT_SEQUENTIAL_CONVEX)(seed)
+        ? prepareHumanSequentialConvexMinimise(problem, HUMAN_BODY_FIT_SEQUENTIAL_CONVEX)(
+            seed,
+          )
         : { evaluation: admitted, status: "converged" };
     // If SQP stopped short of film feasibility on a simultaneous support
     // problem, close the residual from the last SQP iterate first (preserving
@@ -566,11 +590,11 @@ export function prepareHumanBodyFitFit(
     // normals vanish at intersecting medial axes (e.g., climbs).
     const recovered: IHumanBodyFitMeritEvaluation | undefined =
       simultaneous && !merit.holds(solved.evaluation.misses)
-        ? (solved.evaluation.r.written !== posture
+        ? ((solved.evaluation.r.written !== posture
             ? support?.(merit, vector(solved.evaluation.r.written), stepRows, targets, solved.evaluation)
             : undefined) ??
           support?.(merit, seed, stepRows, targets) ??
-          support?.(merit, seed, undefined, targets)
+          support?.(merit, seed, undefined, targets))
         : undefined;
     const r: IHumanBodyFitRowsReading = (recovered ?? solved.evaluation).r;
     let exteriorClear: boolean = true;

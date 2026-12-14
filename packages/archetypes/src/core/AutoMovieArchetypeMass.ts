@@ -1,8 +1,8 @@
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
 import { aboutMassArchetype } from "../internal/physical-properties/aboutMassArchetype";

@@ -38,12 +38,12 @@ export function prepareMeasuredShoulderRegion(
   side: "left" | "right",
 ): IAutoMovieSwingTwistRegion {
   const means: readonly number[] = [
-    1.49896, -0.09266, -0.24693, -0.29213, 0.18903,
-    0.58438, 0.45450, 0.00604, -0.43012, -0.46720,
+    1.49896, -0.09266, -0.24693, -0.29213, 0.18903, 0.58438, 0.45450, 0.00604,
+    -0.43012, -0.46720,
   ];
   const variances: readonly number[] = [
-    0.03091, 0.00232, 0.01395, 0.02770, 0.04548,
-    0.04255, 0.01727, 0.08065, 0.04394, 0.09848,
+    0.03091, 0.00232, 0.01395, 0.02770, 0.04548, 0.04255, 0.01727, 0.08065,
+    0.04394, 0.09848,
   ];
   const phi: number = 59.29 * Math.PI / 180;
   const theta: number = 79.08 * Math.PI / 180;

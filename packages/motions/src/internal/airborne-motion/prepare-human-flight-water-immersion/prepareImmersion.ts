@@ -12,13 +12,13 @@ import type {
 
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import type { IFootProfile as IPrepareHumanFlightWaterImmersionFootProfile } from "./IFootProfile";
 import type { IImmersionClock as IPrepareHumanFlightWaterImmersionImmersionClock } from "./IImmersionClock";
 import type { IImmersionEntry as IPrepareHumanFlightWaterImmersionImmersionEntry } from "./IImmersionEntry";
 import type { IWristProfile as IPrepareHumanFlightWaterImmersionWristProfile } from "./IWristProfile";
 import { fixedShape as prepareHumanFlightWaterImmersionFixedShape } from "./fixedShape";
 import { wristGap as prepareHumanFlightWaterImmersionWristGap } from "./wristGap";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Prepare the part that carries a body from water entry to its stop. */
 export function prepareImmersion(
@@ -30,23 +30,39 @@ export function prepareImmersion(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { time, hips, hipsAt, velocity }: IPrepareHumanFlightWaterImmersionImmersionEntry = entry;
   const starts = admitHumanNumericRange("start", start, {
-    kind: "range", minimum: release, maximum: time, unit: "s", open: "maximum",
+    kind: "range",
+    minimum: release,
+    maximum: time,
+    unit: "s",
+    open: "maximum",
   });
   if (!starts.success) return starts;
   const stopLimit: number = profile.lead === "foot"
     ? Math.min(end, Number.MAX_VALUE)
     : end;
   const stops = admitHumanNumericRange("stop", stop, {
-    kind: "range", minimum: time, maximum: stopLimit, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: time,
+    maximum: stopLimit,
+    unit: "s",
+    open: "minimum",
   });
   if (!stops.success) return stops;
   // The held marker has the same downward parabola as the hips. With a dry
   // start its height is above the chord to the measured crossing throughout.
   const startHips: IAutoMovieVector3 =
     profile.lead === "foot" ? profile.startHips : hipsAt(start);
-  const dry = admitHumanNumericRange(`start ${profile.lead} clearance`, startHips.y - hips.y, {
-    kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum",
-  });
+  const dry = admitHumanNumericRange(
+    `start ${profile.lead} clearance`,
+    startHips.y - hips.y,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m",
+      open: "minimum",
+    },
+  );
   if (!dry.success) return dry;
 
   const measured = profile.lead === "foot"
@@ -62,7 +78,10 @@ export function prepareImmersion(
   const duration: number = stop - time;
   const clearance: number = gap + AutoMovieEngineFilmTolerance.SITE;
   const holds = admitHumanNumericRange("immersion duration", duration, {
-    kind: "range", minimum: (2 * clearance) / -velocity.y, maximum: null, unit: "s",
+    kind: "range",
+    minimum: (2 * clearance) / -velocity.y,
+    maximum: null,
+    unit: "s",
   });
   if (!holds.success) return holds;
 
@@ -87,7 +106,10 @@ export function prepareImmersion(
   };
   if (profile.lead === "foot") {
     const height = admitHumanNumericRange("stop height", stopped.root.y, {
-      kind: "range", minimum: -Number.MAX_VALUE, maximum: Number.MAX_VALUE, unit: "m",
+      kind: "range",
+      minimum: -Number.MAX_VALUE,
+      maximum: Number.MAX_VALUE,
+      unit: "m",
     });
     if (!height.success) return height;
     const contained = profile.admitStop(stopped.root, stop);

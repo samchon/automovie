@@ -1,7 +1,7 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
-import { servingTrayTrayConstruction } from "../tableware-geometry/servingTrayTrayConstruction";
 import { basketTrayConstruction } from "../tableware-geometry/basketTrayConstruction";
+import { servingTrayTrayConstruction } from "../tableware-geometry/servingTrayTrayConstruction";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";
 
 /**

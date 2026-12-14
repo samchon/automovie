@@ -48,7 +48,12 @@ export function prepareFitHumanLegSwivel(
         : AutoMovieEngineBoneIndex.rightUpperLeg
     ]!;
   const apply: ReturnType<typeof prepareSolveHumanLimbFit> =
-    prepareSolveHumanLimbFit({ body, limb: side === "left" ? "leftLeg" : "rightLeg", policy: "ordinary", frame: "root" });
+    prepareSolveHumanLimbFit({
+      body,
+      limb: side === "left" ? "leftLeg" : "rightLeg",
+      policy: "ordinary",
+      frame: "root",
+    });
   const read: ReturnType<typeof prepareReadHumanLegSwivel> =
     prepareReadHumanLegSwivel(body, side);
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(

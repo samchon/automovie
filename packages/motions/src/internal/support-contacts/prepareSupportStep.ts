@@ -41,8 +41,6 @@ import { prepareSupportTrajectorySwings } from "./prepareSupportTrajectorySwings
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { up } from "./up";
 
-type IStepResult = IAutoMovieResult<ISupportStepped, IAutoMovieMotionError, null>;
-
 /**
  * The keys of one step: the stepping limbs let go and swing while the rest
  * bear, then set down (a contact broken, then made: Escande, Kheddar and
@@ -69,7 +67,9 @@ export function prepareSupportStep(
   fixed: ISupportStepFixed,
 ): (props: ISupportStepProps) => IStepResult {
   const { body, form, solve, heels, record, trajectory } = fixed;
-  const liftFeet: ReturnType<typeof prepareLiftedFeet> = prepareLiftedFeet(body);
+  const liftFeet: ReturnType<typeof prepareLiftedFeet> = prepareLiftedFeet(
+    body,
+  );
   const leftFoot: IFoot = footOf(body, "left");
   const rightFoot: IFoot = footOf(body, "right");
   const tilt: ReturnType<typeof prepareShankTilt> = prepareShankTilt(body);
@@ -198,7 +198,8 @@ export function prepareSupportStep(
           );
     const route: ReturnType<typeof prepareSupportTrajectorySwings> =
       prepareSupportTrajectorySwings(
-        (foot: AutoMovieHumanSide): number => prepareSupportTrajectoryFootHeading(body, foot)(first),
+        (foot: AutoMovieHumanSide): number =>
+          prepareSupportTrajectoryFootHeading(body, foot)(first),
         crossings,
         steps,
         oldPlace,
@@ -268,7 +269,11 @@ export function prepareSupportStep(
       const sine: number = Math.sin(pitch);
       return heelTarget(
         foot,
-        AutoMovieEngineVector3.addScaled(toe, facing, rise * sine - run * cosine),
+        AutoMovieEngineVector3.addScaled(
+          toe,
+          facing,
+          rise * sine - run * cosine,
+        ),
         run * sine + rise * cosine,
       );
     }
@@ -346,14 +351,14 @@ export function prepareSupportStep(
           fixedFloor
             ? up(edge![foot!.toesIndex]!.worldPosition)
             : waypoints.length > 0
-            ? waypoints[Math.min(l, waypoints.length - 1)]
-            : !crossing.cleared
-              ? undefined
-              : l === 0
-                ? up(old!)
-                : onto !== null
-                  ? up(onto)
-                  : above[n];
+              ? waypoints[Math.min(l, waypoints.length - 1)]
+              : !crossing.cleared
+                ? undefined
+                : l === 0
+                  ? up(old!)
+                  : onto !== null
+                    ? up(onto)
+                    : above[n];
         if (crossing.cleared) ++n;
         const top: IAutoMovieMotionHumanBodyFitTypes.ITarget | null =
           crossing.swing(old, onto, over);
@@ -440,6 +445,12 @@ export function prepareSupportStep(
       keys,
       laid: record(laid, posture, union),
     };
-    return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   };
 }
+
+type IStepResult = IAutoMovieResult<ISupportStepped, IAutoMovieMotionError, null>;

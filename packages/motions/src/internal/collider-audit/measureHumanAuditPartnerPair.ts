@@ -117,5 +117,7 @@ export function measureHumanAuditPartnerPair(
           },
     pairs,
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

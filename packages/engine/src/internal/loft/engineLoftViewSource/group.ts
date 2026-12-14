@@ -23,7 +23,14 @@ export function group(
       curve(outline, ends, `${name} ${q}`, findings, `${path}[${q}]`),
   );
   if (values.length !== 4) {
-    findings.push(readViewOutlineError("outline", path, values.length, `${name} requires four quarter outlines`));
+    findings.push(
+      readViewOutlineError(
+        "outline",
+        path,
+        values.length,
+        `${name} requires four quarter outlines`,
+      ),
+    );
     return null;
   }
   if (

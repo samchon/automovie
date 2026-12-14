@@ -1,21 +1,21 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../../authoring/AutoMovieMotionHumanPhases";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { planKneel } from "./planKneel";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { planKneel } from "./planKneel";
 
 /** Fit the kneel on its own clock and leave its events on the prepared base. */
 export function prepareKneelTransitionPart(
@@ -29,7 +29,10 @@ export function prepareKneelTransitionPart(
   const occurrence: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams> =
     { ...context, params: props };
   const planned: ReturnType<typeof planKneel> = planKneel(occurrence);
-  const result: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(planned, occurrence);
+  const result: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    planned,
+    occurrence,
+  );
   if (result.value === null) return noHumanMotionValue(result);
   const motion: IHumanPlan = result.value;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =

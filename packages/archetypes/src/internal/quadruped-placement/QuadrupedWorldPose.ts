@@ -53,7 +53,9 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
     prepareOfQuadrupedSkeletonArchetype(animal)(animal);
   // The rig is read from these frames, so they are its neutral pose, each at its bone's skeleton place.
-  const neutral: readonly (IAutoMovieTransform | undefined)[] = framesOf(animal);
+  const neutral: readonly (IAutoMovieTransform | undefined)[] = framesOf(
+    animal,
+  );
   const bones: readonly IQuadrupedWorldPoseLink[] = rig.bones.map(
     (
       bone: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number],
@@ -83,7 +85,9 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     model: AutoMovieArchetype<Id, D>,
     placement: IAutoMovieTransform,
   ): IQuadrupedWorldPosePose {
-    const frames: readonly (IAutoMovieTransform | undefined)[] = framesOf(model);
+    const frames: readonly (IAutoMovieTransform | undefined)[] = framesOf(
+      model,
+    );
     const local: IAutoMovieQuaternion[] = [];
     for (const { index, parent } of joints)
       local[index] = AutoMovieEngineQuaternion.multiply(

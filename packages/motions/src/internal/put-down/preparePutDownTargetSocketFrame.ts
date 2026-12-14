@@ -7,10 +7,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { readHumanObjectArticulation } from "../object-articulation/readHumanObjectArticulation";
-import { admitPutDownRigidFrame } from "./preparePutDownTargetRequireRigid";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { readHumanObjectArticulation } from "../object-articulation/readHumanObjectArticulation";
+import { admitPutDownRigidFrame } from "./preparePutDownTargetRequireRigid";
 
 /** Read the articulated socket and carry the prop's original model findings. */
 export function readPutDownTargetSocketFrame(
@@ -56,20 +56,33 @@ export function readPutDownTargetSocketFrame(
     const result: ReturnType<typeof readHumanObjectArticulation> =
       readHumanObjectArticulation(prop, reader.state?.(t) ?? {});
     function findings(source: IAutoMovieArchetypeError): IAutoMovieMotionError {
-      return toHumanMotionError({
-        kind: source.kind === "parameter" ? "parameter" : "affordance",
-        axis: source.axis,
-        value: source.value,
-        feasible: source.feasible,
-        reason: source.reason,
-        fix: source.fix,
-        source,
-      }, source.location?.filmTime ?? t, source.location?.point, source.severity);
+      return toHumanMotionError(
+        {
+          kind: source.kind === "parameter" ? "parameter" : "affordance",
+          axis: source.axis,
+          value: source.value,
+          feasible: source.feasible,
+          reason: source.reason,
+          fix: source.fix,
+          source,
+        },
+        source.location?.filmTime ?? t,
+        source.location?.point,
+        source.severity,
+      );
     }
-    const warnings: IAutoMovieMotionError[] = (result.warnings ?? []).map(findings);
+    const warnings: IAutoMovieMotionError[] = (result.warnings ?? []).map(
+      findings,
+    );
     if (!result.success) return { success: false, value: null, errors: result.errors.map(findings), warnings };
     const contacts: readonly IAutoMovieAffordance[] = result.value.affordances;
-    const frame: ReturnType<typeof framed> = framed(contacts[place], contacts, t);
-    return warnings.length === 0 ? frame : { ...frame, warnings: [...warnings, ...(frame.warnings ?? [])] };
+    const frame: ReturnType<typeof framed> = framed(
+      contacts[place],
+      contacts,
+      t,
+    );
+    return warnings.length === 0
+      ? frame
+      : { ...frame, warnings: [...warnings, ...(frame.warnings ?? [])] };
   };
 }

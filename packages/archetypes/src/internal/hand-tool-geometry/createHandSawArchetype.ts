@@ -7,7 +7,6 @@ import { AutoMovieArchetypeHandSaw } from "../../props/AutoMovieArchetypeHandSaw
 import { HAND_TOOL_DRAW_BLADE_DEPTH } from "./HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 /** Build a hand saw with its blade running along model `+Y`. */

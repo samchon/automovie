@@ -20,9 +20,13 @@ export function value(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<number>, IAutoMovieGeometryError, null> {
   if (declares(inputs)) {
-    const mapped: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> = valued(inputs);
+    const mapped: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> = valued(
+      inputs,
+    );
     if (!mapped.success) return mapped;
-    const chain: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> = section(mapped.value);
+    const chain: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> = section(
+      mapped.value,
+    );
     if (!chain.success) return chain;
     return {
       ...chain,
@@ -35,7 +39,9 @@ export function value(
       },
     };
   }
-  const geometry: IAutoMovieResult<IAutoMovieViewConic.ICurve, IAutoMovieGeometryError, null> = prepare(inputs);
+  const geometry: IAutoMovieResult<IAutoMovieViewConic.ICurve, IAutoMovieGeometryError, null> = prepare(
+    inputs,
+  );
   if (!geometry.success) return geometry;
   return {
     ...geometry,

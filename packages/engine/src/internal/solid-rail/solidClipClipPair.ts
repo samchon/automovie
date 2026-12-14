@@ -1,16 +1,16 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
-import { keepsSolidClipSide } from "./keepsSolidClipSide";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
+import { keepsSolidClipSide } from "./keepsSolidClipSide";
 import { solidClipCarried } from "./solidClipCarried";
 import { solidClipPlace } from "./solidClipPlace";
 
@@ -215,9 +215,21 @@ export function solidClipClipPair(
       Math.min(gap(probe, first[index - 1]!), gap(probe, first[index + 1]!));
     const c: [number, number] = probe.chart.get(face)!;
     const e: [number, number] = probe.across;
-    const secondHeld: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(two, c, e, side, period);
+    const secondHeld: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(
+      two,
+      c,
+      e,
+      side,
+      period,
+    );
     if (!secondHeld.success) return secondHeld;
-    const firstHeld: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(one, c, e, side, period);
+    const firstHeld: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(
+      one,
+      c,
+      e,
+      side,
+      period,
+    );
     if (!firstHeld.success) return firstHeld;
     if (secondHeld.value && !firstHeld.value) chosen = two;
     else if (!firstHeld.value)

@@ -3,7 +3,10 @@ import type {
   IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError, type VehicleDriveRefusal } from "../refuseVehicleDrive";
+import {
+  refuseVehicleDriveError,
+  type VehicleDriveRefusal,
+} from "../refuseVehicleDrive";
 
 /**
  * Coasts out of trajectory order, overlapping, empty or past the trajectory's end.

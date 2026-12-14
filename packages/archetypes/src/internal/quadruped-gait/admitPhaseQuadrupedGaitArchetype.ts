@@ -10,7 +10,19 @@ export function admitPhaseQuadrupedGaitArchetype(
   stride: AutoMovieArchetypeQuadrupedGait.IStride,
   limb: AutoMovieArchetypeQuadrupedBody.Limb,
 ): AutoMovieArchetype.IAdmission<number> {
-  const declared = admitQuadrupedGaitArchetype(species, stride.gait, "$input.stride.gait");
+  const declared = admitQuadrupedGaitArchetype(
+    species,
+    stride.gait,
+    "$input.stride.gait",
+  );
   if (!declared.success) return declared;
-  return { success: true, value: phaseQuadrupedGaitArchetype(species, stride, limb, declared.value.phases) };
+  return {
+    success: true,
+    value: phaseQuadrupedGaitArchetype(
+      species,
+      stride,
+      limb,
+      declared.value.phases,
+    ),
+  };
 }

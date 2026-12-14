@@ -3,11 +3,11 @@ import {
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanFootPath,
   IAutoMovieHumanFootSurface,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
@@ -35,7 +35,10 @@ export function humanFootPath(
   if (!ring.success) return ring;
   const placed: ReturnType<typeof AutoMovieEngineLoftChain.placement> =
     AutoMovieEngineLoftChain.placement(address.chain, address.station);
-  const warnings: IAutoMovieGeometryError[] = [...(ring.warnings ?? []), ...(placed.warnings ?? [])];
+  const warnings: IAutoMovieGeometryError[] = [
+    ...(ring.warnings ?? []),
+    ...(placed.warnings ?? []),
+  ];
   if (!placed.success) return { ...placed, warnings };
   const points: AutoMovieVector3Tuple[] = ring.value.map(
     (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
@@ -45,7 +48,10 @@ export function humanFootPath(
     ],
   );
   const { frame, axis }: typeof placed.value = placed.value;
-  const centre: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(axis, scale);
+  const centre: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    axis,
+    scale,
+  );
   const u: number[] = points.map((point: AutoMovieVector3Tuple): number =>
     AutoMovieEngineSolidVector.dot(
       AutoMovieEngineSolidVector.sub(point, centre),

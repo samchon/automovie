@@ -2,10 +2,10 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanBody,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -13,11 +13,11 @@ import type {
 } from "@automovie/interface";
 
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { readHumanLimbFit } from "./readHumanLimbFit";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { prepareAdmitHumanLimbGoal } from "./prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "./prepareAdmitHumanLimbReach";
 import { prepareSolveHumanLimbFit } from "./prepareSolveHumanLimbFit";
+import { readHumanLimbFit } from "./readHumanLimbFit";
 
 /**
  * The limb fit an ordered refit applies (`refitHumanPosture`), the paired arms'
@@ -64,7 +64,11 @@ export function prepareApplyHumanLimbFit(
   ): IAutoMovieResult<IAutoMovieSeededChainFit, IAutoMovieMotionError, null> => {
     const valid: ReturnType<typeof admitGoal> = admitGoal(goal, filmTime);
     if (!valid.success) return valid;
-    const reachable: ReturnType<typeof admitReach> = admitReach(pose, valid.value, filmTime);
+    const reachable: ReturnType<typeof admitReach> = admitReach(
+      pose,
+      valid.value,
+      filmTime,
+    );
     if (!reachable.success) return withContactWarnings(reachable, valid);
     const fit: IAutoMovieSeededChainFit = solve({
       pose,
@@ -75,6 +79,10 @@ export function prepareApplyHumanLimbFit(
       admitted,
       incumbent,
     });
-    return withContactWarnings(readHumanLimbFit(limb, fit, filmTime), valid, reachable);
+    return withContactWarnings(
+      readHumanLimbFit(limb, fit, filmTime),
+      valid,
+      reachable,
+    );
   };
 }

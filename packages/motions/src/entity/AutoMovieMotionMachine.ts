@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionProfileJerkLimited,
   IAutoMovieMotionProfileMinimumJerk,
   IAutoMovieMotionProp,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { clock as clockImplementation } from "../internal/entity-interaction/machine-motion/clock";

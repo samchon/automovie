@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A swing key's carpus or hock fold: the bent link turned to that key's share of

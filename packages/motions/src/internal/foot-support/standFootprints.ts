@@ -38,15 +38,18 @@ export function standFootprints<Params extends object>(
       rotation: goal.rotation ?? humanFrameTurn(yaw),
     };
   }
-  return { ...stood, value: {
-    standing,
-    entered: {
-      left: placement(standing, standing.limbs.leftLeg!),
-      right: placement(standing, standing.limbs.rightLeg!),
+  return {
+    ...stood,
+    value: {
+      standing,
+      entered: {
+        left: placement(standing, standing.limbs.leftLeg!),
+        right: placement(standing, standing.limbs.rightLeg!),
+      },
+      settled: {
+        left: placement(settled, settled.limbs.leftLeg!),
+        right: placement(settled, settled.limbs.rightLeg!),
+      },
     },
-    settled: {
-      left: placement(settled, settled.limbs.leftLeg!),
-      right: placement(settled, settled.limbs.rightLeg!),
-    },
-  } };
+  };
 }

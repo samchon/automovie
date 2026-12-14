@@ -141,7 +141,12 @@ export function lazy(
       const h: number = AutoMovieEngineSplineCurve.evaluate(lifted, N, t)[0];
       for (let k: number = 0; k < 3; k++) q[k]! += h * n[k]!;
     }
-    const relieved: ReturnType<typeof reliefPoint> = reliefPoint(q, chain.reliefs ?? [], s, t);
+    const relieved: ReturnType<typeof reliefPoint> = reliefPoint(
+      q,
+      chain.reliefs ?? [],
+      s,
+      t,
+    );
     return relieved.success ? { ...relieved, value: q } : relieved;
   };
   return { ...frame, value };

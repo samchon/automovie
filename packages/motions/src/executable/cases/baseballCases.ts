@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
@@ -12,7 +15,6 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -20,12 +22,10 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 const TEMPLATE: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanBaseball.IParams> =
   AutoMovieMotionHumanSport.baseball;
-
-/** Seconds each case holds its position: the case's, read at mid-hold. */
-const HOLD: number = 1;
 
 /*
  * Capture cases of the baseball fielding positions and rehearsed batting
@@ -147,16 +147,27 @@ export function* baseballCases(
           break;
         }
         case "battingStance": {
-          const feet = AutoMovieEngineVector3.distance(at("leftFoot"), at("rightFoot"));
-          const hands = AutoMovieEngineVector3.distance(at("leftHand"), at("rightHand"));
+          const feet = AutoMovieEngineVector3.distance(
+            at("leftFoot"),
+            at("rightFoot"),
+          );
+          const hands = AutoMovieEngineVector3.distance(
+            at("leftHand"),
+            at("rightHand"),
+          );
           verdicts.push({
             name: "feet placed across the batting stance",
             passed: feet >= 2 * m.shoulderHalfWidth,
             detail: `${(1000 * feet).toFixed(1)} mm between feet`,
           });
-          verdicts.push(everydayVerdicts.within(
-            "both hands on the rehearsed bat line", hands, 1.5 * m.hand, "mm",
-          ));
+          verdicts.push(
+            everydayVerdicts.within(
+              "both hands on the rehearsed bat line",
+              hands,
+              1.5 * m.hand,
+              "mm",
+            ),
+          );
           break;
         }
       }
@@ -176,6 +187,9 @@ export function* baseballCases(
   yield* out;
 }
 
+/** Seconds each case holds its position: the case's, read at mid-hold. */
+const HOLD: number = 1;
+
 /** Set the body and grip targets of the rehearsed stance. */
 function battingSetup(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanBaseball.IParams {
   const m = body.measure;
@@ -188,11 +202,13 @@ function battingSetup(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanBas
   const hand = (radius: number): IAutoMovieMotionFrameTarget =>
     mark(-m.shoulderHalfWidth, shoulderHeight + radius, 0.12 * m.stature);
   return {
-    kind: "battingStance", hold: HOLD,
+    kind: "battingStance",
+    hold: HOLD,
     address: {
       feet: { left: mark(width, 0, 0), right: mark(-width, 0, 0) },
       hands: { left: hand(-0.35 * m.hand), right: hand(0.35 * m.hand) },
-      step: [0.3, 0.65], recovery: 0.35,
+      step: [0.3, 0.65],
+      recovery: 0.35,
     },
   };
 }

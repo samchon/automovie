@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { findHumanPerson } from "../action-placement";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
 import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
 

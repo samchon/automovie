@@ -11,10 +11,10 @@ import type {
 import type { IHumanTravelDoorWayWay } from "../door-traversal/IHumanTravelDoorWayWay";
 import { prepareHumanTravelDoorWay } from "../door-traversal/prepareHumanTravelDoorWay";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanDoorwayOpeningCorner } from "./IHumanDoorwayOpeningCorner";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Read the sill on both sides of the opening through the obstacle footprint. */
 export function readHumanFrameDoorway(
@@ -25,12 +25,18 @@ export function readHumanFrameDoorway(
 ): IAutoMovieMotionHumanFrame.IDoorwayResult {
   const obstacles: readonly IAutoMovieMotionHumanObstacle[] = context.obstacles();
   const { obstacle, aperture }: IAutoMovieMotionHumanFrame.IDoorwayProps = props;
-  const selection: ReturnType<typeof prepareHumanTravelDoorWay> = prepareHumanTravelDoorWay(obstacles, {
-    through: obstacle,
-    ...(aperture === undefined ? {} : { aperture }),
-  }, context.offset);
+  const selection: ReturnType<typeof prepareHumanTravelDoorWay> = prepareHumanTravelDoorWay(
+    obstacles,
+    {
+      through: obstacle,
+      ...(aperture === undefined ? {} : { aperture }),
+    },
+    context.offset,
+  );
   if (!selection.success) return selection;
-  const way: IHumanTravelDoorWayWay = selection.value(context.entry.posture.root);
+  const way: IHumanTravelDoorWayWay = selection.value(
+    context.entry.posture.root,
+  );
   const { at, across, width, height }: IAutoMovieMotionObstacleAperture = way.opening;
   const along: IAutoMovieVector3 = way.out;
   const footprint: readonly IAutoMovieVector3[] = way.obstacle.footprint;

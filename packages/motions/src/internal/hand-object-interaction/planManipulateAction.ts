@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -8,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { MANIPULATE_REACH_SHARE } from "./MANIPULATE_REACH_SHARE";
 import { manipulatePlan } from "./manipulatePlan";
 import { readManipulateInterval } from "./readManipulateInterval";
@@ -58,7 +58,10 @@ export function planManipulateAction(
   IAutoMovieMotionHumanActionPlan | null
 > {
   const span: number = readManipulateInterval(context);
-  const presses: ReturnType<typeof readManipulatePresses> = readManipulatePresses(context, span);
+  const presses: ReturnType<typeof readManipulatePresses> = readManipulatePresses(
+    context,
+    span,
+  );
   const playable: typeof presses.value = presses.value;
   if (playable === null) return noHumanMotionValue(presses);
   const plan: ReturnType<typeof manipulatePlan> = manipulatePlan(
@@ -71,7 +74,14 @@ export function planManipulateAction(
   if (!plan.success) return withContactWarnings({
     ...plan, errors: [...(presses.success ? [] : presses.errors), ...plan.errors],
   }, presses);
-  return withContactWarnings(presses.success ? plan : {
-    ...plan, success: false, errors: presses.errors,
-  }, presses);
+  return withContactWarnings(
+    presses.success
+      ? plan
+      : {
+          ...plan,
+          success: false,
+          errors: presses.errors,
+        },
+    presses,
+  );
 }

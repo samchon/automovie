@@ -40,7 +40,9 @@ export function prepareHumanMountFlight(
     : undefined;
   const lift: number = WALK_LIFT * m.hipHeight;
   const standingReach: number = HUMAN_MOUNT_SWING_REACH * (m.thigh + m.shank);
-  const pole: ReturnType<typeof prepareHumanMountPushPole> = prepareHumanMountPushPole(body);
+  const pole: ReturnType<typeof prepareHumanMountPushPole> = prepareHumanMountPushPole(
+    body,
+  );
   function startOf(
     side: AutoMovieHumanSide,
   ): Pick<IHumanMountFoot, "ankle" | "yaw"> {
@@ -51,7 +53,10 @@ export function prepareHumanMountFlight(
         }
       : props.starts[side];
   }
-  const starts: Record<AutoMovieHumanSide, ReturnType<typeof startOf>> = { left: startOf("left"), right: startOf("right") };
+  const starts: Record<AutoMovieHumanSide, ReturnType<typeof startOf>> = {
+    left: startOf("left"),
+    right: startOf("right"),
+  };
   function departure(side: AutoMovieHumanSide): number {
     return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
@@ -60,7 +65,10 @@ export function prepareHumanMountFlight(
       ),
     );
   }
-  const departed: Record<AutoMovieHumanSide, number> = { left: departure("left"), right: departure("right") };
+  const departed: Record<AutoMovieHumanSide, number> = {
+    left: departure("left"),
+    right: departure("right"),
+  };
   const { share: shareOf }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function prepareSide(
@@ -73,7 +81,9 @@ export function prepareHumanMountFlight(
     const leg: ReturnType<typeof prepareHumanMountLeg> =
       prepareHumanMountLeg(body, side);
     const away: number = departed[side];
-    const rolling: IHumanMountPushRoll | undefined = side === push ? roll : undefined;
+    const rolling: IHumanMountPushRoll | undefined = side === push
+      ? roll
+      : undefined;
     const landingPole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       places[side].foot.bend,
       hips(props.frameAt(arrives))[side],
@@ -84,14 +94,18 @@ export function prepareHumanMountFlight(
       lift,
       over,
     );
-    return (t: number, pelvis: IHumanMountOnFrameFrame = props.frameAt(t)): IHumanMountFlightFlown => {
+    return (t: number, pelvis: IHumanMountOnFrameFrame = props.frameAt(
+      t,
+    )): IHumanMountFlightFlown => {
       const share: number = shareOf((t - leaves) / length);
       const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         humanFrameTurn(pelvis.yaw),
         FORWARD,
       );
       const hip: IAutoMovieVector3 = hips(pelvis)[side];
-      const trajectory: ReturnType<typeof fly> = fly(Math.min(1, Math.max(0, share)));
+      const trajectory: ReturnType<typeof fly> = fly(
+        Math.min(1, Math.max(0, share)),
+      );
       // The swinging ankle keeps within the leg's reach of its hip, a
       // little short of straight: a trajectory past it leaves the limb fit to
       // snap between the poses on its reach. A leg that left the floor

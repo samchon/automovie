@@ -11,8 +11,8 @@ import type {
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -33,6 +33,7 @@ import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHu
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
@@ -48,7 +49,6 @@ import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareReachableStrikingRoll } from "../striking-held/prepareReachableStrikingRoll";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { humanReachStance } from "../whole-body-reach/humanReachStance";
 import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
 import type { IPutDownRoute } from "./IPutDownRoute";
@@ -161,7 +161,9 @@ export function preparePutDownPlan(
   if (based?.success === false) return warnings.length === 0 ? based : { ...based, warnings };
   const stance: IPickUpPostureStance | null = based?.value ?? null;
   const bottom: IAutoMovieMotionHumanPosture = stance?.posture ?? held;
-  const refitted: ReturnType<typeof refit> | undefined = stance === null ? undefined : refit(bottom);
+  const refitted: ReturnType<typeof refit> | undefined = stance === null
+    ? undefined
+    : refit(bottom);
   warnings.push(...(refitted?.warnings ?? []));
   if (refitted?.success === false) return warnings.length === 0 ? refitted : { ...refitted, warnings };
   const laid: IPutDownWrist = refitted?.value ?? first;
@@ -179,10 +181,18 @@ export function preparePutDownPlan(
   // on the receiver when the wrist cannot retain the whole attitude.
   let tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined;
   if (onto?.via !== undefined) {
-    const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, context.params.prop);
+    const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
+      context,
+      side,
+      context.params.prop,
+    );
     warnings.push(...(grip.warnings ?? []));
     if (!grip.success) return warnings.length === 0 ? grip : { ...grip, warnings };
-    const point: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(grip.value, { tip: onto.via }, context.offset);
+    const point: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(
+      grip.value,
+      { tip: onto.via },
+      context.offset,
+    );
     warnings.push(...(point.warnings ?? []));
     if (!point.success) return warnings.length === 0 ? point : { ...point, warnings };
     tool = point.value;
@@ -257,7 +267,10 @@ export function preparePutDownPlan(
         );
   for (const [index, target] of targets.entries()) {
     const film: number = context.offset + (travel.stops === undefined ? free : travel.stops[index]!);
-    const reached: ReturnType<typeof reaches> = reaches(AutoMovieEngineVector3.add(place, target), film);
+    const reached: ReturnType<typeof reaches> = reaches(
+      AutoMovieEngineVector3.add(place, target),
+      film,
+    );
     warnings.push(...(reached.warnings ?? []));
     if (!reached.success) return { ...reached, warnings };
     if (admitStop === undefined) continue;
@@ -570,7 +583,11 @@ export function preparePutDownPlan(
   return finish(plan);
 
   function finish(value: IAutoMovieMotionHumanActionPlan): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError> {
-    return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
 }
 

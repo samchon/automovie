@@ -1,7 +1,7 @@
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
+import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /** A carried band and its correspondence to the child. */

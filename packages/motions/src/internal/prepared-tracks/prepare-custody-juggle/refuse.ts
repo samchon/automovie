@@ -8,11 +8,14 @@ export function refuse(
   fix: string,
   filmTime: number,
 ): ReturnType<typeof refuseHumanMotion> {
-  return refuseHumanMotion({
-    kind: "parameter",
-    axis,
-    value,
-    reason,
-    fix,
-  }, filmTime);
+  return refuseHumanMotion(
+    {
+      kind: "parameter",
+      axis,
+      value,
+      reason,
+      fix,
+    },
+    filmTime,
+  );
 }

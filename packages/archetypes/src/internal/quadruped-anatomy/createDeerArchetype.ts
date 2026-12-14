@@ -1,16 +1,16 @@
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
 import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { DEER_ANTLERS } from "./DEER_ANTLERS";
 import { DEER_COHORTS_DEFAULT } from "./DEER_COHORTS_DEFAULT";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";

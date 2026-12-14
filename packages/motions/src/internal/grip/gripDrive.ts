@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHa
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanGripFixedHingeDriveProfile } from "../prepared-tracks/prepareHumanGripFixedHingeDriveProfile";
 import { prepareHumanStopScalarCurve } from "../prepared-tracks/prepareHumanStopScalarCurve";
@@ -25,7 +26,6 @@ import { articulation as articulationInternal } from "./articulation";
 import { mechanismAmount } from "./mechanismAmount";
 import { admitDriveOrder } from "./ordered";
 import { ranged } from "./ranged";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare the mechanism drive, retaining authored timing and arm findings. */
 export function prepareGripDrive<Instant extends string>(
@@ -41,10 +41,28 @@ export function prepareGripDrive<Instant extends string>(
     props.holdEnd === undefined ? duration : props.phases.time(props.holdEnd);
   const back: number | undefined =
     props.end === undefined ? undefined : props.phases.time(props.end);
-  const at: ReturnType<typeof admitDriveOrder> = admitDriveOrder("at", start, held, false, context.offset + held);
-  const until: ReturnType<typeof admitDriveOrder> = admitDriveOrder("until", held, end, true, context.offset + end);
-  const to: ReturnType<typeof admitDriveOrder> | undefined = back === undefined ? undefined : admitDriveOrder("to", end, back, true, context.offset + back);
-  const errors: readonly IAutoMovieMotionError[] = [...(at.success ? [] : at.errors), ...(until.success ? [] : until.errors), ...(to?.success === false ? to.errors : [])];
+  const at: ReturnType<typeof admitDriveOrder> = admitDriveOrder(
+    "at",
+    start,
+    held,
+    false,
+    context.offset + held,
+  );
+  const until: ReturnType<typeof admitDriveOrder> = admitDriveOrder(
+    "until",
+    held,
+    end,
+    true,
+    context.offset + end,
+  );
+  const to: ReturnType<typeof admitDriveOrder> | undefined = back === undefined
+    ? undefined
+    : admitDriveOrder("to", end, back, true, context.offset + back);
+  const errors: readonly IAutoMovieMotionError[] = [
+    ...(at.success ? [] : at.errors),
+    ...(until.success ? [] : until.errors),
+    ...(to?.success === false ? to.errors : []),
+  ];
   if (errors.length !== 0) return { success: false, value: null, errors };
   if (props.profile !== undefined)
     return prepareHumanGripFixedHingeDriveProfile(context, props, {
@@ -55,7 +73,10 @@ export function prepareGripDrive<Instant extends string>(
       back,
       duration,
     });
-  const articulated: ReturnType<typeof articulationInternal> = articulationInternal(context, props);
+  const articulated: ReturnType<typeof articulationInternal> = articulationInternal(
+    context,
+    props,
+  );
   if (!articulated.success) return articulated;
   const driven: IDriven | undefined = articulated.value;
   if (
@@ -70,10 +91,16 @@ export function prepareGripDrive<Instant extends string>(
       reason: "the angular drive has no supported hinge or turn frame",
       fix: "name the moving site of the prop's articulation, or a world frame for a free turn",
     }, context.offset + held);
-  const measured: ReturnType<typeof mechanismAmount> = mechanismAmount(props.mechanism, driven, context.offset + held);
+  const measured: ReturnType<typeof mechanismAmount> = mechanismAmount(
+    props.mechanism,
+    driven,
+    context.offset + held,
+  );
   if (!measured.success) return measured;
   const amount: number = measured.value;
-  const travel: ReturnType<typeof ranged> | undefined = driven === undefined ? undefined : ranged(driven, amount, context.offset + end);
+  const travel: ReturnType<typeof ranged> | undefined = driven === undefined
+    ? undefined
+    : ranged(driven, amount, context.offset + end);
   if (travel?.success === false) return travel;
   if (
     driven === undefined &&
@@ -131,13 +158,16 @@ export function prepareGripDrive<Instant extends string>(
           },
         ];
   const released: boolean = back !== undefined && props.holdEnd !== undefined;
-  const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
-    phases: props.phases,
-    side,
-    stages,
-    ...(props.start === undefined ? {} : { start: props.start }),
-    ...(props.end === undefined ? {} : { back: props.end }),
-  });
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+    context,
+    {
+      phases: props.phases,
+      side,
+      stages,
+      ...(props.start === undefined ? {} : { start: props.start }),
+      ...(props.end === undefined ? {} : { back: props.end }),
+    },
+  );
   if (!reached.success) return reached;
   const gripTarget: IAutoMovieMotionFrameTargetSite | undefined =
     props.target.type === "site" &&
@@ -154,8 +184,13 @@ export function prepareGripDrive<Instant extends string>(
           start: props.time,
           ...(released ? { end: props.holdEnd } : {}),
         });
-  const warnings: readonly IAutoMovieMotionError[] = [...(reached.warnings ?? []), ...(closure?.warnings ?? [])];
-  const metadata: Pick<typeof reached, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(reached.warnings ?? []),
+    ...(closure?.warnings ?? []),
+  ];
+  const metadata: Pick<typeof reached, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (closure?.success === false) return { ...closure, ...metadata };
   const gripping: readonly IAutoMovieMotionHumanPreparedPart[] =
     closure !== undefined && gripTarget !== undefined

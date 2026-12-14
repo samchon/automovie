@@ -16,12 +16,7 @@ export function measureWardrobeFoot(
   hand: AutoMovieHumanSide,
   remove: boolean,
 ): IAutoMovieResult<IWardrobeFootClock, IAutoMovieMotionError, null> {
-  const prepared = prepareWardrobeFoot(
-    context,
-    side,
-    hand,
-    remove,
-  );
+  const prepared = prepareWardrobeFoot(context, side, hand, remove);
   if (!prepared.success) return prepared;
   return { ...prepared, value: prepared.value.clock };
 }

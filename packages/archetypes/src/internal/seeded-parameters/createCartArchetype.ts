@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createArchetypeError } from "./createArchetypeError";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { createCarriageArchetype } from "../wheeled-carriages/createCarriageArchetype";
 import { createChariotArchetype } from "../wheeled-carriages/createChariotArchetype";
@@ -9,6 +8,7 @@ import { createRickshawArchetype } from "../wheeled-carriages/createRickshawArch
 import { createShoppingTrolleyArchetype } from "../wheeled-carriages/createShoppingTrolleyArchetype";
 import { createWagonArchetype } from "../wheeled-carriages/createWagonArchetype";
 import { createWheelbarrowArchetype } from "../wheeled-carriages/createWheelbarrowArchetype";
+import { createArchetypeError } from "./createArchetypeError";
 import { refusedArchetypeConstruction } from "./refusedArchetypeConstruction";
 
 /**
@@ -45,13 +45,15 @@ export function createCartArchetype(
     case "carriage":
       return createCarriageArchetype(params, seed);
   }
-  return refusedArchetypeConstruction([createArchetypeError({
-    kind: "parameter",
-    archetype: "cart",
-    axis: "kind",
-    value: kind,
-    feasible: { kind: "alternatives", values: AutoMovieArchetypeCart.KINDS },
-    reason: "the cart family has no such kind",
-    fix: "select a documented wheeled carrier kind",
-  })]);
+  return refusedArchetypeConstruction([
+    createArchetypeError({
+      kind: "parameter",
+      archetype: "cart",
+      axis: "kind",
+      value: kind,
+      feasible: { kind: "alternatives", values: AutoMovieArchetypeCart.KINDS },
+      reason: "the cart family has no such kind",
+      fix: "select a documented wheeled carrier kind",
+    }),
+  ]);
 }

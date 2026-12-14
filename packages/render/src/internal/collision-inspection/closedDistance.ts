@@ -48,7 +48,9 @@ export function closedDistance(
     )
       inside = Math.abs(degree) > 0.5;
     else {
-      const nearAngle: ReturnType<typeof prepareTriangleAngle> = prepareTriangleAngle(point);
+      const nearAngle: ReturnType<typeof prepareTriangleAngle> = prepareTriangleAngle(
+        point,
+      );
       let solidAngle: number = 0;
       for (let i: number = 0; i < triangles.length; i += 3)
         solidAngle += nearAngle(
@@ -99,7 +101,9 @@ export function closedDistance(
     // Near a surface retain the original floating winding, including the
     // sign of a zero-distance witness. The nearest projection is already done.
     if (angle === undefined) {
-      const nearAngle: ReturnType<typeof prepareTriangleAngle> = prepareTriangleAngle(point);
+      const nearAngle: ReturnType<typeof prepareTriangleAngle> = prepareTriangleAngle(
+        point,
+      );
       for (let i: number = 0; i < triangles.length; i += 3)
         solidAngle += nearAngle(
           values[triangles[i]!]!,

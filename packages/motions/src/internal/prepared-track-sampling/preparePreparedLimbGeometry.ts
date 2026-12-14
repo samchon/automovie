@@ -45,7 +45,10 @@ export function preparePreparedLimbGeometry(
     ? constants.lowerRotation
     : AutoMovieEngineQuaternion.multiply(constants.lowerRotation, preferredTurn);
   const preferredEndOffset: IAutoMovieVector3 = distal
-    ? AutoMovieEngineQuaternion.rotateVector(preferredTurn, constants.effectorOffset)
+    ? AutoMovieEngineQuaternion.rotateVector(
+        preferredTurn,
+        constants.effectorOffset,
+      )
     : constants.effectorOffset;
   const scratchTwist: IAutoMovieJointPose = {
     bone: lower,

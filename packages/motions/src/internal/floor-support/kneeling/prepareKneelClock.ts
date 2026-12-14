@@ -24,8 +24,8 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
   clock: IAutoMovieMotionClock,
   phases: readonly T[],
 ): (t: number) => IPrepareKneelClockResult<T> {
-  const starts: number[] = phases.map(
-    (phase: T): number => clock.time(phase.name),
+  const starts: number[] = phases.map((phase: T): number =>
+    clock.time(phase.name),
   );
   const intervals: ((t: number) => number)[] = phases.map(
     (phase: T, index: number): ((t: number) => number) =>

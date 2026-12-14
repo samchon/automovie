@@ -29,9 +29,16 @@ export function prepareHumanOrientingResponse(
   if (!measured.success) return measured;
   const shift: IAutoMovieMotionHumanLook.IMeasured = measured.value;
   if (cue === undefined && field !== undefined) {
-    const yaw: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("yaw", shift.yaw, {
-      kind: "range", minimum: -field === -Infinity ? null : -field, maximum: field === Infinity ? null : field, unit: "degrees",
-    });
+    const yaw: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "yaw",
+      shift.yaw,
+      {
+        kind: "range",
+        minimum: -field === -Infinity ? null : -field,
+        maximum: field === Infinity ? null : field,
+        unit: "degrees",
+      },
+    );
     if (!yaw.success) return withContactWarnings(yaw, measured);
   }
   const reacted: IAutoMovieMotionHumanVariation.IReacted | undefined =
@@ -49,9 +56,17 @@ export function prepareHumanOrientingResponse(
   const settle: number = Math.max(shift.eyes, shift.head, shift.trunk);
   let reaction: IAutoMovieMotionHumanPhases.IFittedDuration | undefined;
   if (duration !== undefined) {
-    const seconds: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", duration, {
-      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-    });
+    const seconds: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "duration",
+      duration,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+        open: "minimum",
+      },
+    );
     if (!seconds.success) return withContactWarnings(seconds, measured);
     reaction = AutoMovieMotionHumanPhases.fit(seconds.value, delay);
   }

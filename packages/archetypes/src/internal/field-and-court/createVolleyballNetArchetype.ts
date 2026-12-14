@@ -11,7 +11,11 @@ export function createVolleyballNetArchetype(
   AutoMovieArchetypeVolleyballNet.Affordance,
   AutoMovieArchetypeVolleyballNet.Dimension
 > {
-  const admitted = drawGoalBuild<AutoMovieArchetypeVolleyballNet.Affordance>("volleyballNet", params, seed);
+  const admitted = drawGoalBuild<AutoMovieArchetypeVolleyballNet.Affordance>(
+    "volleyballNet",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   buildVolleyballCourtNet(builder, d);

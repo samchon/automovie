@@ -1,9 +1,10 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
+
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 export function solidIntersectionTraceBeyond(
   surface: IAutoMovieSolidSurface,
@@ -15,5 +16,8 @@ export function solidIntersectionTraceBeyond(
   const d: [number, number] | undefined = surface.domain;
   if (d === undefined || (u >= d[0] && u <= d[1]))
     return { success: true, value: null };
-  return refuseGeometry("mesh", `${surface.name}'s u ${u} lies outside its layers ${d[0]} to ${d[1]}`);
+  return refuseGeometry(
+    "mesh",
+    `${surface.name}'s u ${u} lies outside its layers ${d[0]} to ${d[1]}`,
+  );
 }

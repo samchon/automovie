@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanMotionAbortProps } from "./IHumanMotionAbortProps";
 import { toHumanMotionError } from "./toHumanMotionError";
@@ -9,5 +13,9 @@ export function refuseHumanMotion(
   filmTime?: number,
   point?: IAutoMovieVector3,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return { success: false, value: null, errors: [toHumanMotionError(props, filmTime, point)] };
+  return {
+    success: false,
+    value: null,
+    errors: [toHumanMotionError(props, filmTime, point)],
+  };
 }

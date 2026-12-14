@@ -1,4 +1,3 @@
-import { humanCalibratedSection } from "../internal/result/humanCalibratedSection";
 import {
   AutoMovieEngineLoftPoint,
   AutoMovieEngineViewChain,
@@ -16,6 +15,7 @@ import type {
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 
+import { humanCalibratedSection } from "../internal/result/humanCalibratedSection";
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";

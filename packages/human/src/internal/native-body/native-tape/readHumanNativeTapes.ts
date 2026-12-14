@@ -113,9 +113,7 @@ export function readHumanNativeTapes(
         { length: phases },
         (_: unknown, k: number): IAutoMovieVector3 => {
           pointCalls++;
-          const [x, y, z] = requireValue(
-            at((2 * Math.PI * k) / phases),
-          );
+          const [x, y, z] = requireValue(at((2 * Math.PI * k) / phases));
           return { x, y, z };
         },
       );

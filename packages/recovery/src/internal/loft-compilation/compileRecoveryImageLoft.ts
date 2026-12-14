@@ -171,15 +171,17 @@ export function compileRecoveryImageLoft(
         "Open lateral surface inferred under an aligned-ellipse prior; end caps and interior remain unobserved",
       ],
     );
-    return { ...completed, warnings: [...(completed.warnings ?? []), ...(realization.warnings?.map(recoveryGeometryFinding) ?? [])] };
-  } catch (failure: unknown) {
-    return terminateRecovery(
-      operator,
-      "refused",
-      [
-        failure instanceof Error ? failure.message : String(failure),
+    return {
+      ...completed,
+      warnings: [
+        ...(completed.warnings ?? []),
+        ...(realization.warnings?.map(recoveryGeometryFinding) ?? []),
       ],
-    );
+    };
+  } catch (failure: unknown) {
+    return terminateRecovery(operator, "refused", [
+      failure instanceof Error ? failure.message : String(failure),
+    ]);
   }
 }
 

@@ -51,7 +51,6 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRA
 import { prepareHumanGripClearance } from "../body-kinematics/prepareHumanGripClearance";
 import { prepareHumanGripPhalanges } from "../body-kinematics/prepareHumanGripPhalanges";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { joints as gripJoints } from "../grasp/selective-set-down-grip/joints";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { HUMAN_GRIP_PAD } from "../grasp/HUMAN_GRIP_PAD";
@@ -63,9 +62,14 @@ import { mapHumanGripGeometryFinding } from "../grasp/mapHumanGripGeometryFindin
 import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
 import { prepareSelectiveSetDownGrip } from "../grasp/prepareSelectiveSetDownGrip";
 import { prepareSelectiveSetDownGripMeasure } from "../grasp/prepareSelectiveSetDownGripMeasure";
+import { joints as gripJoints } from "../grasp/selective-set-down-grip/joints";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
@@ -93,10 +97,6 @@ import { readPrehensionAperture } from "./readPrehensionAperture";
 import { readPrehensionCarryDuration } from "./readPrehensionCarryDuration";
 import { readPrehensionDuration } from "./readPrehensionDuration";
 import { readPrehensionPeak } from "./readPrehensionPeak";
-import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Plan one hand's selective set-down: pinch the retained item, lift it and
@@ -126,7 +126,10 @@ export function planSelectiveSetDown(
     return mapHumanGripGeometryFinding(source, at, context.subject);
   }
   function decline(axis: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    const refused: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion(selectiveFinding(axis, reason), start);
+    const refused: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion(
+      selectiveFinding(axis, reason),
+      start,
+    );
     return warnings.length === 0 ? refused : { ...refused, warnings };
   }
   // The load phase between contact and lift-off (Johansson and Westling 1984).
@@ -151,8 +154,15 @@ export function planSelectiveSetDown(
 
   const selected: ReturnType<typeof item> = item(context, stage.selected);
   const retained: ReturnType<typeof item> = item(context, stage.retained);
-  const surface: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, stage.table.prop);
-  warnings.push(...(selected.warnings ?? []), ...(retained.warnings ?? []), ...(surface.warnings ?? []));
+  const surface: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    stage.table.prop,
+  );
+  warnings.push(
+    ...(selected.warnings ?? []),
+    ...(retained.warnings ?? []),
+    ...(surface.warnings ?? []),
+  );
   if (!selected.success || !retained.success || !surface.success)
     return {
       success: false, value: null, warnings,
@@ -641,12 +651,16 @@ export function planSelectiveSetDown(
     what: string,
   ): IAutoMovieResult<readonly IScreenedWay[], IAutoMovieMotionError, null> {
     const posed: ReturnType<typeof poseHand> = poseHand({
-      skeleton: body.skeleton.id, root: null, joints: gripJoints(digits),
+      skeleton: body.skeleton.id,
+      root: null,
+      joints: gripJoints(digits),
     });
     const placed: ISelectiveSetDownGripMeasure = measure(posed);
     const inRest: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
       AutoMovieEngineRigidTransform.prepareCompose(
-        AutoMovieEngineRigidTransform.bone(posed[AutoMovieEngineBoneIndex[wristName]]!),
+        AutoMovieEngineRigidTransform.bone(
+          posed[AutoMovieEngineBoneIndex[wristName]]!,
+        ),
       );
     const steps: number = Math.ceil(180 / range.resolution);
     // The spins nearest the turn's own first, both ways at each distance.
@@ -704,7 +718,9 @@ export function planSelectiveSetDown(
           const shifted: IAutoMovieRigidTransform = inRest(candidate.offset);
           const pinch: ReturnType<typeof placed.selected> =
             placed.selected(item.shape, shifted, way.axis.unit);
-          warnings.push(...(pinch.warnings ?? []).map((source) => geometry(source)));
+          warnings.push(
+            ...(pinch.warnings ?? []).map((source) => geometry(source)),
+          );
           if (!pinch.success)
             return { success: false, value: null, errors: pinch.errors.map((source) => geometry(source)), warnings };
           if (!pinch.value || !placed.clear(item.shape, shifted, pressing)) continue;
@@ -712,10 +728,14 @@ export function planSelectiveSetDown(
         if (!admits(candidate)) continue;
         // A later spin around this item's centre preserves the new contact.
         const centre: IAutoMovieVector3 =
-          AutoMovieEngineRigidTransform.prepareCompose(candidate.offset)(item.shape.transform).position;
+          AutoMovieEngineRigidTransform.prepareCompose(candidate.offset)(
+            item.shape.transform,
+          ).position;
         const screenedWay: IScreenedWay = {
           ...candidate,
-          limits: item === chosen ? limitsOf(centre, storedCentre) : limitsOf(centre),
+          limits: item === chosen
+            ? limitsOf(centre, storedCentre)
+            : limitsOf(centre),
         };
         fitted.push(degrees);
         const missed: number = miss(screenedWay);
@@ -911,8 +931,11 @@ export function planSelectiveSetDown(
   if (!selectedScreen.success) return selectedScreen;
   const pinches: readonly IScreenedWay[] = selectedScreen.value;
   function limitsAt(choice: IChoice, phase: Phase): Limits {
-    return phase === "retained" ? retainedWays[choice.retained]!.limits
-      : phase === "both" ? pinches[choice.pinch]!.limits : storedLimits;
+    return phase === "retained"
+      ? retainedWays[choice.retained]!.limits
+      : phase === "both"
+        ? pinches[choice.pinch]!.limits
+        : storedLimits;
   }
   function indices(list: readonly IWay[]): IAutoMovieHumanLimbGoalAxisValues {
     return {
@@ -2027,7 +2050,9 @@ export function planSelectiveSetDown(
     ],
     after: "angles",
   });
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }
 
 interface ILoose {
@@ -2163,7 +2188,10 @@ function item(
   context: IAutoMovieMotionHumanActionContext,
   requested: IAutoMovieMotionHumanSelectiveSetDown.IItem,
 ): IAutoMovieResult<ILoose, IAutoMovieMotionError, null> {
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, requested.prop);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    requested.prop,
+  );
   if (!bound.success) return bound;
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const shape: IAutoMoviePhysicalShapeBox | undefined =
@@ -2190,7 +2218,10 @@ function item(
       requested.prop,
       "supply one loose rigid box with a named precision grip",
     ), context.offset);
-  return { success: true, value: { id: requested.prop, shape, frame: reader.frame(context.offset) } };
+  return {
+    success: true,
+    value: { id: requested.prop, shape, frame: reader.frame(context.offset) },
+  };
 }
 
 function articulated(prop: IAutoMovieMotionHumanProp): boolean {

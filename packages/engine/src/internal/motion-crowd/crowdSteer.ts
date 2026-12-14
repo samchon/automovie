@@ -459,7 +459,10 @@ export function crowdSteer(
     steerCrowdContacts(seated, obstacleDistances, trajectory);
   let overlapPrefixEnd: number | null | undefined;
   if (contacts.length !== 0) {
-    const firstOverlap = contacts.reduce((first, contact) => Math.min(first, contact.time), Infinity);
+    const firstOverlap = contacts.reduce(
+      (first, contact) => Math.min(first, contact.time),
+      Infinity,
+    );
     let previous = trajectory.times.length - 1;
     while (previous >= 0 && trajectory.times[previous]! >= firstOverlap) --previous;
     overlapPrefixEnd = trajectory.times[previous] ?? null;

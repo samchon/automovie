@@ -144,13 +144,17 @@ export function observeRecoverySection(
             },
       );
       if (!fitted.success) {
-        const findings: IAutoMovieRecoveryError[] = fitted.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
-          ...finding,
-          path: finding.path.replace(/^\$input/, `$input.contours[${ci}]`),
-        }));
+        const findings: IAutoMovieRecoveryError[] = fitted.errors.map(
+          (finding): IAutoMovieRecoveryError.IAdmission => ({
+            ...finding,
+            path: finding.path.replace(/^\$input/, `$input.contours[${ci}]`),
+          }),
+        );
         (report.findings ??= []).push(...findings);
         if (fitted.value !== null) (report.partial ??= []).push(fitted.value);
-        const diagnostic: string = findings.map(({ reason }) => reason).join("; ");
+        const diagnostic: string = findings.map(({ reason }) => reason).join(
+          "; ",
+        );
         if (input.onSourceLineage) publication = { success: false, type: "failed", diagnostic };
         defects.push(faceSupport);
         report.diagnostics.push(`Contour ${ci} unresolved: ${diagnostic}`);
@@ -229,5 +233,8 @@ export function observeRecoverySection(
     }
   }
   if (interrupted?.success === false) return interrupted;
-  return { success: true, value: { section, report, supports, faces, defects, observations, spans } };
+  return {
+    success: true,
+    value: { section, report, supports, faces, defects, observations, spans },
+  };
 }

@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-
 import type { BoardContext } from "./BoardContext";
 import { placeBoard as humanTypingPassagePlaceBoard } from "./placeBoard";
 

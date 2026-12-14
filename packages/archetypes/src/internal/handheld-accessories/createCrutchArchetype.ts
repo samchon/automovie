@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -10,9 +10,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCrutch } from "../../props/AutoMovieArchetypeCrutch";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 import { CRUTCH_SHAPE } from "./CRUTCH_SHAPE";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A single digital forearm crutch with an open half cuff, a handle along `+Z`
@@ -27,7 +27,13 @@ export function createCrutchArchetype(
 > {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCrutch.Dimension> =
-    new AutoMovieArchetypeDrawSession("crutch", { height: "m" }, seed, params, errors);
+    new AutoMovieArchetypeDrawSession(
+      "crutch",
+      { height: "m" },
+      seed,
+      params,
+      errors,
+    );
   const { height }: Record<AutoMovieArchetypeCrutch.Dimension, number> =
     draw.dimensions(CRUTCH_BANDS);
   if (errors.length > 0) return refusedArchetypeConstruction(errors);

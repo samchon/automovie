@@ -11,17 +11,19 @@ export function locatePhaseFailure(
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return {
     ...failure,
-    errors: failure.errors.map((finding: IAutoMovieMotionError): IAutoMovieMotionError => {
-      const performer: string = finding.performer || context.subject;
-      return {
-        ...finding,
-        performer,
-        location: {
-          ...finding.location,
-          subject: finding.location?.subject ?? performer,
-          filmTime: finding.location?.filmTime ?? context.offset,
-        },
-      };
-    }),
+    errors: failure.errors.map(
+      (finding: IAutoMovieMotionError): IAutoMovieMotionError => {
+        const performer: string = finding.performer || context.subject;
+        return {
+          ...finding,
+          performer,
+          location: {
+            ...finding.location,
+            subject: finding.location?.subject ?? performer,
+            filmTime: finding.location?.filmTime ?? context.offset,
+          },
+        };
+      },
+    ),
   };
 }

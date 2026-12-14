@@ -1,10 +1,10 @@
 import {
   IAutoMovieGeometryResult,
   type IAutoMovieGeometryError,
-  type IAutoMovieResult,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryGround,
   type IAutoMovieReadGeometryGround,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareGeometryGround } from "./prepareGeometryGround";

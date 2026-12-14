@@ -27,8 +27,12 @@ export function turnQuadrupedPelvis(
   // before accepting the cosine-law crossing, including at tangencies.
   for (const { joint, goal, reach } of hips) {
     const turn: number = leastQuadrupedScapula(
-      joint, goal, { ...reach, maximum: reach.maximum - margin },
-      height, 0, QUADRUPED_PELVIS_RANGE,
+      joint,
+      goal,
+      { ...reach, maximum: reach.maximum - margin },
+      height,
+      0,
+      QUADRUPED_PELVIS_RANGE,
     );
     if (turn !== 0 && lowestQuadrupedPelvis(hips, turn, margin, false) >= height)
       return turn;

@@ -77,7 +77,9 @@ export function supportPlan(
   // window declares and every interval of it turns the foot about.
   const socket: PrepareSupportHeldFramesSocket =
     prepareSupportHeldSocket(body)(requested);
-  const floor: ReturnType<typeof prepareHumanFloorRestHeight> = prepareHumanFloorRestHeight(body);
+  const floor: ReturnType<typeof prepareHumanFloorRestHeight> = prepareHumanFloorRestHeight(
+    body,
+  );
   const intervalOf: ReturnType<typeof prepareSupportInterval> =
     prepareSupportInterval(
       body,
@@ -99,7 +101,10 @@ export function supportPlan(
   let failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
   for (let i: number = 0; i < Math.max(1, requested.length - 1); ++i) {
     const a: ISupportPlanKey = requested[i]!;
-    const b: ISupportPlanKey = requested[Math.min(i + 1, requested.length - 1)]!;
+    const b: ISupportPlanKey = requested[Math.min(
+      i + 1,
+      requested.length - 1,
+    )]!;
     const interval: ReturnType<typeof intervalOf> = intervalOf(a, b, a.place);
     warnings.push(...(interval.warnings ?? []));
     if (!interval.success) {
@@ -112,8 +117,12 @@ export function supportPlan(
   const notices: Pick<ReturnType<typeof supportPlan>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   const keys: readonly ISupportPlanKey[] =
-    failure === undefined ? requested : requested.slice(0, intervals.length + 1);
-  const duration: number = failure === undefined ? end : keys[keys.length - 1]!.time;
+    failure === undefined
+      ? requested
+      : requested.slice(0, intervals.length + 1);
+  const duration: number = failure === undefined
+    ? end
+    : keys[keys.length - 1]!.time;
   if (failure !== undefined && (intervals.length === 0 || duration <= 0))
     return { ...failure, ...notices };
   const contacts: IAutoMovieMotionHumanActionPlan["contacts"] = supportWindows(
@@ -159,15 +168,18 @@ export function supportPlan(
     legs.has("left") ? prepareSupportLimbSeed(body, "leftLeg") : undefined;
   const rightSeed: ReturnType<typeof prepareSupportLimbSeed> | undefined =
     legs.has("right") ? prepareSupportLimbSeed(body, "rightLeg") : undefined;
-  const poses: readonly (IAutoMoviePose | undefined)[] = resolve === undefined ? [] : keys.map(
-    (key, index) =>
-      key.legs.length > 0 || (keys[index + 1]?.legs.length ?? 0) > 0
-        ? resolve(key.posture).pose
-        : undefined,
-  );
+  const poses: readonly (IAutoMoviePose | undefined)[] = resolve === undefined
+    ? []
+    : keys.map((key, index) =>
+        key.legs.length > 0 || (keys[index + 1]?.legs.length ?? 0) > 0
+          ? resolve(key.posture).pose
+          : undefined,
+      );
   // Adjacent waypoint stretches share the same endpoint skeleton reading.
   const readings: readonly (IAutoMovieSkeletonPoseResolution.IReading | undefined)[] =
-    poses.map((pose: IAutoMoviePose | undefined) => pose === undefined ? undefined : body.poseResolution.read(pose));
+    poses.map((pose: IAutoMoviePose | undefined) =>
+      pose === undefined ? undefined : body.poseResolution.read(pose),
+    );
   const swung: SupportTrajectoryWrite[] = legs.size === 0 ? [] : spans.map(
     ({ a, b }: ISpan, index: number): SupportTrajectoryWrite => {
       if (b.legs.length === 0) return prepareSupportTrajectoryApply(undefined);
@@ -240,14 +252,16 @@ export function supportPlan(
     trajectory,
     keys,
   );
-  const flatKeys: readonly SupportTrajectoryWrite[] = flat === undefined ? [] : keys.map(
-    (_: ISupportPlanKey, k: number): SupportTrajectoryWrite =>
-      prepareSupportTrajectoryApply(flat?.keys[k]),
-  );
-  const flatIntervals: readonly SupportTrajectoryWrite[] = flat === undefined ? [] : spans.map(
-    (_: ISpan, i: number): SupportTrajectoryWrite =>
-      prepareSupportTrajectoryApply(flat?.intervals[i]),
-  );
+  const flatKeys: readonly SupportTrajectoryWrite[] = flat === undefined
+    ? []
+    : keys.map((_: ISupportPlanKey, k: number): SupportTrajectoryWrite =>
+        prepareSupportTrajectoryApply(flat?.keys[k]),
+      );
+  const flatIntervals: readonly SupportTrajectoryWrite[] = flat === undefined
+    ? []
+    : spans.map((_: ISpan, i: number): SupportTrajectoryWrite =>
+        prepareSupportTrajectoryApply(flat?.intervals[i]),
+      );
   // A moving material still advances when the eased ratio rounds to an end.
   const material: boolean = trajectory?.material !== undefined;
 
@@ -261,11 +275,11 @@ export function supportPlan(
     const level: SupportTrajectoryWrite | undefined = flatIntervals[index];
     const swing: SupportTrajectoryWrite | undefined = swung[index];
     const opening: IAutoMovieMotionHumanPosture =
-      index === 0 ? entry : flatKeys[index]?.(a.posture, 0) ?? a.posture;
+      index === 0 ? entry : (flatKeys[index]?.(a.posture, 0) ?? a.posture);
     // The last key is where the last interval arrives, never read as a key.
     const closing: IAutoMovieMotionHumanPosture = last
       ? b.posture
-      : flatKeys[index + 1]?.(b.posture, 0) ?? b.posture;
+      : (flatKeys[index + 1]?.(b.posture, 0) ?? b.posture);
     return (
       t: number,
       followAt: SupportHelperRead | undefined,
@@ -328,26 +342,49 @@ export function supportPlan(
           )
         : undefined;
     return (channels, followAt): IAutoMovieMotionHumanActionPlan.Read => {
-      const requested: AutoMovieHumanSide[] = channels === undefined ? sides :
-        sides.filter((side: AutoMovieHumanSide): boolean =>
-          channels.includes(side === "left" ? "leftArm" : "rightArm"),
-        );
+      const requested: AutoMovieHumanSide[] = channels === undefined
+        ? sides
+        : sides.filter((side: AutoMovieHumanSide): boolean =>
+            channels.includes(side === "left" ? "leftArm" : "rightArm"),
+          );
       if (requested.length === 0)
         return (t, projection) => interval(t, followAt, projection);
       const clear: ReturnType<typeof prepareHumanArmSwing> =
-        requested.length === sides.length ? swing : prepareHumanArmSwing(body, requested);
+        requested.length === sides.length
+          ? swing
+          : prepareHumanArmSwing(body, requested);
       if (held) {
-        const inside: IAutoMovieMotionHumanPosture = interval((start + end) / 2, undefined);
+        const inside: IAutoMovieMotionHumanPosture = interval(
+          (start + end) / 2,
+          undefined,
+        );
         const still: IAutoMovieMotionHumanPosture = clear(inside);
-        const opening: IAutoMovieMotionHumanPosture = interval(start, undefined);
-        const first: IAutoMovieMotionHumanPosture = opening === inside ? still : clear(opening);
+        const opening: IAutoMovieMotionHumanPosture = interval(
+          start,
+          undefined,
+        );
+        const first: IAutoMovieMotionHumanPosture = opening === inside
+          ? still
+          : clear(opening);
         const closing: IAutoMovieMotionHumanPosture = interval(end, undefined);
-        const last: IAutoMovieMotionHumanPosture = closing === inside ? still :
-          closing === opening ? first : clear(closing);
+        const last: IAutoMovieMotionHumanPosture = closing === inside
+          ? still
+          : closing === opening
+            ? first
+            : clear(closing);
         return (t, projection): IAutoMovieMotionHumanPosture => {
-          const carried: IAutoMovieMotionHumanPosture = interval(t, undefined, projection);
-          return carried === inside ? still : carried === opening ? first :
-            carried === closing ? last : clear(carried);
+          const carried: IAutoMovieMotionHumanPosture = interval(
+            t,
+            undefined,
+            projection,
+          );
+          return carried === inside
+            ? still
+            : carried === opening
+              ? first
+              : carried === closing
+                ? last
+                : clear(carried);
         };
       }
       return (t, projection): IAutoMovieMotionHumanPosture => {
@@ -394,11 +431,16 @@ export function supportPlan(
     preparePosture,
   };
   const balanced: ReturnType<typeof supportBalance> = withContactWarnings(
-    supportBalance(context, unbalanced), notices, helper,
+    supportBalance(context, unbalanced),
+    notices,
+    helper,
   );
   if (failure === undefined) return balanced;
   return {
-    ...balanced, success: false,
-    errors: balanced.success ? failure.errors : [...failure.errors, ...balanced.errors],
+    ...balanced,
+    success: false,
+    errors: balanced.success
+      ? failure.errors
+      : [...failure.errors, ...balanced.errors],
   };
 }

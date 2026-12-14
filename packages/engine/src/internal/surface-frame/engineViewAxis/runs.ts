@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewJointedPath,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewJointedPath } from "../../../geometry/AutoMovieEngineViewJointedPath";

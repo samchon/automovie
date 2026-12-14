@@ -16,11 +16,17 @@ export function admitLadderRange(
   maximum: number,
   unit: string,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  const result: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-    kind: "range",
-    minimum: minimum === -Infinity ? null : minimum,
-    maximum: maximum === Infinity ? null : maximum,
-    unit,
-  });
-  return result.success ? result : humanValidationFailure(context, result.errors);
+  const result: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    axis,
+    value,
+    {
+      kind: "range",
+      minimum: minimum === -Infinity ? null : minimum,
+      maximum: maximum === Infinity ? null : maximum,
+      unit,
+    },
+  );
+  return result.success
+    ? result
+    : humanValidationFailure(context, result.errors);
 }

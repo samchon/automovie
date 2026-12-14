@@ -10,23 +10,23 @@ import type {
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import {
   prepareHumanMeetingTabletop,
 } from "../material-contact/geometry/prepareHumanMeetingTabletop";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { UP } from "../reference-frames/UP";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { HUMAN_MEETING_KINDS } from "./HUMAN_MEETING_KINDS";
 import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
 import { prepareHumanMeetingClaspRotation } from "./prepareHumanMeetingClaspRotation";
 import { prepareHumanMeetingUpRotation } from "./prepareHumanMeetingUpRotation";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Resolve the shared meeting geometry independently of the asking role. */
 export function prepareHumanMeetingShare(
@@ -48,7 +48,7 @@ export function prepareHumanMeetingShare(
   const names: Set<string> = new Set();
   const subjects: Set<string> = new Set();
   for (const [index, role] of props.roles.entries()) {
-      if (names.has(role.name))
+    if (names.has(role.name))
         return refuseHumanMotion({
           kind: "parameter",
           axis: `roles[${index}].name`,
@@ -56,7 +56,7 @@ export function prepareHumanMeetingShare(
           reason: `the meeting already has a role named "${role.name}"`,
           fix: "give each meeting role once",
         }, context.offset);
-      if (subjects.has(role.subject))
+    if (subjects.has(role.subject))
         return refuseHumanMotion({
           kind: "participant",
           axis: `roles[${index}].subject`,
@@ -64,8 +64,8 @@ export function prepareHumanMeetingShare(
           reason: `${role.subject} already plays a role in the meeting`,
           fix: "name a different performer for each role",
         }, context.offset);
-      names.add(role.name);
-      subjects.add(role.subject);
+    names.add(role.name);
+    subjects.add(role.subject);
   }
   const partners: IAutoMovieMotionHumanActionContext.IPartner[] = props.roles
     .filter(
@@ -81,7 +81,9 @@ export function prepareHumanMeetingShare(
       }),
     );
   const entry: IAutoMovieMotionHumanMeeting.IKind = HUMAN_MEETING_KINDS[props.kind];
-  const at: IAutoMovieVector3 | undefined = props.kind === "armWrestle" ? undefined : props.at;
+  const at: IAutoMovieVector3 | undefined = props.kind === "armWrestle"
+    ? undefined
+    : props.at;
   if (at !== undefined && (props.roles.length !== entry.roles.length ||
     entry.roles.some((role: IAutoMovieMotionHumanMeeting.IKindRole): boolean => role.contact.type !== "hand")))
     return refuseHumanMotion({
@@ -108,16 +110,22 @@ export function prepareHumanMeetingShare(
   if (!declared.success) return declared;
   const kind: IAutoMovieResult<IAutoMovieMotionMeetingKind, IAutoMovieMotionError, null> =
     props.kind === "armWrestle"
-      ? withContactWarnings(prepareHumanMeetingTabletop(context, props, declared.value), declared)
+      ? withContactWarnings(
+          prepareHumanMeetingTabletop(context, props, declared.value),
+          declared,
+        )
       : declared;
   if (!kind.success) return kind;
   // A given second only starts the meeting. Its kind still chooses the dwell.
-  const met: IAutoMovieMotionMeeting.IResult = withContactWarnings(context.meeting(
-    kind.value,
-    props.roles[own]!.name,
-    partners,
-    time === undefined ? undefined : { start: time },
-  ), kind);
+  const met: IAutoMovieMotionMeeting.IResult = withContactWarnings(
+    context.meeting(
+      kind.value,
+      props.roles[own]!.name,
+      partners,
+      time === undefined ? undefined : { start: time },
+    ),
+    kind,
+  );
   if (!met.success)
     return {
       ...met,

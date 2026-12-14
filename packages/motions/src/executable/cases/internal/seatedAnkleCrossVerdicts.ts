@@ -21,7 +21,9 @@ export function seatedAnkleCrossVerdicts(
   chair: IAutoMovieMotionHumanProp,
   side: AutoMovieHumanSide,
 ): IMotionCaptureCase.IVerdict[] {
-  const segment = performance.segments(subject).find(({ name }) => name === "crossAnkleOverKnee")!;
+  const segment = performance.segments(subject).find(
+    ({ name }) => name === "crossAnkleOverKnee",
+  )!;
   const body = segment.context.body;
   const other = side === "left" ? "right" : "left";
   const hip = `${side}UpperLeg` as const;
@@ -29,18 +31,39 @@ export function seatedAnkleCrossVerdicts(
   const shin = `${side}LowerLeg` as const;
   const thigh = `${other}UpperLeg` as const;
   const knee = `${other}LowerLeg` as const;
-  const movable = prepareSeatedAnkleCrossShapes(body, [hip, shin, ankle, `${side}Toes`]);
-  const bearing = prepareSeatedAnkleCrossShapes(body, [thigh, knee, `${other}Foot`, `${other}Toes`]);
+  const movable = prepareSeatedAnkleCrossShapes(body, [
+    hip,
+    shin,
+    ankle,
+    `${side}Toes`,
+  ]);
+  const bearing = prepareSeatedAnkleCrossShapes(body, [
+    thigh,
+    knee,
+    `${other}Foot`,
+    `${other}Toes`,
+  ]);
   const legs = prepareSeatedAnkleCrossDistances(bearing.shapes, movable.shapes);
-  const furniture = (chair.shapes ?? []).map((fixed) => movable.shapes.map((moving) =>
-    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(fixed, moving)));
+  const furniture = (chair.shapes ?? []).map((fixed) =>
+    movable.shapes.map((moving) =>
+      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(fixed, moving),
+    ),
+  );
   const pose = performance.pose(subject);
   const bones = performance.bones(subject);
   const chairAt = performance.prop(chair.subject);
-  const clamp = AutoMovieEngineKinematics.prepareClampPose(body.skeleton).joints;
+  const clamp = AutoMovieEngineKinematics.prepareClampPose(
+    body.skeleton,
+  ).joints;
   const contact = segment.offset + segment.motion.events.find(({ name }) => name === "ankleContact")!.time;
   const release = segment.offset + segment.motion.events.find(({ name }) => name === "ankleRelease")!.time;
-  const times = new Set([segment.offset, segment.end, contact, (contact + release) / 2, release]);
+  const times = new Set([
+    segment.offset,
+    segment.end,
+    contact,
+    (contact + release) / 2,
+    release,
+  ]);
   // Sample the whole sweep, plus the exact contact and return cues.
   for (let tick = Math.ceil(segment.offset * 120); tick / 120 < segment.end; ++tick)
     times.add(tick / 120);
@@ -58,7 +81,10 @@ export function seatedAnkleCrossVerdicts(
     for (const moving of shape) {
       for (const support of fixed) {
         if (moving.bone === hip && support.bone === thigh) continue;
-        const gap = legs[support.slot]![moving.slot]!(support.pose, moving.pose);
+        const gap = legs[support.slot]![moving.slot]!(
+          support.pose,
+          moving.pose,
+        );
         legGap = Math.min(legGap, gap);
         if (support.bone === thigh && (moving.bone === ankle || moving.bone === shin))
           contactGap = Math.min(contactGap, gap);

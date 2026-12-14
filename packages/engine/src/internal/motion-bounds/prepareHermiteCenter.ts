@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionTrajectoryInterval,
   IAutoMovieResolveContactEventsPolynomialPath,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {

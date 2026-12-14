@@ -4,9 +4,9 @@ import {
   IAutoMovieSubjectBox,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  type IAutoMovieSampledChannel,
   type IAutoMovieConstraintError,
   type IAutoMovieResult,
+  type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
 import { foldRoot } from "../beat-snapshot/foldRoot";

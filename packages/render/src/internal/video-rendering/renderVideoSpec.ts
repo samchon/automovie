@@ -62,7 +62,14 @@ export async function renderVideoSpec(
       return {
         success: false,
         value: capture.frameCount === 0 ? null : capture,
-        errors: [videoBackendFailure("draw", "$input.adapters.captureFrame", cause, timeSeconds)],
+        errors: [
+          videoBackendFailure(
+            "draw",
+            "$input.adapters.captureFrame",
+            cause,
+            timeSeconds,
+          ),
+        ],
       };
     }
   }

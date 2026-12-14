@@ -21,34 +21,50 @@ export function prepareLocomotion(
   opening?: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedLocomotion, IAutoMovieMotionError, IAutoMovieMotionHumanStep.IPreparedLocomotion | null> {
   if (props.mode === "shuffle") {
-    const shuffle = readHumanValidation(context, () => prepareStepShuffleLocomotion(context, props));
+    const shuffle = readHumanValidation(context, () =>
+      prepareStepShuffleLocomotion(context, props),
+    );
     return shuffle.success ? shuffle.value : shuffle;
   }
-  const read = readHumanValidation(context, () => prepareStepLocomotionPrepare(
-    context,
-    props,
-    opening,
-  ));
+  const read = readHumanValidation(context, () =>
+    prepareStepLocomotionPrepare(context, props, opening),
+  );
   if (!read.success) return read;
   const prepared = read.value;
   if (!prepared.success)
     return { ...prepared, value: prepared.value === null ? null : steps(prepared.value) };
   if (prepared.value !== undefined) return { ...prepared, value: steps(prepared.value) };
-  const readWalk: IAutoMovieResult<ReturnType<typeof planHumanWalk>, IAutoMovieMotionError, null> = readHumanValidation(context, () => planHumanWalk(context, props, opening));
+  const readWalk: IAutoMovieResult<ReturnType<typeof planHumanWalk>, IAutoMovieMotionError, null> = readHumanValidation(
+    context,
+    () => planHumanWalk(context, props, opening),
+  );
   if (!readWalk.success) return readWalk;
   const walk: ReturnType<typeof planHumanWalk> = readWalk.value;
   if (!walk.success) return walk;
   const plan: IHumanWalkPlan = walk.value;
   const value: IAutoMovieMotionHumanStep.IPreparedLocomotion = {
     end: plan.end,
-    place: (window) => placeWalk(context, plan, props, window, opening ?? window.phases.time(window.start)),
+    place: (window) =>
+      placeWalk(
+        context,
+        plan,
+        props,
+        window,
+        opening ?? window.phases.time(window.start),
+      ),
   };
   return { ...walk, value };
 
   function steps(stepped: IPrepareStepLocomotionStepLocomotion): IAutoMovieMotionHumanStep.IPreparedLocomotion {
     return {
       end: stepped.end,
-      place: (window) => placeStepped(context, stepped, window, opening ?? window.phases.time(window.start)),
+      place: (window) =>
+        placeStepped(
+          context,
+          stepped,
+          window,
+          opening ?? window.phases.time(window.start),
+        ),
     };
   }
 }

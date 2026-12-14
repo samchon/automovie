@@ -1,9 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import type { ITraceWristReading } from "./ITraceWristReading";
 import type { ITraceWrist } from "./ITraceWrist";
+import type { ITraceWristReading } from "./ITraceWristReading";
 
 /** Re-aim a key from its own nominal wrist, measuring the laid hand point. */
 export function traceWristAim(
@@ -27,7 +31,10 @@ export function traceWristAim(
   for (let pass: number = 0; pass < 16; ++pass) {
     const placed: ReturnType<typeof aim> = observe(point);
     if (!placed.success) return placed;
-    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, placed.value);
+    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      target,
+      placed.value,
+    );
     const miss: number = AutoMovieEngineVector3.length(error);
     if (miss >= gap) break;
     closest = point;
@@ -69,7 +76,10 @@ export function traceWristAim(
     const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(point, update);
     const advanced: ReturnType<typeof aim> = observe(next);
     if (!advanced.success) return advanced;
-    const miss: number = AutoMovieEngineVector3.distance(advanced.value, target);
+    const miss: number = AutoMovieEngineVector3.distance(
+      advanced.value,
+      target,
+    );
     if (miss >= gap) break;
     point = next;
     reading = advanced.value;
@@ -82,13 +92,18 @@ export function traceWristAim(
       });
       if (!mapped.success) return mapped;
       const moved: IAutoMovieVector3 = mapped.value;
-      return { success: true, value: AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(moved, shown),
-        1 / step,
-      ) };
+      return {
+        success: true,
+        value: AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(moved, shown),
+          1 / step,
+        ),
+      };
     }
   }
-  return { success: true, value: { position: point, gap, reading },
+  return {
+    success: true,
+    value: { position: point, gap, reading },
     ...(warnings.length === 0 ? {} : { warnings }),
   };
 }

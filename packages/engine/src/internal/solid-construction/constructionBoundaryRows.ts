@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieEngineLoftSection } from "../../geometry/AutoMovieEngineLoftSection";
 import { AutoMovieEngineLoftSectionSource } from "../../geometry/AutoMovieEngineLoftSectionSource";
@@ -25,7 +29,11 @@ export function constructionBoundaryRows(
           value: row?.length,
         });
     }
-    const source = AutoMovieEngineLoftSectionSource.validate(chain, index, index);
+    const source = AutoMovieEngineLoftSectionSource.validate(
+      chain,
+      index,
+      index,
+    );
     if (!source.success) return source;
   }
   if (!AutoMovieEngineLoftSection.regular(chain))

@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+import assert from "node:assert/strict";
 
 /** Assert that the complete building piece is unavailable for the given reason. */
 export function assertBuildingRefusal<Value>(

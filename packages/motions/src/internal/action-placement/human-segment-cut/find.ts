@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareReadHumanTime } from "../../frame-composition/prepareReadHumanTime";
@@ -75,7 +75,8 @@ export function find(
     break;
   }
   return {
-    success: true, value: { share, rows, row },
+    success: true,
+    value: { share, rows, row },
     ...(warnings.length === 0 ? {} : { warnings }),
   };
 }

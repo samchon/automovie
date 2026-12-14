@@ -77,15 +77,19 @@ export function prepareBirdWingJoints<Link extends string>(
     const fold: AutoMovieMotionBird.IFoldHinge<Link> | undefined =
       wings.folds?.[side];
     if (fold === undefined) {
-      errors.push(refuse(axis, fold, "Name the wing's fold hinge and tucked travel."));
+      errors.push(
+        refuse(axis, fold, "Name the wing's fold hinge and tucked travel."),
+      );
       continue;
     }
     if (fold.folded === 0 || Math.abs(fold.folded) > 180) {
-      errors.push(refuse(
-        `${axis}.folded`,
-        fold.folded,
-        "Give nonzero signed tucked travel within 180 degrees.",
-      ));
+      errors.push(
+        refuse(
+          `${axis}.folded`,
+          fold.folded,
+          "Give nonzero signed tucked travel within 180 degrees.",
+        ),
+      );
       continue;
     }
     drives.push({
@@ -119,15 +123,19 @@ export function prepareBirdWingJoints<Link extends string>(
       link.parent === null ||
       joint?.type !== "revolute"
     ) {
-      errors.push(refuse(drive.axis, drive.link, "Name a wing's revolute hinge."));
+      errors.push(
+        refuse(drive.axis, drive.link, "Name a wing's revolute hinge."),
+      );
       continue;
     }
     if (drives.findIndex(({ link }) => link === drive.link) !== index) {
-      errors.push(refuse(
-        drive.axis,
-        drive.link,
-        "Use a different hinge for each binding.",
-      ));
+      errors.push(
+        refuse(
+          drive.axis,
+          drive.link,
+          "Use a different hinge for each binding.",
+        ),
+      );
       continue;
     }
     if (
@@ -135,11 +143,13 @@ export function prepareBirdWingJoints<Link extends string>(
       joint.interlock !== undefined ||
       dependencies.has(drive.link)
     ) {
-      errors.push(refuse(
-        drive.axis,
-        drive.link,
-        "Use a hinge independent of rig couplings and interlocks.",
-      ));
+      errors.push(
+        refuse(
+          drive.axis,
+          drive.link,
+          "Use a hinge independent of rig couplings and interlocks.",
+        ),
+      );
       continue;
     }
     if (drive.shoulder !== undefined) {

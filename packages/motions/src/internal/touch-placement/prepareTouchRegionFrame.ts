@@ -12,8 +12,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 
 /**
  * Read the performer's trunk or head region on the posture, and a limb

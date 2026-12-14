@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 import type { IHumanRideWindowsResting } from "./IHumanRideWindowsResting";
+import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 
 /**
  * What the ride's windows read.

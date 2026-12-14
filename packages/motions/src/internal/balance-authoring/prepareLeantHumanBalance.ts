@@ -13,10 +13,9 @@ import type {
 
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanBalanceAppliedForce } from "./IHumanBalanceAppliedForce";
+import type { ILeantBalance } from "./ILeantBalance";
 import { prepareHumanBalanceForces } from "./prepareHumanBalanceForces";
 import { readHumanBalanceFeetCentre } from "./readHumanBalanceFeetCentre";
-
-import type { ILeantBalance } from "./ILeantBalance";
 
 /**
  * How far the body's centre moves off its ankles so its weight's moment meets a
@@ -55,7 +54,16 @@ export function prepareLeantHumanBalance(
         ),
       { x: 0, y: 0, z: 0 },
     );
-    return withContactWarnings({ ...applied, value: { beneath: posture, shift: { x: moment.z / weight, y: 0, z: -moment.x / weight } } }, stood);
+    return withContactWarnings(
+      {
+        ...applied,
+        value: {
+          beneath: posture,
+          shift: { x: moment.z / weight, y: 0, z: -moment.x / weight },
+        },
+      },
+      stood,
+    );
   }
   return { ...forces, value: sample };
 }

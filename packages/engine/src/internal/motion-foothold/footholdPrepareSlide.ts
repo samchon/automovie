@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
-import { preparePhysicalPropSlide } from "../physical-prop/preparePhysicalPropSlide";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { preparePhysicalPropSlide } from "../physical-prop/preparePhysicalPropSlide";
 
 /**
  * Slides a foot that does not hold, until it is lifted.

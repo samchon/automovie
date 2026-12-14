@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -10,6 +9,7 @@ import type {
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHeldStrokeMount } from "../held-stroke/prepareHeldStrokeMount";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Publish a change of prop carrier at the given cue. */
@@ -27,7 +27,11 @@ export function custodyMount<Instant extends string>(
       fix: "name a separate receiving prop",
     }]);
   const cue: number = phases.time(time);
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, prop, cue);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    prop,
+    cue,
+  );
   if (!binding.success) return binding;
   const moving: IAutoMovieMotionHumanProp = binding.value.prop;
   if (

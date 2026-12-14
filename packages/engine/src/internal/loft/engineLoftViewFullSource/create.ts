@@ -1,14 +1,14 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionNative,
   IAutoMovieLoftSurfaceJet,
   IAutoMovieLoftViewFullSource,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
-  IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftFrame } from "../../../geometry/AutoMovieEngineLoftFrame";
@@ -44,7 +44,11 @@ export function create(
    */
   function admit(s: number): IAutoMovieResult<null, IAutoMovieGeometryError> {
     return s < domain[0] || s > domain[1]
-      ? refuseGeometry("surface", "Full native query is outside its actual source domain.", { path: "$input.station", value: s })
+      ? refuseGeometry(
+          "surface",
+          "Full native query is outside its actual source domain.",
+          { path: "$input.station", value: s },
+        )
       : { success: true, value: null };
   }
 

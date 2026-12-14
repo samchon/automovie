@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieHumanBodyLane, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieHumanBodyLane,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanBodyLaneCreate } from "../internal/body-anatomy/body-lane/humanBodyLaneCreate";
 import { humanBodyLaneDefine } from "../internal/body-anatomy/body-lane/humanBodyLaneDefine";

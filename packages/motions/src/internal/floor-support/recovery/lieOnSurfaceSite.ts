@@ -1,9 +1,13 @@
-import type { IAutoMovieAffordance, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type {
   ILieOnSurfaceSiteReader,
 } from "./lie-on-surface-site/ILieOnSurfaceSiteReader";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A named affordance of a kind on the prop, or a refusal.

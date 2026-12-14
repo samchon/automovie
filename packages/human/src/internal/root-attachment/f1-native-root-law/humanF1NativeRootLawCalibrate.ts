@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineConstructionPortCurve,
   AutoMovieEngineLoftViewFullSource,
@@ -12,6 +11,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { readHumanRootLevels } from "../root-level/readHumanRootLevels";
 
 /** Original source controls and exact existing operator correspondence, prepared once without lofting. */
@@ -23,7 +23,9 @@ export function humanF1NativeRootLawCalibrate(
       "complete original root clock/rail required: " + input.name,
     );
   const parentReader: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(input.parent));
+    humanCalibratedValue(
+      AutoMovieEngineLoftViewFullSource.create(input.parent),
+    );
   const childReader: IAutoMovieLoftViewFullSource.IReader =
     humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(input.child));
   const charts: [number, number][] =
@@ -43,7 +45,10 @@ export function humanF1NativeRootLawCalibrate(
     surface: surface(input.child.name, childReader),
     station: input.rails[0]!,
     into: 1,
-    along: (phase: number): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({ success: true, value: childRail(phase) }),
+    along: (phase: number): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({
+      success: true,
+      value: childRail(phase),
+    }),
   };
   const phasesResult: ReturnType<typeof AutoMovieEngineConstructionPortCurve.correspondence> = AutoMovieEngineConstructionPortCurve.correspondence(
     side,

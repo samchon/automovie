@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieDerivedArtifact,
   IAutoMovieDesignLineage,
   IAutoMovieDesignSubject,
   IAutoMovieValidateDesignLineageBinding,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

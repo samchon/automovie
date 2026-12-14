@@ -1,4 +1,8 @@
-import type { IAutoMovieArchetypeError, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
@@ -12,8 +16,8 @@ import { buildingInteriorsMeet } from "./buildingInteriorsMeet";
 import { buildingWalkable } from "./buildingWalkable";
 import { buildingWalls } from "./buildingWalls";
 import { draftBuildingRegion } from "./draftBuildingRegion";
-import { positiveBuildingMetres } from "./positiveBuildingMetres";
 import { planBuildingWallJoints } from "./planBuildingWallJoints";
+import { positiveBuildingMetres } from "./positiveBuildingMetres";
 import { prepareBuildingStair } from "./prepareBuildingStair";
 import { refuseBuildingInput } from "./refuseBuildingInput";
 
@@ -36,7 +40,15 @@ export function buildingPlans(
     if (!region.success) return region;
     const height = positiveBuildingMetres(props.height, "facade.height");
     if (!height.success) return height;
-    return { success: true, value: { kind: "facade", region: region.value, height: height.value, color } };
+    return {
+      success: true,
+      value: {
+        kind: "facade",
+        region: region.value,
+        height: height.value,
+        color,
+      },
+    };
   }
 
   const wallWidth = positiveBuildingMetres(
@@ -83,10 +95,7 @@ export function buildingPlans(
     for (const [id, footprint] of Object.entries(level.rooms)) {
       const named = admitBuildingId(id, names, `${path}.rooms`);
       if (!named.success) return named;
-      const drafted = draftBuildingRegion(
-        footprint,
-        `${path}.rooms.${id}`,
-      );
+      const drafted = draftBuildingRegion(footprint, `${path}.rooms.${id}`);
       if (!drafted.success) return drafted;
       const region: IBuildingPlansRegion = drafted.value;
       for (const other of rooms)

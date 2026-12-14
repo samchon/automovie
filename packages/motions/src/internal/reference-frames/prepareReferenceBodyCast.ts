@@ -1,18 +1,18 @@
-import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
-import type { IReferencePlacedBody } from "./IReferencePlacedBody";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
+import type { IReferencePlacedBody } from "./IReferencePlacedBody";
+import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import { prepareReferenceOnlyBodyBones } from "./prepareReferenceOnlyBodyBones";
 import { prepareReferencePlacedBody } from "./prepareReferencePlacedBody";
 
@@ -32,7 +32,10 @@ export function prepareReferenceBodyCast(
   direction: IAutoMovieVector3,
 ) => IAutoMovieResult<IAutoMovieMotionHumanColliders.IHit | undefined, IAutoMovieMotionError, null> {
   type IBodyCast = IAutoMovieResult<IAutoMovieMotionHumanColliders.IHit | undefined, IAutoMovieMotionError, null>;
-  const bound: ReturnType<typeof prepareReferencePlacedBody> = prepareReferencePlacedBody(context, props);
+  const bound: ReturnType<typeof prepareReferencePlacedBody> = prepareReferencePlacedBody(
+    context,
+    props,
+  );
   if (!bound.success)
     return (t: number): IBodyCast =>
       locateHumanFrameFailure(bound, context.subject, context.offset + t - (props.delay ?? 0));

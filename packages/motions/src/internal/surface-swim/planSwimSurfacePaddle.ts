@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareScalarProgress } from "../phase-clock/prepareScalarProgress";
 import { exerciseKeyMirror } from "../exercise-keys/exerciseKeyMirror";
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { prepareExerciseKeyPinnedHeading } from "../exercise-keys/prepareExerciseKeyPinnedHeading";
+import { prepareScalarProgress } from "../phase-clock/prepareScalarProgress";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-paddle/CYCLE";
 import { DIP } from "./plan-swim-surface-paddle/DIP";

@@ -162,26 +162,26 @@ export function prepareWalkFootStance(
     if (raised > 0 && (forefoot || !(struck && !leaves)))
       return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
         // On the ball throughout, easing from the displayed entry.
-        const held: number = struck
-          ? raised
-          : forefoot || leaves
-            ? entered + (raised - entered) * share(t / WALK_FOOT_STANCE_RISE)
-            : 0;
+      const held: number = struck
+        ? raised
+        : forefoot || leaves
+          ? entered + (raised - entered) * share(t / WALK_FOOT_STANCE_RISE)
+          : 0;
         // A minimum-jerk rocker takes the held pitch to the push, keeping a
         // shallower push constant so its rate never jumps at the handover.
-        const degrees: number =
+      const degrees: number =
           t >= rise
             ? -held +
               (Math.min(push, -held) + held) * share((t - rise) / pushSpan)
             : -held;
-        return {
+      return {
           placement: aboutMtp(degrees),
           toes: -degrees,
           // This stance stays on the articulated pad even for a run
           // whose final stance will switch to heel-first contact.
           forefoot: true,
         };
-      };
+    };
     return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
       if (struck && t < heelEnd) {
         const degrees: number =

@@ -150,8 +150,7 @@ export function drawPoseCoco18Pass(
             stroke(builder, pa, pb, handEdgeColor(edge));
         }
         for (const p of pixels)
-          if (p !== null)
-            circle(builder, p, POSE_COCO18_KEYPOINT_RADIUS, RED);
+          if (p !== null) circle(builder, p, POSE_COCO18_KEYPOINT_RADIUS, RED);
       }
 
     scratch.xy.needsUpdate = true;
@@ -290,8 +289,26 @@ function stroke(
   if (length === 0) return;
   const nx: number = (-dy / length) * (POSE_COCO18_HAND_WIDTH / 2);
   const ny: number = (dx / length) * (POSE_COCO18_HAND_WIDTH / 2);
-  triangle(builder, a.x + nx, a.y + ny, b.x + nx, b.y + ny, b.x - nx, b.y - ny, color);
-  triangle(builder, a.x + nx, a.y + ny, b.x - nx, b.y - ny, a.x - nx, a.y - ny, color);
+  triangle(
+    builder,
+    a.x + nx,
+    a.y + ny,
+    b.x + nx,
+    b.y + ny,
+    b.x - nx,
+    b.y - ny,
+    color,
+  );
+  triangle(
+    builder,
+    a.x + nx,
+    a.y + ny,
+    b.x - nx,
+    b.y - ny,
+    a.x - nx,
+    a.y - ny,
+    color,
+  );
 }
 
 /** matplotlib `hsv_to_rgb([i / 20, 1, 1])`: the hue wheel over edge index. */

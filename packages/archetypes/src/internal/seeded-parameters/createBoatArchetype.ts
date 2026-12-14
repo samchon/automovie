@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createArchetypeError } from "./createArchetypeError";
 import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 import { createCanoeArchetype } from "../watercraft-geometry/createCanoeArchetype";
 import { createPullingBoatArchetype } from "../watercraft-geometry/createPullingBoatArchetype";
 import { createRowboatArchetype } from "../watercraft-geometry/createRowboatArchetype";
+import { createArchetypeError } from "./createArchetypeError";
 import { refusedArchetypeConstruction } from "./refusedArchetypeConstruction";
 
 /** Build the selected open boat and its named contacts. */
@@ -26,13 +26,15 @@ export function createBoatArchetype(
       return createPullingBoatArchetype(rest, seed);
     }
   }
-  return refusedArchetypeConstruction([createArchetypeError({
-    kind: "parameter",
-    archetype: "boat",
-    axis: "kind",
-    value: kind,
-    feasible: { kind: "alternatives", values: AutoMovieArchetypeBoat.KINDS },
-    reason: "the boat family has no such kind",
-    fix: "select a documented open boat kind",
-  })]);
+  return refusedArchetypeConstruction([
+    createArchetypeError({
+      kind: "parameter",
+      archetype: "boat",
+      axis: "kind",
+      value: kind,
+      feasible: { kind: "alternatives", values: AutoMovieArchetypeBoat.KINDS },
+      reason: "the boat family has no such kind",
+      fix: "select a documented open boat kind",
+    }),
+  ]);
 }

@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFish } from "../../animals/AutoMovieArchetypeFish";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IChainJoint } from "../chain-body/IChainJoint";
 import { addChainHinges } from "../chain-body/addChainHinges";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FISH_BANDS } from "./FISH_BANDS";
 import { FISH_SEGMENTS } from "./FISH_SEGMENTS";
 import { FISH_UNITS } from "./FISH_UNITS";
@@ -74,9 +74,14 @@ export function createFish(
   }
   const carried: string[][] = Array.from({ length: count }, (): string[] => []);
   for (let i: number = 0; i < count; i++) {
-    builder.convex(`segment-${i}`, [...rings[i]!, ...rings[i + 1]!], undefined, {
-      color: i === 0 ? HEAD : FLANK,
-    });
+    builder.convex(
+      `segment-${i}`,
+      [...rings[i]!, ...rings[i + 1]!],
+      undefined,
+      {
+        color: i === 0 ? HEAD : FLANK,
+      },
+    );
     carried[i]!.push(`segment-${i}`);
   }
 
@@ -126,7 +131,11 @@ export function createFish(
       `${x === 1 ? "left" : "right"}-pectoral-fin`,
       [0, fin].flatMap((lift: number): IAutoMovieVector3[] => [
         AutoMovieEngineVector3.create(root, low + lift, -step),
-        AutoMovieEngineVector3.create(root, low + lift, -step - PECTORAL * length),
+        AutoMovieEngineVector3.create(
+          root,
+          low + lift,
+          -step - PECTORAL * length,
+        ),
         AutoMovieEngineVector3.create(
           root + x * PECTORAL * length,
           low - gillDepth / 2 + lift,
@@ -149,7 +158,10 @@ export function createFish(
 
   // FishBase's length-weight relation: grams from total length in cm.
   const grams: number = WEIGHT_A * (length * 100) ** WEIGHT_B;
-  return { success: true, value: builder.build(draw.derive("mass", grams / 1000)) };
+  return {
+    success: true,
+    value: builder.build(draw.derive("mass", grams / 1000)),
+  };
 }
 
 /**
@@ -163,11 +175,11 @@ function thin(
   outline: readonly (readonly [number, number])[],
   thickness: number,
 ): IAutoMovieVector3[] {
-  return [thickness / 2, -thickness / 2].flatMap((x: number): IAutoMovieVector3[] =>
-    outline.map(
-      ([z, y]: readonly [number, number]): IAutoMovieVector3 =>
+  return [thickness / 2, -thickness / 2].flatMap(
+    (x: number): IAutoMovieVector3[] =>
+      outline.map(([z, y]: readonly [number, number]): IAutoMovieVector3 =>
         AutoMovieEngineVector3.create(x, y, z),
-    ),
+      ),
   );
 }
 
@@ -181,8 +193,7 @@ function thin(
  * @returns The share of the greatest depth and width.
  */
 function profile(share: number): number {
-  if (share <= DEEPEST)
-    return SNOUT + ((1 - SNOUT) * share) / DEEPEST;
+  if (share <= DEEPEST) return SNOUT + ((1 - SNOUT) * share) / DEEPEST;
   return 1 - ((1 - NARROW) * (share - DEEPEST)) / (1 - DEEPEST);
 }
 

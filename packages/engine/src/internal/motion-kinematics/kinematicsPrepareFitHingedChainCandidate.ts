@@ -42,6 +42,7 @@ import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
 import type { IFitHingedChainCandidateRange } from "./IFitHingedChainCandidateRange";
 import type { IFitHingedChainCandidateScoreResult } from "./IFitHingedChainCandidateScoreResult";
 import type { IHingedAngles } from "./IHingedAngles";
+import type { IHingedCandidateModel } from "./IHingedCandidateModel";
 import type { IHingedMid } from "./IHingedMid";
 import type { IHingedMiss } from "./IHingedMiss";
 import type { IHingedPoser } from "./IHingedPoser";
@@ -50,10 +51,8 @@ import type { IHingedSearch } from "./IHingedSearch";
 import type { IHingedStart } from "./IHingedStart";
 import { kinematicsPrepareFitHingedRotationError } from "./kinematicsPrepareFitHingedRotationError";
 import { overlappingArcs } from "./overlappingArcs";
-import { startAt } from "./startAt";
-
-import type { IHingedCandidateModel } from "./IHingedCandidateModel";
 import { prepareHingedCandidateModel } from "./prepareHingedCandidateModel";
+import { startAt } from "./startAt";
 
 /**
  * The hinged chain's candidate: `prepareHingedArmArticulation`'s swivel sweep with
@@ -152,7 +151,11 @@ export function kinematicsPrepareFitHingedChainCandidate(
   axes: IAutoMovieJointAxes,
   rotation: IAutoMovieQuaternion | undefined,
   rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
-  model: IHingedCandidateModel = prepareHingedCandidateModel(source, prepared, rig),
+  model: IHingedCandidateModel = prepareHingedCandidateModel(
+    source,
+    prepared,
+    rig,
+  ),
 ): (goal: AutoMovieEngineMotionKinematics.IHingedChainGoal) => IAutoMovieSolvedChainPlant | null {
   const { obstruction, referencePose, strain } = source;
   const turn: AutoMovieEngineMotionKinematics.IHingedRotationError | null =
@@ -519,17 +522,21 @@ export function kinematicsPrepareFitHingedChainCandidate(
   // closed-form candidate and by the sweep's bound alike.
 
   const twistRange: ReturnType<typeof prepareDistalTwistRange> | undefined =
-    rotation === undefined || !distal ? undefined : prepareDistalTwistRange({
-      prepared,
-      axis: lowerBasis.twist,
-      frame: lowerFrame?.twist,
-      flexion: end.basis.flexion,
-      fixed: rig.distalTwist(),
-    });
+    rotation === undefined || !distal
+      ? undefined
+      : prepareDistalTwistRange({
+          prepared,
+          axis: lowerBasis.twist,
+          frame: lowerFrame?.twist,
+          flexion: end.basis.flexion,
+          fixed: rig.distalTwist(),
+        });
   function twisting(
     posed: IHingedPoser,
   ): AutoMovieEngineDistalTwistSwivelRange.IRange | null {
-    return twistRange === undefined ? null : twistRange({ posed, rotation: rotation! });
+    return twistRange === undefined
+      ? null
+      : twistRange({ posed, rotation: rotation! });
   }
 
   // The twist range's own lower bound of the rotation's miss on a branch;

@@ -17,18 +17,18 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { ISeatedAnkleCrossFit } from "../seated-ankle-cross/ISeatedAnkleCrossFit";
+import type { ISeatedAnkleCrossLegPose } from "../seated-ankle-cross/ISeatedAnkleCrossLegPose";
+import type { ISeatedAnkleCrossRoll } from "../seated-ankle-cross/ISeatedAnkleCrossRoll";
 import { crossAnkleEntry } from "../seated-ankle-cross/crossAnkleEntry";
 import { fitSeatedAnkleCross } from "../seated-ankle-cross/fitSeatedAnkleCross";
 import { prepareSeatedAnkleCrossInterpolation } from "../seated-ankle-cross/prepareSeatedAnkleCrossInterpolation";
 import { prepareSeatedAnkleCrossRoll } from "../seated-ankle-cross/prepareSeatedAnkleCrossRoll";
-import type { ISeatedAnkleCrossFit } from "../seated-ankle-cross/ISeatedAnkleCrossFit";
-import type { ISeatedAnkleCrossLegPose } from "../seated-ankle-cross/ISeatedAnkleCrossLegPose";
-import type { ISeatedAnkleCrossRoll } from "../seated-ankle-cross/ISeatedAnkleCrossRoll";
 import { readSeatedAnkleCrossChair } from "../seated-ankle-cross/readSeatedAnkleCrossChair";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Fit and certify an ankle's approach to the opposite thigh and its return. */
 export function prepareHumanReachAnkleCross<Instant extends string>(
@@ -60,7 +60,12 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
       reason: "the crossed ankle bears on the performer's other thigh",
       fix: `name ${upper} on the performer as the segment`,
     });
-  const ratio = admitHumanNumericRange("target.share", target.share, { kind: "range", minimum: 0, maximum: 1, unit: "" });
+  const ratio = admitHumanNumericRange("target.share", target.share, {
+    kind: "range",
+    minimum: 0,
+    maximum: 1,
+    unit: "",
+  });
   if (!ratio.success) return ratio;
   const ground = crossAnkleEntry(context, side);
   if (!ground.success) return ground;
@@ -96,15 +101,19 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     station: station.position,
     floor: plant.support.kind === "ground" ? plant.support : { kind: "ground" },
     ...(chair.value === null ? {} : { chair: chair.value }),
-    report: (detail: string): void => { failure = detail; },
+    report: (detail: string): void => {
+      failure = detail;
+    },
   };
   const direct: ReturnType<typeof fitSeatedAnkleCross> =
     fitSeatedAnkleCross(context.body, context.entry, side, outward, fit);
   const roll: ISeatedAnkleCrossRoll | undefined = direct === undefined
-    ? prepareSeatedAnkleCrossRoll(context.body, context.entry) : undefined;
+    ? prepareSeatedAnkleCrossRoll(context.body, context.entry)
+    : undefined;
   const entry: IAutoMovieMotionHumanEntryState = roll?.settled ?? context.entry;
   // Certify the same named station against the rolled thigh and chair.
-  const path: ReturnType<typeof fitSeatedAnkleCross> = roll === undefined ? direct
+  const path: ReturnType<typeof fitSeatedAnkleCross> = roll === undefined
+    ? direct
     : fitSeatedAnkleCross(context.body, entry, side, outward, fit);
   if (path === undefined)
     return withContactWarnings(refuseHumanMotion({

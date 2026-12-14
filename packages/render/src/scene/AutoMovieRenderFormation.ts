@@ -8,7 +8,9 @@ export namespace AutoMovieRenderFormation {
   export function buildInstancedFormation(
     input: IBuildInstancedFormationProps,
   ): IAutoMovieRenderFormationViewerObject {
-    const built: ReturnType<typeof buildInstancedFormationInternal> = buildInstancedFormationInternal(input);
+    const built: ReturnType<typeof buildInstancedFormationInternal> = buildInstancedFormationInternal(
+      input,
+    );
     if (built.success) return built.value;
     throw new Error(built.errors[0]!.reason);
   }

@@ -15,6 +15,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import { prepareHumanBalanceCentre } from "../balance-reading/prepareHumanBalanceCentre";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 import { motionClock } from "../phase-clock/motionClock";
@@ -22,7 +23,6 @@ import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepar
 import type { Event } from "./prepare-sit-balance/Event";
 import type { ISeatDescent } from "./prepare-sit-balance/ISeatDescent";
 import type { ISeatTrajectory } from "./prepare-sit-balance/ISeatTrajectory";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare the backward socket travel that precedes seat contact. The absolute

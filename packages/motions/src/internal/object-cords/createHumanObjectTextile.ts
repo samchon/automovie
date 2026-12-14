@@ -50,7 +50,9 @@ export function createHumanObjectTextile(
   if (columns * rows > AutoMovieEngineSoftMaxParticles)
     errors.push(finding("textile.lattice", columns * rows,
       `The lattice exceeds the engine limit of ${AutoMovieEngineSoftMaxParticles} particles.`));
-  const hoist: IPanel["hoist"] = material.kind === "cloth" ? material.hoist : null;
+  const hoist: IPanel["hoist"] = material.kind === "cloth"
+    ? material.hoist
+    : null;
   if ((hoist === null) !== (staff === undefined) || staff === prop.subject || staff === "")
     errors.push(finding("textile.staff", staff,
       "Name one separate rigid staff for a flag and omit it for a loose textile."));
@@ -59,15 +61,19 @@ export function createHumanObjectTextile(
       "Stage the textile through material anchors and grips."));
   if (errors.length !== 0) return { success: false, value: null, errors };
 
-  const pointAt: (u: number, v: number) => IAutoMovieVector3 = preparePattern(material);
+  const pointAt: (u: number, v: number) => IAutoMovieVector3 = preparePattern(
+    material,
+  );
   const totalMass: number = material.kind === "cloth"
     ? material.arealMass * material.width * material.length
     : material.linearMass * AutoMovieEngineVector3.distance(material.ends.from, material.ends.to);
   const anchors: IAutoMovieSoftAnchor[] = [...(options.anchors ?? [])];
   const rest: number[] = [];
   const mass: number[] = [];
-  const columnShares: number[] = Array.from({ length: columns }, (_, column): number =>
-    columns === 1 ? 1 : sampleShare(column, columns));
+  const columnShares: number[] = Array.from(
+    { length: columns },
+    (_, column): number => columns === 1 ? 1 : sampleShare(column, columns),
+  );
   const width: number = Math.max(1, columns - 1);
   const length: number = rows - 1;
   for (let row: number = 0; row < rows; ++row) {
@@ -80,7 +86,10 @@ export function createHumanObjectTextile(
     }
   }
   if (hoist !== null && staff !== undefined) {
-    const sew: (share: number) => IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(hoist.to, hoist.from);
+    const sew: (share: number) => IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      hoist.to,
+      hoist.from,
+    );
     for (let column: number = 0; column < columns; ++column)
       anchors.push({
         id: `hoist-${column}`,
@@ -110,7 +119,9 @@ export function createHumanObjectTextile(
       thickness: (material.kind === "cloth" ? material.thickness : material.diameter) / 2,
       friction: options.friction,
     },
-    tethers: material.kind === "cord" ? { distance: "geodesic", stretch: 1 } : null,
+    tethers: material.kind === "cord"
+      ? { distance: "geodesic", stretch: 1 }
+      : null,
   };
   const admission: ReturnType<typeof AutoMovieEngineSoftBody.validateSoftBodyDomain> =
     AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain: soft });
@@ -149,17 +160,26 @@ export function createHumanObjectTextile(
       const world: (point: IAutoMovieVector3) => IAutoMovieVector3 =
         AutoMovieEngineRigidTransform.preparePoint(prop.frame);
       const along: (share: number) => IAutoMovieVector3 =
-        AutoMovieEngineVector3.prepareLerp(world(material.ends.from), world(material.ends.to));
+        AutoMovieEngineVector3.prepareLerp(
+          world(material.ends.from),
+          world(material.ends.to),
+        );
       return (_u, v): IAutoMovieVector3 => along(v);
     }
-    const panel: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(prop.frame)({
-      position: material.panel.translation,
-      rotation: material.panel.rotation,
-    });
+    const panel: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(prop.frame)(
+      {
+        position: material.panel.translation,
+        rotation: material.panel.rotation,
+      },
+    );
     const point: (position: IAutoMovieVector3) => IAutoMovieVector3 =
       AutoMovieEngineRigidTransform.preparePoint(panel);
     const { width, length }: IPanel = material;
-    return (u, v): IAutoMovieVector3 => point({ x: (u - 0.5) * width, y: 0, z: (v - 0.5) * length });
+    return (u, v): IAutoMovieVector3 => point({
+      x: (u - 0.5) * width,
+      y: 0,
+      z: (v - 0.5) * length,
+    });
   }
 
   /** Locate the authored textile finding at its staged root. */

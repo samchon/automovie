@@ -24,7 +24,8 @@ export function fitRecoveryChartSurface(
 ): IAutoMovieResult<IAutoMovieRecoveryChartSurface.IFitResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartSurface.IFitResult | null> {
   function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, value,
+      path,
+      value,
       "A four-sided chart with complete boundary registration and representable fit budgets.",
       reason,
       "Correct the named boundary registration or fit policy.",
@@ -170,13 +171,15 @@ export function fitRecoveryChartSurface(
         return refuse(`$input.sides[${side}][${i}]`, { vertex, previous, current: pair }, "Boundary paths disagree at a private chart corner");
       fixed.set(vertex, { vertex, u: pair[0], v: pair[1] });
     }
-  const mapped: ReturnType<typeof parameterizeRecoveryChart> = parameterizeRecoveryChart({
-    vertices: input.verticesMm.length,
-    triangles: input.triangles,
-    fixed: [...fixed.values()],
-    tolerance: 1e-10,
-    maxIterations: input.maxIterations,
-  });
+  const mapped: ReturnType<typeof parameterizeRecoveryChart> = parameterizeRecoveryChart(
+    {
+      vertices: input.verticesMm.length,
+      triangles: input.triangles,
+      fixed: [...fixed.values()],
+      tolerance: 1e-10,
+      maxIterations: input.maxIterations,
+    },
+  );
   if (!mapped.success) return { ...mapped, value: null };
   const map: IAutoMovieRecoveryChartMap.IResult = mapped.value;
   const maximumRows: number = input.maxObservationRows ?? 250_000,

@@ -21,13 +21,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { recoverySectionFindings } from "../operation-results/recoverySectionFindings";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
-import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
@@ -38,6 +34,10 @@ import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlan
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoverySectionFindings } from "../operation-results/recoverySectionFindings";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySection } from "../section-connectivity/observeRecoverySection";
 import {
@@ -306,14 +306,18 @@ export function observeRecoverySections<
         input.terminalSeeds !== undefined &&
         planeIndex === input.coordinatesMm.length - 1
       ) {
-        const observedTerminals: ReturnType<typeof observeRecoverySourceTerminals> = observeRecoverySourceTerminals({
-          prepared,
-          heights,
-          axis: frame.n,
-          seeds: seedObservations,
-          checkpoint: (): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
-            pollRecoveryCancellation(cancellation) ? recoveryCancellation("source-terminals") : undefined,
-        });
+        const observedTerminals: ReturnType<typeof observeRecoverySourceTerminals> = observeRecoverySourceTerminals(
+          {
+            prepared,
+            heights,
+            axis: frame.n,
+            seeds: seedObservations,
+            checkpoint: (): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
+              pollRecoveryCancellation(cancellation)
+                ? recoveryCancellation("source-terminals")
+                : undefined,
+          },
+        );
         if (!observedTerminals.success) {
           terminals = observedTerminals.value ?? undefined;
           return interrupted(observedTerminals);
@@ -385,10 +389,8 @@ export function observeRecoverySections<
         false);
     return observation(partial ? "partial" : "complete");
   } catch (error: unknown) {
-    return terminateRecovery(
-      operator,
-      "failed",
-      [error instanceof Error ? error.message : String(error)],
-    );
+    return terminateRecovery(operator, "failed", [
+      error instanceof Error ? error.message : String(error),
+    ]);
   }
 }

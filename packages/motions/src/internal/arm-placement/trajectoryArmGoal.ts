@@ -1,8 +1,7 @@
 import type {
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionClockInstant,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -13,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanArmPlannedDecision } from "../../internal/arm-pose-planning/IHumanArmPlannedDecision";
@@ -35,10 +35,10 @@ import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepa
 import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 import { prepareMotionIntervalProgress } from "../../internal/phase-clock/prepareMotionIntervalProgress";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IComposedHumanActionPlan } from "../phase-clock/IComposedHumanActionPlan";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 
 /**
  * A law's arm goal, written afresh at every second of its plan, planned instead
@@ -150,7 +150,10 @@ export function trajectoryArmGoal(
         : families.map(props.firstSpanForFamily),
     );
     if (result.success && result.warnings === undefined) return result.value;
-    return { ...(result.value ?? props.plan), prepare: (): ArmPreparation => result };
+    return {
+      ...(result.value ?? props.plan),
+      prepare: (): ArmPreparation => result,
+    };
   }
   const initial: IAutoMovieMotionHumanActionPlan = chain(props, later);
   if (families.length === 0) return initial;
@@ -361,7 +364,8 @@ function lay(
       return {
         ...kept,
         readOutgoing: kept.posture,
-        prepare: (): ArmPreparation => withContactWarnings(resting, { warnings }),
+        prepare: (): ArmPreparation =>
+          withContactWarnings(resting, { warnings }),
       };
     }
     if (resting.warnings !== undefined) warnings.push(...resting.warnings);
@@ -467,19 +471,21 @@ function lay(
     },
   );
   // Read by the base only after the span, once the composition exists.
-  const composition: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-    base,
-    clock: motionClock(
-      plan.end,
-      plan.events.map(
-        (e: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
-          name: e.name,
-          time: e.time,
-        }),
+  const composition: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base,
+      clock: motionClock(
+        plan.end,
+        plan.events.map(
+          (e: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
+            name: e.name,
+            time: e.time,
+          }),
+        ),
       ),
-    ),
-    primitives,
-  });
+      primitives,
+    },
+  );
   if (!composition.success) {
     const kept: IAutoMovieMotionHumanActionPlan = composition.value ?? props.base ?? plan;
     const readOutgoing: IAutoMovieMotionHumanActionPlan.Read = composition.value?.prepareOutgoing() ?? kept.posture;
@@ -489,7 +495,8 @@ function lay(
     return {
       ...kept,
       readOutgoing,
-      prepare: (): ArmPreparation => withContactWarnings({ ...composition, value }, { warnings }),
+      prepare: (): ArmPreparation =>
+        withContactWarnings({ ...composition, value }, { warnings }),
     };
   }
   const composed: IComposedHumanActionPlan = composition.value;

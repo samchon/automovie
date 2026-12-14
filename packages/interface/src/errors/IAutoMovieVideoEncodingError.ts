@@ -1,5 +1,5 @@
-import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
+import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A video input, host operation or delivery was refused. */
 export type IAutoMovieVideoEncodingError = IAutoMovieErrorBase<

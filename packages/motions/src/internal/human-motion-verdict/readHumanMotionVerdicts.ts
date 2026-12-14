@@ -20,6 +20,7 @@ import { placeHumanAuditPartners } from "../collider-audit/placeHumanAuditPartne
 import { HUMAN_AUDIT_PLANT_SPEED } from "../floor-contact-audit/HUMAN_AUDIT_PLANT_SPEED";
 import { measureHumanAuditFootContact } from "../floor-contact-audit/measureHumanAuditFootContact";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 import { measureHumanAuditJointRange } from "../joint-range-audit/measureHumanAuditJointRange";
 import { measureHumanAuditUnloadedRange } from "../joint-range-audit/measureHumanAuditUnloadedRange";
 import { prepareHumanAuditFilmTime } from "../motion-audit-timing/prepareHumanAuditFilmTime";
@@ -42,7 +43,6 @@ import { prepareHumanVerdictInWater } from "./prepareHumanVerdictInWater";
 import { prepareHumanVerdictMotion } from "./prepareHumanVerdictMotion";
 import { prepareHumanVerdictPlace } from "./prepareHumanVerdictPlace";
 import { runHumanMotionAudit } from "./runHumanMotionAudit";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Read each physical bound over the requested film span. */
 export function readHumanMotionVerdicts(
@@ -53,20 +53,8 @@ export function readHumanMotionVerdicts(
 ): IAutoMovieMotionHumanVerdicts.IReport {
   const start: number = span?.start ?? 0;
   const end: number = span?.end ?? performance.end;
-  HumanMotionBound.within(
-    "span.from",
-    start,
-    0,
-    performance.end,
-    "s",
-  );
-  HumanMotionBound.within(
-    "span.to",
-    end,
-    start,
-    performance.end,
-    "s",
-  );
+  HumanMotionBound.within("span.from", start, 0, performance.end, "s");
+  HumanMotionBound.within("span.to", end, start, performance.end, "s");
   const simulations: readonly IAutoMovieMotionHumanSimulation[] =
     performance.simulations?.() ?? [];
   const people: IAutoMovieMotionHumanVerdicts.IPerformance["performers"] =
@@ -397,9 +385,13 @@ export function readHumanMotionVerdicts(
     const bones = readCachedBones(subject);
     return (t: number): IAutoMovieResolvedBones => {
       const relative: number = t - start;
-      const place: number = t === end ? sampleCount - 1 : Math.round(relative * rate);
+      const place: number = t === end
+        ? sampleCount - 1
+        : Math.round(relative * rate);
       const onGrid: number | undefined = times[place];
-      return bones(onGrid !== undefined && absolute(onGrid) === t ? onGrid : relative);
+      return bones(
+        onGrid !== undefined && absolute(onGrid) === t ? onGrid : relative,
+      );
     };
   });
   return {
@@ -411,6 +403,13 @@ export function readHumanMotionVerdicts(
 
   function placeError(error: IAutoMovieConstraintError): void {
     const time: number | undefined = error.location?.filmTime;
-    errors.push(time === undefined ? error : { ...error, location: { ...error.location, filmTime: absolute(time) } });
+    errors.push(
+      time === undefined
+        ? error
+        : {
+            ...error,
+            location: { ...error.location, filmTime: absolute(time) },
+          },
+    );
   }
 }

@@ -29,7 +29,9 @@ import { refuseTrajectory } from "./refuseTrajectory";
 export function buildMotionTrajectoryLegs(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
 ): IAutoMovieMotionTrajectory.IResult {
-  const errors: IAutoMovieMotionTrajectory.IError[] = readMotionTrajectoryLegErrors(trajectory);
+  const errors: IAutoMovieMotionTrajectory.IError[] = readMotionTrajectoryLegErrors(
+    trajectory,
+  );
   if (errors.length !== 0) return { success: false, value: null, errors };
   function missingRate(
     name: "acceleration" | "deceleration",
@@ -95,7 +97,13 @@ export function buildMotionTrajectoryLegs(
   }
   if (marks === undefined) {
     const endSpeed: number = trajectory.endSpeed ?? 0;
-    const failure = reach(startSpeed, length, "endSpeed", endSpeed, trajectory.cruise);
+    const failure = reach(
+      startSpeed,
+      length,
+      "endSpeed",
+      endSpeed,
+      trajectory.cruise,
+    );
     if (failure !== null) return failure;
     stretches.push({
       kind: "distance",
@@ -108,9 +116,7 @@ export function buildMotionTrajectoryLegs(
     for (const [index, row] of legs.entries()) {
       const mark: number = marks[index]!;
       const cap: number =
-        before === 0 && mark === 0
-          ? trajectory.cruise
-          : Math.max(before, mark);
+        before === 0 && mark === 0 ? trajectory.cruise : Math.max(before, mark);
       const failure = reach(before, row.span, `speeds[${index}]`, mark, cap);
       if (failure !== null) return failure;
       legStretch.push(stretches.length);

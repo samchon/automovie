@@ -39,7 +39,10 @@ export async function openMotionTake(
     cut.anchor,
     parent,
   );
-  const warnings: AutoMovieCliMotionTake.IOpenError[] = [...(prepared.warnings ?? []), ...(compiled.warnings ?? [])];
+  const warnings: AutoMovieCliMotionTake.IOpenError[] = [
+    ...(prepared.warnings ?? []),
+    ...(compiled.warnings ?? []),
+  ];
   if (!compiled.success)
     return { ...compiled, value: { cut, ...(compiled.value === null ? {} : { replay: compiled.value }) }, ...(warnings.length !== 0 ? { warnings } : {}) };
   const replay: AutoMovieCliMotionTake.IReplay = compiled.value;
@@ -65,5 +68,9 @@ export async function openMotionTake(
       await resolveMotionTakePath(root, props.artifact, "create"),
       take,
     );
-  return { success: true, value: { take, replay }, ...(warnings.length !== 0 ? { warnings } : {}) };
+  return {
+    success: true,
+    value: { take, replay },
+    ...(warnings.length !== 0 ? { warnings } : {}),
+  };
 }

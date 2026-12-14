@@ -17,8 +17,8 @@ import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import { deriveProductionSoundContact } from "../contact-foley/deriveProductionSoundContact";
 import { prepareDeriveProductionSoundFootfall } from "../contact-foley/prepareDeriveProductionSoundFootfall";
 import type { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
-import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
 import type { IShotSoundSource } from "./IShotSoundSource";
@@ -72,22 +72,27 @@ export function prepareShotSoundSource(
   const errors: IAutoMovieConstraintError[] = [];
   const occurrences: ISoundOccurrence[] = [];
   for (const [index, sample] of compiled.eventSamples.entries()) {
-      const path: string = `$input.compiled.eventSamples[${index}]`;
-      const eventIndex: number = declared.contract.events.findIndex(
-        (candidate: IAutoMovieShotEventContract): boolean => candidate.id === sample.id,
-      );
-      if (eventIndex < 0) {
-        errors.push(productionSoundFinding("type", `${path}.id`, sample.id,
+    const path: string = `$input.compiled.eventSamples[${index}]`;
+    const eventIndex: number = declared.contract.events.findIndex(
+      (candidate: IAutoMovieShotEventContract): boolean => candidate.id === sample.id,
+    );
+    if (eventIndex < 0) {
+      errors.push(
+        productionSoundFinding(
+          "type",
+          `${path}.id`,
+          sample.id,
           "An event declared in the shot contract",
           `Compiled shot "${shot}" sampled undeclared event "${sample.id}".`,
           "Recompile the shot from the contract that declares the performed event.",
-        ));
-        continue;
-      }
-      const event: IAutoMovieShotEventContract = declared.contract.events[eventIndex]!;
-      const subjects: ReturnType<typeof prepareSampleSoundSubject>[] =
+        ),
+      );
+      continue;
+    }
+    const event: IAutoMovieShotEventContract = declared.contract.events[eventIndex]!;
+    const subjects: ReturnType<typeof prepareSampleSoundSubject>[] =
         event.subjects.map(reader);
-      occurrences.push({
+    occurrences.push({
         id: event.id,
         kind: event.kind,
         time: sample.time,
@@ -161,5 +166,7 @@ export function prepareShotSoundSource(
       camera.id,
     ),
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

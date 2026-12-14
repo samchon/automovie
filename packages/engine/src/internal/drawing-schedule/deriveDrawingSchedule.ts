@@ -1,14 +1,14 @@
 import type {
   AutoMovieDrawingScheduleSubject,
   IAutoMovieBuiltEnvironment,
+  IAutoMovieConstraintError,
+  IAutoMovieConstraintValidation,
   IAutoMovieDeriveDrawingSchedule,
   IAutoMovieDrawingGap,
   IAutoMovieDrawingSchedule,
   IAutoMovieDrawingScheduleRow,
-  IAutoMovieConstraintError,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
@@ -126,7 +126,10 @@ export function deriveDrawingSchedule(
       AutoMovieEngineCanonicalJson.canonicalize(schedule),
     ),
   };
-  const warnings = [...(validated.warnings ?? []), ...(measured.warnings ?? [])];
+  const warnings = [
+    ...(validated.warnings ?? []),
+    ...(measured.warnings ?? []),
+  ];
   const findings = warnings.length > 0 ? { warnings } : {};
   return measured.success
     ? { success: true, value, ...findings }

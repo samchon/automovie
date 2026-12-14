@@ -6,14 +6,14 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedCurve,
-  IAutoMovieVector3,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "../../human-reaction/fall/prepare-human-fall/IHumanFallPath";
 import { placeHumanFittedKeys } from "../placeHumanFittedKeys";
-import type { IFallKey } from "./IFallKey";
 import { AXES } from "./AXES";
+import type { IFallKey } from "./IFallKey";
 import type { ILift } from "./ILift";
 import { ZERO_LIFT } from "./ZERO_LIFT";
 
@@ -60,7 +60,10 @@ export function preparePosition(
     },
   });
   if (!placed.success && placed.value === null) return { ...placed, value: null };
-  return { ...placed, value: { times: placed.value!.times, width: 3, degree: 3, coefficients } };
+  return {
+    ...placed,
+    value: { times: placed.value!.times, width: 3, degree: 3, coefficients },
+  };
 
   function state(time: number): ReturnType<IPrepareHumanFallHumanFallPath["at"]> {
     return path.at(time === end ? path.measure.land : time - start);

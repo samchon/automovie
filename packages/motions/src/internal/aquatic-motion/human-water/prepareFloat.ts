@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMath, AutoMovieEngineMotionHydrodynamics } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionHydrodynamics,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -11,8 +15,6 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { ZERO } from "../../reference-frames/ZERO";
 import type { ISegment } from "./ISegment";
 import { prepareSegments } from "./prepareSegments";
-
-type IFloatResult = IAutoMovieResult<number, IAutoMovieMotionError, null>;
 
 /** Bind the body and read the highest still placement that supports it. */
 export function prepareFloat(
@@ -71,3 +73,5 @@ export function prepareFloat(
     return { success: true, value };
   };
 }
+
+type IFloatResult = IAutoMovieResult<number, IAutoMovieMotionError, null>;

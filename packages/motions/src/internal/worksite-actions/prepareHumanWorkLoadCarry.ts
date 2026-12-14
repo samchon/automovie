@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -6,9 +5,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -16,7 +12,11 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareCustodyShareResult } from "../prepared-tracks/prepareCustodyShare";
 
 /**
@@ -32,22 +32,33 @@ export function prepareHumanWorkLoadCarry(
   const {
     load, frame, departure, arrival, holders, route, travelSeconds, settleSeconds,
   }: AutoMovieMotionHumanTasks.ICarryWorkLoad = context.params;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.WorkCarryInstant>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.WorkCarryInstant>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
       phases: [
         { name: "carry", length: travelSeconds, fixed: true },
         { name: "carried", length: settleSeconds, fixed: true },
       ],
-    });
+    },
+  );
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.WorkCarryInstant> = timing.value;
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!entered.success || !planted.success) return withContactWarnings({
     success: false, value: null,
     errors: [...(entered.success ? [] : entered.errors), ...(planted.success ? [] : planted.errors)],
   }, timing, entered, planted);
   const support: ReturnType<typeof AutoMovieMotionHumanBase.travel> = route === undefined
-    ? { success: true, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
+    ? {
+        success: true,
+        value: AutoMovieMotionHumanBase.entered(context, { phases }),
+      }
     : AutoMovieMotionHumanBase.travel(context, {
         ...route,
         phases,
@@ -55,34 +66,45 @@ export function prepareHumanWorkLoadCarry(
         start: "carry",
         end: "carried",
       });
-  return withContactWarnings(prepareHumanSupportedAction(context, phases, support, (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      prepareCustodyShareResult(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        {
+  return withContactWarnings(
+    prepareHumanSupportedAction(
+      context,
+      phases,
+      support,
+      (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+        AutoMovieMotionHumanAuthoring.prepareResult(context, {
           phases,
-          prop: load,
-          frame,
-          holders,
-          path: [
-            { time: "carry", pose: departure },
-            { time: "carried", pose: arrival },
+          base,
+          parts: [
+            prepareCustodyShareResult(
+              AutoMovieMotionHumanAuthoring.over(context, [base]),
+              {
+                phases,
+                prop: load,
+                frame,
+                holders,
+                path: [
+                  { time: "carry", pose: departure },
+                  { time: "carried", pose: arrival },
+                ],
+              },
+            ),
           ],
-        },
-      ),
-    ],
-    decisive: "carried",
-    family: "carryWorkLoad",
-    interrupts: defineHumanCuts({
-      rows: [
-        {
-          target: "any",
-          window: { start: 1, end: 1 },
-          keep: ["stanceFoot", "grip"],
-        },
-      ],
-    }),
-  })), timing, entered, planted);
+          decisive: "carried",
+          family: "carryWorkLoad",
+          interrupts: defineHumanCuts({
+            rows: [
+              {
+                target: "any",
+                window: { start: 1, end: 1 },
+                keep: ["stanceFoot", "grip"],
+              },
+            ],
+          }),
+        }),
+    ),
+    timing,
+    entered,
+    planted,
+  );
 }

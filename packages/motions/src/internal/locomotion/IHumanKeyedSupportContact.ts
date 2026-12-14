@@ -1,8 +1,8 @@
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 

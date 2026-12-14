@@ -14,7 +14,6 @@ import type { prepareDistalEndSwivelMiss } from "../joint-rom/prepareDistalEndSw
 import type { prepareHingedSwivelFeasible } from "../joint-rom/prepareHingedSwivelFeasible";
 import type { prepareImmobileAxisSwivels } from "../joint-rom/prepareImmobileAxisSwivels";
 import type { IHingedEnd } from "./IHingedEnd";
-
 import type { IHingedRotationModel } from "./IHingedRotationModel";
 
 /** The immutable readers of a two-bone chain's joint limits and swivel charts. */

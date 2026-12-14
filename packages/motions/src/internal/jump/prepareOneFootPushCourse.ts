@@ -1,11 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import type { IOneFootRebound } from "./IOneFootRebound";
 import type { IOneFootRootCourse } from "./IOneFootRootCourse";
 import type { IOneFootTakeoff } from "./IOneFootTakeoff";
 import { prepareJumpPath } from "./prepareJumpPath";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Prepare the same quintic compression and release for a still or moving entry. */
 export function prepareOneFootPushCourse(
@@ -23,19 +27,28 @@ export function prepareOneFootPushCourse(
   // coefficients in the direction of travel.
   const descent: IAutoMovieResult<number, IAutoMovieMotionError, null> =
     admitHumanNumericRange("incoming descent", -v0.y, {
-      kind: "range", minimum: 0, maximum: 2.5 * depth / bearing, unit: "m/s",
+      kind: "range",
+      minimum: 0,
+      maximum: 2.5 * depth / bearing,
+      unit: "m/s",
     });
   if (!descent.success) return descent;
   const launch: IAutoMovieResult<number, IAutoMovieMotionError, null> =
     admitHumanNumericRange("velocity.y", velocity.y, {
-      kind: "range", minimum: 0, maximum: 2.5 * (depth + rise) / pushing, unit: "m/s", open: "minimum",
+      kind: "range",
+      minimum: 0,
+      maximum: 2.5 * (depth + rise) / pushing,
+      unit: "m/s",
+      open: "minimum",
     });
   if (!launch.success) return launch;
-  const mid: IAutoMovieVector3 = advance === undefined ? {
-    x: (v0.x + velocity.x) / 2,
-    y: 0,
-    z: (v0.z + velocity.z) / 2,
-  } : { x: 0, y: 0, z: 0 };
+  const mid: IAutoMovieVector3 = advance === undefined
+    ? {
+        x: (v0.x + velocity.x) / 2,
+        y: 0,
+        z: (v0.z + velocity.z) / 2,
+      }
+    : { x: 0, y: 0, z: 0 };
   const lowest: IAutoMovieVector3 = {
     ...AutoMovieEngineVector3.addScaled(root, AutoMovieEngineVector3.add(v0, mid), bearing / 2),
     y: root.y - depth,

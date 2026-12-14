@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import { humanMaterialContactPerimeter } from "../material-contact/geometry/humanMaterialContactPerimeter";
 import { prepareHumanMaterialContactWorld } from "../material-contact/geometry/prepareHumanMaterialContactWorld";
-import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
 import type { IHumanPreparedMaterialContactSite } from "../material-contact/site/IHumanPreparedMaterialContactSite";
+import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../reference-frames/UP";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IGlideSlope } from "./IGlideSlope";
@@ -37,7 +37,10 @@ export function prepareGlideSlope(
   subject: string,
   expected: IAutoMovieQuaternion,
 ): IAutoMovieResult<IGlideSlope, IAutoMovieMotionError, null> {
-  const read: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, subject);
+  const read: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    subject,
+  );
   if (read === undefined) return refuse(`the scene has no slope named ${subject}`);
   const faces: IAutoMovieAffordance[] = (read.prop.affordances ?? []).filter(
     (site: IAutoMovieAffordance): boolean =>
@@ -189,12 +192,15 @@ export function prepareGlideSlope(
   return { ...opening, value };
 
   function refuse(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return refuseHumanMotion({
-      kind: "affordance",
-      axis: "slope",
-      value: subject,
-      reason,
-      fix: "stage both boots on a deck whose grade matches the glide",
-    }, context.offset);
+    return refuseHumanMotion(
+      {
+        kind: "affordance",
+        axis: "slope",
+        value: subject,
+        reason,
+        fix: "stage both boots on a deck whose grade matches the glide",
+      },
+      context.offset,
+    );
   }
 }

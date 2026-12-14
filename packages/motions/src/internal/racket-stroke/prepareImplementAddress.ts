@@ -9,17 +9,17 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import type { IImplementAddress } from "./IImplementAddress";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import type { IImplementAddress } from "./IImplementAddress";
 
 /** Place the feet, trunk and two hands of an authored sporting setup. */
 export function prepareImplementAddress(
@@ -65,10 +65,17 @@ export function prepareImplementAddress(
     ["hold", hold, 0],
     ...(waggle === undefined ? [] : [["address.tool.waggle.seconds", excursion, 0] as const]),
   ] as const) {
-    const bound: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum, maximum: null, unit: "s",
-      ...(axis === "hold" ? {} : { open: "minimum" }),
-    });
+    const bound: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      value,
+      {
+        kind: "range",
+        minimum,
+        maximum: null,
+        unit: "s",
+        ...(axis === "hold" ? {} : { open: "minimum" }),
+      },
+    );
     if (!bound.success) return bound;
   }
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
@@ -91,15 +98,28 @@ export function prepareImplementAddress(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.footwork> = AutoMovieMotionHumanBase.footwork(context, {
+  const support: ReturnType<typeof AutoMovieMotionHumanBase.footwork> = AutoMovieMotionHumanBase.footwork(
+    context,
+    {
       phases,
       start: "start",
       end: "end",
       steps: [
-        { side: "left", target: address.feet.left, time: "firstFoot", point: "sole" },
-        { side: "right", target: address.feet.right, time: "ready", point: "sole" },
+        {
+          side: "left",
+          target: address.feet.left,
+          time: "firstFoot",
+          point: "sole",
+        },
+        {
+          side: "right",
+          target: address.feet.right,
+          time: "ready",
+          point: "sole",
+        },
       ],
-    });
+    },
+  );
   const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(context, phases, support, (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
     const trunk: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> | undefined = address.lean === undefined
       ? undefined
@@ -195,8 +215,10 @@ export function prepareImplementAddress(
       }),
     });
   });
-  return clock.warnings === undefined ? prepared : {
-    ...prepared,
-    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-  };
+  return clock.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

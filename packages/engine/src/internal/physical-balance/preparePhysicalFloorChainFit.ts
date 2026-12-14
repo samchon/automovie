@@ -33,8 +33,7 @@ export function preparePhysicalFloorChainFit(
               )))
         ? "Invalid physical support-plane or endpoint witness"
         : undefined;
-  if (invalid !== undefined)
-    return rejected(invalid);
+  if (invalid !== undefined) return rejected(invalid);
   const floorPoints = (input.floorPoints ?? []).map((point) => ({
     bone: point.bone,
     place: preparePhysicalSupportPoint(point.localPoint),
@@ -128,7 +127,9 @@ export function preparePhysicalFloorChainFit(
 
   function rejected(reason: string): IPhysicalFloorChainFit {
     const failure = refusePhysicalSimulation({
-      kind: "relationship", path: "$input.chain", value: input.chain,
+      kind: "relationship",
+      path: "$input.chain",
+      value: input.chain,
       expected: "an admitted floor chain, a known endpoint and a nonempty declared support patch",
       reason,
       fix: "Name valid chain and support geometry and use a supported solve budget.",

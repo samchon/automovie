@@ -11,8 +11,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -33,13 +33,21 @@ export function prepareHumanTracedArmTrajectory(
     ...context,
     beneath: [...(context.beneath ?? []), props.part],
   };
-  const lower: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(over);
-  const held: ReturnType<typeof prepareReadHumanArmBeneath> = prepareReadHumanArmBeneath(over, props.side);
+  const lower: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+    over,
+  );
+  const held: ReturnType<typeof prepareReadHumanArmBeneath> = prepareReadHumanArmBeneath(
+    over,
+    props.side,
+  );
   const ready: number = props.span.ready;
   const opening: ReturnType<typeof lower> = lower(ready);
   if (!opening.success) return { ...opening, value: props.part };
   const target: ReturnType<typeof held> = held(opening.value, ready);
-  const warnings: IAutoMovieMotionError[] = [...(opening.warnings ?? []), ...(target.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(opening.warnings ?? []),
+    ...(target.warnings ?? []),
+  ];
   if (!target.success) return { ...target, warnings, value: props.part };
   const entry: IAutoMovieMotionHumanPosture = opening.value;
   const first: IAutoMovieHumanLimbGoal = target.value;
@@ -125,7 +133,9 @@ export function prepareHumanTracedArmTrajectory(
       for (const error of traced.errors)
         if (!errors.includes(error)) errors.push(error);
   }
-  const notes: Pick<typeof traced, "warnings"> = warnings.length ? { warnings } : {};
+  const notes: Pick<typeof traced, "warnings"> = warnings.length
+    ? { warnings }
+    : {};
   if (errors.length !== 0) return { success: false, value: props.part, errors, ...notes };
   if (!traced.success) return { ...traced, value: props.part, ...notes };
   const finish: number = props.after === "angles" ? end : spanEnd;

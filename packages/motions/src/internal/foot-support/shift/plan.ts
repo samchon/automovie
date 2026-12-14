@@ -23,12 +23,14 @@ import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/sea
 import { prepareTowardThighs } from "../../body-kinematics/seated-hands/prepareTowardThighs";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { ISeat as IPrepareSeatedMaterialSeat } from "../../material-contact/geometry/prepare-seated-material/ISeat";
 import { refusal as prepareSeatedMaterialRefusal } from "../../material-contact/geometry/prepare-seated-material/refusal";
 import { prepareSeatedMaterial } from "../../material-contact/geometry/prepareSeatedMaterial";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { SIDES } from "../../reference-frames/SIDES";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import type { Slides } from "../../seated-placement/seated-hands-thighs/Slides";
 import { offset as seatedOffset } from "../../seated-placement/seated/offset";
 import { prepareEntered } from "../../seated-placement/seated/prepareEntered";
@@ -40,8 +42,6 @@ import { prepareStandingLegs } from "../prepareStandingLegs";
 import { UNWEIGHT as SHIFT_UNWEIGHT } from "./UNWEIGHT";
 import { slideSeconds } from "./slideSeconds";
 import { travel as shiftTravel } from "./travel";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /*
  * Shifting along a bench while seated: the seat socket slides sideways along
@@ -166,9 +166,13 @@ export function plan(
           step: 1 / 120,
         });
   if (failure !== undefined) return withContactWarnings(failure, { warnings });
-  const terminal: IAutoMovieMotionHumanPosture | undefined = named === undefined ? undefined : placed(slide);
+  const terminal: IAutoMovieMotionHumanPosture | undefined = named === undefined
+    ? undefined
+    : placed(slide);
   const reading: ReturnType<IPrepareSeatedMaterialSeat["bearing"]> | undefined =
-    terminal === undefined ? undefined : named!.bearing(terminal, context.offset + slide);
+    terminal === undefined
+      ? undefined
+      : named!.bearing(terminal, context.offset + slide);
   if (reading?.success === false) return withContactWarnings(reading, { warnings });
   warnings.push(...(reading?.warnings ?? []));
   const end: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
@@ -183,7 +187,10 @@ export function plan(
     ), context.offset + slide, terminal?.root), { warnings });
   // Sitting can leave one or both arms hanging when no thigh rest is
   // reachable. Only a palm already resting there follows the moving thigh.
-  const slideOf: ReturnType<typeof prepareEntered> = prepareEntered(body, context.entry.pose);
+  const slideOf: ReturnType<typeof prepareEntered> = prepareEntered(
+    body,
+    context.entry.pose,
+  );
   const slides: Slides = {
     left: Math.max(0, slideOf("left")),
     right: Math.max(0, slideOf("right")),
@@ -281,6 +288,8 @@ export function plan(
   function read(t: number): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.min(duration, Math.max(0, t));
     const posture: IAutoMovieMotionHumanPosture = placed(clamped);
-    return follow === undefined ? posture : follow(posture, 1, undefined, slides);
+    return follow === undefined
+      ? posture
+      : follow(posture, 1, undefined, slides);
   }
 }

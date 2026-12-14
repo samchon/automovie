@@ -1,8 +1,8 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionGround,
-  IAutoMovieResult,
   IAutoMovieMotionStride,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

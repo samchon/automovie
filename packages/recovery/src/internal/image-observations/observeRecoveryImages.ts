@@ -7,11 +7,11 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
-import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { prepareRecoveryImageChart } from "./prepareRecoveryImageChart";
 
 /**
@@ -47,7 +47,9 @@ export function observeRecoveryImages(
   }
   function stop(type: "cancelled" | "failed", reason: string): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageObservation> {
     return {
-      success: false, operator, type,
+      success: false,
+      operator,
+      type,
       value: views.length === 0 ? null : observation(),
       errors: [...errors, recoveryFinding(operator, type, reason)],
     };
@@ -104,7 +106,11 @@ export function observeRecoveryImages(
     for (const [index, view] of input.views.entries()) {
       const path: string = `$input.views[${index}]`;
       if (view.width < 1 || view.height < 1) {
-        record(path, { width: view.width, height: view.height }, "invalid-capture: positive image dimensions required");
+        record(
+          path,
+          { width: view.width, height: view.height },
+          "invalid-capture: positive image dimensions required",
+        );
         continue;
       }
       const count: number = view.width * view.height;
@@ -115,17 +121,25 @@ export function observeRecoveryImages(
           "budget-exhausted: total image pixels exceed maxPixels",
         );
       if (!view.id.trim() || names.get(view.id)! > 1 || !view.pixelProvenance.trim()) {
-        record(path, { id: view.id, pixelProvenance: view.pixelProvenance }, "invalid-capture: distinct view identities and declared byte provenance required");
+        record(
+          path,
+          { id: view.id, pixelProvenance: view.pixelProvenance },
+          "invalid-capture: distinct view identities and declared byte provenance required",
+        );
         continue;
       }
       if (view.rgb8.length !== 3 * count) {
         record(
-          `${path}.rgb8`, { length: view.rgb8.length, expected: 3 * count },
+          `${path}.rgb8`,
+          { length: view.rgb8.length, expected: 3 * count },
           "invalid-capture: RGB8 length must equal three bytes per pixel",
         );
         continue;
       }
-      const chart: ReturnType<typeof prepareRecoveryImageChart> = prepareRecoveryImageChart(view, path);
+      const chart: ReturnType<typeof prepareRecoveryImageChart> = prepareRecoveryImageChart(
+        view,
+        path,
+      );
       if (chart.success) charts[index] = chart.value;
       else errors.push(...chart.errors);
     }
@@ -173,7 +187,8 @@ export function observeRecoveryImages(
           last + 1 === view.width
         ) {
           record(
-            `${path}.rows[${row}]`, { first, last, row },
+            `${path}.rows[${row}]`,
+            { first, last, row },
             `clipped-foreground: ${view.id} touches an image border`,
           );
           continue scan;
@@ -183,14 +198,16 @@ export function observeRecoveryImages(
           (previousRow !== undefined && previousRow + 1 !== row)
         ) {
           record(
-            `${path}.rows[${row}]`, { first, last, count, previousRow },
+            `${path}.rows[${row}]`,
+            { first, last, count, previousRow },
             `unsupported-support: ${view.id} has holes or disconnected foreground`,
           );
           continue scan;
         }
         if (retained + rows.length >= input.budget.maxRows) {
           record(
-            "$input.budget.maxRows", { view: index, limit: input.budget.maxRows },
+            "$input.budget.maxRows",
+            { view: index, limit: input.budget.maxRows },
             "budget-exhausted: occupied support rows exceed maxRows",
           );
           continue scan;
@@ -201,7 +218,11 @@ export function observeRecoveryImages(
         const lowerMm: number = (first - camera.principalPointPx[0]) * pitch;
         const upperMm: number = (last + 1 - camera.principalPointPx[0]) * pitch;
         const measured: (typeof rows)[number] = { yMm, lowerMm, upperMm };
-        const refused: ReturnType<typeof chart.checkRow> = chart.checkRow(measured, rows.at(-1), row);
+        const refused: ReturnType<typeof chart.checkRow> = chart.checkRow(
+          measured,
+          rows.at(-1),
+          row,
+        );
         if (refused !== null) {
           errors.push(...refused.errors);
           continue scan;
@@ -211,7 +232,8 @@ export function observeRecoveryImages(
       }
       if (rows.length < 4) {
         record(
-          `${path}.rows`, rows.length,
+          `${path}.rows`,
+          rows.length,
           `insufficient-support: ${view.id} needs at least four occupied rows`,
         );
         continue;
@@ -240,7 +262,13 @@ export function observeRecoveryImages(
     if (errors.length === 0) return completeRecovery(operator, "complete", observation(), []);
     return views.length === 0
       ? { success: false, value: null, operator, type: "refused", errors }
-      : { success: false, value: observation(), operator, type: "partial", errors };
+      : {
+          success: false,
+          value: observation(),
+          operator,
+          type: "partial",
+          errors,
+        };
   } catch (failure: unknown) {
     if (!cancellation.callback && !cancellation.requested && !callback) throw failure;
     return stop(

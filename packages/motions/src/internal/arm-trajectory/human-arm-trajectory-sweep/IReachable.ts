@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import type { IContext } from "../human-arm-trajectory-model/IContext";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { prepareHumanArmSweepBound } from "../clearance/prepareHumanArmSweepBound";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
+import type { IContext } from "../human-arm-trajectory-model/IContext";
 import { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmTrajectoryDeepestStep";
 
 /**

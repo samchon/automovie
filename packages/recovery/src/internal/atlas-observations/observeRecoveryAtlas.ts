@@ -319,25 +319,27 @@ export function observeRecoveryAtlas(
             });
             continue;
           }
-          const prepared: ReturnType<typeof observeRecoveryAtlasChart> = observeRecoveryAtlasChart({
-            occurrences,
-            input,
-            name,
-            positions,
-            triangles,
-            vertexIds,
-            slots,
-            component,
-            interval,
-            beforeMm,
-            afterMm,
-            pending,
-            inventory,
-            outcomes,
-            annular,
-            generalDisk,
-            ordered,
-          });
+          const prepared: ReturnType<typeof observeRecoveryAtlasChart> = observeRecoveryAtlasChart(
+            {
+              occurrences,
+              input,
+              name,
+              positions,
+              triangles,
+              vertexIds,
+              slots,
+              component,
+              interval,
+              beforeMm,
+              afterMm,
+              pending,
+              inventory,
+              outcomes,
+              annular,
+              generalDisk,
+              ordered,
+            },
+          );
           if (prepared.success) continue;
           chartFindings = prepared.errors;
           for (const finding of chartFindings) mark(`chart-correspondence-or-fit: ${finding.reason}`);

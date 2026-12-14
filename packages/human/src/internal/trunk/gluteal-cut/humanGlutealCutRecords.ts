@@ -8,8 +8,8 @@ import {
   AutoMovieEngineViewOutline,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanGlutealCut,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
@@ -17,8 +17,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanResultContext } from "../../result/humanResultContext";
+import { humanResultFailure } from "../../result/humanResultFailure";
 
 /**
  * Read one regular world-Y cut with its actual X/Z and source chart.
@@ -57,12 +57,17 @@ export function humanGlutealCutRecords(
     if (!prepared.success)
       return humanResultContext(prepared, `${part.name}: level cut needs its admitted direct-fullness original`);
     const source: IAutoMovieLoftViewSource.ISource = prepared.value;
-    const partitionResult: IAutoMovieResult<number[], IAutoMovieGeometryError, null> = stations(part, source);
+    const partitionResult: IAutoMovieResult<number[], IAutoMovieGeometryError, null> = stations(
+      part,
+      source,
+    );
     if (!partitionResult.success) return partitionResult;
     const partitions: number[] = partitionResult.value;
     const cache: Map<number, IAutoMovieResult<Station, IAutoMovieGeometryError, null>> = new Map();
     function at(s: number, phi: number): IAutoMovieResult<Reading, IAutoMovieGeometryError, null> {
-      let cached: IAutoMovieResult<Station, IAutoMovieGeometryError, null> | undefined = cache.get(s);
+      let cached: IAutoMovieResult<Station, IAutoMovieGeometryError, null> | undefined = cache.get(
+        s,
+      );
       if (cached === undefined) {
         const values: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
           AutoMovieEngineLoftViewRead.values(source, s);
@@ -89,7 +94,9 @@ export function humanGlutealCutRecords(
           value: { point: [...station.frame.origin], collapsed: true },
         };
       if (!station.point.success) return station.point;
-      const sampled: ReturnType<typeof station.point.value> = station.point.value(phi);
+      const sampled: ReturnType<typeof station.point.value> = station.point.value(
+        phi,
+      );
       if (!sampled.success) return sampled;
       const local: typeof sampled.value = sampled.value;
       return {
@@ -112,7 +119,10 @@ export function humanGlutealCutRecords(
       const roots: number[] = [];
       let prior: IRecordsPrior | undefined;
       for (const s of partitions) {
-        const reading: IAutoMovieResult<Reading, IAutoMovieGeometryError, null> = at(s, phi);
+        const reading: IAutoMovieResult<Reading, IAutoMovieGeometryError, null> = at(
+          s,
+          phi,
+        );
         if (!reading.success) return humanResultContext(reading, `${part.name}`);
         const value: Reading = reading.value;
         const residual: number = value.point[1] - y;
@@ -134,7 +144,10 @@ export function humanGlutealCutRecords(
           let refusal: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
           const root: ReturnType<typeof AutoMovieEngineIllinois.search> = AutoMovieEngineIllinois.search(
             (q: number): number | null => {
-              const read: IAutoMovieResult<Reading, IAutoMovieGeometryError, null> = at(q, phi);
+              const read: IAutoMovieResult<Reading, IAutoMovieGeometryError, null> = at(
+                q,
+                phi,
+              );
               if (!read.success) {
                 refusal = read;
                 return null;
@@ -169,7 +182,10 @@ export function humanGlutealCutRecords(
           "surface",
         );
       const s: number = roots[0]!;
-      const readResult: IAutoMovieResult<Reading, IAutoMovieGeometryError, null> = at(s, phi);
+      const readResult: IAutoMovieResult<Reading, IAutoMovieGeometryError, null> = at(
+        s,
+        phi,
+      );
       if (!readResult.success)
         return humanResultContext(readResult, `${part.name}`);
       const read: Reading = readResult.value;

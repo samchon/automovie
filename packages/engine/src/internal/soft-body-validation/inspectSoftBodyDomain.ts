@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieIndexedSoftCloth,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftCollider,
   IAutoMovieValidateSoftBodyDomain,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";

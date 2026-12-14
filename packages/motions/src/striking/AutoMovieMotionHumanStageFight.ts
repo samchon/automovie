@@ -96,13 +96,17 @@ export namespace AutoMovieMotionHumanStageFight {
       IAutoMovieMotionHumanLexiconStageFightParams["slap"]
     >,
   ): ReturnType<typeof strike> {
-    return strike(context, {
-      ...context.params,
-      effector: "palm",
-      kind: "tap",
-      count: 1,
-      tangent: "across",
-    }, "slap");
+    return strike(
+      context,
+      {
+        ...context.params,
+        effector: "palm",
+        kind: "tap",
+        count: 1,
+        tangent: "across",
+      },
+      "slap",
+    );
   }
 
   /**
@@ -121,13 +125,17 @@ export namespace AutoMovieMotionHumanStageFight {
       IAutoMovieMotionHumanLexiconStageFightParams["backhand"]
     >,
   ): ReturnType<typeof strike> {
-    return strike(context, {
-      ...context.params,
-      effector: "handBack",
-      kind: "tap",
-      count: 1,
-      tangent: "across",
-    }, "backhand");
+    return strike(
+      context,
+      {
+        ...context.params,
+        effector: "handBack",
+        kind: "tap",
+        count: 1,
+        tangent: "across",
+      },
+      "backhand",
+    );
   }
 
   /**
@@ -147,11 +155,15 @@ export namespace AutoMovieMotionHumanStageFight {
       IAutoMovieMotionHumanLexiconStageFightParams["poke"]
     >,
   ): ReturnType<typeof strike> {
-    return strike(context, {
-      ...context.params,
-      effector: "forefinger",
-      kind: "tap",
-    }, "poke");
+    return strike(
+      context,
+      {
+        ...context.params,
+        effector: "forefinger",
+        kind: "tap",
+      },
+      "poke",
+    );
   }
 
   /**
@@ -173,12 +185,16 @@ export namespace AutoMovieMotionHumanStageFight {
       IAutoMovieMotionHumanLexiconStageFightParams["shove"]
     >,
   ): ReturnType<typeof strike> {
-    return strike(context, {
-      ...context.params,
-      effector: "palm",
-      kind: "press",
-      count: 1,
-    }, "shove");
+    return strike(
+      context,
+      {
+        ...context.params,
+        effector: "palm",
+        kind: "press",
+        count: 1,
+      },
+      "shove",
+    );
   }
 
   /**
@@ -200,14 +216,18 @@ export namespace AutoMovieMotionHumanStageFight {
       IAutoMovieMotionHumanLexiconStageFightParams["stageSlap"]
     >,
   ): ReturnType<typeof strike> {
-    return strike(context, {
-      ...context.params,
-      effector: "palm",
-      kind: "tap",
-      count: 1,
-      tangent: "across",
-      clear: 0.5,
-    }, "stageSlap");
+    return strike(
+      context,
+      {
+        ...context.params,
+        effector: "palm",
+        kind: "tap",
+        count: 1,
+        tangent: "across",
+        clear: 0.5,
+      },
+      "stageSlap",
+    );
   }
 
   /**
@@ -231,7 +251,12 @@ export namespace AutoMovieMotionHumanStageFight {
   ): ReturnType<typeof AutoMovieMotionHumanStrike.punch> {
     return AutoMovieMotionHumanStrike.punch({
       ...context,
-      params: { ...context.params, technique: "palmHeel", hand: "rear", feint: 0.85 },
+      params: {
+        ...context.params,
+        technique: "palmHeel",
+        hand: "rear",
+        feint: 0.85,
+      },
     });
   }
 
@@ -268,15 +293,22 @@ export namespace AutoMovieMotionHumanStageFight {
   ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
     const aimed: ReturnType<typeof aim> = aim(context, params.target, key);
     if (!aimed.success) return aimed;
-    const prepared: ReturnType<typeof AutoMovieMotionHumanTouch.touch> = AutoMovieMotionHumanTouch.touch({
-      ...context,
-      params: {
-        ...params,
-        target: aimed.value,
-        hand: AutoMovieMotionHumanDominance.hand(context, params.hand),
+    const prepared: ReturnType<typeof AutoMovieMotionHumanTouch.touch> = AutoMovieMotionHumanTouch.touch(
+      {
+        ...context,
+        params: {
+          ...params,
+          target: aimed.value,
+          hand: AutoMovieMotionHumanDominance.hand(context, params.hand),
+        },
       },
-    });
-    return aimed.warnings === undefined ? prepared : { ...prepared, warnings: [...aimed.warnings, ...(prepared.warnings ?? [])] };
+    );
+    return aimed.warnings === undefined
+      ? prepared
+      : {
+          ...prepared,
+          warnings: [...aimed.warnings, ...(prepared.warnings ?? [])],
+        };
   }
 
   /**

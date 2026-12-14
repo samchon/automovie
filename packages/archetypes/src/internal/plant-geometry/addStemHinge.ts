@@ -52,7 +52,11 @@ export function addStemHinge<Id extends string, Dimension extends string>(
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       base,
-      AutoMovieEngineVector3.create(cross.x / size, cross.y / size, cross.z / size),
+      AutoMovieEngineVector3.create(
+        cross.x / size,
+        cross.y / size,
+        cross.z / size,
+      ),
       along,
     ),
     extent: null,

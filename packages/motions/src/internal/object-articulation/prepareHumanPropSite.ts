@@ -3,22 +3,22 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { composeHumanPropSite } from "./composeHumanPropSite";
+import { locateHumanObjectFinding } from "./locateHumanObjectFinding";
 import {
   prepareHumanObjectAffordance,
 } from "./prepareHumanObjectAffordance";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { locateHumanObjectFinding } from "./locateHumanObjectFinding";
 
 /** One named site, with each sample sharing a single articulation state. */
 export function prepareHumanPropSite(
@@ -69,8 +69,11 @@ export function prepareHumanPropSite(
     }
     for (const diagnostic of sampled?.diagnostics ?? []) report(diagnostic);
     function realized(value: IAutoMovieRigidTransform): ReturnType<NonNullable<typeof fallback>> {
-      return errors.length > 0 ? { success: false, value, errors, warnings }
-        : warnings.length > 0 ? { success: true, value, warnings } : { success: true, value };
+      return errors.length > 0
+        ? { success: false, value, errors, warnings }
+        : warnings.length > 0
+          ? { success: true, value, warnings }
+          : { success: true, value };
     }
     if (placed !== undefined)
       return realized({
@@ -101,7 +104,8 @@ export function prepareHumanPropSite(
       if (errors.length === 0 && warnings.length === 0) return alternative;
       warnings.push(...(alternative.warnings ?? []));
       if (!alternative.success) errors.push(...alternative.errors);
-      return errors.length === 0 ? { ...alternative, warnings }
+      return errors.length === 0
+        ? { ...alternative, warnings }
         : { success: false, value: alternative.value, errors, warnings };
     }
     const value: IAutoMovieRigidTransform = composeHumanPropSite(

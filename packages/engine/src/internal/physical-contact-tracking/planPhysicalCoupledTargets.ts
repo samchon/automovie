@@ -13,10 +13,10 @@ import { prepareLinearizePhysicalTargetRows } from "../physical-joint-targets/pr
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "../physical-simulation/PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IPhysicalTargetForestResult } from "./IPhysicalTargetForestResult";
 import type { IPlanPhysicalCoupledTargetsInput } from "./IPlanPhysicalCoupledTargetsInput";
 import type { IPlanPhysicalCoupledTargetsPreparedBody } from "./IPlanPhysicalCoupledTargetsPreparedBody";
 import type { IPlanPhysicalCoupledTargetsResult } from "./IPlanPhysicalCoupledTargetsResult";
-import type { IPhysicalTargetForestResult } from "./IPhysicalTargetForestResult";
 import type { PlanPhysicalCoupledTargetsMember } from "./PlanPhysicalCoupledTargetsMember";
 import type { PlanPhysicalCoupledTargetsPlan } from "./PlanPhysicalCoupledTargetsPlan";
 import type { PlanPhysicalCoupledTargetsPreparedMember } from "./PlanPhysicalCoupledTargetsPreparedMember";
@@ -86,7 +86,10 @@ export function planPhysicalCoupledTargets(
         reason: "poses",
         detail: member.body + ": expected complete authored and actual poses.",
       };
-    const admission = preparedBody.admit(member.target.bindings, member.target.pointBounds);
+    const admission = preparedBody.admit(
+      member.target.bindings,
+      member.target.pointBounds,
+    );
     if (!admission.success)
       return {
         kind: "refused",

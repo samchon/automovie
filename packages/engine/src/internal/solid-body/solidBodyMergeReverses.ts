@@ -27,7 +27,9 @@ export function solidBodyMergeReverses(
         (2 * Math.PI * column) / phases,
       );
       if (!jet.success) return jet;
-      const normal: AutoMovieVector3Tuple | null = unit(cross(jet.value.u, jet.value.v));
+      const normal: AutoMovieVector3Tuple | null = unit(
+        cross(jet.value.u, jet.value.v),
+      );
       if (
         normal === null ||
         (column > 0 && dot(normal, current[column - 1]!) <= 0) ||

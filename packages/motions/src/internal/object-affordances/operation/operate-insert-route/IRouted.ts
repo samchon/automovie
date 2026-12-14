@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
+
 import type { operateLongInsert } from "../operateLongInsert";
 
 /**

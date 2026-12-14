@@ -2,10 +2,11 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieVector3,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
 import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
@@ -20,7 +21,6 @@ import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
 import type { WalkStationHorizontalRoot } from "./WalkStationHorizontalRoot";
 import { prepareWalkStationSecondAt as prepareSecondAt } from "./prepareWalkStationSecondAt";
 import { prepareWalkStationWay as prepareWay } from "./prepareWalkStationWay";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A stepping plan walked to keep station on a moving point: a formation's slot,

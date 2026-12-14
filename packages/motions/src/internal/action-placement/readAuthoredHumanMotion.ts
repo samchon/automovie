@@ -28,7 +28,10 @@ export function readAuthoredHumanMotion(
   }
   let value: IAutoMovieMotionHumanPrepared | null;
   try {
-    const callContext: IAutoMovieMotionHumanActionContext = { ...context, notice };
+    const callContext: IAutoMovieMotionHumanActionContext = {
+      ...context,
+      notice,
+    };
     if (onSettledRead !== undefined && callContext.settled !== true) {
       Object.defineProperty(callContext, "settled", {
         configurable: true,

@@ -13,9 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanFlightLanding } from "../jump/prepareHumanFlightLanding";
 import { flightImpactRefusal } from "./flightImpactRefusal";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Compose the neutral feet-first animated launch and its fixed-plane landing. */
 export function prepareHumanFlightImpact<Instant extends string>(
@@ -41,7 +41,10 @@ export function prepareHumanFlightImpact<Instant extends string>(
     ["end", end, time, "minimum"],
   ] as const) {
     const admitted = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum, maximum: phases.end, unit: "s",
+      kind: "range",
+      minimum,
+      maximum: phases.end,
+      unit: "s",
       ...(open === undefined ? {} : { open }),
     });
     if (!admitted.success) return admitted;
@@ -77,7 +80,10 @@ export function prepareHumanFlightImpact<Instant extends string>(
     { phases, time: props.time, end: props.end, feet: "both" },
     target?.transform.position.y ?? 0,
   );
-  const warnings: readonly IAutoMovieMotionError[] = [...(flown.warnings ?? []), ...(landing.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(flown.warnings ?? []),
+    ...(landing.warnings ?? []),
+  ];
   const metadata = warnings.length === 0 ? {} : { warnings };
   if (!landing.success) return { ...landing, value: air, ...metadata };
   const grounded = landing.value;

@@ -32,16 +32,32 @@ export function humanBodyStripMetric(
     Pt = jet.t;
     Ps = jet.s;
   } else {
-    const phaseHi: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s, t + 1e-4);
+    const phaseHi: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+      chain,
+      s,
+      t + 1e-4,
+    );
     if (phaseHi.warnings !== undefined) warnings.push(...phaseHi.warnings);
     if (!phaseHi.success) return { ...phaseHi, warnings };
-    const phaseLo: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s, t - 1e-4);
+    const phaseLo: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+      chain,
+      s,
+      t - 1e-4,
+    );
     if (phaseLo.warnings !== undefined) warnings.push(...phaseLo.warnings);
     if (!phaseLo.success) return { ...phaseLo, warnings };
-    const stationHi: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s + HumanBodyStripH, t);
+    const stationHi: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+      chain,
+      s + HumanBodyStripH,
+      t,
+    );
     if (stationHi.warnings !== undefined) warnings.push(...stationHi.warnings);
     if (!stationHi.success) return { ...stationHi, warnings };
-    const stationLo: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s - HumanBodyStripH, t);
+    const stationLo: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+      chain,
+      s - HumanBodyStripH,
+      t,
+    );
     if (stationLo.warnings !== undefined) warnings.push(...stationLo.warnings);
     if (!stationLo.success) return { ...stationLo, warnings };
     Pt = AutoMovieEngineSolidVector.scale(

@@ -11,5 +11,13 @@ export function admitRangeQuadrupedGaitArchetype(
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.IRangeResult> {
   const declared = admitQuadrupedGaitArchetype(species, gait);
   if (!declared.success) return declared;
-  return { success: true, value: rangeQuadrupedGaitArchetype(species, gait, withers, declared.value.rows) };
+  return {
+    success: true,
+    value: rangeQuadrupedGaitArchetype(
+      species,
+      gait,
+      withers,
+      declared.value.rows,
+    ),
+  };
 }

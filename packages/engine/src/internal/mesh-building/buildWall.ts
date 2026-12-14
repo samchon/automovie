@@ -170,16 +170,18 @@ export function buildWall(
     return {
       success: false,
       value: null,
-      errors: [{
-        domain: "geometry",
-        kind: "construction",
-        severity: "error",
-        path: `wall.${path}`,
-        value,
-        expected: "An admissible rectangular wall and opening layout.",
-        reason,
-        fix,
-      }],
+      errors: [
+        {
+          domain: "geometry",
+          kind: "construction",
+          severity: "error",
+          path: `wall.${path}`,
+          value,
+          expected: "An admissible rectangular wall and opening layout.",
+          reason,
+          fix,
+        },
+      ],
     };
   }
 }

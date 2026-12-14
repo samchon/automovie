@@ -3,43 +3,43 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
-import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
-import { prepareHumanTrunkCrouchBend } from "../trunk-crouch/prepareHumanTrunkCrouchBend";
-import { prepareHumanTrunkCrouchCandidate } from "../trunk-crouch/prepareHumanTrunkCrouchCandidate";
-import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPoseKneeLegs";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanAuditHeldSole } from "../floor-contact-audit/prepareHumanAuditHeldSole";
 import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
+import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import type { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { contactWindowSocket } from "../law/contactWindowSocket";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanLegPlantTrack } from "../prepared-tracks/prepareHumanLegPlantTrack";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
+import { prepareHumanTrunkCrouchBend } from "../trunk-crouch/prepareHumanTrunkCrouchBend";
+import { prepareHumanTrunkCrouchCandidate } from "../trunk-crouch/prepareHumanTrunkCrouchCandidate";
 import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
 import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
-import { observeHumanReach } from "./observeHumanReach";
+import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPoseKneeLegs";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import { observeHumanReach } from "./observeHumanReach";
 import type { IPlant } from "./prepare-fixed-human-reach-lower/IPlant";
 import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 
@@ -126,7 +126,11 @@ export function prepareFixedHumanReachLower(
       ankle.value,
       "depth.degrees",
     );
-    const neutral: ReturnType<typeof angles> = angles(0, 0, context.offset + time);
+    const neutral: ReturnType<typeof angles> = angles(
+      0,
+      0,
+      context.offset + time,
+    );
     if (!neutral.success) return neutral;
     const { hipRange, dorsiflexion }: typeof neutral.value = neutral.value;
     const joints = AutoMovieMotionHumanLimits.of(context).joints;
@@ -156,17 +160,28 @@ export function prepareFixedHumanReachLower(
       const carried: ReturnType<typeof posed> = posed(baseTime);
       if (!carried.success) return carried;
       warnings.push(...(carried.warnings ?? []));
-      const goal: ReturnType<NonNullable<typeof read.observe>> = observeHumanReach(read, carried.value, time);
+      const goal: ReturnType<NonNullable<typeof read.observe>> = observeHumanReach(
+        read,
+        carried.value,
+        time,
+      );
       if (!goal.success) return goal;
       warnings.push(...(goal.warnings ?? []));
       if (check(carried.value, goal.value.point).distance > reach) return { success: true, value: undefined };
-      const pose: ReturnType<typeof assemble>["pose"] = assemble(carried.value).pose;
+      const pose: ReturnType<typeof assemble>["pose"] = assemble(
+        carried.value,
+      ).pose;
       context.work?.({
         kind: "fit",
         operation: "fitHumanLimb",
         command: "AutoMovieMotionHumanReach.arm",
       });
-      const checked: ReturnType<typeof wrist> = wrist(pose, goal.value, [], context.offset + time);
+      const checked: ReturnType<typeof wrist> = wrist(
+        pose,
+        goal.value,
+        [],
+        context.offset + time,
+      );
       if (!checked.success) return checked;
       warnings.push(...(checked.warnings ?? []));
       if (!checked.value.held) return { success: true, value: undefined };
@@ -181,7 +196,9 @@ export function prepareFixedHumanReachLower(
         )]) times.add(humanOutgoingTrackSecond(t, track.end));
       }
       for (const at of times) {
-        const shown: ReturnType<typeof posed> = at === baseTime ? carried : posed(at);
+        const shown: ReturnType<typeof posed> = at === baseTime
+          ? carried
+          : posed(at);
         if (!shown.success) return shown;
         if (at !== baseTime) warnings.push(...(shown.warnings ?? []));
         const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
@@ -275,11 +292,14 @@ export function prepareFixedHumanReachLower(
             )(prefilter.basePosture, baseTime);
           if (check(crouched, fixedPoint).distance > reachMargin) continue;
         }
-        const fitted: ReturnType<typeof prepareHumanTrunkCrouchCandidate<string>> = prepareHumanTrunkCrouchCandidate(context, {
-          ...window,
-          depth: { type: "knee", degrees: knee, heels: "flat" },
-          pitch,
-        });
+        const fitted: ReturnType<typeof prepareHumanTrunkCrouchCandidate<string>> = prepareHumanTrunkCrouchCandidate(
+          context,
+          {
+            ...window,
+            depth: { type: "knee", degrees: knee, heels: "flat" },
+            pitch,
+          },
+        );
         warnings.push(...(fitted.warnings ?? []));
         if (!fitted.success) continue;
         // A fixed external wrist cannot follow the shoulder. The root and
@@ -301,7 +321,9 @@ export function prepareFixedHumanReachLower(
           return withContactWarnings({ success: true, value: part }, { warnings });
         const trunk: ReturnType<typeof beneath> = beneath({
           ...part,
-          tracks: part.tracks.filter((track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type !== "limb"),
+          tracks: part.tracks.filter(
+            (track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type !== "limb",
+          ),
         });
         const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
         for (const track of part.tracks) {
@@ -317,13 +339,19 @@ export function prepareFixedHumanReachLower(
           warnings.push(...(replanted.warnings ?? []));
           tracks.push(replanted.value);
         }
-        const corrected: IAutoMovieMotionHumanPreparedPart = { ...part, tracks };
+        const corrected: IAutoMovieMotionHumanPreparedPart = {
+          ...part,
+          tracks,
+        };
         const verified: ICheck = evaluate(corrected);
         if (!verified.success) return withContactWarnings(verified, { warnings });
         if (verified.value?.size === 0)
           return withContactWarnings({ success: true, value: corrected }, { warnings });
       }
     }
-    return withContactWarnings({ success: true, value: undefined }, { warnings });
+    return withContactWarnings(
+      { success: true, value: undefined },
+      { warnings },
+    );
   };
 }

@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** The unit of each bird dimension. */
 export const BIRD_UNITS: Readonly<

@@ -87,6 +87,7 @@ export function buildTextGeometry(
         out.indices.push(base + index);
     }
   }
-  return errors.length === 0 ? { success: true, value: out }
+  return errors.length === 0
+    ? { success: true, value: out }
     : { success: false, value: out.indices.length === 0 ? null : out, errors };
 }

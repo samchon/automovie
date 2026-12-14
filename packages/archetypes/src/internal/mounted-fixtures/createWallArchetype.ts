@@ -1,21 +1,21 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IWallBreaking } from "./IWallBreaking";
 import { WALL_BANDS } from "./WALL_BANDS";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "./WALL_UNITS";
 import { admitWallBreachArchetype } from "./admitWallBreachArchetype";
 import { layWallMasonryArchetype } from "./layWallMasonryArchetype";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A piece of wall: a full-height wall to lean on, or a low wall to sit on,
@@ -40,9 +40,20 @@ export function createWallArchetype(
     );
   const kind: AutoMovieArchetypeWall.Kind = params.kind;
   if (!Object.hasOwn(WALL_BANDS, kind)) {
-    const variant = refuseArchetypeVariant(draw.archetype, "kind", kind, WALL_BANDS);
+    const variant = refuseArchetypeVariant(
+      draw.archetype,
+      "kind",
+      kind,
+      WALL_BANDS,
+    );
     admitWallBreachArchetype(params, undefined, undefined, errors);
-    return { ...variant, errors: [...variant.errors, ...refusedArchetypeConstruction(errors).errors] };
+    return {
+      ...variant,
+      errors: [
+        ...variant.errors,
+        ...refusedArchetypeConstruction(errors).errors,
+      ],
+    };
   }
   const d: Record<AutoMovieArchetypeWall.Dimension, number> = draw.dimensions(
     WALL_BANDS[kind],
@@ -132,5 +143,8 @@ export function createWallArchetype(
     });
   if (breaking === null) return { success: true, value: builder.build(d.mass) };
   builder.fracture(sets);
-  return { success: true, value: builder.build(d.mass, { outcome: { fracture: breaking.fracture } }) };
+  return {
+    success: true,
+    value: builder.build(d.mass, { outcome: { fracture: breaking.fracture } }),
+  };
 }

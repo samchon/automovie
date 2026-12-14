@@ -1,7 +1,6 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustodyPushed,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
@@ -20,6 +19,7 @@ import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { releasedCuts } from "./releasedCuts";
 import { retentiveCuts } from "./retentiveCuts";
 
@@ -30,11 +30,19 @@ export function carrierPush(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCarrier.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: AutoMovieMotionHumanCarrier.IParams = context.params;
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!entered.success) return entered;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
-  const measured: ReturnType<typeof AutoMovieMotionHumanCustody.measurePush> = AutoMovieMotionHumanCustody.measurePush(context, params);
+  const measured: ReturnType<typeof AutoMovieMotionHumanCustody.measurePush> = AutoMovieMotionHumanCustody.measurePush(
+    context,
+    params,
+  );
   if (!measured.success) return { ...measured, value: null };
   const effort: IAutoMovieMotionHumanCustodyPushed = measured.value;
   const walk: ReturnType<typeof AutoMovieMotionHumanStep.prepareLocomote> =
@@ -47,18 +55,26 @@ export function carrierPush(
         ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
         : {}),
     });
-  const warnings: IAutoMovieMotionError[] = [...(entered.warnings ?? []), ...(planted.warnings ?? []), ...(measured.warnings ?? []), ...(walk.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(entered.warnings ?? []),
+    ...(planted.warnings ?? []),
+    ...(measured.warnings ?? []),
+    ...(walk.warnings ?? []),
+  ];
   if (walk.value === null) return { ...noHumanMotionValue(walk), warnings };
   const path: typeof walk.value = walk.value;
   const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     "start" | "roll" | "stop" | "release" | "end"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "roll", length: path.end, fixed: true },
-      { name: "stop", length: params.settle ?? 0, fixed: true },
-    ],
-    names: params.retain ? {} : { end: "release" },
-  });
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "roll", length: path.end, fixed: true },
+        { name: "stop", length: params.settle ?? 0, fixed: true },
+      ],
+      names: params.retain ? {} : { end: "release" },
+    },
+  );
   if (!timing.success) return withContactWarnings({ ...timing, errors: walk.success ? timing.errors : [...walk.errors, ...timing.errors] }, { warnings });
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "roll" | "stop" | "release" | "end"
@@ -71,9 +87,12 @@ export function carrierPush(
   warnings.push(...(timing.warnings ?? []), ...(placed.warnings ?? []));
   const support: typeof placed = walk.success
     ? { ...placed, warnings }
-    : { ...walk, warnings, value: placed.value, errors: [
-      ...walk.errors, ...(placed.success ? [] : placed.errors),
-    ] };
+    : {
+        ...walk,
+        warnings,
+        value: placed.value,
+        errors: [...walk.errors, ...(placed.success ? [] : placed.errors)],
+      };
   return prepareHumanSupportedAction(context, phases, support, (
     base: IAutoMovieMotionHumanPreparedPart,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {

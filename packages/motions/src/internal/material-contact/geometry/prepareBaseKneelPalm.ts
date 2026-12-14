@@ -42,8 +42,8 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanStanceObservation } from "../../foot-support/prepareReadHumanStanceObservation";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IBaseFootSupports } from "../../phase-clock/IBaseFootSupports";
 import { prepareHumanReachTrajectoryArmResult } from "../../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
@@ -227,20 +227,32 @@ export function prepareBaseKneelPalm<Instant extends string>(
     if (!planted.success) return retain(planted);
     const opening: IAutoMovieMotionHumanPosture = planted.value;
     const openingPose: IAutoMoviePose = show({ ...opening, limbs: {} });
-    const trajectory: ReturnType<typeof prepareHumanReachTrajectoryArmResult> = withContactWarnings(prepareHumanReachTrajectoryArmResult(context, {
-      side, goal, shape: "flat", opening: arrival, contact: arrival, back: 0,
-      uses: [], variations: [],
-    }), planted);
+    const trajectory: ReturnType<typeof prepareHumanReachTrajectoryArmResult> = withContactWarnings(
+      prepareHumanReachTrajectoryArmResult(context, {
+        side,
+        goal,
+        shape: "flat",
+        opening: arrival,
+        contact: arrival,
+        back: 0,
+        uses: [],
+        variations: [],
+      }),
+      planted,
+    );
     if (!trajectory.success) return retain(trajectory);
     const wrist: IAutoMovieHumanLimbGoal = trajectory.value(opening, arrival);
-    const bent: ReturnType<ReturnType<typeof hinge>> = hinge(opening)([
-      {
-        side,
-        point: wrist.point,
-        rotation: wrist.rotation!,
-        reach: reachWithBend,
-      },
-    ], context.offset + arrival);
+    const bent: ReturnType<ReturnType<typeof hinge>> = hinge(opening)(
+      [
+        {
+          side,
+          point: wrist.point,
+          rotation: wrist.rotation!,
+          reach: reachWithBend,
+        },
+      ],
+      context.offset + arrival,
+    );
     if (!bent.success) return retain(withContactWarnings(bent, trajectory));
     const angle: number = bent.value;
 
@@ -275,23 +287,27 @@ export function prepareBaseKneelPalm<Instant extends string>(
         },
       ),
     };
-    const arm: ReturnType<typeof AutoMovieMotionHumanReach.arm> = withContactWarnings(AutoMovieMotionHumanReach.arm(
-      AutoMovieMotionHumanAuthoring.over(
+    const arm: ReturnType<typeof AutoMovieMotionHumanReach.arm> = withContactWarnings(
+      AutoMovieMotionHumanReach.arm(
+        AutoMovieMotionHumanAuthoring.over(
+          {
+            ...context,
+            entry: { ...context.entry, pose: openingPose, posture: opening },
+          },
+          [tipped],
+        ),
         {
-          ...context,
-          entry: { ...context.entry, pose: openingPose, posture: opening },
+          phases,
+          side,
+          shape: "flat",
+          start: props.times.settled,
+          recourse: [],
+          stages: [{ type: "goal", goal, start: pad.arrival, touch: true }],
         },
-        [tipped],
       ),
-      {
-        phases,
-        side,
-        shape: "flat",
-        start: props.times.settled,
-        recourse: [],
-        stages: [{ type: "goal", goal, start: pad.arrival, touch: true }],
-      },
-    ), trajectory, bent);
+      trajectory,
+      bent,
+    );
     if (!arm.success) return retain(arm);
     const observed: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = withContactWarnings(prepareHumanBeneathObservation(
       AutoMovieMotionHumanAuthoring.over(context, [tipped, arm.value]),
@@ -385,7 +401,11 @@ export function prepareBaseKneelPalm<Instant extends string>(
       result: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
       warnings: readonly IAutoMovieMotionError[] = result.warnings ?? [],
     ): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
-      return { ...result, value: descent, ...(warnings.length === 0 ? {} : { warnings }) };
+      return {
+        ...result,
+        value: descent,
+        ...(warnings.length === 0 ? {} : { warnings }),
+      };
     }
   }
 
@@ -397,6 +417,11 @@ export function prepareBaseKneelPalm<Instant extends string>(
     fix: string,
     point?: IAutoMovieVector3,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return humanValidationFailure(context, [{ kind, axis, value, reason, fix }], arrival, point);
+    return humanValidationFailure(
+      context,
+      [{ kind, axis, value, reason, fix }],
+      arrival,
+      point,
+    );
   }
 }

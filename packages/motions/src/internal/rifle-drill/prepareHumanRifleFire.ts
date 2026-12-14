@@ -12,9 +12,6 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { RIFLE_DRILL_POSES } from "./RIFLE_DRILL_POSES";
 import { prepareRifleWield } from "./prepareRifleWield";
 
-/** Historical percussion-cap misfire probability (~5%, US Ordnance Trials / Bilby 1996). */
-const DEFAULT_MISFIRE_RATE: number = 0.05;
-
 /**
  * Fire or misfire one shot from a shouldered two-handed percussion rifle.
  *
@@ -130,3 +127,6 @@ export function prepareHumanRifleFire(
     clock.warnings,
   );
 }
+
+/** Historical percussion-cap misfire probability (~5%, US Ordnance Trials / Bilby 1996). */
+const DEFAULT_MISFIRE_RATE: number = 0.05;

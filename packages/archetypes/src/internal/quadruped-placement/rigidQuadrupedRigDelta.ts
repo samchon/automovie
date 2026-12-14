@@ -10,7 +10,9 @@ export function rigidQuadrupedRigDelta(frame: IAutoMovieTransform, id: string): 
   const q: IAutoMovieTransform["rotation"] = frame.rotation;
   const sq: number = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
   const length: number =
-    sq > 0 && Number.isFinite(sq) ? Math.sqrt(sq) : Math.hypot(q.x, q.y, q.z, q.w);
+    sq > 0 && Number.isFinite(sq)
+      ? Math.sqrt(sq)
+      : Math.hypot(q.x, q.y, q.z, q.w);
   if (!(Math.abs(length - 1) <= 64 * Number.EPSILON))
     throw new RangeError(`Quadruped ${id} requires a unit rotation`);
 }

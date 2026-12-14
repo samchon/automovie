@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { HUMAN_ARM_BONES_ACROMION } from "../arm-bones/HUMAN_ARM_BONES_ACROMION";
 
 /**

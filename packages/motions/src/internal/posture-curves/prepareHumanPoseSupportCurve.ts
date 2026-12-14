@@ -1,8 +1,8 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

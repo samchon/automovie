@@ -39,9 +39,15 @@ export function prepareSportFlight(
     });
   if (!departure.success) return withContactWarnings(departure, initial);
   const { part, compose }: IAutoMovieMotionHumanFlight.IPreparedTakeoff = departure.value;
-  const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [part]);
+  const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+    context,
+    [part],
+  );
   const rotation: ReturnType<typeof AutoMovieMotionHumanFlight.prepareRotate> =
-    AutoMovieMotionHumanFlight.prepareRotate(under, { ...turn, release: launch.time("release") });
+    AutoMovieMotionHumanFlight.prepareRotate(under, {
+      ...turn,
+      release: launch.time("release"),
+    });
   if (!rotation.success)
     return withContactWarnings(compose({ phases: launch, parts: [rotation], family }), initial);
   const { part: airborne, measure }: IAutoMovieMotionHumanFlight.IPreparedRotate = rotation.value;
@@ -60,12 +66,24 @@ export function prepareSportFlight(
   }), initial);
   const phases: typeof clock.value = clock.value;
   const { ends: _airborne, ...rotating }: IAutoMovieMotionHumanPreparedPart = airborne;
-  const flying: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(under, [rotating]);
-  const reception: ReturnType<ISportFlight["receive"]> = props.receive(flying, phases);
-  return withContactWarnings(compose({
+  const flying: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+    under,
+    [rotating],
+  );
+  const reception: ReturnType<ISportFlight["receive"]> = props.receive(
+    flying,
     phases,
-    family,
-    parts: [reception.value === null ? airborne : rotating, withContactWarnings(reception, rotation, clock)],
-    ...(reception.success ? { decisive: "touchdown" } : {}),
-  }), initial);
+  );
+  return withContactWarnings(
+    compose({
+      phases,
+      family,
+      parts: [
+        reception.value === null ? airborne : rotating,
+        withContactWarnings(reception, rotation, clock),
+      ],
+      ...(reception.success ? { decisive: "touchdown" } : {}),
+    }),
+    initial,
+  );
 }

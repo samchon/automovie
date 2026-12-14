@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineGravity,
-  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysicalSimulation,
   AutoMovieEnginePhysicsCache,
@@ -14,12 +14,13 @@ import type {
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalCoupledTargetError,
-  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanSimulatedPerformer } from "./IHumanSimulatedPerformer";
@@ -44,7 +45,6 @@ import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
 import type { IBox as IReachHumanSimulationBox } from "./reach-human-simulation/IBox";
 import { reachHumanSimulation } from "./reachHumanSimulation";
 import { sampleHumanSimulationTargets } from "./sampleHumanSimulationTargets";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Admit a film window before sampling targets and preparing its physical solve. */
 export async function bakeHumanSimulationWindow(
@@ -273,7 +273,10 @@ export async function bakeHumanSimulationWindow(
       const filmTime: number | undefined = error.location?.filmTime;
       return filmTime === undefined
         ? error
-        : { ...error, location: { ...error.location, filmTime: window.start + filmTime } };
+        : {
+            ...error,
+            location: { ...error.location, filmTime: window.start + filmTime },
+          };
     });
     if (prefix === null || prefix.frames.length === 0) return { ...baked, value: null, errors };
     const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
@@ -299,35 +302,43 @@ export async function bakeHumanSimulationWindow(
   return {
     ...baked,
     value: {
-      record: { window: structuredClone(window), mode: structuredClone(mode), simulation },
+      record: {
+        window: structuredClone(window),
+        mode: structuredClone(mode),
+        simulation,
+      },
       owned: native === null
         ? (subject, bone) => (t) => cache.ownershipAt(subject, bone, t)
         : native.prepareCompletedOwnership(),
       start: window.start,
       end: windowEnd,
       last,
-      performers: performersFor((subject) => native === null
-        ? (time: number) => cache.at(time).bodies[subject]!
-        : native.prepareCompletedBodyAt(subject)),
+      performers: performersFor((subject) =>
+        native === null
+          ? (time: number) => cache.at(time).bodies[subject]!
+          : native.prepareCompletedBodyAt(subject),
+      ),
     },
   };
 
   function performersFor(
     prepareFrame: (subject: string) => (time: number) => IAutoMoviePhysicalFrame["bodies"][string],
   ): readonly IHumanSimulatedPerformer[] {
-    return members.map(({ subject, body, profile }): IHumanSimulatedPerformer => ({
-      subject,
-      profile,
-      read: prepareReadHumanSimulatedPose(
-        body,
-        AutoMovieEngineKinematics.preparePoseJointCodec({
-          skeleton: body.skeleton,
-          jointAxes: AutoMovieEngineHumanoidJointAxes,
-          restFrames: AutoMovieEngineHumanoidRestFrame,
-        }),
+    return members.map(
+      ({ subject, body, profile }): IHumanSimulatedPerformer => ({
+        subject,
         profile,
-      ),
-      frame: prepareFrame(subject),
-    }));
+        read: prepareReadHumanSimulatedPose(
+          body,
+          AutoMovieEngineKinematics.preparePoseJointCodec({
+            skeleton: body.skeleton,
+            jointAxes: AutoMovieEngineHumanoidJointAxes,
+            restFrames: AutoMovieEngineHumanoidRestFrame,
+          }),
+          profile,
+        ),
+        frame: prepareFrame(subject),
+      }),
+    );
   }
 }

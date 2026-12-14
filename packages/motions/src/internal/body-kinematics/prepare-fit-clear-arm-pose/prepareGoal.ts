@@ -8,8 +8,6 @@ import type {
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
-type Goal = IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null>;
-
 /**
  * Read a traced arm's required goal and locate its absence on the posture.
  */
@@ -30,3 +28,5 @@ export function prepareGoal(
     return { success: true, value: goal };
   };
 }
+
+type Goal = IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null>;

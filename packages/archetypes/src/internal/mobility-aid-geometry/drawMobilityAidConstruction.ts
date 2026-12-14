@@ -1,9 +1,12 @@
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IMobilityAidConstructionDrawModel } from "./IMobilityAidConstructionDrawModel";
 import type { IMobilityAidConstructionDrawn } from "./IMobilityAidConstructionDrawn";
 import { MOBILITY_AID_BANDS } from "./MOBILITY_AID_BANDS";
@@ -12,8 +15,6 @@ import { MOBILITY_AID_MODELS } from "./MOBILITY_AID_MODELS";
 import { MOBILITY_AID_UNITS } from "./MOBILITY_AID_UNITS";
 import type { MobilityAidConstructionBuilder } from "./MobilityAidConstructionBuilder";
 import { WALKER_HANDLE_HEIGHTS } from "./WALKER_HANDLE_HEIGHTS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Draw the selected stand or aid's admitted dimensions in the historical

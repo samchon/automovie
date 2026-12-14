@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { IAdmission as IPrepareStepDockAdmission } from "./IAdmission";
 import { refuse } from "./refuse";
 

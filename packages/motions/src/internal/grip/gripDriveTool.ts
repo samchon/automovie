@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -29,7 +33,11 @@ export function gripDriveTool<Instant extends string>(
   props: IAutoMovieMotionHumanGrip.IToolDrive<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { phases, side, target, tool } = props;
-  const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, tool.prop);
+  const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
+    context,
+    side,
+    tool.prop,
+  );
   if (!grip.success) return grip;
   const retained: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     contacts: [humanHeldGrip(grip.value)],
@@ -37,7 +45,10 @@ export function gripDriveTool<Instant extends string>(
   });
   const warnings: IAutoMovieMotionError[] = [...(grip.warnings ?? [])];
   function decline(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
-    const carried: readonly IAutoMovieMotionError[] = [...warnings, ...(failure.warnings ?? [])];
+    const carried: readonly IAutoMovieMotionError[] = [
+      ...warnings,
+      ...(failure.warnings ?? []),
+    ];
     return carried.length === 0
       ? { ...failure, value: retained }
       : { ...failure, value: retained, warnings: carried };
@@ -61,25 +72,43 @@ export function gripDriveTool<Instant extends string>(
       reason: "the tool needs distinct engagement, turn and return instants",
       fix: "put holdEnd after engagement and before return",
     }, context.offset + turned));
-  const clearance: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("clearance", props.clearance, {
-    kind: "range", minimum: 0, maximum: null, unit: "m",
-  });
+  const clearance: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "clearance",
+    props.clearance,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m",
+    },
+  );
   if (!clearance.success) return decline(clearance);
-  const material: ReturnType<typeof prepareHumanArticulatedToolTarget> = prepareHumanArticulatedToolTarget(context, {
-    target,
-    start: engaged,
-    end: turned,
-    angle: props.angle,
-  });
+  const material: ReturnType<typeof prepareHumanArticulatedToolTarget> = prepareHumanArticulatedToolTarget(
+    context,
+    {
+      target,
+      start: engaged,
+      end: turned,
+      angle: props.angle,
+    },
+  );
   if (!material.success) return decline(material);
   warnings.push(...(material.warnings ?? []));
-  const mate: ReturnType<typeof prepareHeldEffectorInHand> = prepareHeldEffectorInHand(context, side, {
-    type: "held", prop: tool.prop, site: tool.site,
-  });
+  const mate: ReturnType<typeof prepareHeldEffectorInHand> = prepareHeldEffectorInHand(
+    context,
+    side,
+    {
+      type: "held",
+      prop: tool.prop,
+      site: tool.site,
+    },
+  );
   if (!mate.success) return decline(mate);
   warnings.push(...(mate.warnings ?? []));
   const mating: IAutoMovieRigidTransform = mate.value;
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(mating);
+  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+    mating,
+  );
   // The wrist contact uses the hand's rest basis. Its target must still place
   // the tool's mating frame on the receiver and retreat along the receiver's axis.
   const offset: IAutoMovieRigidTransform = {
@@ -98,24 +127,26 @@ export function gripDriveTool<Instant extends string>(
     {
       phases,
       side,
-      stages: [{
-        type: "goal",
-        goal: {
-          target,
-          effector: { type: "hand", side, surface: "wrist" },
-          align: "frame",
-          freedom: { type: "fixed" },
-          track: "live",
-          offset,
-          approach,
-          setback: clearance.value,
-          retreat: clearance.value,
+      stages: [
+        {
+          type: "goal",
+          goal: {
+            target,
+            effector: { type: "hand", side, surface: "wrist" },
+            align: "frame",
+            freedom: { type: "fixed" },
+            track: "live",
+            offset,
+            approach,
+            setback: clearance.value,
+            retreat: clearance.value,
+          },
+          start: props.time,
+          end: props.holdEnd,
+          touch: true,
+          fixedWrist: true,
         },
-        start: props.time,
-        end: props.holdEnd,
-        touch: true,
-        fixedWrist: true,
-      }],
+      ],
       back: props.end,
       upright: props.end,
     },
@@ -128,5 +159,7 @@ export function gripDriveTool<Instant extends string>(
     retained,
     prepareHumanPart({ drives: [material.value.drive] }),
   ]);
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

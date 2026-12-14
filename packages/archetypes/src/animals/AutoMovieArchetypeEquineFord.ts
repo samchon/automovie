@@ -12,7 +12,6 @@ import type {
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../internal/seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { prepareEquineSwimPose } from "../internal/equine-body-placement/prepareEquineSwimPose";
@@ -28,6 +27,7 @@ import type { IQuadrupedWorldPosePrepared } from "../internal/quadruped-placemen
 import { QuadrupedWorldPose } from "../internal/quadruped-placement/QuadrupedWorldPose";
 import { admitQuadrupedCarriage } from "../internal/quadruped-placement/admitQuadrupedCarriage";
 import { prepareBridgeQuadrupedWorldPose } from "../internal/quadruped-placement/prepareBridgeQuadrupedWorldPose";
+import { createArchetypeError } from "../internal/seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../internal/seeded-parameters/refusedArchetypeConstruction";
 import { AutoMovieArchetypeEquineFordPlan } from "./AutoMovieArchetypeEquineFordPlan";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
@@ -300,8 +300,11 @@ function equineFord<Id extends string, D extends string>(
   const entrySoles = soles(departing, float);
   const bankSoles = soles(arriving, land);
   const endpointWarnings: IAutoMovieArchetypeError[] = [
-    ...(arrival.warnings ?? []), ...(departure.warnings ?? []), ...(terrain.warnings ?? []),
-    ...(entrySoles.warnings ?? []), ...(bankSoles.warnings ?? []),
+    ...(arrival.warnings ?? []),
+    ...(departure.warnings ?? []),
+    ...(terrain.warnings ?? []),
+    ...(entrySoles.warnings ?? []),
+    ...(bankSoles.warnings ?? []),
   ];
   if (!entrySoles.success || !bankSoles.success)
     return {
@@ -330,7 +333,10 @@ function equineFord<Id extends string, D extends string>(
       banked,
       `the far bank rises to the stroke's lowest sole at ${sweep} m before the swim ends`,
     ));
-  const submerged: IAutoMovieArchetypeError | undefined = head(floating, carriage(float));
+  const submerged: IAutoMovieArchetypeError | undefined = head(
+    floating,
+    carriage(float),
+  );
   if (submerged !== undefined) errors.push(submerged);
   if (errors.length !== 0) return refusedArchetypeConstruction(errors);
 
@@ -415,11 +421,15 @@ function equineFord<Id extends string, D extends string>(
     if (t < float) {
       const grounded: AutoMovieArchetypeRide.ISample<Id, Dimension> =
         entry.at(t);
-      return displayed({
-        archetype: grounded.archetype,
-        placement: grounded.placement,
-        phase: "wading",
-      }, t, grounded.articulation);
+      return displayed(
+        {
+          archetype: grounded.archetype,
+          placement: grounded.placement,
+          phase: "wading",
+        },
+        t,
+        grounded.articulation,
+      );
     }
     if (t < land) {
       const elapsed: number = t - float;
@@ -434,7 +444,9 @@ function equineFord<Id extends string, D extends string>(
           { archetype, placement, phase: "swimming" },
           t,
           footing.verify(archetype, placement),
-          submerged === undefined ? undefined : refusedArchetypeConstruction([submerged]),
+          submerged === undefined
+            ? undefined
+            : refusedArchetypeConstruction([submerged]),
         );
       }
       const bridged: IAutoMovieTransform = bridge(
@@ -449,7 +461,11 @@ function equineFord<Id extends string, D extends string>(
         elapsed / transition,
       );
       const archetype = supported(into(elapsed, swimming(t)), bridged);
-      return displayed({ archetype, placement: bridged, phase: "floating" }, t, footing.verify(archetype, bridged));
+      return displayed(
+        { archetype, placement: bridged, phase: "floating" },
+        t,
+        footing.verify(archetype, bridged),
+      );
     }
     const grounded: AutoMovieArchetypeRide.ISample<Id, Dimension> = recovery.at(
       t - land,
@@ -482,11 +498,21 @@ function equineFord<Id extends string, D extends string>(
   ): IAutoMovieResult<Sample, IAutoMovieArchetypeError> {
     const at = (error: IAutoMovieArchetypeError): IAutoMovieArchetypeError => ({
       ...error,
-      location: { point: value.placement.translation, ...error.location, filmTime },
+      location: {
+        point: value.placement.translation,
+        ...error.location,
+        filmTime,
+      },
     });
-    const errors = findings.flatMap((result) => result?.success === false ? result.errors.map(at) : []);
-    const warnings = findings.flatMap((result) => result?.warnings?.map(at) ?? []);
-    return errors.length === 0 ? { success: true, value, warnings } : { success: false, value, errors, warnings };
+    const errors = findings.flatMap((result) =>
+      result?.success === false ? result.errors.map(at) : [],
+    );
+    const warnings = findings.flatMap(
+      (result) => result?.warnings?.map(at) ?? [],
+    );
+    return errors.length === 0
+      ? { success: true, value, warnings }
+      : { success: false, value, errors, warnings };
   }
 
   /*
@@ -581,18 +607,26 @@ function equineFord<Id extends string, D extends string>(
       };
     warnings.push(...(articulation?.warnings ?? []));
     for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
-        const hoof: IAutoMovieModelPart = partEquineFordBarReads(
-          grounded.archetype,
-          AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
-        );
-      const point: IAutoMovieVector3 = AutoMovieArchetypeFrame.compose(grounded.placement, hoof.transform!).translation;
-      const landing = footing.landing(point, AutoMovieEngineQuaternion.identity());
+      const hoof: IAutoMovieModelPart = partEquineFordBarReads(
+        grounded.archetype,
+        AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
+      );
+      const point: IAutoMovieVector3 = AutoMovieArchetypeFrame.compose(
+        grounded.placement,
+        hoof.transform!,
+      ).translation;
+      const landing = footing.landing(
+        point,
+        AutoMovieEngineQuaternion.identity(),
+      );
       warnings.push(...(landing.warnings ?? []));
       if (landing.success) value.push(landing.value.point.y);
       else for (const error of landing.errors)
         errors.push({ ...error, location: { ...error.location, filmTime, point } });
     }
-    return errors.length === 0 ? { success: true, value, warnings } : { success: false, value: null, errors, warnings };
+    return errors.length === 0
+      ? { success: true, value, warnings }
+      : { success: false, value: null, errors, warnings };
   }
 
   /*

@@ -23,8 +23,8 @@ import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
 import { prepareHumanPerformancePose } from "../prepareHumanPerformancePose";
 import type { IBound } from "./IBound";
 import type { Limb } from "./Limb";
-import { carrier } from "./carrier";
 import { bone } from "./bone";
+import { carrier } from "./carrier";
 import { prepareDrawn } from "./prepareDrawn";
 
 /**

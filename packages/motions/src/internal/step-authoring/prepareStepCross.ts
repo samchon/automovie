@@ -43,14 +43,22 @@ export function prepareStepCross<Instant extends string>(
   const ground = admitStepGround(context);
   if (!ground.success) return ground;
   const distance = admitHumanNumericRange("by", by, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
   });
   if (!distance.success) return distance;
   const clock = readHumanValidation(context, () => phases.time(time));
   if (!clock.success) return clock;
   const land: number = clock.value;
   const landing = admitHumanNumericRange("time", land, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "s",
   });
   if (!landing.success) return landing;
   const leave: number = (18 / 35) * land;

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanFrame,
 } from "@automovie/interface";
+
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** The target does not declare a finite bar. */

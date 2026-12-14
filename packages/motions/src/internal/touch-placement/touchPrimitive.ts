@@ -1,11 +1,11 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchForm,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { trajectoryArmGoalKnotted } from "../arm-targeting/trajectoryArmGoalKnotted";
@@ -15,8 +15,8 @@ import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { TOUCH_TIP } from "./TOUCH_TIP";
 import { prepareHumanDrinkingArmCarried } from "./drinking/prepareHumanDrinkingArmCarried";
 import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
-import { prepareTouchGoal } from "./prepareTouchGoal";
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
+import { prepareTouchGoal } from "./prepareTouchGoal";
 
 /**
  * A touch: the arm and the fingers on one clock. The arm's whole touch is
@@ -50,7 +50,10 @@ export function touchPrimitive(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const weight = clock.envelope(["start", "ready"], ["relax", "end"]);
-  const goal: ReturnType<typeof prepareTouchGoal> = prepareTouchGoal(props, local.value);
+  const goal: ReturnType<typeof prepareTouchGoal> = prepareTouchGoal(
+    props,
+    local.value,
+  );
   const perceived =
     props.perceived === undefined
       ? undefined

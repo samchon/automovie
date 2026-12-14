@@ -30,13 +30,13 @@ import {
   AutoMovieMotionHumanPosture,
 } from "../../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readFloorEntryPosture } from "../readFloorEntryPosture";
 import { ENTRY_BONES } from "./ENTRY_BONES";
 import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
 import { findSupport } from "./findSupport";
 import { prepareEnteredDescent } from "./prepareEnteredDescent";
 import { unavailable } from "./unavailable";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Reverse the fitted half-kneel phases from the displayed entry. */
 export function prepareBaseKneelRise<Instant extends string>(

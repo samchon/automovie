@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
@@ -16,5 +20,7 @@ export function prepareHumanBendSolve(
     props,
     preparePreset,
   );
-  return (moment: IMoment): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => solve(moment, false)(moment);
+  return (moment: IMoment): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => solve(moment, false)(
+    moment,
+  );
 }

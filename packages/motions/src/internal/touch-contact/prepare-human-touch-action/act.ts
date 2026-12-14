@@ -3,8 +3,8 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanAuthoring,
@@ -29,13 +29,16 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../../authoring/AutoMovieMotionHumanBalance";
-import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../../authoring/AutoMovieMotionHumanRepeat";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { reportHumanVariations } from "../../seeded-variation/reportHumanVariations";
 import { HUMAN_TOUCH_EFFECTORS } from "../HUMAN_TOUCH_EFFECTORS";
@@ -51,9 +54,6 @@ import { palmRecess } from "./palmRecess";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { presented } from "./presented";
 import { restsOf } from "./restsOf";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /**
  * The touch's act: the phases, the entered base and the touching arms.
@@ -93,7 +93,9 @@ export function act(
   const count: number = p.count ?? (kind === "stroke" || still ? 1 : 3);
   // The authored hold, or the performer's own when the author gives none.
   const dwell: IAutoMovieMotionHumanVariation.IQuantified | { value: number } =
-    p.hold === undefined ? drawn(context, kind, "hold", still ? 1.2 : 0.4) : { value: p.hold };
+    p.hold === undefined
+      ? drawn(context, kind, "hold", still ? 1.2 : 0.4)
+      : { value: p.hold };
   const hold: number = dwell.value;
   if (!Number.isInteger(count) || count < 1)
     return refuseHumanMotion({
@@ -113,7 +115,10 @@ export function act(
     }, context.offset);
   const placement: IAutoMovieMotionHumanTouchSiteSite | undefined =
     p.site === undefined ? undefined : admitHumanTouchSite(p.site);
-  const targetReader: ReturnType<typeof prepareSitedFrame> = prepareSitedFrame(context, placement);
+  const targetReader: ReturnType<typeof prepareSitedFrame> = prepareSitedFrame(
+    context,
+    placement,
+  );
   if (!targetReader.success) return targetReader;
   const prepareTarget: typeof targetReader.value = targetReader.value;
   const heldSide: AutoMovieHumanSide | undefined =
@@ -162,7 +167,9 @@ export function act(
     }, context.offset);
   const named: AutoMovieHumanSide | undefined =
     p.hand ?? heldSide ?? freeHand ?? median;
-  const primary: ReturnType<typeof prepareTarget> = prepareTarget(named ?? "right");
+  const primary: ReturnType<typeof prepareTarget> = prepareTarget(
+    named ?? "right",
+  );
   if (!primary.success) return withContactWarnings(primary, targetReader);
   const probeTarget: IAutoMovieMotionFrameTarget = primary.value;
   const used: IAutoMovieMotionHumanTouchEffector.IEffector =
@@ -212,7 +219,9 @@ export function act(
       errors: [...(left?.success === false ? left.errors : []), ...(right?.success === false ? right.errors : [])],
     }, ...sites);
   const partnerReach: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanReach.IMeasured>> | undefined =
-    left !== undefined && right !== undefined ? { left: left.value, right: right.value } : undefined;
+    left !== undefined && right !== undefined
+      ? { left: left.value, right: right.value }
+      : undefined;
   const near: AutoMovieHumanSide | undefined =
     partnerReach === undefined ||
     partnerReach.left.slack === partnerReach.right.slack
@@ -222,10 +231,12 @@ export function act(
         : "right";
   const namedSide: AutoMovieHumanSide | undefined = named ?? near;
   const picked: ReturnType<typeof AutoMovieMotionHumanReach.side> | undefined =
-    namedSide === undefined ? AutoMovieMotionHumanReach.side(context, {
-      goal: probe,
-      ...(leftTarget === undefined ? {} : { leftTarget }),
-    }) : undefined;
+    namedSide === undefined
+      ? AutoMovieMotionHumanReach.side(context, {
+          goal: probe,
+          ...(leftTarget === undefined ? {} : { leftTarget }),
+        })
+      : undefined;
   if (picked?.success === false) return withContactWarnings({ ...picked, value: null }, ...sites);
   const first: AutoMovieHumanSide = (namedSide ?? picked?.value)!;
   const target: IAutoMovieMotionFrameTarget =
@@ -243,7 +254,10 @@ export function act(
       : undefined;
   if (contactProp !== undefined) {
     const { subject, point: site }: IAutoMovieMotionTargetProp = contactProp;
-    const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+    const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      subject,
+    );
     if (!bound.success) return withContactWarnings(bound, ...sites, picked);
     const grip: IAutoMovieAffordance["grip"] = bound.value.prop.affordances?.find(
       (affordance: IAutoMovieAffordance): boolean => affordance.id === site,
@@ -304,7 +318,9 @@ export function act(
       goal.track = "live";
       goal.delay = 0;
     }
-    const site: IAutoMovieMotionTarget | undefined = side === first ? p.target : p.other;
+    const site: IAutoMovieMotionTarget | undefined = side === first
+      ? p.target
+      : p.other;
     const offset: number =
       still && p.clear === undefined && effector.type === "hand" &&
       (p.effector ?? "palm") === "palm" &&
@@ -321,7 +337,9 @@ export function act(
   const firstGoal: IAutoMovieMotionHumanEffectorGoal = goalOf(first, target);
   const other: IAutoMovieMotionTarget | undefined = p.other;
   const otherGoal: IAutoMovieMotionHumanEffectorGoal | undefined =
-    other === undefined ? undefined : goalOf(second, AutoMovieMotionHumanFrame.relativePoint(context, other));
+    other === undefined
+      ? undefined
+      : goalOf(second, AutoMovieMotionHumanFrame.relativePoint(context, other));
   const siteOf = (
     goal: IAutoMovieMotionHumanEffectorGoal,
   ): IAutoMovieMotionFrameTarget =>
@@ -333,11 +351,21 @@ export function act(
   const lifted: IAutoMovieMotionHumanVariation.IQuantified | null =
     form.lift === 0
       ? null
-      : drawn(context, kind, "lift", AutoMovieMotionHumanFrame.distance(context, "hand", form.lift));
+      : drawn(
+          context,
+          kind,
+          "lift",
+          AutoMovieMotionHumanFrame.distance(context, "hand", form.lift),
+        );
   const slid: IAutoMovieMotionHumanVariation.IQuantified | null =
     form.travel === 0
       ? null
-      : drawn(context, kind, "travel", AutoMovieMotionHumanFrame.distance(context, "hand", form.travel));
+      : drawn(
+          context,
+          kind,
+          "travel",
+          AutoMovieMotionHumanFrame.distance(context, "hand", form.travel),
+        );
   const lift: number = lifted?.value ?? 0;
   const slide: number = slid?.value ?? 0;
   const strokeOf = (
@@ -395,14 +423,19 @@ export function act(
     : lift;
   const raised: IAutoMovieMotionHumanEffectorGoal | undefined =
     partnerContact && lift > 0 && stroke?.type === "between"
-      ? approachHeight === lift ? stroke.to : {
-          ...stroke.to,
-          target: {
-            type: "offset",
-            of: stroke.from.target,
-            transform: { position: { x: 0, y: approachHeight, z: 0 }, rotation: IDENTITY },
-          },
-        }
+      ? approachHeight === lift
+        ? stroke.to
+        : {
+            ...stroke.to,
+            target: {
+              type: "offset",
+              of: stroke.from.target,
+              transform: {
+                position: { x: 0, y: approachHeight, z: 0 },
+                rotation: IDENTITY,
+              },
+            },
+          }
       : undefined;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "lower" | "strokeStart" | "strokeEnd" | "relax", "ready">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -557,28 +590,35 @@ export function act(
   const reach: ReturnType<typeof AutoMovieMotionHumanReach.both> | undefined =
     presenting?.success === false
       ? undefined
-      : otherGoal === undefined ? oneArm(presenting?.value) : AutoMovieMotionHumanReach.both(context, {
-          left: armOf("left", first === "left" ? firstGoal : otherGoal),
-          right: armOf("right", first === "right" ? firstGoal : otherGoal),
-        });
+      : otherGoal === undefined
+        ? oneArm(presenting?.value)
+        : AutoMovieMotionHumanReach.both(context, {
+            left: armOf("left", first === "left" ? firstGoal : otherGoal),
+            right: armOf("right", first === "right" ? firstGoal : otherGoal),
+          });
   function oneArm(
     presentation: IAutoMovieMotionHumanPreparedPart | undefined,
   ): ReturnType<typeof AutoMovieMotionHumanReach.both> {
     const arm: ReturnType<typeof AutoMovieMotionHumanReach.arm> = AutoMovieMotionHumanReach.arm(
-      presentation === undefined ? context : AutoMovieMotionHumanAuthoring.over(context, [presentation]),
+      presentation === undefined
+        ? context
+        : AutoMovieMotionHumanAuthoring.over(context, [presentation]),
       armOf(first, firstGoal),
     );
     if (!arm.success || !traceArm) return arm;
-    return withContactWarnings(AutoMovieMotionHumanReach.trajectory(context, {
-      part: arm.value,
-      side: first,
-      span: {
-        start: phases.time("start"),
-        ready: phases.time("strokeStart"),
-        relax: phases.time("relax"),
-        end: phases.time("end"),
-      },
-    }), arm);
+    return withContactWarnings(
+      AutoMovieMotionHumanReach.trajectory(context, {
+        part: arm.value,
+        side: first,
+        span: {
+          start: phases.time("start"),
+          ready: phases.time("strokeStart"),
+          relax: phases.time("relax"),
+          end: phases.time("end"),
+        },
+      }),
+      arm,
+    );
   }
   const parts: IAutoMovieMotionHumanAuthoring.IPrepareResult["parts"][number][] = [
     ...(presenting === undefined ? [] : [presenting]),

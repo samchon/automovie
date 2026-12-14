@@ -25,7 +25,12 @@ export function custodyPreparePutDownAperture(
   const positions: Map<string, IAutoMovieVector3> = new Map();
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];
-  for (const site of new Set([onto.point, onto.aperture, ...(onto.approach ?? []), ...(onto.insertion ?? [])])) {
+  for (const site of new Set([
+    onto.point,
+    onto.aperture,
+    ...(onto.approach ?? []),
+    ...(onto.insertion ?? []),
+  ])) {
     const read: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
       AutoMovieMotionHumanFrame.prepareAt(context, {
         target: { type: "site", entity: onto.prop, site },
@@ -39,7 +44,8 @@ export function custodyPreparePutDownAperture(
   function offset(site: string): IAutoMovieVector3 {
     return AutoMovieEngineVector3.subtract(positions.get(site)!, seat);
   }
-  const staged: ReturnType<typeof preparePutDownPlan> = withContactWarnings(preparePutDownPlan(
+  const staged: ReturnType<typeof preparePutDownPlan> = withContactWarnings(
+    preparePutDownPlan(
       {
         ...context,
         params: {
@@ -58,10 +64,14 @@ export function custodyPreparePutDownAperture(
         approach: (onto.approach ?? []).map(offset),
         insertion: (onto.insertion ?? []).map(offset),
       },
-    ), { warnings });
+    ),
+    { warnings },
+  );
   if (!staged.success) return staged;
   const prepared: ReturnType<typeof custodyPutDownPlan> = custodyPutDownPlan(
-    context, staged.value, hand,
+    context,
+    staged.value,
+    hand,
   );
   return withContactWarnings(prepared, staged);
 }

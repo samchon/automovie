@@ -76,7 +76,9 @@ export function lowerServiceNetwork(
       shading: "smooth",
     });
     const locate = (finding: IAutoMovieGeometryError): IAutoMovieGeometryError => {
-      const point = /^\$input\.(?:sweep\.)?spine\.points(.*)$/.exec(finding.path);
+      const point = /^\$input\.(?:sweep\.)?spine\.points(.*)$/.exec(
+        finding.path,
+      );
       return {
         ...finding,
         path: point === null

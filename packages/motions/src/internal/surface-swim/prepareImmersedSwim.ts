@@ -4,23 +4,22 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSwimImmersed,
   IAutoMovieMotionHumanWater,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
-import { prepareScalarProgress } from "../phase-clock/prepareScalarProgress";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareFloat as humanWaterPrepareFloat } from "../aquatic-motion/human-water/prepareFloat";
 import { prepareStroke as humanWaterPrepareStroke } from "../aquatic-motion/human-water/prepareStroke";
@@ -28,14 +27,18 @@ import { prepareSum as humanWaterPrepareSum } from "../aquatic-motion/human-wate
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { plan as swimStrokePlan } from "./swim-stroke/plan";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { prepareScalarProgress } from "../phase-clock/prepareScalarProgress";
+import { plan as swimStrokePlan } from "./swim-stroke/plan";
 
 /** Prepare an immersed swim from prescribed shapes and still-water loads. */
 export function prepareImmersedSwim(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const admitted: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["immersed"]);
+  const admitted: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["immersed"],
+  );
   if (!admitted.success) return admitted;
   for (const side of ["left", "right"] as const) {
     const hand: ReturnType<typeof admitHumanEntryFreeHand> =
@@ -47,17 +50,40 @@ export function prepareImmersedSwim(
   const duration: number = params.duration;
   const speed: number = params.speed ?? 0;
   const density: number = water.density ?? AutoMovieEngineMotionHydrodynamics.WATER;
-  const durationRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", duration, {
-    kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "s",
-  });
+  const durationRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "duration",
+    duration,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: Number.MAX_VALUE,
+      open: "minimum",
+      unit: "s",
+    },
+  );
   if (!durationRange.success) return durationRange;
-  const speedRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("speed", speed, {
-    kind: "range", minimum: 0, maximum: stroke === undefined ? Number.MAX_VALUE : 0, unit: "m/s",
-  });
+  const speedRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "speed",
+    speed,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: stroke === undefined ? Number.MAX_VALUE : 0,
+      unit: "m/s",
+    },
+  );
   if (!speedRange.success) return speedRange;
-  const densityRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("water.density", density, {
-    kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "kg/m³",
-  });
+  const densityRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "water.density",
+    density,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: Number.MAX_VALUE,
+      open: "minimum",
+      unit: "kg/m³",
+    },
+  );
   if (!densityRange.success) return densityRange;
 
   const planned: ReturnType<typeof swimStrokePlan> = swimStrokePlan({
@@ -94,14 +120,17 @@ export function prepareImmersedSwim(
       ...shape,
       root: { ...shape.root, y: shape.root.y + lift },
     };
-    return { success: true, value: prepareHumanPlan({
-      end: duration,
-      events: [{ name: "afloat", time: 0 }],
-      contacts: [],
-      hands: ["left", "right"],
-      base: entry.base,
-      posture: speed === 0 ? () => afloat : prepareCoast(afloat, lift),
-    }) };
+    return {
+      success: true,
+      value: prepareHumanPlan({
+        end: duration,
+        events: [{ name: "afloat", time: 0 }],
+        contacts: [],
+        hands: ["left", "right"],
+        base: entry.base,
+        posture: speed === 0 ? () => afloat : prepareCoast(afloat, lift),
+      }),
+    };
   }
 
   const direction: IAutoMovieVector3 = humanFrameForward(shape.yaw);

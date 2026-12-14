@@ -13,24 +13,27 @@ export function prepareRubEyes(
   context: IAutoMovieMotionHumanActionContext,
 ): ReturnType<typeof prepareHumanAuthoringResult> {
   const task = handToFace.plan({
-      ...context,
-      params: {
-        kind: {
-          type: "row",
-          row: {
-            region: "noseBridge",
-            effector: { surface: "indexTip", shape: "point" },
-            kind: "rub",
-            count: 2,
-            hold: 0.2,
-            tangent: "across",
-            head: 10,
-            at: "atEyes",
-          },
+    ...context,
+    params: {
+      kind: {
+        type: "row",
+        row: {
+          region: "noseBridge",
+          effector: { surface: "indexTip", shape: "point" },
+          kind: "rub",
+          count: 2,
+          hold: 0.2,
+          tangent: "across",
+          head: 10,
+          at: "atEyes",
         },
       },
-    });
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(task, context);
+    },
+  });
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    task,
+    context,
+  );
   if (placed.value === null) return noHumanMotionValue(placed);
   const motion: typeof placed.value = placed.value;
   return prepareHumanAuthoringResult(context, {

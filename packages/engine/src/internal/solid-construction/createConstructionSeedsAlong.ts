@@ -8,8 +8,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import { solidFootOf } from "../solid-join/solidFootOf";
+import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
 import { createConstructionSeedsNearest } from "./createConstructionSeedsNearest";
 import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
@@ -48,7 +48,11 @@ export function createConstructionSeedsAlong(
     if (!result.success) failure ??= result;
   }
   for (const s of steps) {
-    const sampled: ReturnType<typeof solidDomainJet> = solidDomainJet(part, s, phase);
+    const sampled: ReturnType<typeof solidDomainJet> = solidDomainJet(
+      part,
+      s,
+      phase,
+    );
     observe(sampled);
     if (!sampled.success) continue;
     const at: IAutoMovieSolidSurface.IJet | null = sampled.value;
@@ -64,15 +68,13 @@ export function createConstructionSeedsAlong(
     let initialMode: "warm-foot" | "cold-foot" | "coarse" =
       guess === null ? "cold-foot" : "warm-foot";
     let initial: [number, number] = start;
-    let sampledFoot = solidFootOf(
-      host,
-      p,
-      start,
-      tolerance,
-    );
+    let sampledFoot = solidFootOf(host, p, start, tolerance);
     observe(sampledFoot);
     if (sampledFoot.value === null && guess !== null) {
-      const cold: ReturnType<typeof createConstructionSeedsNearest> = createConstructionSeedsNearest(host, p);
+      const cold: ReturnType<typeof createConstructionSeedsNearest> = createConstructionSeedsNearest(
+        host,
+        p,
+      );
       observe(cold);
       if (cold.success) {
         initial = cold.value;

@@ -1,12 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTransitBus } from "../../vehicles/AutoMovieArchetypeTransitBus";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { TRANSIT_BUS_AISLE_BAND } from "./TRANSIT_BUS_AISLE_BAND";
 import { TRANSIT_BUS_ARCH_HALF } from "./TRANSIT_BUS_ARCH_HALF";
 import { TRANSIT_BUS_AXLES } from "./TRANSIT_BUS_AXLES";
@@ -36,7 +37,6 @@ import { addTransitBusDoor } from "./addTransitBusDoor";
 import { addTransitBusSeating } from "./addTransitBusSeating";
 import { addTransitBusWall } from "./addTransitBusWall";
 import { addTransitBusWheelHousing } from "./addTransitBusWheelHousing";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Builds a rigid, two-door low-floor city bus for boarding, standing and seated
@@ -51,9 +51,15 @@ export function createTransitBusArchetype(
 > {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTransitBus.Dimension> =
-    new AutoMovieArchetypeDrawSession("transitBus", { aisleWidth: "m" }, seed, {
-      aisleWidth: seed === undefined ? 0.59 : undefined,
-    }, errors);
+    new AutoMovieArchetypeDrawSession(
+      "transitBus",
+      { aisleWidth: "m" },
+      seed,
+      {
+        aisleWidth: seed === undefined ? 0.59 : undefined,
+      },
+      errors,
+    );
   const {
     aisleWidth,
   }: Record<AutoMovieArchetypeTransitBus.Dimension, number> = draw.dimensions({
@@ -270,5 +276,8 @@ export function createTransitBusArchetype(
     width: aisleWidth,
     depth: 2 * (TRANSIT_BUS_END - 0.07),
   });
-  return { success: true, value: builder.build(27_750 * AutoMovieArchetypeUnits.POUND) };
+  return {
+    success: true,
+    value: builder.build(27_750 * AutoMovieArchetypeUnits.POUND),
+  };
 }

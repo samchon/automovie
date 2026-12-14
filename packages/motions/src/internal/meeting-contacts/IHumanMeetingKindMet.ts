@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionMeetingRole } from "@automovie/interface";
 
-import type { IHumanMeetingKindPivot } from "./IHumanMeetingKindPivot";
 import type { IHumanMeetingKindDeclared } from "./IHumanMeetingKindDeclared";
+import type { IHumanMeetingKindPivot } from "./IHumanMeetingKindPivot";
 
 /**
  * A role and what the kind declares of it.

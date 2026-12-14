@@ -17,8 +17,14 @@ export function toolCycles(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanUseTool.IParams,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const plan: ReturnType<typeof motionHumanToolCycles> = motionHumanToolCycles({ ...context, params: props });
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(plan, context);
+  const plan: ReturnType<typeof motionHumanToolCycles> = motionHumanToolCycles({
+    ...context,
+    params: props,
+  });
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    plan,
+    context,
+  );
   if (placed.success) return { ...placed, value: prepareHumanPlan(placed.value) };
   return {
     ...placed,

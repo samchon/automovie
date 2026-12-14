@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineRigidTransform,
@@ -16,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -60,9 +60,13 @@ export function readHeldFrameTarget(
     rotation: bone.worldRotation,
   };
   const item: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
-    readHumanValidation(context, (): IAutoMovieRigidTransform => {
-      return bound.value.frame(context.entry.time);
-    }, context.entry.time - context.offset);
+    readHumanValidation(
+      context,
+      (): IAutoMovieRigidTransform => {
+        return bound.value.frame(context.entry.time);
+      },
+      context.entry.time - context.offset,
+    );
   if (!item.success) return item;
   return {
     success: true,

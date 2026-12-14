@@ -7,8 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { buildPlanarRegionFace } from "../internal/planar-region/buildPlanarRegionFace";
 import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
+import { buildPlanarRegionFace } from "../internal/planar-region/buildPlanarRegionFace";
 import { extrudePlanarRegion } from "../internal/planar-region/extrudePlanarRegion";
 import { extrudeRegionTriangulation } from "../internal/planar-region/extrudeRegionTriangulation";
 import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";

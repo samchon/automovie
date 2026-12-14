@@ -1,7 +1,7 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieErrorRange } from "../errors/IAutoMovieErrorRange";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type {
   IAutoMovieMotionTrajectoryClothoid,
 } from "./IAutoMovieMotionTrajectoryClothoid";

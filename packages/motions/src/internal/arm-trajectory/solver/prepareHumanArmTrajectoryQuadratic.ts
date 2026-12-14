@@ -8,8 +8,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-type Step = IAutoMovieResult<Float64Array, IAutoMovieConstraintError.IQuadratic, null>;
-
 /**
  * Prepare one arm linearisation as a sparse quadratic program.
  *
@@ -74,6 +72,8 @@ export function prepareHumanArmTrajectoryQuadratic(
     return (penalized ??= prepareProgram(model, true))(trust, penalty);
   };
 }
+
+type Step = IAutoMovieResult<Float64Array, IAutoMovieConstraintError.IQuadratic, null>;
 
 /** Bind the sparse structure for a model with or without paid violations. */
 function prepareProgram(

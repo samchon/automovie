@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalCoupledTargetError, IAutoMoviePhysicalCoupledTargetFit, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalCoupledTargetFit,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { reportPhysicalCoupledTargetError } from "../physical-coupled-targets-error/reportPhysicalCoupledTargetError";
 import type { IFitPhysicalCoupledTargetGroupResult } from "./IFitPhysicalCoupledTargetGroupResult";

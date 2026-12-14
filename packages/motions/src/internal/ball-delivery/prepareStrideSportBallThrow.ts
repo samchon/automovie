@@ -1,16 +1,12 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieResult,
 } from "@automovie/interface";
-
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-
-import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -21,12 +17,14 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanStep,
 } from "../../authoring";
+import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 import type { IStrideSportBallThrow } from "./IStrideSportBallThrow";
 import type { Instant } from "./prepare-stride-sport-ball-throw/Instant";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Compose the stride, arm delivery and spherical release on one clock. */
 export function prepareStrideSportBallThrow(
@@ -41,7 +39,10 @@ export function prepareStrideSportBallThrow(
       reason: "the stride delivery supplies its own ground support",
       fix: "place the delivery after a planted stand",
     }, context.entry.time, context.entry.posture.root);
-  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, { prop: ball, side, axis: "ball" });
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    { prop: ball, side, axis: "ball" },
+  );
   if (!held.success) return held;
   const found: ReturnType<typeof readHumanPropBinding> =
     readHumanPropBinding(context, ball);
@@ -58,9 +59,17 @@ export function prepareStrideSportBallThrow(
       reason: "the delivery needs one rigid portable sphere held in the throwing hand alone",
       fix: `enter holding a spherical sports ball solely in the ${side} hand`,
     }, context.entry.time);
-  const velocity: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("speed", speed, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m/s",
-  });
+  const velocity: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "speed",
+    speed,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "m/s",
+    },
+  );
   if (!velocity.success) return velocity;
 
   // Crotin et al. distinguish stride-foot contact, double support and
@@ -75,17 +84,17 @@ export function prepareStrideSportBallThrow(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
-  const planted: ReturnType<typeof AutoMovieMotionHumanStep.lunge<Instant>> = withContactWarnings(AutoMovieMotionHumanStep.lunge(
-    context,
-    {
+  const planted: ReturnType<typeof AutoMovieMotionHumanStep.lunge<Instant>> = withContactWarnings(
+    AutoMovieMotionHumanStep.lunge(context, {
       phases,
       side: side === "right" ? "left" : "right",
       travel: stride,
       start: "stride",
       time: "plant",
       back: "end",
-    },
-  ), clock);
+    }),
+    clock,
+  );
   if (!planted.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: planted, parts: [] });
   const based: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
@@ -112,7 +121,9 @@ export function prepareStrideSportBallThrow(
   if (!through.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: planted, parts: [withContactWarnings(through, released)] });
 
-  const arm: ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> = AutoMovieMotionHumanReach.strike(based, {
+  const arm: ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> = AutoMovieMotionHumanReach.strike(
+    based,
+    {
       phases,
       side,
       limb: `${side}Arm`,
@@ -127,7 +138,8 @@ export function prepareStrideSportBallThrow(
       start: "start",
       time: "release",
       end: "end",
-    });
+    },
+  );
   const reached: typeof arm = withContactWarnings(arm, released, through);
   if (!arm.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: planted, parts: [reached] });

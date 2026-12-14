@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionEvent, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** The `kind: "events"` variant of `Bound`. */
 export interface IBoundEvents {

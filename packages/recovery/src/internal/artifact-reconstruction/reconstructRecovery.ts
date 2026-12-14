@@ -126,13 +126,13 @@ export function reconstructRecovery(
       transform: null,
     });
   const unresolved: IAutoMovieContourLoft64.IResult["unresolved"] =
-    (generated?.unresolved ?? []).filter(
-      (record): boolean => {
-        const address: string | null = relationAddress(record);
-        const reason: string | undefined = address === null ? undefined : delegated.get(address);
-        return reason === undefined || record.reason !== reason;
-      },
-    );
+    (generated?.unresolved ?? []).filter((record): boolean => {
+      const address: string | null = relationAddress(record);
+      const reason: string | undefined = address === null
+        ? undefined
+        : delegated.get(address);
+      return reason === undefined || record.reason !== reason;
+    });
   const contourFindings: IAutoMovieRecoveryError.IGeometry[] = [
     ...(contour.success ? [] : contour.errors),
     ...(contour.warnings ?? []),

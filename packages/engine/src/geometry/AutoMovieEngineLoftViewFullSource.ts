@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieLoftViewFullSource, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftViewFullSource";
 

@@ -14,15 +14,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
+import { holdEntityPlan } from "../nonhuman-transport/holdEntityPlan";
 import type { IResult } from "./prepareVegetationPose-operations/IResult";
 import type { IScene } from "./prepareVegetationPose-operations/IScene";
 import type { ISelectedHinge } from "./prepareVegetationPose-operations/ISelectedHinge";
 import type { ITravel } from "./prepareVegetationPose-operations/ITravel";
 import type { IWorldHinge } from "./prepareVegetationPose-operations/IWorldHinge";
 import { prepareWorldHinge } from "./prepareVegetationPose-operations/prepareWorldHinge";
-import { describePropMotionFinding } from "./prop-motion/describePropMotionFinding";
-import { holdEntityPlan } from "../nonhuman-transport/holdEntityPlan";
 import type { IPropMotionFinding } from "./prop-motion/IPropMotionFinding";
+import { describePropMotionFinding } from "./prop-motion/describePropMotionFinding";
 import { refusePropMotion } from "./prop-motion/refusePropMotion";
 
 /** Prepare the placed hinges, bind their wind responses and hold their ends. */
@@ -41,13 +41,22 @@ export function prepareVegetationPose<Link extends string>(
   branches: readonly AutoMovieMotionProp.IVegetationHinge<Link>[],
 ): IResult<Link, "duplicate" | "non-sibling"> {
   const { entity, placement, start, end, wind } = scene;
-  const act: string = branches.length > 1 ? "vegetationSiblingPose" : "vegetationPose";
+  const act: string = branches.length > 1
+    ? "vegetationSiblingPose"
+    : "vegetationPose";
   function refuse(
     cause: "clock" | "duplicate" | "hinge" | "non-sibling",
     finding: IPropMotionFinding,
     point: IAutoMovieVector3 = placement.position,
   ): IResult<Link, "duplicate" | "non-sibling"> {
-    return refusePropMotion(entity.id, act, holdEntityPlan(entity, placement, start), cause, finding, { filmTime: start, point });
+    return refusePropMotion(
+      entity.id,
+      act,
+      holdEntityPlan(entity, placement, start),
+      cause,
+      finding,
+      { filmTime: start, point },
+    );
   }
   if (end <= start)
     return refuse("clock", {
@@ -159,7 +168,9 @@ export function prepareVegetationPose<Link extends string>(
       describePropMotionFinding(entity.id, act, error.cause, error, { filmTime: start, point: root.position })));
   if (field.value === null) {
     const value = holdEntityPlan(entity, placement, start);
-    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+    return errors.length === 0
+      ? { success: true, value }
+      : { success: false, value, errors };
   }
   const travels: ITravel<Link>[] = [];
   for (const { link, branch, projection, path } of world) {
@@ -168,8 +179,15 @@ export function prepareVegetationPose<Link extends string>(
     if (!bend.success) {
       for (const error of bend.errors) {
         const axis: string = path + error.axis;
-        errors.push(describePropMotionFinding(entity.id, act, error.cause,
-          { ...error, axis, path: `$input.${axis}` }, { filmTime: start, point: branch.base }));
+        errors.push(
+          describePropMotionFinding(
+            entity.id,
+            act,
+            error.cause,
+            { ...error, axis, path: `$input.${axis}` },
+            { filmTime: start, point: branch.base },
+          ),
+        );
       }
     }
     const sway = bend.value;
@@ -209,5 +227,7 @@ export function prepareVegetationPose<Link extends string>(
     }),
     rate: (): null => null,
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

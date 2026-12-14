@@ -65,7 +65,10 @@ export function planNamedCrossing(
     subjects: readonly string[],
     source: Pick<ReturnType<typeof planNamedCrossing>, "warnings">,
   ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
-    const clearance: ReturnType<typeof prepareCrossingClearance> = prepareCrossingClearance(context, subjects);
+    const clearance: ReturnType<typeof prepareCrossingClearance> = prepareCrossingClearance(
+      context,
+      subjects,
+    );
     if (!clearance.success) return withContactWarnings(clearance, source);
     const checked: ReturnType<typeof clearance.value> = clearance.value(plan);
     const result: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> = checked.success

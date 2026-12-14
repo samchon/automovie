@@ -1,30 +1,22 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTrim,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTrim } from "../../geometry/AutoMovieEngineSolidTrim";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "../../geometry/AutoMovieEngineSplineCurve";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidFootOf } from "../solid-join/solidFootOf";
 import { solidRibbonOf } from "../solid-join/solidRibbonOf";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
 import { SOLID_TRIM_DENSITY } from "./SOLID_TRIM_DENSITY";
 import { solidTrimSelfCrossing } from "./solidTrimSelfCrossing";
-
-/** Point and normalized transverse direction of the trim on its chart. */
-interface ITrimDirection {
-  u: number;
-  v: number;
-  du: number;
-  dv: number;
-}
 
 export function solidTrimCreate(
   surface: IAutoMovieSolidSurface,
@@ -209,4 +201,12 @@ export function solidTrimCreate(
     diagnostics,
     ...(warnings.length === 0 ? {} : { warnings }),
   };
+}
+
+/** Point and normalized transverse direction of the trim on its chart. */
+interface ITrimDirection {
+  u: number;
+  v: number;
+  du: number;
+  dv: number;
 }

@@ -1,10 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanHostageHold,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,6 +14,7 @@ import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { walkOrigin } from "../step-authoring/prepare-step-locomotion/walkOrigin";
 
 /**
@@ -25,39 +25,54 @@ export function hostageHeld(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IHeld>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
   const { partner, of } = context.params;
-  const hold: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> = AutoMovieMotionHumanMeeting.wait(context, { partner: of, event: "held", delay: 0 });
+  const hold: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> = AutoMovieMotionHumanMeeting.wait(
+    context,
+    { partner: of, event: "held", delay: 0 },
+  );
   if (!hold.success) return hold;
-  const release: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> = AutoMovieMotionHumanMeeting.wait(context, { partner: of, event: "loosed", delay: 0 });
+  const release: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> = AutoMovieMotionHumanMeeting.wait(
+    context,
+    { partner: of, event: "loosed", delay: 0 },
+  );
   if (!release.success) return release;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"waiting" | "held" | "loosed">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      {
-        name: "waiting",
-        length: {
-          type: "at",
-          time: hold.value,
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"waiting" | "held" | "loosed">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        {
+          name: "waiting",
+          length: {
+            type: "at",
+            time: hold.value,
+          },
+          still: true,
+          event: false,
         },
-        still: true,
-        event: false,
-      },
-      {
-        name: "held",
-        length: {
-          type: "at",
-          time: release.value,
+        {
+          name: "held",
+          length: {
+            type: "at",
+            time: release.value,
+          },
         },
-      },
-      { name: "loosed", length: 0.5 },
-    ],
-  });
+        { name: "loosed", length: 0.5 },
+      ],
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "waiting" | "held" | "loosed" | "end"> = clock.value;
-  const readLeft: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> = AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: { type: "link", entity: partner, link: "leftFoot" },
-  });
-  const readRight: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> = AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: { type: "link", entity: partner, link: "rightFoot" },
-  });
+  const readLeft: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    {
+      target: { type: "link", entity: partner, link: "leftFoot" },
+    },
+  );
+  const readRight: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    {
+      target: { type: "link", entity: partner, link: "rightFoot" },
+    },
+  );
   const held: number = phases.time("held");
   const loosed: number = phases.time("loosed");
   const left: ReturnType<typeof readLeft> = readLeft(held);
@@ -73,10 +88,16 @@ export function hostageHeld(
       ],
     }, clock, left, right, lastLeft, lastRight);
   const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(lastLeft.value.position, lastRight.value.position),
-      AutoMovieEngineVector3.add(left.value.position, right.value.position),
-    ), 0.5),
+    AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.add(
+          lastLeft.value.position,
+          lastRight.value.position,
+        ),
+        AutoMovieEngineVector3.add(left.value.position, right.value.position),
+      ),
+      0.5,
+    ),
   );
   const travel: number = AutoMovieEngineVector3.length(displacement);
   const support: Parameters<typeof prepareHumanSupportedAction>[2] =
@@ -100,11 +121,17 @@ export function hostageHeld(
             start: "held",
             end: "loosed",
           });
-  return prepareHumanSupportedAction(context, phases, withContactWarnings(support, clock, left, right, lastLeft, lastRight), (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    interrupts: {},
+  return prepareHumanSupportedAction(
+    context,
     phases,
-    base,
-    parts: [],
-    decisive: "held",
-  }));
+    withContactWarnings(support, clock, left, right, lastLeft, lastRight),
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        interrupts: {},
+        phases,
+        base,
+        parts: [],
+        decisive: "held",
+      }),
+  );
 }

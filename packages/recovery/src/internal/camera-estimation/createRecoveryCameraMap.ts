@@ -147,7 +147,11 @@ export function createRecoveryCameraMap(
   );
   const candidates: ICreateRecoveryCameraMapCandidate[] = [];
   for (let at: number = 0; at < linked.tracks.length; at++) {
-    const polled: ReturnType<typeof checkpoint> = checkpoint("seed-landmarks", at, linked.tracks.length);
+    const polled: ReturnType<typeof checkpoint> = checkpoint(
+      "seed-landmarks",
+      at,
+      linked.tracks.length,
+    );
     if (polled?.success === false) return { ...polled, value: result };
     const track: (typeof linked.tracks)[number] = linked.tracks[at]!;
     const first: (typeof track.observations)[number] | undefined =
@@ -297,7 +301,9 @@ export function createRecoveryCameraMap(
       (): undefined => undefined,
     );
     if (!fitted.success) {
-      result.refusalReasons.push(...fitted.errors.map(({ reason }): string => reason));
+      result.refusalReasons.push(
+        ...fitted.errors.map(({ reason }): string => reason),
+      );
       return { ...fitted, value: result };
     }
     joint = fitted.value;
@@ -312,7 +318,11 @@ export function createRecoveryCameraMap(
     return { success: true, value: result };
   }
   result.joint = joint.report;
-  const fitted: ReturnType<typeof checkpoint> = checkpoint("joint-refinement", 1, 1);
+  const fitted: ReturnType<typeof checkpoint> = checkpoint(
+    "joint-refinement",
+    1,
+    1,
+  );
   if (fitted?.success === false) return { ...fitted, value: result };
   if (!joint.report.converged)
     result.refusalReasons.push("joint-not-converged");

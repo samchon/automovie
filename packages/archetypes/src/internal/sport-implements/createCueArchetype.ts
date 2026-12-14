@@ -1,18 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCue } from "../../sport/AutoMovieArchetypeCue";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CUE_BANDS } from "./CUE_BANDS";
 import { CUE_BUTTS } from "./CUE_BUTTS";
 import { CUE_SHAFTS } from "./CUE_SHAFTS";
 import { CUE_UNITS } from "./CUE_UNITS";
 import type { ICueButtModel } from "./ICueButtModel";
 import type { ICueShaft } from "./ICueShaft";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A two-piece pool cue lying on the floor along `X`, its tip toward `+X`. */
 export function createCueArchetype(

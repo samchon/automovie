@@ -23,10 +23,7 @@ export function whole(
   chain: IAutoMovieLoftChain,
   s: number,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
-  const cap: ReturnType<typeof capPhase> = capPhase(
-    chain,
-    s,
-  );
+  const cap: ReturnType<typeof capPhase> = capPhase(chain, s);
   if (!cap.success) return cap;
   const capRead = cap.value;
   if (capRead !== null)
@@ -34,7 +31,10 @@ export function whole(
       const at: ReturnType<typeof capRead> = capRead(t);
       return at.success ? { ...at, value: at.value.p } : at;
     } };
-  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, s);
+  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
+    chain,
+    s,
+  );
   if (!admitted.success) return admitted;
   const source: ReturnType<typeof sectionPhase> = sectionPhase(chain, s);
   if (!source.success) return source;

@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitPhaseDuration } from "./admitPhaseDuration";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { admitPhaseDuration } from "./admitPhaseDuration";
 
 /**
  * Resolve a body's scaled phase length before laying out the clock.
@@ -46,5 +46,8 @@ export function readScaledPhaseLength(
     length.by === "legLength"
       ? measure.thigh + measure.shank
       : measure[length.by];
-  return { ...duration, value: duration.value * Math.sqrt(size / length.reference) };
+  return {
+    ...duration,
+    value: duration.value * Math.sqrt(size / length.reference),
+  };
 }

@@ -32,5 +32,8 @@ export function measureHumanReachRemoveClosedCollar(
   const clear: number = opening + humanTimingTransport(
     AutoMovieEngineVector3.distance(route.seated.position, route.raised.position),
   );
-  return { ...fitted, value: { opening, clear, end: clear + HUMAN_TIMING_PAUSES.brief } };
+  return {
+    ...fitted,
+    value: { opening, clear, end: clear + HUMAN_TIMING_PAUSES.brief },
+  };
 }

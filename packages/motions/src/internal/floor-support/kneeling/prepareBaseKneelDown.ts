@@ -9,19 +9,19 @@ import type {
 
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
-import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { admitExpectedHumanBase } from "../../entry-support/expectHumanBase";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBaseKneelPalm } from "../../material-contact/geometry/prepareBaseKneelPalm";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IBasePhaseKey } from "../../phase-clock/IBasePhaseKey";
 import { prepareBasePhaseSupport } from "../../phase-clock/prepareBasePhaseSupport";
 import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
 import { kneelThighHands } from "./kneelThighHands";
 import { planKneel } from "./planKneel";
 import { prepareBaseKneelRise } from "./prepareBaseKneelRise";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Place the descent or a supported half-kneel rise on the authored clock. */
 export function prepareBaseKneelDown<Instant extends string>(
@@ -32,11 +32,15 @@ export function prepareBaseKneelDown<Instant extends string>(
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedPart | null
 > {
-  const entry = admitExpectedHumanBase(context, props.rise === true ? "kneeling" : "standing");
+  const entry = admitExpectedHumanBase(
+    context,
+    props.rise === true ? "kneeling" : "standing",
+  );
   if (!entry.success) return entry;
   const { phases, times, knees, lead = "right", hands = "free", on } = props;
   const timing = readHumanValidation(context, () => ({
-    contact: phases.time(times.contact), settled: phases.time(times.settled),
+    contact: phases.time(times.contact),
+    settled: phases.time(times.settled),
   }));
   if (!timing.success) return timing;
   const { contact, settled } = timing.value;
@@ -82,11 +86,19 @@ export function prepareBaseKneelDown<Instant extends string>(
   if (!supports.success) return supports;
   const preparePalm: ReturnType<typeof prepareBaseKneelPalm> | undefined =
     hands === "floor" && props.palm !== undefined
-      ? prepareBaseKneelPalm(context, props, props.palm, settled, supports.value)
+      ? prepareBaseKneelPalm(
+          context,
+          props,
+          props.palm,
+          settled,
+          supports.value,
+        )
       : undefined;
   if (preparePalm?.success === false) return withContactWarnings(preparePalm, supports);
   const target: ReturnType<ReturnType<typeof context.prepareAim>> | undefined =
-    on === undefined ? undefined : context.prepareAim(on)(context.offset + contact);
+    on === undefined
+      ? undefined
+      : context.prepareAim(on)(context.offset + contact);
   if (target?.success === false) return withContactWarnings(target, supports, preparePalm);
   // The single-knee pose settles on contact. A later authored settled mark
   // lies on its hold, while the two-knee settled mark lands the second knee.
@@ -109,7 +121,10 @@ export function prepareBaseKneelDown<Instant extends string>(
             }),
       },
   }, hands === "thigh" ? "thigh" : "free"), supports, preparePalm, target);
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(planned, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    planned,
+    context,
+  );
   if (!placed.success)
     return { ...placed, value: placed.value === null ? null : prepareHumanPlan(placed.value) };
   const source: IHumanPlan = placed.value;
@@ -144,23 +159,28 @@ export function prepareBaseKneelDown<Instant extends string>(
   if (!retimed.success) return withContactWarnings(retimed, placed);
   const descent: IAutoMovieMotionHumanPreparedPart = retimed.value;
   if (preparePalm !== undefined) {
-    const palm: ReturnType<typeof preparePalm.value> = preparePalm.value(descent);
+    const palm: ReturnType<typeof preparePalm.value> = preparePalm.value(
+      descent,
+    );
     return withContactWarnings(palm, placed, retimed);
   }
   if (knees !== "one" || hands !== "free" || context.carrier !== undefined)
     return withContactWarnings(retimed, placed);
   // Keep the descent identifiable when it becomes the next action's entry.
-  return withContactWarnings({
-    ...retimed,
-    value: {
-      ...descent,
-      tracks: descent.tracks.map((track) =>
-        track.type === "posture"
-          ? { ...track, name: HALF_KNEEL_DESCENT_TRACK }
-          : track.type === "goals"
-            ? { ...track, of: HALF_KNEEL_DESCENT_TRACK }
-            : track,
-      ),
+  return withContactWarnings(
+    {
+      ...retimed,
+      value: {
+        ...descent,
+        tracks: descent.tracks.map((track) =>
+          track.type === "posture"
+            ? { ...track, name: HALF_KNEEL_DESCENT_TRACK }
+            : track.type === "goals"
+              ? { ...track, of: HALF_KNEEL_DESCENT_TRACK }
+              : track,
+        ),
+      },
     },
-  }, placed);
+    placed,
+  );
 }

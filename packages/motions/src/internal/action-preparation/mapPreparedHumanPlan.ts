@@ -7,7 +7,11 @@ export function mapPreparedHumanPlan(
   plan: IAutoMovieMotionHumanActionPlan,
   transform: (value: IAutoMovieMotionHumanActionPlan) => IAutoMovieMotionHumanActionPlan,
 ): ReturnType<typeof readPreparedHumanPlan> {
-  const settled: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(plan);
+  const settled: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+    plan,
+  );
   if (settled.success) return { ...settled, value: transform(settled.value) };
-  return settled.value === null ? settled : { ...settled, value: transform(settled.value) };
+  return settled.value === null
+    ? settled
+    : { ...settled, value: transform(settled.value) };
 }

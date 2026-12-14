@@ -53,6 +53,9 @@ export function prepareBraceArms(
     );
 
   return planned.success
-    ? { ...planned, value: gestureHandsPrepareWritten(["left", "right"], planned.value) }
+    ? {
+        ...planned,
+        value: gestureHandsPrepareWritten(["left", "right"], planned.value),
+      }
     : planned;
 }

@@ -1,24 +1,25 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { humanForceExchangeSustained } from "../force-exchange/humanForceExchangeSustained";
 import type { IHumanForceExchangeStance } from "../force-exchange/IHumanForceExchangeStance";
+import { humanForceExchangeSustained } from "../force-exchange/humanForceExchangeSustained";
 import { prepareHumanForceExchangeEdge } from "../force-exchange/prepareHumanForceExchangeEdge";
 import { prepareHumanForceExchangePartner } from "../force-exchange/prepareHumanForceExchangePartner";
-import { solveHumanForceBreakingLoad } from "./solveHumanForceBreakingLoad";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { normalizeHumanHorizontalPull } from "./normalizeHumanHorizontalPull";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IPull } from "./prepare-authored-human-pull/IPull";
 import type { IUnbalance } from "./prepare-authored-human-pull/IUnbalance";
+import { solveHumanForceBreakingLoad } from "./solveHumanForceBreakingLoad";
 
 /** A pull through grips on a partner, with the puller's lean that meets it. */
 export function prepareAuthoredHumanPull<Instant extends string>(
@@ -71,12 +72,17 @@ export function prepareAuthoredHumanPull<Instant extends string>(
       )(context.offset + start), start);
     if (!stance.success) return stance;
     const partner: IHumanForceExchangeStance = stance.value;
-    const load: ReturnType<typeof solveHumanForceBreakingLoad> = solveHumanForceBreakingLoad({
-      mass: partner.model.mass,
-      frequency: partner.frequency,
-      edge: prepareHumanForceExchangeEdge(partner.centre, partner.base)(direction),
-      duration: end - start,
-    }, context.offset + start);
+    const load: ReturnType<typeof solveHumanForceBreakingLoad> = solveHumanForceBreakingLoad(
+      {
+        mass: partner.model.mass,
+        frequency: partner.frequency,
+        edge: prepareHumanForceExchangeEdge(partner.centre, partner.base)(
+          direction,
+        ),
+        duration: end - start,
+      },
+      context.offset + start,
+    );
     if (!load.success) return load;
     force = load.value;
   }
@@ -92,17 +98,20 @@ export function prepareAuthoredHumanPull<Instant extends string>(
       end: props.end,
     });
   if (!lean.success) return lean;
-  return { ...lean, value: joinHumanParts([
-    lean.value,
-    prepareHumanPart({
-      forces: humanForceExchangeSustained({
-        subject: props.subject,
-        sites: props.sites,
-        direction,
-        force,
-        start,
-        end,
+  return {
+    ...lean,
+    value: joinHumanParts([
+      lean.value,
+      prepareHumanPart({
+        forces: humanForceExchangeSustained({
+          subject: props.subject,
+          sites: props.sites,
+          direction,
+          force,
+          start,
+          end,
+        }),
       }),
-    }),
-  ]) };
+    ]),
+  };
 }

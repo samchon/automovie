@@ -13,8 +13,13 @@ export function readTimingQuadrupedGaitArchetype(
   const prepared: ReturnType<typeof prepareTimingQuadrupedGaitArchetype> =
     prepareTimingQuadrupedGaitArchetype(species, gait, tempo, withers);
   if (!prepared.success) return prepared;
-  const result: ReturnType<AutoMovieArchetypeQuadrupedGait.TimingReader> = prepared.value(speed);
+  const result: ReturnType<AutoMovieArchetypeQuadrupedGait.TimingReader> = prepared.value(
+    speed,
+  );
   return prepared.warnings === undefined
     ? result
-    : { ...result, warnings: [...prepared.warnings, ...(result.warnings ?? [])] };
+    : {
+        ...result,
+        warnings: [...prepared.warnings, ...(result.warnings ?? [])],
+      };
 }

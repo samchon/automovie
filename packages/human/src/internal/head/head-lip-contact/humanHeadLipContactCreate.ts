@@ -1,4 +1,3 @@
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import {
   AutoMovieEngineConstruction,
   AutoMovieEngineLoftSectionNative,
@@ -6,13 +5,15 @@ import {
   AutoMovieEngineLoftViewSource,
 } from "@automovie/engine";
 import type {
-  IAutoMovieLoftSectionPhase,
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadLipContact,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**
@@ -78,7 +79,9 @@ export function humanHeadLipContactCreate(
         : target === upper
           ? Math.PI / 2
           : (low + high) / 2;
-    const local: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(inputs))(phase);
+    const local: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(inputs))(
+      phase,
+    );
     const first: number = local.t[0] / local.t[1];
     const second: number =
       (local.tt[0] * local.t[1] - local.t[0] * local.tt[1]) / local.t[1] ** 3;

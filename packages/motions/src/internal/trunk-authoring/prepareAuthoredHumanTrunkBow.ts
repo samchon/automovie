@@ -7,18 +7,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
-
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
-import { prepareHumanTrunkStanceKeys } from "./prepareHumanTrunkStanceKeys";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareHumanTrunkPosePelvisRoom } from "../trunk-pose/prepareHumanTrunkPosePelvisRoom";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareHumanTrunkInfluence } from "./prepareHumanTrunkInfluence";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanTrunkStanceKeys } from "./prepareHumanTrunkStanceKeys";
+import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
 
 /**
  * Bows from the hips: the body above the hip joints pitches forward about
@@ -95,7 +94,12 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
     );
   if (!keys.success) return withContactWarnings(keys, timed, initial);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-    tracks: prepareHumanChange(context, keys.value, influence.start, influence.end),
+    tracks: prepareHumanChange(
+      context,
+      keys.value,
+      influence.start,
+      influence.end,
+    ),
     variations,
   });
   return withContactWarnings({ success: true, value }, timed, initial, keys);

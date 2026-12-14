@@ -21,6 +21,7 @@ import type {
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareRested as seatedHandsPrepareRested } from "../body-kinematics/seated-hands/prepareRested";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import { ZERO_TUPLE as ZERO } from "../reference-frames/ZERO_TUPLE";
 import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
@@ -29,7 +30,6 @@ import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPos
 import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
 import { SEATED_LEAN as PICK_UP_POSTURE_SEATED_LEAN } from "./pick-up-posture/SEATED_LEAN";
 import { SEATED_REACH as PICK_UP_POSTURE_SEATED_REACH } from "./pick-up-posture/SEATED_REACH";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines

@@ -16,13 +16,12 @@ export function humanBodyPreparationLoft(
   const retained: IAutoMovieHumanSourceRealization | undefined =
     context.rawSources?.get(name);
   if (retained !== undefined) return { success: true, value: retained };
-  const definition = humanBodyPreparationOriginal(
-    context,
-    name,
-  );
+  const definition = humanBodyPreparationOriginal(context, name);
   if (!definition.success) return definition;
   return {
     success: true,
-    value: definition.value === null ? null : humanSiteViewPartLoft(definition.value),
+    value: definition.value === null
+      ? null
+      : humanSiteViewPartLoft(definition.value),
   };
 }

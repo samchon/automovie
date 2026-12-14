@@ -22,6 +22,7 @@ export function readBalanceWindow(
   const request: ReturnType<typeof shift> = shift(params, law);
   if (!request.success) return request;
   return withContactWarnings(
-    prepareWindow(request.value, offset, timing, resolve, clockEvents), request,
+    prepareWindow(request.value, offset, timing, resolve, clockEvents),
+    request,
   );
 }

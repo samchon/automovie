@@ -248,7 +248,10 @@ export function prepareTrackPhysicalBalanceTargets(
         })
       : undefined;
       const candidates: IAutoMoviePlanPhysicalSupportTargets.IResult[] = [];
-      for (const seed of [...(lifting && warm ? [] : [undefined]), ...(warm ? [warm] : [])]) {
+      for (const seed of [
+        ...(lifting && warm ? [] : [undefined]),
+        ...(warm ? [warm] : []),
+      ]) {
         const attempt = fit(seed);
         if (!attempt.success) return { ...attempt, value: null };
         candidates.push(attempt.value);
@@ -275,16 +278,16 @@ export function prepareTrackPhysicalBalanceTargets(
         endpoints[liftedLimb.bone] &&
         targets[liftedLimb.bone]
       ) {
-        const swing = entry.pose({
+          const swing = entry.pose({
             base: chosen[liftedJoint.parent]!,
             seed: warm,
             authored: targets,
             goal: endpoints[liftedLimb.bone]!,
             rotation: targets[liftedLimb.bone]!.rotation,
-        });
-        if (!swing.success) return { ...swing, value: null };
-        chosen = { ...chosen, ...swing.value.targets };
-      }
+          });
+          if (!swing.success) return { ...swing, value: null };
+          chosen = { ...chosen, ...swing.value.targets };
+        }
       }
     // A lifted swing's chain starts its references where its joints stand at
     // lift-off and is drawn toward the fit over the fade

@@ -11,7 +11,9 @@ export function createArchetypeError(props: IArchetypeErrorInput): IAutoMovieArc
     domain: "archetype",
     severity: "error",
     path: props.path ?? props.axis,
-    expected: feasible === null ? props.reason : describeArchetypeFeasibility(feasible),
+    expected: feasible === null
+      ? props.reason
+      : describeArchetypeFeasibility(feasible),
     feasible,
   };
 }

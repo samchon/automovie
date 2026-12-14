@@ -42,12 +42,22 @@ export function footPivot<Instant extends string>(
     }], 0, context.entry.feet[props.side].ankle);
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
-  const window: ReturnType<typeof forward> = forward(context, props.end, start, end);
+  const window: ReturnType<typeof forward> = forward(
+    context,
+    props.end,
+    start,
+    end,
+  );
   if (!window.success) return window;
   const back: number | undefined =
     props.back === undefined ? undefined : props.phases.time(props.back);
   if (back !== undefined) {
-    const returns: ReturnType<typeof forward> = forward(context, props.back!, end, back);
+    const returns: ReturnType<typeof forward> = forward(
+      context,
+      props.back!,
+      end,
+      back,
+    );
     if (!returns.success) return returns;
   }
   // The heel rises over the ball only: a heel pivot keeps the heel down.

@@ -6,10 +6,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { ISpan } from "./read-human-affordance-span/ISpan";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { ISpan } from "./read-human-affordance-span/ISpan";
 
 /** Read distance along a named affordance from its centre in metres. */
 export function readHumanAffordanceSpan(
@@ -18,11 +18,21 @@ export function readHumanAffordanceSpan(
   id: string,
   share: number,
 ): IAutoMovieResult<ISpan, IAutoMovieMotionError, null> {
-  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("site.along", share, {
-    kind: "range", minimum: -0.5, maximum: 0.5, unit: "",
-  });
+  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "site.along",
+    share,
+    {
+      kind: "range",
+      minimum: -0.5,
+      maximum: 0.5,
+      unit: "",
+    },
+  );
   if (!admitted.success) return admitted;
-  const prepared: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const prepared: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!prepared.success) return prepared;
   const read: IAutoMovieMotionHumanPropReader = prepared.value;
   const found: IAutoMovieAffordance | undefined = (
@@ -45,5 +55,8 @@ export function readHumanAffordanceSpan(
       reason: `${subject} declares no contact named ${id} with a length to lie along`,
       fix: "name a contact of the prop that has a length, or state the site as an offset",
     });
-  return { ...prepared, value: { read, found, distance: admitted.value * found.length } };
+  return {
+    ...prepared,
+    value: { read, found, distance: admitted.value * found.length },
+  };
 }

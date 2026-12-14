@@ -21,10 +21,6 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CROSSBOW_POSES } from "./CROSSBOW_POSES";
 import { crossbowEyeFrame } from "./crossbowEyeFrame";
 
-const SHOOT_PRESS_SECONDS: number = 0.12;
-const SHOOT_RECOIL_SECONDS: number = 0.08;
-const SHOOT_RECOVER_SECONDS: number = 0.25;
-
 /**
  * Loose a bolt from an aimed crossbow in hand: press through `break`, absorb
  * the stock's recoil rise at `risen`, settle back on the line of aim, and
@@ -141,3 +137,7 @@ export function crossbowShoot(
     yields: ["head", `${supportSide}Arm`, `${supportSide}Hand`],
   });
 }
+const SHOOT_PRESS_SECONDS: number = 0.12;
+const SHOOT_RECOIL_SECONDS: number = 0.08;
+
+const SHOOT_RECOVER_SECONDS: number = 0.25;

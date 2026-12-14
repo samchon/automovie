@@ -2,7 +2,10 @@ import type {
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError, type VehicleDriveRefusal } from "../refuseVehicleDrive";
+import {
+  refuseVehicleDriveError,
+  type VehicleDriveRefusal,
+} from "../refuseVehicleDrive";
 
 /**
  * A bend tighter than the root's distance to the axle the turn centre lies

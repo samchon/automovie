@@ -81,11 +81,10 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
     sideHandles: true,
   });
   assert(box.success && box.value !== null);
-  const carton = AutoMovieMotionHumanObject.prop(
-    "carton",
-    box.value,
-    { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
-  );
+  const carton = AutoMovieMotionHumanObject.prop("carton", box.value, {
+    at: { x: 0, y: 0.8, z: 0.45 },
+    yaw: 0,
+  });
   const bounded = prepareExchange({ body, carton, widen: false });
   const wide = prepareExchange({ body, carton });
   const observed = transferWitness(bounded);
@@ -158,8 +157,14 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
         wide.site("carton", own)(middle);
       const far: ReturnType<ReturnType<typeof wide.site>> =
         wide.site("carton", other)(middle);
-      assert.ok(near.success, near.success ? undefined : JSON.stringify(near.errors));
-      assert.ok(far.success, far.success ? undefined : JSON.stringify(far.errors));
+      assert.ok(
+        near.success,
+        near.success ? undefined : JSON.stringify(near.errors),
+      );
+      assert.ok(
+        far.success,
+        far.success ? undefined : JSON.stringify(far.errors),
+      );
       assert.ok(
         AutoMovieEngineVector3.distance(socket, near.value.position) <
           AutoMovieEngineVector3.distance(socket, far.value.position),
@@ -226,18 +231,32 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
     assert.throws(() => lift.measure("."), reason);
   }
   const independent = prepareIndependentSetup(body);
-  assert.ok(!independent.success, "the invalid hold must refuse the independent setup");
+  assert.ok(
+    !independent.success,
+    "the invalid hold must refuse the independent setup",
+  );
   const refusal = independent.errors[0];
   assert.ok(refusal, "the refusal identifies the invalid hold");
-  assert.deepEqual([refusal.kind, refusal.axis, refusal.severity], [
-    "parameter", "hold", "error",
-  ]);
-  assert.deepEqual([refusal.performer, refusal.act, refusal.instance, refusal.value], [
-    "extra", "stand", 1, -1,
-  ]);
-  assert.ok(refusal.fix.trim().length > 0, "the hold refusal tells the author how to correct it");
-  assert.deepEqual(independent.value.segments("extra"), [], "the refused stand never plays");
-  const hips = independent.value.bones("extra")(0)[AutoMovieEngineBoneIndex.hips];
+  assert.deepEqual(
+    [refusal.kind, refusal.axis, refusal.severity],
+    ["parameter", "hold", "error"],
+  );
+  assert.deepEqual(
+    [refusal.performer, refusal.act, refusal.instance, refusal.value],
+    ["extra", "stand", 1, -1],
+  );
+  assert.ok(
+    refusal.fix.trim().length > 0,
+    "the hold refusal tells the author how to correct it",
+  );
+  assert.deepEqual(
+    independent.value.segments("extra"),
+    [],
+    "the refused stand never plays",
+  );
+  const hips = independent.value.bones("extra")(
+    0,
+  )[AutoMovieEngineBoneIndex.hips];
   assert.ok(hips, "the fallback still resolves the standing performer");
   assert.ok(
     hips.worldPosition.y > 0 && Object.values(hips.worldPosition).every(Number.isFinite),

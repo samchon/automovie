@@ -11,21 +11,21 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HUMAN_MEETING_LINK_COMMAND } from "./HUMAN_MEETING_LINK_COMMAND";
 import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
 import type { IHumanMeetingLinkKey } from "./IHumanMeetingLinkKey";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Fit and verify the wrist at the boundaries and authored interior keys. */
 export function fitHumanMeetingLinkHand(
@@ -53,12 +53,15 @@ export function fitHumanMeetingLinkHand(
   );
   const fitted: IHumanLimbKey[] = [];
   for (const [index, { time, pose, frames, bones }] of keys.entries()) {
-      const frame: IAutoMovieRigidTransform = frames[site]!;
-      const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+    const frame: IAutoMovieRigidTransform = frames[site]!;
+    const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
         AutoMovieEngineRigidTransform.preparePoint(frame);
-      const target: IAutoMovieVector3 = place(point);
-      const distance: number = AutoMovieEngineVector3.distance(bones[upper]!.worldPosition, target);
-      if (distance > reach)
+    const target: IAutoMovieVector3 = place(point);
+    const distance: number = AutoMovieEngineVector3.distance(
+      bones[upper]!.worldPosition,
+      target,
+    );
+    if (distance > reach)
         return refuseHumanMotion({
           kind: "reach",
           axis: hand.axis,
@@ -67,20 +70,20 @@ export function fitHumanMeetingLinkHand(
           reason: `the ${side} wrist exceeds its reach margin at ${time} s`,
           fix: "bring the partner's region nearer the holding arm",
         }, context.offset + time, target);
-      fitted.push({
-        type: index === 0 || index === keys.length - 1 ? "stop" : "pass",
-        time,
-        pose,
-        frame,
-        goal: {
-          point,
-          rotation,
-          bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
-            bones[lower]!.worldPosition,
-          ),
-          reach: "exact",
-        },
-      });
+    fitted.push({
+      type: index === 0 || index === keys.length - 1 ? "stop" : "pass",
+      time,
+      pose,
+      frame,
+      goal: {
+        point,
+        rotation,
+        bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+          bones[lower]!.worldPosition,
+        ),
+        reach: "exact",
+      },
+    });
   }
   const readHand: ReturnType<typeof preparePoseBones> =
     preparePoseBones(context.body, [hand.bone]);
@@ -123,7 +126,10 @@ export function fitHumanMeetingLinkHand(
       const surfacePoint: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
         AutoMovieEngineRigidTransform.bone(handBone),
       )(hand.local);
-      const gap: number = AutoMovieEngineVector3.distance(surfacePoint, frame.position);
+      const gap: number = AutoMovieEngineVector3.distance(
+        surfacePoint,
+        frame.position,
+      );
       if (gap <= touch) continue;
       if (worst === undefined) worst = { time, gap, point: surfacePoint };
       if ((index > 0 || hand.kind === "grip") && attempt < maxRecenter) {

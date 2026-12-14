@@ -1,13 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeDeck } from "../../vehicles/AutoMovieArchetypeDeck";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
 import { DECK_BANDS } from "./DECK_BANDS";
@@ -15,7 +16,6 @@ import { DECK_PAINT } from "./DECK_PAINT";
 import { DECK_PLATE } from "./DECK_PLATE";
 import { DECK_RAIL_PAINT } from "./DECK_RAIL_PAINT";
 import { DECK_UNITS } from "./DECK_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A stretch of a ship's flush weather deck between its two sides, with a

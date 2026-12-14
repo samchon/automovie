@@ -1,13 +1,14 @@
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import {
   AutoMovieEngineLoftSectionNative,
   AutoMovieEngineLoftViewRead,
 } from "@automovie/engine";
 import type {
-  IAutoMovieLoftSectionPhase,
   IAutoMovieHumanHeadDomeHost,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftSectionPhase,
 } from "@automovie/interface";
+
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**

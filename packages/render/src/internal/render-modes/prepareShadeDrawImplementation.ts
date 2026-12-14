@@ -1,12 +1,12 @@
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { IPoseCoco18Scratch } from "./IPoseCoco18Scratch";
+import type { IRelativeDepthScratch } from "./IRelativeDepthScratch";
 import { createPoseCoco18Scratch } from "./createPoseCoco18Scratch";
 import { createRelativeDepthScratch } from "./createRelativeDepthScratch";
 import { disposePoseCoco18Scratch } from "./disposePoseCoco18Scratch";
 import { disposeRelativeDepthScratch } from "./disposeRelativeDepthScratch";
 import { drawPoseCoco18Pass } from "./drawPoseCoco18Pass";
 import { drawRelativeDepthPass } from "./drawRelativeDepthPass";
-import type { IPoseCoco18Scratch } from "./IPoseCoco18Scratch";
-import type { IRelativeDepthScratch } from "./IRelativeDepthScratch";
 
 /**
  * The shade-draw dispatcher the inspection hosts draw through: `relative`

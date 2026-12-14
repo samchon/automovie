@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
 import type { IFurnishRoomGroupPart } from "./IFurnishRoomGroupPart";
@@ -78,7 +81,9 @@ export function placeFurnishRoomGrid(
     });
     const missing = members.filter(({ override }) => override === undefined);
 
-    let offset: readonly [number, number] | null = missing.length === 0 ? [0, 0] : null;
+    let offset: readonly [number, number] | null = missing.length === 0
+      ? [0, 0]
+      : null;
     for (; slot < capacity && offset === null; ++slot) {
       const x: number =
         room.minX + aisle + (slot % columns) * pitchX - group.minX;

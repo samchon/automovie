@@ -43,7 +43,9 @@ export function cameraClearanceSampleTimes(
   const motions = Object.entries(props.motions);
   for (const [node, motion] of motions) {
     const path = `$input.motions[${JSON.stringify(node)}]`;
-    const cubic = motion.keyframes.findIndex((keyframe) => keyframe.easing === "cubicBezier");
+    const cubic = motion.keyframes.findIndex(
+      (keyframe) => keyframe.easing === "cubicBezier",
+    );
     if (cubic >= 0)
       return failure(clearanceFinding(
         "type",
@@ -62,7 +64,12 @@ export function cameraClearanceSampleTimes(
       ));
   }
   for (const [index, clip] of props.objectMotions.entries()) {
-    const error = clipBoundFailure(clip, `$input.objectMotions[${index}]`, false, "its node translation and scale channels");
+    const error = clipBoundFailure(
+      clip,
+      `$input.objectMotions[${index}]`,
+      false,
+      "its node translation and scale channels",
+    );
     if (error !== null) return failure(error);
   }
   // An unbounded rate or duration would never finish sampling, so it stays refused.
@@ -93,7 +100,12 @@ export function cameraClearanceSampleTimes(
     if (error !== null) return failure(error);
   }
   for (const [index, clip] of props.objectMotions.entries()) {
-    const error = addSequenceBoundaries(shared, props.duration, clipSequence(clip), `$input.objectMotions[${index}]`);
+    const error = addSequenceBoundaries(
+      shared,
+      props.duration,
+      clipSequence(clip),
+      `$input.objectMotions[${index}]`,
+    );
     if (error !== null) return failure(error);
   }
   const forTake: IPreparedClearanceClock["forTake"] = (cameraMotion, path) => {

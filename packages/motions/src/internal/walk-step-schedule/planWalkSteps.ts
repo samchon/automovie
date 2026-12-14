@@ -10,14 +10,15 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieMotionHumanWalkSteps,
-  IAutoMovieVector3,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { type IRunStanceStance } from "../locomotion/IRunStanceStance";
 import { WALK_REACH_TWIST } from "../locomotion/WALK_REACH_TWIST";
@@ -56,7 +57,6 @@ import { walkStepsPelvis } from "./walkStepsPelvis";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 import { walkStrideFlight } from "./walkStrideFlight";
 import { walkStridePace } from "./walkStridePace";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Plans footprints, stance timing and the pelvis path on one walk clock.
@@ -106,7 +106,11 @@ export function planWalkSteps(
     const from = ball(entered);
     const level = ball(flat);
     return {
-      ankle: { x: ankle.x + from.x - level.x, y: m.ankleHeight, z: ankle.z + from.z - level.z },
+      ankle: {
+        x: ankle.x + from.x - level.x,
+        y: m.ankleHeight,
+        z: ankle.z + from.z - level.z,
+      },
       rotation: flat.rotation,
     };
   }

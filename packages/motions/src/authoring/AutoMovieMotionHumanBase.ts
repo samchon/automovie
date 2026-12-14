@@ -19,7 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareBaseClimb } from "../internal/action-preparation/prepareBaseClimb";
-import { placeBaseHangingSwing, prepareBaseHangingSwing } from "../internal/action-preparation/prepareBaseHangingSwing";
+import {
+  placeBaseHangingSwing,
+  prepareBaseHangingSwing,
+} from "../internal/action-preparation/prepareBaseHangingSwing";
 import { prepareBaseBodySlide } from "../internal/approach-placement/prepareBaseBodySlide";
 import { baseBrace } from "../internal/base/baseBrace";
 import { baseCrabCycles } from "../internal/base/baseCrabCycles";
@@ -55,8 +58,8 @@ import { baseSupport } from "../internal/base/baseSupport";
 import { baseTravel } from "../internal/base/baseTravel";
 import { prepareBaseFreeCoast } from "../internal/body-kinematics/prepareBaseFreeCoast";
 import { measureBaseClimb } from "../internal/climbing/measureBaseClimb";
-import { prepareEnteredBase } from "../internal/entry-support/prepareEnteredBase";
 import { admitStandingEntry } from "../internal/entry-support/admitStandingEntry";
+import { prepareEnteredBase } from "../internal/entry-support/prepareEnteredBase";
 import { prepareBaseCrawlDescent } from "../internal/floor-support/crawl/prepareBaseCrawlDescent";
 import { prepareHumanCrawl } from "../internal/floor-support/crawl/prepareHumanCrawl";
 import { measureBaseKneel } from "../internal/floor-support/kneeling/measureBaseKneel";
@@ -1892,14 +1895,22 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwing,
   ): IAutoMovieResult<IPreparedSwing, IAutoMovieMotionError, null> {
-    const swing: ReturnType<typeof prepareBaseHangingSwingPlan> = prepareBaseHangingSwingPlan(context, props, 0);
+    const swing: ReturnType<typeof prepareBaseHangingSwingPlan> = prepareBaseHangingSwingPlan(
+      context,
+      props,
+      0,
+    );
     if (!swing.success) return swing;
     const planned: typeof swing.value = swing.value;
     return {
       ...swing,
       value: {
         period: planned.profile.period,
-        place: (window) => placeBaseHangingSwing(context, window, () => ({ success: true, value: planned })),
+        place: (window) =>
+          placeBaseHangingSwing(context, window, () => ({
+            success: true,
+            value: planned,
+          })),
       },
     };
   }

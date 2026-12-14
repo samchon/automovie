@@ -1,6 +1,9 @@
+import {
+  createHumanMotionAbort,
+  type HumanMotionAbort,
+} from "../../human-refusal-diagnostics/humanMotionAbort";
 import type { IGiven } from "../../performance-state/human-performance-entities/IGiven";
 import { cued } from "../../performance-state/human-performance-entities/cued";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Refusal when re-placed human actions change the cues they gave an entity. */
 export function refuseShiftingCues(

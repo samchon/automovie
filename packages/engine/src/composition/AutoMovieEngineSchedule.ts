@@ -61,16 +61,18 @@ export namespace AutoMovieEngineSchedule {
         return {
           success: false,
           value: at + 1,
-          errors: [{
-            domain: "constraint",
-            kind: "range",
-            severity: "error",
-            path: "travel",
-            value: moved,
-            expected: "A nonnegative upper bound on motion between samples",
-            reason: `A grid advancement's bound is negative, ${moved}`,
-            fix: "Supply the accumulated travel of the sampled geometry.",
-          }],
+          errors: [
+            {
+              domain: "constraint",
+              kind: "range",
+              severity: "error",
+              path: "travel",
+              value: moved,
+              expected: "A nonnegative upper bound on motion between samples",
+              reason: `A grid advancement's bound is negative, ${moved}`,
+              fix: "Supply the accumulated travel of the sampled geometry.",
+            },
+          ],
         };
       }
 
@@ -292,14 +294,14 @@ export namespace AutoMovieEngineSchedule {
   /** A completed placement or the genuine schedule placed before an error. */
   export type PlacementResult = IAutoMovieResult<IAutoMovieSchedule, PlacementError, IAutoMovieSchedule | null>;
 
+  /** Findings from schedule placement and the motion it prepares. */
+  export type PlacementError = IAutoMovieError.Mapper["schedule" | "motion"];
+
   /** A schedule's entry with its subject's place among the subjects. */
   interface ISubjectEntry {
     entry: IAutoMovieScheduleEntry;
     subject: number;
   }
-
-  /** Findings from schedule placement and the motion it prepares. */
-  export type PlacementError = IAutoMovieError.Mapper["schedule" | "motion"];
 
   function place(
     composition: IAutoMovieComposition,
@@ -368,7 +370,9 @@ export namespace AutoMovieEngineSchedule {
       readDemand(() => demandAnchor(walk, anchor));
     walk.demand = (subject: string, through?: number): ReturnType<typeof demand> =>
       readDemand(() => demand(walk, subject, through));
-    const placed: IAutoMovieResult<number, PlacementError, null> = preparePlace(walk, composition)(0);
+    const placed: IAutoMovieResult<number, PlacementError, null> = preparePlace(walk, composition)(
+      0,
+    );
     const errors: readonly PlacementError[] = placed.success
       ? walk.errors
       : [...walk.errors, ...placed.errors];
@@ -382,7 +386,9 @@ export namespace AutoMovieEngineSchedule {
       };
     return {
       success: false,
-      value: end === 0 && walk.entries.length === 0 ? null : readSchedule(walk, end),
+      value: end === 0 && walk.entries.length === 0
+        ? null
+        : readSchedule(walk, end),
       errors,
       ...(warnings.length === 0 ? {} : { warnings }),
     };
@@ -456,7 +462,9 @@ export namespace AutoMovieEngineSchedule {
         if (!advance.success) return advance;
         part.end = progress.at;
       } else {
-        const placed: IAutoMovieResult<number, PlacementError, null> = part.place!(part.start);
+        const placed: IAutoMovieResult<number, PlacementError, null> = part.place!(
+          part.start,
+        );
         if (!placed.success) return placed;
         part.end = placed.value;
       }
@@ -607,7 +615,10 @@ export namespace AutoMovieEngineSchedule {
         const prefix: ReturnType<typeof placePrefix> =
           placePrefix(walk, next, blocked ? [...walk.placing] : [], through);
         return prefix.success
-          ? { success: true, value: prefix.value ? "placed" : blocked ? "cycle" : "none" }
+          ? {
+              success: true,
+              value: prefix.value ? "placed" : blocked ? "cycle" : "none",
+            }
           : prefix;
       }
     }
@@ -661,7 +672,9 @@ export namespace AutoMovieEngineSchedule {
         progress.at = placed.value;
         const last: IAutoMovieScheduleEntry | undefined = walk.entries.at(-1);
         const own: IAutoMovieScheduleEntry | undefined = part.type === "intent"
-          ? (walk.entries.length > first && last?.intent === leading ? last : undefined)
+          ? walk.entries.length > first && last?.intent === leading
+            ? last
+            : undefined
           : progress.cut === undefined
             ? undefined
             : walk.entries.find(

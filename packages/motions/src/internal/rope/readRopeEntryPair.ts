@@ -37,12 +37,19 @@ export function readRopeEntryPair(
   }
   const left: ReturnType<typeof entered> = entered("left");
   const right: ReturnType<typeof entered> = entered("right");
-  const warnings: IAutoMovieMotionError[] = [...(left.warnings ?? []), ...(right.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(left.warnings ?? []),
+    ...(right.warnings ?? []),
+  ];
   if (!left.success || !right.success) return {
     success: false,
     value: null,
     errors: [...(left.success ? [] : left.errors), ...(right.success ? [] : right.errors)],
     warnings,
   };
-  return { success: true, value: { left: left.value.position, right: right.value.position }, warnings };
+  return {
+    success: true,
+    value: { left: left.value.position, right: right.value.position },
+    warnings,
+  };
 }

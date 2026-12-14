@@ -54,14 +54,24 @@ export function prepareHumanGloveStalls({
   for (const digit of DIGITS) {
     const seam: readonly number[] = stalls[digit];
     if (seam.some((vertex): boolean => clearance[vertex] === undefined)) {
-      errors.push(refuse(digit, "an entrance vertex is outside the indexed cloth", offset + clear));
+      errors.push(
+        refuse(
+          digit,
+          "an entrance vertex is outside the indexed cloth",
+          offset + clear,
+        ),
+      );
       continue;
     }
-    const points: readonly IAutoMovieVector3[] = seam.map((vertex) => clearance[vertex]!);
+    const points: readonly IAutoMovieVector3[] = seam.map(
+      (vertex) => clearance[vertex]!,
+    );
     const point: IAutoMovieVector3 | undefined = points.length === 0
       ? undefined
       : vector.mean(points);
-    const patch: ReturnType<typeof AutoMovieEngineGeometry.selectTriangleRegion> = AutoMovieEngineGeometry.selectTriangleRegion({ indices, boundary: seam });
+    const patch: ReturnType<typeof AutoMovieEngineGeometry.selectTriangleRegion> = AutoMovieEngineGeometry.selectTriangleRegion(
+      { indices, boundary: seam },
+    );
     warnings.push(...locate(patch.warnings ?? [], digit, clear, point));
     if (!patch.success) {
       errors.push(...locate(patch.errors, digit, clear, point));
@@ -69,12 +79,23 @@ export function prepareHumanGloveStalls({
     }
     const faces: NonNullable<typeof patch.value> = patch.value;
     if (faces.some((face): boolean => selected.has(face))) {
-      errors.push(refuse(digit, "the stall reuses another digit's cloth patch", offset + clear, point));
+      errors.push(
+        refuse(
+          digit,
+          "the stall reuses another digit's cloth patch",
+          offset + clear,
+          point,
+        ),
+      );
       continue;
     }
     const surface: number[] = faces.flatMap((face): number[] =>
-      indices.slice(3 * face, 3 * face + 3));
-    const opening: ReturnType<typeof capGloveStallEntrance> = capGloveStallEntrance(seam, points);
+      indices.slice(3 * face, 3 * face + 3),
+    );
+    const opening: ReturnType<typeof capGloveStallEntrance> = capGloveStallEntrance(
+      seam,
+      points,
+    );
     warnings.push(...locate(opening.warnings ?? [], digit, clear, point));
     if (!opening.success) {
       errors.push(...locate(opening.errors, digit, clear, point));
@@ -82,13 +103,30 @@ export function prepareHumanGloveStalls({
     }
     const cap: NonNullable<typeof opening.value> = opening.value;
     const distal: AutoMovieHumanoidBone = bone(`${digit}Tip`);
-    const solids: IHumanGloveProbe[] = probes.filter((probe): boolean => probe.bone === distal);
+    const solids: IHumanGloveProbe[] = probes.filter(
+      (probe): boolean => probe.bone === distal,
+    );
     if (solids.length === 0) {
-      errors.push(refuse(digit, "the named digit needs a distal collision solid", offset + clear, point));
+      errors.push(
+        refuse(
+          digit,
+          "the named digit needs a distal collision solid",
+          offset + clear,
+          point,
+        ),
+      );
       continue;
     }
     for (const face of faces) selected.add(face);
-    pockets.push({ digit, bone: distal, surface, cap, solids, near: furthest(cap), far: furthest(surface) });
+    pockets.push({
+      digit,
+      bone: distal,
+      surface,
+      cap,
+      solids,
+      near: furthest(cap),
+      far: furthest(surface),
+    });
 
     function furthest(triangles: readonly number[]): number {
       let depth: number = -Infinity;
@@ -97,7 +135,9 @@ export function prepareHumanGloveStalls({
       return depth;
     }
   }
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0
+    ? {}
+    : { warnings };
   if (errors.length !== 0) return { success: false, value: null, errors, ...findings };
   const entrances = new Map(
     pockets.map(({ bone, cap }) => [bone, cap] as const),

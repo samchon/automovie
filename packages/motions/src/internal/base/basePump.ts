@@ -14,7 +14,10 @@ export function basePump<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IPump<Instant>,
 ): ReturnType<typeof prepareBasePump> {
-  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "seated");
+  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
+    context,
+    "seated",
+  );
   if (!entry.success) return entry;
   return prepareBasePump(
     context,

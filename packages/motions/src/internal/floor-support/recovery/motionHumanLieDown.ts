@@ -26,6 +26,7 @@ import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanFloorRest } from "../../body-kinematics/prepareHumanFloorRest";
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanMaterialContactFloor } from "../../material-contact/posture/prepareHumanMaterialContactFloor";
 import type { IMotionIntervalPrepared } from "../../phase-clock/IMotionIntervalPrepared";
 import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture-curves/IPrepareHumanPostureTrajectoryKnot";
@@ -41,8 +42,8 @@ import { prepareFloorArmSampleCount } from "../prepareFloorArmSampleCount";
 import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
 import { prepareFloorSeat } from "../prepareFloorSeat";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
-import { isBearingMaterial } from "./isBearingMaterial";
 import type { LieDownReleaseRelease } from "./LieDownReleaseRelease";
+import { isBearingMaterial } from "./isBearingMaterial";
 import { lieDownBlend } from "./lieDownBlend";
 import { lieDownFeetBones } from "./lieDownFeetBones";
 import { lieDownKeys } from "./lieDownKeys";
@@ -57,7 +58,6 @@ import { prepareLieDownPins } from "./prepareLieDownPins";
 import { prepareLieDownPosedAt } from "./prepareLieDownPosedAt";
 import { prepareLieDownRelease } from "./prepareLieDownRelease";
 import { prepareLieDownShift } from "./prepareLieDownShift";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -114,7 +114,11 @@ export function motionHumanLieDown<Instant extends string>(
   // Entered standing, the body goes down the route; entered on the knees or
   // crouched over the hands, from the posture the entry displays
   // (`floorEntry`).
-  const opening: ReturnType<typeof prepareFloorEntryReference> = prepareFloorEntryReference(context, "lieDown", "hips");
+  const opening: ReturnType<typeof prepareFloorEntryReference> = prepareFloorEntryReference(
+    context,
+    "lieDown",
+    "hips",
+  );
   if (!opening.success) return opening;
   const { standing, entered }: IFloorEntryStart = opening.value;
   const folds: FloorSeatKind | undefined =
@@ -281,7 +285,11 @@ export function motionHumanLieDown<Instant extends string>(
     let seatedAdjustment: number = 0;
     if (seatMaterial !== undefined) {
       const arrival: IAutoMovieMotionHumanPosture = read(1);
-      const grounded: IAutoMovieMotionHumanPosture = rooted(arrival, shift(pelvis(arrival, readFeet(arrival))), 0);
+      const grounded: IAutoMovieMotionHumanPosture = rooted(
+        arrival,
+        shift(pelvis(arrival, readFeet(arrival))),
+        0,
+      );
       seatedAdjustment = -(seatMaterial(grounded, 0)?.clearance ?? prepareSeatSocket(body)(grounded).y);
     }
     return (ratio: number): IAutoMovieMotionHumanPosture => {
@@ -442,7 +450,10 @@ export function motionHumanLieDown<Instant extends string>(
       });
     // The seat first bears at the landing key, after which the body rolls
     // off it. Its instantaneous window gives that key's physical witness.
-    const seat: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = seatMaterial?.(posture(landed), 0);
+    const seat: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = seatMaterial?.(
+      posture(landed),
+      0,
+    );
     if (isBearingMaterial(seat))
       contacts.push({
         part: "seat",

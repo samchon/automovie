@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { MOBILITY_AID_BANDS } from "./MOBILITY_AID_BANDS";
 import { caneMobilityAidConstruction } from "./caneMobilityAidConstruction";
 import { infusionStandMobilityAidConstruction } from "./infusionStandMobilityAidConstruction";
 import { walkerMobilityAidConstruction } from "./walkerMobilityAidConstruction";
-import { MOBILITY_AID_BANDS } from "./MOBILITY_AID_BANDS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * Replay a saved mobilityAid variant with the original dimensions, identifier

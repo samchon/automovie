@@ -1,4 +1,7 @@
-import type { IAutoMovieClip, IAutoMovieConstraintError } from "@automovie/interface";
+import type {
+  IAutoMovieClip,
+  IAutoMovieConstraintError,
+} from "@automovie/interface";
 
 import { clearanceFinding } from "./clearanceFinding";
 import { clipLoopIsClosed } from "./clipLoopIsClosed";
@@ -12,7 +15,9 @@ export function clipBoundFailure(
   rotationMatters: boolean,
   seam: string,
 ): IAutoMovieConstraintError | null {
-  const cubic = clip.tracks.findIndex((track) => track.interpolation === "cubicspline");
+  const cubic = clip.tracks.findIndex(
+    (track) => track.interpolation === "cubicspline",
+  );
   if (cubic >= 0)
     return clearanceFinding(
       "type",

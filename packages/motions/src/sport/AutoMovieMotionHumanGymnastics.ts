@@ -109,7 +109,11 @@ export namespace AutoMovieMotionHumanGymnastics {
       }, context.offset, context.entry.posture.root);
     const draw: IAutoMovieResult<number, IAutoMovieMotionError, null> =
       admitHumanNumericRange("draw", p.draw, {
-        kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
       });
     if (!draw.success) return draw;
     const pendulum: ReturnType<typeof AutoMovieMotionHumanBase.prepareSwing> =
@@ -119,7 +123,11 @@ export namespace AutoMovieMotionHumanGymnastics {
       AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [
           { name: "draw", length: draw.value, fixed: true },
-          { name: "swing", length: p.count * pendulum.value.period, fixed: true },
+          {
+            name: "swing",
+            length: p.count * pendulum.value.period,
+            fixed: true,
+          },
         ],
         names: { end: "relax" },
       });
@@ -139,7 +147,12 @@ export namespace AutoMovieMotionHumanGymnastics {
     const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
       context,
       phases,
-      pendulum.value.place({ phases, start: "swing", end: "end", draw: p.toward }),
+      pendulum.value.place({
+        phases,
+        start: "swing",
+        end: "end",
+        draw: p.toward,
+      }),
       (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanSupportedAction> =>
         AutoMovieMotionHumanAuthoring.prepareResult(context, {
           family: "barSwing",

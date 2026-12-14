@@ -23,6 +23,9 @@ import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { admitFitGeometry } from "./fit-authored-human-pose/admitFitGeometry";
 import { fitTarget } from "./fit-authored-human-pose/fitTarget";
@@ -30,9 +33,6 @@ import { refuse } from "./fit-authored-human-pose/refuse";
 import {
   prepareHumanBodyFitFit,
 } from "./prepareHumanBodyFitFit";
-import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Fit an authored pose against its supports and measured relations. */
 export function fitAuthoredHumanPose(
@@ -52,13 +52,19 @@ export function fitAuthoredHumanPose(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
   for (const hold of props.holds) {
-    const target: ReturnType<typeof fitTarget> = fitTarget(context, hold, props.hands);
+    const target: ReturnType<typeof fitTarget> = fitTarget(
+      context,
+      hold,
+      props.hands,
+    );
     warnings.push(...(target.warnings ?? []));
     if (target.success) targets.push(target.value);
     else errors.push(...target.errors);
   }
   const seed: IAutoMovieMotionHumanPosture = props.seed ?? context.entry.posture;
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
+    body,
+  );
   const resolved: IAutoMoviePose = resolve(seed).pose;
   const angles: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const joint of resolved.joints)
@@ -185,7 +191,9 @@ export function fitAuthoredHumanPose(
       props.centre === undefined ? undefined : quantities[count]!.value,
     ];
   }
-  const fitting: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit({ body });
+  const fitting: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+    { body },
+  );
   const base: IAutoMovieMotionHumanBodyFitTypes.IResult = solve(
     ...values(steady),
   );

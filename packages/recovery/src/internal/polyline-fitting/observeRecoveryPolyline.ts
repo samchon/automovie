@@ -1,22 +1,22 @@
 import type {
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
-  IAutoMovieRecoveryError,
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { recoveryFinding } from "../operation-results/recoveryFinding";
-import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { recoveryFinding } from "../operation-results/recoveryFinding";
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { fitRecoveryBezierPolyline } from "./fitRecoveryBezierPolyline";
 
 /**
@@ -59,7 +59,9 @@ export function observeRecoveryPolyline<
     options.onProgress?.("polyline-fit", 0, 1);
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled before fitting"]);
-    const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(input);
+    const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(
+      input,
+    );
     if (!fitted.success && fitted.value === null)
       return { ...fitted, value: null, operator, type: "refused" };
     const fit: IAutoMoviePolylineFit = fitted.value!;

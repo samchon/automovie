@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -26,10 +25,11 @@ import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { findHumanContactLimb } from "../action-preparation/findHumanContactLimb";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { custodyMeasurePush } from "./custodyMeasurePush";
 
 /** Bind the material and effort before placing a stationary palm bearing. */
@@ -37,11 +37,19 @@ export function custodyPress(
   context: IAutoMovieMotionHumanActionContext,
   load: IAutoMovieMotionHumanCustody.IPress,
 ): IAutoMovieResult<IAutoMovieMotionHumanCustody.IPreparedPress, IAutoMovieMotionError, null> {
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!entered.success) return entered;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return withContactWarnings(planted, entered);
-  const measured: ReturnType<typeof custodyMeasurePush> = custodyMeasurePush(context, load);
+  const measured: ReturnType<typeof custodyMeasurePush> = custodyMeasurePush(
+    context,
+    load,
+  );
   if (!measured.success) return withContactWarnings(measured, entered, planted);
   const effort: NonNullable<typeof measured.value> = measured.value;
   if (load.handles.length === 2 && load.handles[0]!.site === load.handles[1]!.site)
@@ -68,16 +76,22 @@ export function custodyPress(
   ];
   const palms: IPreparedPalm[] = [];
   for (const { side, site } of load.handles) {
-    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: `handles.${side}` });
+    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+      context,
+      { side, axis: `handles.${side}` },
+    );
     warnings.push(...(free.warnings ?? []));
     if (!free.success) {
       errors.push(...free.errors);
       continue;
     }
-    const support: ReturnType<typeof AutoMovieMotionHumanHand.palmSupport> = AutoMovieMotionHumanHand.palmSupport(context, {
-      target: { type: "site", entity: load.carrier, site },
-      normal,
-    });
+    const support: ReturnType<typeof AutoMovieMotionHumanHand.palmSupport> = AutoMovieMotionHumanHand.palmSupport(
+      context,
+      {
+        target: { type: "site", entity: load.carrier, site },
+        normal,
+      },
+    );
     warnings.push(...(support.warnings ?? []));
     if (!support.success) {
       errors.push(...support.errors);
@@ -96,7 +110,9 @@ export function custodyPress(
     }
     palms.push({ side, face, travel: travel.value });
   }
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0
+    ? {}
+    : { warnings };
   if (errors.length !== 0) return { success: false, value: null, errors, ...findings };
   const aim: IAutoMovieMotionHumanPhasesAimed = {
     type: "aimed",
@@ -128,7 +144,11 @@ export function custodyPress(
         reason: "the press needs time to approach, bear and return",
         fix: "name the contact and release strictly inside the action",
       }], release);
-    const rested: ReturnType<typeof admitRestingSupports> = admitRestingSupports(context, load.carrier, phases.end);
+    const rested: ReturnType<typeof admitRestingSupports> = admitRestingSupports(
+      context,
+      load.carrier,
+      phases.end,
+    );
     if (!rested.success) return rested;
     const entered: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(context, [base]);
@@ -136,13 +156,13 @@ export function custodyPress(
     const leaned: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> | undefined = effort.lean === 0
       ? undefined
       : AutoMovieMotionHumanTrunk.lean(entered, {
-              phases,
-              start: "start",
-              end: "end",
-              rise: contact,
-              fall: phases.end - release,
-              toward: { type: "heading", azimuth: effort.lean < 0 ? 180 : 0 },
-              angle: Math.abs(effort.lean),
+          phases,
+          start: "start",
+          end: "end",
+          rise: contact,
+          fall: phases.end - release,
+          toward: { type: "heading", azimuth: effort.lean < 0 ? 180 : 0 },
+          angle: Math.abs(effort.lean),
         });
     if (leaned?.success === false)
       return warnings.length === 0 ? leaned : { ...leaned, warnings: [...warnings, ...(leaned.warnings ?? [])] };
@@ -171,21 +191,26 @@ export function custodyPress(
     const parts: IAutoMovieMotionHumanPreparedPart[] = [...trunk];
     const errors: IAutoMovieMotionError[] = [];
     for (const { side, face } of palms) {
-      const bearing: ReturnType<typeof AutoMovieMotionHumanBearing.bear> = AutoMovieMotionHumanBearing.bear(leaning, {
-        phases,
-        effector: { type: "hand", side, surface: "palm" },
-        target: face.target,
-        start,
-        end,
-        shape: "flat",
-        exact: true,
-        recourse: [],
-      });
+      const bearing: ReturnType<typeof AutoMovieMotionHumanBearing.bear> = AutoMovieMotionHumanBearing.bear(
+        leaning,
+        {
+          phases,
+          effector: { type: "hand", side, surface: "palm" },
+          target: face.target,
+          start,
+          end,
+          shape: "flat",
+          exact: true,
+          recourse: [],
+        },
+      );
       warnings.push(...(bearing.warnings ?? []));
       if (bearing.success) parts.push(bearing.value);
       else errors.push(...bearing.errors);
     }
-    const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+    const findings: { warnings?: typeof warnings } = warnings.length === 0
+      ? {}
+      : { warnings };
     return errors.length === 0
       ? { success: true, value: joinHumanParts(parts), ...findings }
       : { success: false, value: null, errors, ...findings };
@@ -204,7 +229,10 @@ function admitRestingSupports(
   duration: number,
 ): IAutoMovieResult<null, IAutoMovieMotionError> {
   const filmEnd: number = context.offset + duration;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    prop,
+  );
   if (!binding.success) return binding;
   const reader: IAutoMovieMotionHumanPropReader = binding.value;
   const declared = reader.prop;
@@ -233,7 +261,11 @@ function admitRestingSupports(
       const subject: string = contact.support.subject;
       let fixed: boolean | undefined = supports.get(subject);
       if (fixed === undefined) {
-        const base: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject, duration);
+        const base: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+          context,
+          subject,
+          duration,
+        );
         if (!base.success) {
           errors.push(...base.errors);
           continue;

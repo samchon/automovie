@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieResult,
 } from "@automovie/interface";
+
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit the displayed entry against the authored base alternatives. */

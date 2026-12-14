@@ -4,8 +4,8 @@ import {
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFlight,
@@ -89,7 +89,10 @@ export function jumpPhases(
     land,
   }: IJumpPhasesScope = scope;
   // A manner retimes what the performer does, not the flight gravity fixes.
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, context.params.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    context.params.manner,
+  );
   if (!manner.success) return manner;
   const tempo: number = manner.value.tempo;
   const P: number = PUSH * tempo;

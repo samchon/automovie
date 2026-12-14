@@ -42,7 +42,9 @@ import { tessellateContourStrip64 } from "./tessellateContourStrip64";
 export function generateContourLoft64(
   input: IAutoMovieContourLoft64,
   sink: IAutoMovieContourLoftSink64,
-  document: IAutoMoviePrepareContourDocument64Document = prepareContourDocument64(input),
+  document: IAutoMoviePrepareContourDocument64Document = prepareContourDocument64(
+    input,
+  ),
 ): IAutoMovieContourLoftEmission64 {
   const events: IAutoMovieContourLoft64.IEvent[] = document.declaredEvents;
   let vertexCount: number = 0,
@@ -288,8 +290,8 @@ export function generateContourLoft64(
       const a: IAutoMovieContourLoftWork64.IRing[] = allRings[plan.k - 1],
         b: IAutoMovieContourLoftWork64.IRing[] = allRings[plan.k];
       function reportUnresolved(reason?: string): void {
-        const interval: number | undefined = sourceOrdinalBySlab.get(plan.k);
-        unresolved.push({
+      const interval: number | undefined = sourceOrdinalBySlab.get(plan.k);
+      unresolved.push({
           ...(interval !== undefined && input.intervals?.[interval]?.groups[groupIndex] !== undefined
             ? { interval, group: groupIndex }
             : {}),
@@ -299,7 +301,7 @@ export function generateContourLoft64(
           outgoing: group.b.length,
           ...(reason === undefined ? {} : { reason }),
         });
-      }
+    }
       if (group.unsupported !== undefined) {
         reportUnresolved(group.unsupported);
         continue;

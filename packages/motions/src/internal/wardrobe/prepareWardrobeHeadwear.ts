@@ -1,25 +1,25 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { readWardrobeHoldingHand } from "./readWardrobeHoldingHand";
 
 /** Place a held hat or glasses while the free hand steadies the prop. */
@@ -165,6 +165,11 @@ export function prepareWardrobeHeadwear(
     ],
     decisive: "stroke",
   });
-  const warnings: readonly IAutoMovieMotionError[] = [...(held.warnings ?? []), ...(measured.warnings ?? []), ...(timed.warnings ?? []), ...(prepared.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(held.warnings ?? []),
+    ...(measured.warnings ?? []),
+    ...(timed.warnings ?? []),
+    ...(prepared.warnings ?? []),
+  ];
   return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

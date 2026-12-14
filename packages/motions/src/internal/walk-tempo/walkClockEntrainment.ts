@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { walkCadenceStrikes } from "../walk-cadence/walkCadenceStrikes";
 import type { IWalkDrill } from "../locomotion/IWalkDrill";
+import { walkCadenceStrikes } from "../walk-cadence/walkCadenceStrikes";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { type IWalkTempoStrike } from "./IWalkTempoStrike";
 import { walkTempoEntrainment } from "./walkTempoEntrainment";
@@ -43,6 +43,13 @@ export function walkClockEntrainment(
     strikes,
     times.map((time: number): number => time - context.offset),
   );
-  const warnings: IAutoMovieMotionError[] = [...(entrained.warnings ?? []), ...(placed.warnings ?? [])];
-  return { ...placed, value: placed.value ?? null, ...(warnings.length === 0 ? {} : { warnings }) };
+  const warnings: IAutoMovieMotionError[] = [
+    ...(entrained.warnings ?? []),
+    ...(placed.warnings ?? []),
+  ];
+  return {
+    ...placed,
+    value: placed.value ?? null,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

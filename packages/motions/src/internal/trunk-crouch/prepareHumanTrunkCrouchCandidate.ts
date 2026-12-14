@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
@@ -9,29 +8,30 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTrunkKnee,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
-import { prepareHumanTrunkStanceKeys } from "../trunk-authoring/prepareHumanTrunkStanceKeys";
-import type { IHumanTrunkCrouchCandidate } from "./IHumanTrunkCrouchCandidate";
-import { prepareHumanTrunkChange } from "../prepared-tracks/prepareHumanTrunkChange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
+import { prepareHumanTrunkChange } from "../prepared-tracks/prepareHumanTrunkChange";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { prepareHumanTrunkHeldPlants } from "../trunk-authoring/prepareHumanTrunkHeldPlants";
 import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
+import { prepareHumanTrunkStanceKeys } from "../trunk-authoring/prepareHumanTrunkStanceKeys";
 import type { IHumanTrunkPoseKneeAngles } from "../trunk-pose/IHumanTrunkPoseKneeAngles";
 import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
 import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
 import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
 import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPoseKneeLegs";
+import type { IHumanTrunkCrouchCandidate } from "./IHumanTrunkCrouchCandidate";
 import { admitHumanTrunkCrouchKnee } from "./admitHumanTrunkCrouchKnee";
 import { prepareHumanTrunkCrouchBend } from "./prepareHumanTrunkCrouchBend";
 import { prepareHumanTrunkCrouchLowering } from "./prepareHumanTrunkCrouchLowering";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Lower the hips into a crouch over planted legs.
@@ -186,7 +186,13 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
         i === 0 || key.time > all[i - 1]!.time,
     );
   const keys: ReturnType<typeof prepareHumanTrunkStanceKeys> =
-    prepareHumanTrunkStanceKeys(times, stance, influence.start, standing, lowered);
+    prepareHumanTrunkStanceKeys(
+      times,
+      stance,
+      influence.start,
+      standing,
+      lowered,
+    );
   if (!keys.success) return withContactWarnings(keys, timed, bent, initial);
   const trunk: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: prepareHumanTrunkChange(keys.value, influence.start, influence.end),
@@ -217,5 +223,11 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
       ),
     }),
   };
-  return withContactWarnings({ success: true, value }, timed, bent, initial, keys);
+  return withContactWarnings(
+    { success: true, value },
+    timed,
+    bent,
+    initial,
+    keys,
+  );
 }

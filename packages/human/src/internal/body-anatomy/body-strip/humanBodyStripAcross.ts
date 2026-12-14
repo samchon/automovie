@@ -51,10 +51,18 @@ export function humanBodyStripAcross(
     );
     return { success: true, warnings, value };
   }
-  const offset: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s + ds * 1e-4, t + dt * 1e-4);
+  const offset: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+    chain,
+    s + ds * 1e-4,
+    t + dt * 1e-4,
+  );
   if (offset.warnings !== undefined) warnings.push(...offset.warnings);
   if (!offset.success) return { ...offset, warnings };
-  const centre: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s, t);
+  const centre: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+    chain,
+    s,
+    t,
+  );
   if (centre.warnings !== undefined) warnings.push(...centre.warnings);
   if (!centre.success) return { ...centre, warnings };
   const probe: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sum(

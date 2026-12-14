@@ -21,7 +21,16 @@ export function prepareSoundPropagation(
     reason: string,
     fix: string,
   ): void {
-    errors.push(productionSoundFinding("range", `$input.${path}`, value, expected, reason, fix));
+    errors.push(
+      productionSoundFinding(
+        "range",
+        `$input.${path}`,
+        value,
+        expected,
+        reason,
+        fix,
+      ),
+    );
   }
   if (props.distanceMeters < 0)
     range("distanceMeters", props.distanceMeters, "Nonnegative distance in metres",
@@ -59,10 +68,16 @@ export function prepareSoundPropagation(
     )] };
   const crossed: boolean = arrivalFrame >= props.segmentEndFrame;
   const boundary: NonNullable<IAutoMovieProductionSoundEvent["propagation"]>["boundary"] = crossed
-    ? profile.segmentBoundary === "carry-across-cut" ? "carried-across-cut" : "trimmed-at-segment"
+    ? profile.segmentBoundary === "carry-across-cut"
+      ? "carried-across-cut"
+      : "trimmed-at-segment"
     : "inside-segment";
-  const highFrequencyGain: number | null = profile.spectral.kind === "none" ? null
-    : Math.pow(10, (-profile.spectral.absorptionDbPerMeter * props.distanceMeters) / 20);
+  const highFrequencyGain: number | null = profile.spectral.kind === "none"
+    ? null
+    : Math.pow(
+        10,
+        (-profile.spectral.absorptionDbPerMeter * props.distanceMeters) / 20,
+      );
   return { success: true, value: {
     profile: profile.id, arrivalFrame, arrivalTimeSeconds: arrivalFrame / props.fps,
     distanceGain: 1 / (1 + profile.distanceGain.coefficient * props.distanceMeters * props.distanceMeters),

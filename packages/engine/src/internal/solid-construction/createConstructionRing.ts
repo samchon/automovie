@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieConstructionRing,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieConstructionRing,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,

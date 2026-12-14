@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { ILeggedRefusal } from "./ILeggedRefusal";
-import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
 
 /** Bind a legged law's result to its public data and motion diagnostics. */
 export function validateLeggedPreparation<Prepared extends { success: true }, Data>(
@@ -30,7 +33,11 @@ export function validateLeggedPreparation<Prepared extends { success: true }, Da
           fix: error.fix,
           feasible: error.feasible ?? null,
         });
-        return { ...motion, expected: error.expected, location: { ...motion.location, ...error.location } };
+        return {
+          ...motion,
+          expected: error.expected,
+          location: { ...motion.location, ...error.location },
+        };
       });
   return { success: false, value: null, errors };
 }

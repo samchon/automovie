@@ -1,13 +1,13 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftSectionNative,
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
   IAutoMoviePolarSector,
-  IAutoMovieViewChain,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewChain,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftSectionNative";

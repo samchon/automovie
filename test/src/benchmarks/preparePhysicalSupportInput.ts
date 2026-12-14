@@ -8,6 +8,7 @@ import {
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieConstraintValidation,
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalProfile,
@@ -16,7 +17,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -253,7 +253,10 @@ export namespace preparePhysicalSupportInput {
       observation.rejection = "Standing fit returned no motor targets";
       return { profile, observation };
     }
-    const strict: IPhysicalPoseObservation = observePhysicalPose(profile, targets);
+    const strict: IPhysicalPoseObservation = observePhysicalPose(
+      profile,
+      targets,
+    );
     observation.strictPhysical = strict;
     if (strict.anchor.error > 0.001 || strict.rom.violation > 0.0001) {
       observation.rejection =

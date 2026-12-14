@@ -82,18 +82,27 @@ export function* stairsCases(
         );
         // The settled standing the climb reads its flight from: the entry's
         // feet set flat, as `standFootprints` gives the template.
-        const footprints: ReturnType<typeof standFootprints> = standFootprints(segment.context);
+        const footprints: ReturnType<typeof standFootprints> = standFootprints(
+          segment.context,
+        );
         if (!footprints.success) {
           out.push(FamilyCaseKit.declined(name, footprints));
           continue;
         }
-        const count: ReturnType<typeof admitStairCount> = admitStairCount(params.count);
+        const count: ReturnType<typeof admitStairCount> = admitStairCount(
+          params.count,
+        );
         if (!count.success) {
           out.push(FamilyCaseKit.declined(name, count));
           continue;
         }
         const resolved: ReturnType<ReturnType<typeof prepareClimbStairsFlightFlight>> =
-          prepareClimbStairsFlightFlight(who.body)(footprints.value.standing, params, start, count.value);
+          prepareClimbStairsFlightFlight(who.body)(
+            footprints.value.standing,
+            params,
+            start,
+            count.value,
+          );
         if (!resolved.success) {
           out.push(FamilyCaseKit.declined(name, resolved));
           continue;
@@ -117,7 +126,12 @@ export function* stairsCases(
         const toLocal: ReturnType<typeof prepareHumanFrameLocal> =
           prepareHumanFrameLocal(flight.frame);
         const bonesOf: ReturnType<IAutoMovieMotionHumanPerformance.IDisplayedPerformer["prepareBones"]> =
-          performance.preparePerformer("a").prepareBones(["leftFoot", "leftToes", "rightFoot", "rightToes"]);
+          performance.preparePerformer("a").prepareBones([
+            "leftFoot",
+            "leftToes",
+            "rightFoot",
+            "rightToes",
+          ]);
         const soles: Record<
           AutoMovieHumanSide,
           ReturnType<typeof prepareHumanFootSockets>
@@ -149,15 +163,17 @@ export function* stairsCases(
           const bones = bonesOf(t);
           for (const side of ["left", "right"] as const) {
             const sockets = soles[side](bones);
-            const gaps: readonly IStairsCasesSocket[] = sockets.map((s): IStairsCasesSocket => {
-              const local: IAutoMovieVector3 = toLocal(s.point);
-              return {
-                socket: s.socket,
-                y: s.point.y,
-                z: local.z,
-                gap: s.point.y - surfaceAt(local.z),
-              };
-            });
+            const gaps: readonly IStairsCasesSocket[] = sockets.map(
+              (s): IStairsCasesSocket => {
+                const local: IAutoMovieVector3 = toLocal(s.point);
+                return {
+                  socket: s.socket,
+                  y: s.point.y,
+                  z: local.z,
+                  gap: s.point.y - surfaceAt(local.z),
+                };
+              },
+            );
             for (const g of gaps)
               if (g.gap < under.value)
                 under = {
@@ -189,7 +205,9 @@ export function* stairsCases(
                     if (line < lo || line > hi || lo === hi) continue;
                     const root = AutoMovieEngineMath.bracketedRootSearch(
                       (seconds: number): number => read(seconds).z - line,
-                      before, t, 1e-6,
+                      before,
+                      t,
+                      1e-6,
                     );
                     if (!root.success || typeof root.value !== "number") continue;
                     if (line === edge) crossed.add(edge);
@@ -206,7 +224,10 @@ export function* stairsCases(
           previousTime = t;
         }
         function witness(y: number, edge: number, side: AutoMovieHumanSide, socket: IStairsCasesSocket["socket"], t: number): void {
-          const top: number = Math.max(surfaceAt(edge - 0.001), surfaceAt(edge + 0.001));
+          const top: number = Math.max(
+            surfaceAt(edge - 0.001),
+            surfaceAt(edge + 0.001),
+          );
           const value: number = y - top;
           if (nosing === undefined || value < nosing.value)
             nosing = { value, where: `${side} ${socket} at ${t.toFixed(3)} s` };

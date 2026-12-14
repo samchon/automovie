@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieMotionHumanActionKey,
   IAutoMovieIntent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
@@ -37,7 +37,11 @@ export function prepareCarrier(
       if (!found.success) return found;
       return {
         success: true,
-        value: { previous: found.value, admit, entry: prepareReadHumanEntry(person, found.value) },
+        value: {
+          previous: found.value,
+          admit,
+          entry: prepareReadHumanEntry(person, found.value),
+        },
       };
     };
   }

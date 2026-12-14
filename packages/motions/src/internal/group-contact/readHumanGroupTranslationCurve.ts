@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { isHumanGroupCurveConstant } from "./isHumanGroupCurveConstant";

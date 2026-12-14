@@ -1,9 +1,10 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
  * Copy a root or angle map with finite endpoints in millimetres.

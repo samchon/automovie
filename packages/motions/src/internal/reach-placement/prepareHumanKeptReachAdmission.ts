@@ -2,11 +2,11 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
@@ -56,7 +56,9 @@ export function prepareHumanKeptReachAdmission(
       const observed: ReturnType<Read> = read(time);
       if (observed.warnings !== undefined) warnings.push(...observed.warnings);
       if (!observed.success) return { ...observed, warnings };
-      const mine: ReturnType<typeof entering> = entering(place(bones(shape(observed.value).pose)));
+      const mine: ReturnType<typeof entering> = entering(
+        place(bones(shape(observed.value).pose)),
+      );
       const theirs: ReturnType<typeof enteringPartner> = enteringPartner(
         placePartner(partnerBones(time)),
       );

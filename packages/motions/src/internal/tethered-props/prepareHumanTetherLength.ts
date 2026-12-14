@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanTether, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanTether,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseHumanTether as refuse } from "./refuseHumanTether";
 
@@ -15,5 +19,8 @@ export function prepareHumanTetherLength({ id, length }: IAutoMovieMotionHumanTe
       `the line ${id} has no line out`,
     );
   const per: number = length.kind === "free" ? 0 : length.per;
-  return { success: true, value: (paid: number): number => Math.max(0, length.metres - per * paid) };
+  return {
+    success: true,
+    value: (paid: number): number => Math.max(0, length.metres - per * paid),
+  };
 }

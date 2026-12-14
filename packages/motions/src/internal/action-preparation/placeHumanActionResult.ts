@@ -19,12 +19,15 @@ export function placeHumanActionResult(
 ): ReturnType<typeof readHumanActionPlan> {
   if (result.value === null) return noHumanMotionValue(result);
   const placed: ReturnType<typeof readHumanActionPlan> = withContactWarnings(
-    readHumanActionPlan(result.value, context), result,
+    readHumanActionPlan(result.value, context),
+    result,
   );
   if (result.success) return placed;
   return {
     ...placed,
     success: false,
-    errors: placed.success ? result.errors : [...result.errors, ...placed.errors],
+    errors: placed.success
+      ? result.errors
+      : [...result.errors, ...placed.errors],
   };
 }

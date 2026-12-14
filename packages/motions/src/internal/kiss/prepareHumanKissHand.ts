@@ -1,13 +1,13 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanKiss,
   IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -15,9 +15,9 @@ import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import type { HumanKissInstant } from "./HumanKissInstant";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { HumanKissInstant } from "./HumanKissInstant";
 
 /**
  * A shared hand kiss: the presenter's hand and the kisser's mouth meet on the
@@ -88,45 +88,52 @@ export function prepareHumanKissHand(
     });
   if (!clock.success) return withContactWarnings(clock, met);
   const phases: IAutoMovieMotionHumanPhases<HumanKissInstant> = clock.value;
-  return withContactWarnings({ success: true, value: {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    decisive: "contact",
-    parts: [
-      kisses
-        ? AutoMovieMotionHumanTrunk.head(context, {
-            phases,
-            goal: {
-              effector: { type: "head", point: "mouth" },
-              target,
-              align: "contact",
-            },
-            start: "start",
-            time: "contact",
-            holdEnd: "part",
-            end: "end",
-            lean: true,
-            ...(turn === 0 ? {} : { turn }),
-          })
-        : AutoMovieMotionHumanReach.arm(context, {
-            phases,
-            side,
-            stages: [
-              {
-                type: "goal",
+  return withContactWarnings(
+    {
+      success: true,
+      value: {
+        phases,
+        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        decisive: "contact",
+        parts: [
+          kisses
+            ? AutoMovieMotionHumanTrunk.head(context, {
+                phases,
                 goal: {
-                  effector: { type: "hand", side, surface: "handBack" },
+                  effector: { type: "head", point: "mouth" },
                   target,
-                  align: "frame",
+                  align: "contact",
                 },
-                start: "contact",
-                end: "part",
-                touch: true,
-              },
-            ],
-            back: "end",
-            shape: "flat",
-          }),
-    ],
-  } }, met, clock);
+                start: "start",
+                time: "contact",
+                holdEnd: "part",
+                end: "end",
+                lean: true,
+                ...(turn === 0 ? {} : { turn }),
+              })
+            : AutoMovieMotionHumanReach.arm(context, {
+                phases,
+                side,
+                stages: [
+                  {
+                    type: "goal",
+                    goal: {
+                      effector: { type: "hand", side, surface: "handBack" },
+                      target,
+                      align: "frame",
+                    },
+                    start: "contact",
+                    end: "part",
+                    touch: true,
+                  },
+                ],
+                back: "end",
+                shape: "flat",
+              }),
+        ],
+      },
+    },
+    met,
+    clock,
+  );
 }

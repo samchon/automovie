@@ -8,10 +8,10 @@ import type {
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
+import type { IQuadrupedRigOrder } from "./IQuadrupedRigOrder";
 import type { QuadrupedSkeletonRotation } from "./QuadrupedSkeletonRotation";
 import { prepareOfQuadrupedSkeletonArchetype } from "./prepareOfQuadrupedSkeletonArchetype";
 import { prepareQuadrupedRigOrder } from "./prepareQuadrupedRigOrder";
-import type { IQuadrupedRigOrder } from "./IQuadrupedRigOrder";
 
 /**
  * Pose an animal's real links and explicitly attached parts/contacts by generic

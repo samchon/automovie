@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { ICrowdPlacement } from "./ICrowdPlacement";
 import { half as humanCrowdHalf } from "./half";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare the fixed world offsets of an authored group on level ground.
  *

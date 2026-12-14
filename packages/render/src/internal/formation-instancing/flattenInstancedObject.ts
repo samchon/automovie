@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 import { flattenRigidParts } from "./flattenRigidParts";

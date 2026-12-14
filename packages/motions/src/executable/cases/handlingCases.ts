@@ -108,9 +108,9 @@ export function handlingCases(
       const rehearsed: ReturnType<typeof rehearsal.bones> =
         rehearsal.bones("a");
       function shoulderAt(t: number): IAutoMovieVector3 {
-        return rehearsed(t)[AutoMovieEngineBoneIndex.rightUpperArm]!
+      return rehearsed(t)[AutoMovieEngineBoneIndex.rightUpperArm]!
           .worldPosition;
-      }
+    }
       // The bottle stands so its grip, on the axis 0.095 m up, lies 85 % of
       // the arm's reach from the shoulder, the palm 0.035 m short of the axis.
       const armLength: number = body.measure.upperArm + body.measure.forearm;
@@ -167,10 +167,10 @@ export function handlingCases(
       const bottleAt: ReturnType<typeof performance.prop> =
         performance.prop("bottle");
       function centre(t: number): IAutoMovieVector3 {
-        return AutoMovieEngineRigidTransform.preparePoint(bottleAt(t))(
-          glass.transform.position,
-        );
-      }
+      return AutoMovieEngineRigidTransform.preparePoint(bottleAt(t))(
+        glass.transform.position,
+      );
+    }
 
       // Aperture: thumb to index tip, peaking inside the reach.
       let peak: number = -Infinity;

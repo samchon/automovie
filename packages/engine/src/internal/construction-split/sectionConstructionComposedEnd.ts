@@ -1,14 +1,14 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieConstructionSkinCut,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 export function sectionConstructionComposedEnd(
   name: string,
@@ -42,19 +42,22 @@ export function sectionConstructionComposedEnd(
       const sampled = surface.jet(station, psi);
       if (!sampled.success) return sampled;
       const j: IAutoMovieSolidSurface.IJet = sampled.value;
-      return { ...sampled, value: {
-        point: j.p,
-        first: AutoMovieEngineSolidVector.add(
-          AutoMovieEngineSolidVector.scale(j.u, slope),
-          j.v,
-        ),
-        second: AutoMovieEngineSolidVector.combine([
-          [slope * slope, j.uu],
-          [2 * slope, j.uv],
-          [1, j.vv],
-          [bend, j.u],
-        ]),
-      } };
+      return {
+        ...sampled,
+        value: {
+          point: j.p,
+          first: AutoMovieEngineSolidVector.add(
+            AutoMovieEngineSolidVector.scale(j.u, slope),
+            j.v,
+          ),
+          second: AutoMovieEngineSolidVector.combine([
+            [slope * slope, j.uu],
+            [2 * slope, j.uv],
+            [1, j.vv],
+            [bend, j.u],
+          ]),
+        },
+      };
     },
   };
   return { success: true, value: section };

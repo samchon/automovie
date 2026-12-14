@@ -4,8 +4,8 @@ import {
   IAutoMovieAnalysisGap,
   IAutoMovieAnalysisMetric,
   IAutoMovieAnalysisReport,
-  IAutoMovieConstraintViolation,
   IAutoMovieConstraintValidation,
+  IAutoMovieConstraintViolation,
   type IAutoMovieSummarizeAnalysis,
 } from "@automovie/interface";
 

@@ -63,6 +63,9 @@ export function prepareActorSelector(
             of(spatial.poseRoot.translation, spatial.poseRoot.rotation),
             bone.worldPosition,
           );
-    return { success: true, value: placeTransformedPoint(spatial.nodeTransform, rootPoint) };
+    return {
+      success: true,
+      value: placeTransformedPoint(spatial.nodeTransform, rootPoint),
+    };
   };
 }

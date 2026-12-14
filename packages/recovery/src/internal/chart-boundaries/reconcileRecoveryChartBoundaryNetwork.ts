@@ -20,7 +20,9 @@ import {
 export function reconcileRecoveryChartBoundaryNetwork(
   input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetwork.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  const registered: ReturnType<typeof createRecoveryChartBoundaryNetworkRegistry> = createRecoveryChartBoundaryNetworkRegistry(input);
+  const registered: ReturnType<typeof createRecoveryChartBoundaryNetworkRegistry> = createRecoveryChartBoundaryNetworkRegistry(
+    input,
+  );
   if (!registered.success) return registered;
   const context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult = registered.value;
   const augmented: ReturnType<typeof augmentRecoveryChartBoundaryNetwork> = augmentRecoveryChartBoundaryNetwork(

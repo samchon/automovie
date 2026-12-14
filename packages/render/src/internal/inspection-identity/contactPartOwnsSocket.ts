@@ -27,7 +27,9 @@ export function contactPartOwnsSocket(
     if (isBone(owner) && bones.includes(owner)) {
       const root: Bone = owner;
       return joints.every((name: string): boolean => {
-        const matches: Bone[] = bones.filter((bone: Bone): boolean => bone.name === name);
+        const matches: Bone[] = bones.filter(
+          (bone: Bone): boolean => bone.name === name,
+        );
         return matches.length === 1 && mountedOn(matches[0]!, root);
       });
     }

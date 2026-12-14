@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -16,6 +15,7 @@ import {
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 
@@ -28,12 +28,15 @@ export function prepareHumanBandageWrap(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.IWrapBandage>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { roll, site, limb, path, seconds }: AutoMovieMotionHumanTasks.IWrapBandage = context.params;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "wrap" | "wrapped" | "end">, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "wrap" | "wrapped" | "end">, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
       phases: [
         { name: "wrap", length: seconds, fixed: true },
         { name: "wrapped", length: 0, fixed: true },
       ],
-    });
+    },
+  );
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<"start" | "wrap" | "wrapped" | "end"> = timing.value;
   const effector: IAutoMovieMotionHumanEffectorHeld = {
@@ -41,17 +44,26 @@ export function prepareHumanBandageWrap(
     prop: roll,
     site,
   };
-  const holder: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, effector);
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const holder: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(
+    context,
+    effector,
+  );
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    { phases },
+  );
   if (!holder.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
-    phases,
-    prop: roll,
-    sides: [holder.value],
-    start: "start",
-    end: "end",
-  });
+  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
+    context,
+    {
+      phases,
+      prop: roll,
+      sides: [holder.value],
+      start: "start",
+      end: "end",
+    },
+  );
   if (!held.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,

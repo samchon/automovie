@@ -15,9 +15,19 @@ export function bindContactAllowances(
 ): IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] {
   const firstJoints: readonly string[] | undefined = window.contactParts?.firstJoints;
   const secondJoints: readonly string[] | undefined = window.contactParts?.secondJoints;
-  const firsts = resolveContactMeshes(scene, window.contactParts?.first, bound[0], firstJoints);
+  const firsts = resolveContactMeshes(
+    scene,
+    window.contactParts?.first,
+    bound[0],
+    firstJoints,
+  );
   if (firsts.length === 0) return [];
-  const seconds = resolveContactMeshes(scene, window.contactParts?.second, bound[1], secondJoints);
+  const seconds = resolveContactMeshes(
+    scene,
+    window.contactParts?.second,
+    bound[1],
+    secondJoints,
+  );
   if (seconds.length === 0) return [];
   const out: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] = [];
   for (const first of firsts)

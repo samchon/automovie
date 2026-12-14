@@ -36,8 +36,10 @@ export function prepareThighTrap(
       });
     },
   );
-  return planned.warnings === undefined ? prepared : {
-    ...prepared,
-    warnings: [...planned.warnings, ...(prepared.warnings ?? [])],
-  };
+  return planned.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...planned.warnings, ...(prepared.warnings ?? [])],
+      };
 }

@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { toHumanMotionError } from "./toHumanMotionError";
 import type { IHumanMotionAbortProps } from "./IHumanMotionAbortProps";
+import { toHumanMotionError } from "./toHumanMotionError";
 
 /** Return independently measured findings at a shared film observation. */
 export function humanValidationFailure(
@@ -19,15 +19,16 @@ export function humanValidationFailure(
   return {
     success: false,
     value: null,
-    errors: findings.map((finding: IHumanMotionAbortProps): IAutoMovieMotionError =>
-      toHumanMotionError(
-        {
-          ...finding,
-          performer: finding.performer || context.subject || "",
-        },
-        context.offset + time,
-        point,
-      ),
+    errors: findings.map(
+      (finding: IHumanMotionAbortProps): IAutoMovieMotionError =>
+        toHumanMotionError(
+          {
+            ...finding,
+            performer: finding.performer || context.subject || "",
+          },
+          context.offset + time,
+          point,
+        ),
     ),
   };
 }

@@ -1,5 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type {
   IHumanBendCarried as ICarried,
@@ -14,7 +19,6 @@ import { humanBendSearchStrained } from "./humanBendSearchStrained";
 import {
   prepareSearchHumanBendSearch,
 } from "./prepareSearchHumanBendSearch";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the arm and placed body before reading candidate wrist goals. */
 export function prepareHumanBendStrainSolver(

@@ -9,7 +9,9 @@ export function createConstructionLocalScaleMinorantRefuse(
 ): IAutoMovieConstructionLocalScaleMinorant.IResult {
   const path: string = stage === "input-cap" || stage === "held-certificate"
     ? "$input.forwardCaps"
-    : index === null ? "$input.lastField" : `$input.lastField[${index}]`;
+    : index === null
+      ? "$input.lastField"
+      : `$input.lastField[${index}]`;
   return {
     success: false,
     value: { stage, index },

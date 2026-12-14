@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSampleRoot } from "../keyframes/motion-sampling/prepareSampleRoot";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { prepareSampleRoot } from "../keyframes/motion-sampling/prepareSampleRoot";
 import type { IObjectRows } from "./IObjectRows";
 import type { ObjectRowReader } from "./ObjectRowReader";
 import { actorPosition } from "./actorPosition";

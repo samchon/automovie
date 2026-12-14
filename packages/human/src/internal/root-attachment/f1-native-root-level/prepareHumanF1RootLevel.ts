@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineConstruction,
   AutoMovieEngineMath,
@@ -14,6 +13,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanRootLevelField } from "../root-level/IHumanRootLevelField";
 import { humanRootLevelRadius } from "../root-level/humanRootLevelRadius";
 
@@ -126,10 +126,9 @@ export function prepareHumanF1RootLevel(
         observation.address = address;
         observation.operation = "point";
         observation.level = "unavailable:not yet computed at this query";
-        const point: AutoMovieVector3Tuple = humanCalibratedValue(reader.point(
-          address[0],
-          address[1],
-        ));
+        const point: AutoMovieVector3Tuple = humanCalibratedValue(
+          reader.point(address[0], address[1]),
+        );
         observation.point = point;
         observation.operation = "level";
         const result: number = field.value(point);
@@ -140,7 +139,9 @@ export function prepareHumanF1RootLevel(
         const q: number = footprint.shape?.[k] ?? 1;
         const address: [number, number] =
           AutoMovieEngineConstruction.constructionPortAddress(footprint, c, q);
-        const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(reader.jet(...address));
+        const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
+          reader.jet(...address),
+        );
         const ray: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
           AutoMovieEngineSolidVector.scale(jet.u, ds),
           AutoMovieEngineSolidVector.scale(jet.v, dt),
@@ -202,16 +203,14 @@ export function prepareHumanF1RootLevel(
         const address: [number, number] = at(q);
         observation.address = address;
         observation.operation = "point";
-        const point: AutoMovieVector3Tuple = humanCalibratedValue(reader.point(
-          address[0],
-          address[1],
-        ));
+        const point: AutoMovieVector3Tuple = humanCalibratedValue(
+          reader.point(address[0], address[1]),
+        );
         observation.point = point;
         observation.operation = "physical2";
-        const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(reader.jet(
-          address[0],
-          address[1],
-        ));
+        const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
+          reader.jet(address[0], address[1]),
+        );
         const ray: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
           AutoMovieEngineSolidVector.scale(jet.u, ds),
           AutoMovieEngineSolidVector.scale(jet.v, dt),

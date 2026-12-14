@@ -120,23 +120,39 @@ export function bake(
       );
       for (const axis of [0, 1, 2])
         position.push(...polynomialThroughReads(reads.map((r) => r[axis]!), length));
-      const firstRate: IWalkFootRate | undefined = i === 1 ? span.firstRate : undefined;
-      const lastRate: IWalkFootRate | undefined = b === 1 ? span.lastRate : undefined;
+      const firstRate: IWalkFootRate | undefined = i === 1
+        ? span.firstRate
+        : undefined;
+      const lastRate: IWalkFootRate | undefined = b === 1
+        ? span.lastRate
+        : undefined;
       const endpoint: IWalkFootRate | undefined = firstRate ?? lastRate;
       const carry: ((time: number) => number) | undefined =
-        endpoint === undefined ? undefined : AutoMovieEngineMotionSampling.prepareCarriedRate(length);
+        endpoint === undefined
+          ? undefined
+          : AutoMovieEngineMotionSampling.prepareCarriedRate(length);
       // Converting the whole span's rotation vector to this cell's own
       // origin is nonlinear when the foot turns as it swings. Put back the
       // exact local pitch rate at toe-off after that conversion.
       const tangent: number[] | undefined = carry === undefined
         ? undefined
-        : polynomialThroughReads(Array.from({ length: 6 }, (_, j) =>
-            firstRate !== undefined ? carry((j / 5) * length) : -carry(((5 - j) / 5) * length),
-          ), length);
+        : polynomialThroughReads(
+            Array.from({ length: 6 }, (_, j) =>
+              firstRate !== undefined
+                ? carry((j / 5) * length)
+                : -carry(((5 - j) / 5) * length),
+            ),
+            length,
+          );
       for (const axis of [0, 1, 2]) {
-        const coefficients: number[] = polynomialThroughReads(vectors.map((r) => r[axis]!), length);
+        const coefficients: number[] = polynomialThroughReads(
+          vectors.map((r) => r[axis]!),
+          length,
+        );
         if (endpoint !== undefined && tangent !== undefined) {
-          const rate: number = axis === 0 ? endpoint.plantarflexion * Math.PI / 180 : 0;
+          const rate: number = axis === 0
+            ? endpoint.plantarflexion * Math.PI / 180
+            : 0;
           let actual: number = coefficients[1]!;
           if (firstRate === undefined)
             actual = coefficients.reduce(
@@ -176,7 +192,9 @@ function prepareRateBias(
 ): ((u: number) => readonly number[]) | undefined {
   const rate: IWalkFootRate | undefined = firstRate ?? lastRate;
   if (rate === undefined) return undefined;
-  const carry: (t: number) => number = AutoMovieEngineMotionSampling.prepareCarriedRate(duration);
+  const carry: (t: number) => number = AutoMovieEngineMotionSampling.prepareCarriedRate(
+    duration,
+  );
   // Only one endpoint of a rocker or swing has a carried rate.
   const { ankle, plantarflexion }: IWalkFootRate = rate;
   const rotation: number = plantarflexion * toeLever;
@@ -184,7 +202,14 @@ function prepareRateBias(
     const share: number = firstRate === undefined
       ? -carry((1 - u) * duration)
       : carry(u * duration);
-    return [ankle.x * share, ankle.y * share, ankle.z * share,
-      rotation * share, 0, 0, rotation * share];
+    return [
+      ankle.x * share,
+      ankle.y * share,
+      ankle.z * share,
+      rotation * share,
+      0,
+      0,
+      rotation * share,
+    ];
   };
 }

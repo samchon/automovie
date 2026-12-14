@@ -5,9 +5,9 @@ import {
 import type {
   IAutoMovieConstructionCurve,
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanF1,
   IAutoMovieMark,
+  IAutoMovieResult,
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 
@@ -99,7 +99,9 @@ export namespace AutoMovieHumanCaptureCurves {
         }
         const ring: (number[] | null)[] = [];
         for (let j: number = 0; j < PHASES; ++j) {
-          const sample: ReturnType<typeof source.value> = source.value((2 * Math.PI * j) / PHASES);
+          const sample: ReturnType<typeof source.value> = source.value(
+            (2 * Math.PI * j) / PHASES,
+          );
           if (sample.warnings !== undefined) warnings.push(...sample.warnings);
           if (!sample.success) {
             errors.push(...sample.errors);
@@ -169,7 +171,10 @@ export namespace AutoMovieHumanCaptureCurves {
             ),
           });
     }
-    const value: IAutoMovieMark[] = AutoMovieEngineConstruction.markConstructionCurves(curves, person);
+    const value: IAutoMovieMark[] = AutoMovieEngineConstruction.markConstructionCurves(
+      curves,
+      person,
+    );
     return errors.length === 0
       ? { success: true, value, warnings }
       : { success: false, value, errors, warnings };

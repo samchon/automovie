@@ -16,15 +16,17 @@ export function admitArchetypeTrajectoryLegs(
   result: IAutoMovieMotionTrajectory.IResult,
 ): AutoMovieArchetype.IAdmission<IAutoMovieMotionTrajectory.IPlan> {
   if (result.success) return { success: true, value: result.value };
-  const errors = result.errors.map((error) => createArchetypeError({
-    kind: "parameter",
-    archetype,
-    axis: error.path.slice("$input.".length),
-    value: error.value,
-    feasible: error.feasible,
-    reason: error.reason,
-    fix: error.fix,
-    ...(error.location === undefined ? {} : { location: error.location }),
-  }));
+  const errors = result.errors.map((error) =>
+    createArchetypeError({
+      kind: "parameter",
+      archetype,
+      axis: error.path.slice("$input.".length),
+      value: error.value,
+      feasible: error.feasible,
+      reason: error.reason,
+      fix: error.fix,
+      ...(error.location === undefined ? {} : { location: error.location }),
+    }),
+  );
   return refusedArchetypeConstruction(errors);
 }

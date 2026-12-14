@@ -13,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 
 /** Measure the share of body weight assigned to the bearing contact. */
 export function bearingLoad(
@@ -27,9 +27,16 @@ export function bearingLoad(
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const model: IAutoMovieResolveCenterOfMass.IModel = context.body.massModel;
   if (load.type === "segments") {
-    const share: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("load.share", load.share, {
-      kind: "range", minimum: 0, maximum: 1, unit: "",
-    });
+    const share: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "load.share",
+      load.share,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: 1,
+        unit: "",
+      },
+    );
     if (!share.success) return share;
     const mass: number = model.segments.reduce(
       (sum: number, segment: IAutoMovieResolveCenterOfMass.ISegment): number =>
@@ -76,7 +83,13 @@ export function bearingLoad(
     trunk.y > 0
       ? ((upperMass / model.mass) * Math.hypot(trunk.x, trunk.z)) / trunk.y
       : Infinity;
-  return withContactWarnings(admitHumanNumericRange("load", share, {
-    kind: "range", minimum: 0, maximum: 1, unit: "",
-  }), posture);
+  return withContactWarnings(
+    admitHumanNumericRange("load", share, {
+      kind: "range",
+      minimum: 0,
+      maximum: 1,
+      unit: "",
+    }),
+    posture,
+  );
 }

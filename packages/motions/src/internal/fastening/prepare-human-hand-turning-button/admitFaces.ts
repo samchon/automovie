@@ -4,10 +4,10 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMoviePhysicalShapeBox,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

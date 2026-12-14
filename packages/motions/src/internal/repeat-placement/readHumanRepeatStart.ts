@@ -1,14 +1,14 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRepeat,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
 
 /** Read the starting frame of the repeated stroke. */
 export function readHumanRepeatStart(
@@ -28,8 +28,13 @@ export function readHumanRepeatStart(
         frame: stroke.frame,
       });
     case "meeting": {
-      const meeting: ReturnType<typeof humanStrokeMeetingFrame> = humanStrokeMeetingFrame(context, stroke);
-      return meeting.success ? { ...meeting, value: { type: "world", transform: meeting.value } } : meeting;
+      const meeting: ReturnType<typeof humanStrokeMeetingFrame> = humanStrokeMeetingFrame(
+        context,
+        stroke,
+      );
+      return meeting.success
+        ? { ...meeting, value: { type: "world", transform: meeting.value } }
+        : meeting;
     }
     case "twist":
     case "aim":

@@ -151,24 +151,26 @@ export function* grappleCases(
     }
     for (const { label, scene } of STAGE_SCENES) {
       const name: string = `grapple-stage-${label}${suffix}`;
-      const composition: IAutoMovieComposition = AutoMovieMotionHumanChain.together<readonly IAutoMovieMotionHumanGrapple.IParams[]>([
-        {
-          chain: AutoMovieMotionHumanChain.subject("a"),
-          playing: {
-            name: "grapple",
-            template: AutoMovieMotionHumanGrappling.grapple,
-            params: { ...scene, role: "initiator", partner: "b" },
+      const composition: IAutoMovieComposition = AutoMovieMotionHumanChain.together<readonly IAutoMovieMotionHumanGrapple.IParams[]>(
+        [
+          {
+            chain: AutoMovieMotionHumanChain.subject("a"),
+            playing: {
+              name: "grapple",
+              template: AutoMovieMotionHumanGrappling.grapple,
+              params: { ...scene, role: "initiator", partner: "b" },
+            },
           },
-        },
-        {
-          chain: AutoMovieMotionHumanChain.subject("b"),
-          playing: {
-            name: "grapple",
-            template: AutoMovieMotionHumanGrappling.grapple,
-            params: { ...scene, role: "receiver", partner: "a" },
+          {
+            chain: AutoMovieMotionHumanChain.subject("b"),
+            playing: {
+              name: "grapple",
+              template: AutoMovieMotionHumanGrappling.grapple,
+              params: { ...scene, role: "receiver", partner: "a" },
+            },
           },
-        },
-      ]).node;
+        ],
+      ).node;
       const performance: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
           FamilyCaseKit.perform(

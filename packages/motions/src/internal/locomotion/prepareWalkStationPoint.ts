@@ -37,7 +37,10 @@ export function prepareWalkStationPoint(
   if (dress === undefined || dress.bound <= 0) {
     const slot: ReturnType<typeof prepared.slot> = prepared.slot(station.slot);
     if (!slot.success) return slot;
-    return { ...slot, value: (t: number): IAutoMovieVector3 => slot.value(t).at };
+    return {
+      ...slot,
+      value: (t: number): IAutoMovieVector3 => slot.value(t).at,
+    };
   }
 
   // A slow deviation from the slot along each of the frame's axes, smooth and zero where the station begins and ends (`seededSmoothNoise`), swinging at most `DRESS_FREQUENCY` hertz.
@@ -48,10 +51,7 @@ export function prepareWalkStationPoint(
   if (!admitted.success) return admitted;
   const local: IAutoMovieMotionHumanFormation.ILocal = admitted.value;
   const { offset: start }: Pick<IAutoMovieMotionHumanActionContext, "offset"> = context;
-  const span: number = Math.max(
-    end - start,
-    1e-6,
-  );
+  const span: number = Math.max(end - start, 1e-6);
   const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
     dress.seed,
   );

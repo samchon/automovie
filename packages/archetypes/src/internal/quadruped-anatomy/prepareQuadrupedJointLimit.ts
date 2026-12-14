@@ -12,17 +12,14 @@ import type {
 
 import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/AutoMovieArchetypeEquineJointLimits";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { readEquineJointLimits } from "../equine-body-placement/readEquineJointLimits";
 import { EQUINE_LATERAL } from "../equine-body-placement/EQUINE_LATERAL";
+import { readEquineJointLimits } from "../equine-body-placement/readEquineJointLimits";
 import { UP } from "../world-axes/UP";
 import { CANINE_JOINT_LIMITS } from "./CANINE_JOINT_LIMITS";
 import { DOG_ZERO_SEGMENTS } from "./DOG_ZERO_SEGMENTS";
 import type { IQuadrupedJointSource } from "./IQuadrupedJointSource";
 import { QUADRUPED_JOINT_SOURCES } from "./QUADRUPED_JOINT_SOURCES";
 import { QUADRUPED_SKELETON_PARENTS } from "./QUADRUPED_SKELETON_PARENTS";
-
-/** A clinical axis of a bar's joint. */
-type Axis = "flexion" | "abduction" | "twist";
 
 /**
  * Prepare a quadruped bar's joint axes and limit from its rest frame.
@@ -98,8 +95,14 @@ export function prepareQuadrupedJointLimit(
     twist,
   );
   const world: Readonly<Record<Axis, IAutoMovieVector3>> = {
-    flexion: AutoMovieEngineQuaternion.rotateVector(frame.rotation, axes.flexion),
-    abduction: AutoMovieEngineQuaternion.rotateVector(frame.rotation, axes.abduction),
+    flexion: AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      axes.flexion,
+    ),
+    abduction: AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      axes.abduction,
+    ),
     twist: along,
   };
   const zero: IAutoMovieVector3 | undefined = DOG_ZERO_SEGMENTS[bone];
@@ -247,7 +250,9 @@ export function prepareQuadrupedJointLimit(
   function clinical(
     direction: IAutoMovieVector3,
   ): Readonly<Record<Axis, IAutoMovieVector3>> {
-    const length: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
+    const length: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      direction,
+    );
     const square: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         EQUINE_LATERAL,
@@ -264,3 +269,6 @@ export function prepareQuadrupedJointLimit(
     };
   }
 }
+
+/** A clinical axis of a bar's joint. */
+type Axis = "flexion" | "abduction" | "twist";

@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePlanarPoint,
   IAutoMoviePhysicalShape,
+  IAutoMoviePlanarPoint,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -20,12 +20,12 @@ import type {
 import { prepareHumanFitBalanceCentre } from "../../body-fit/balance/prepareHumanFitBalanceCentre";
 import { prepareHumanBodyFitFit } from "../../body-fit/prepareHumanBodyFitFit";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareArms } from "../../body-kinematics/seated-hands/prepareArms";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
-import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISION";
 import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
+import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISION";
 import { bearingPoints } from "./bearingPoints";
 import { prepareMountSeatBears } from "./prepareMountSeatBears";
 
@@ -60,7 +60,10 @@ export function supports(
     (part: IAutoMovieMotionHumanColliders.IPlaced): IPrepareMountSeatSolid[] => {
       const pose: IAutoMovieRigidTransform = relative(part.pose);
       return part.shapes.map(
-        (shape: IAutoMoviePhysicalShape): IPrepareMountSeatSolid => ({ pose, shape }),
+        (shape: IAutoMoviePhysicalShape): IPrepareMountSeatSolid => ({
+          pose,
+          shape,
+        }),
       );
     },
   );
@@ -84,7 +87,10 @@ export function supports(
     prepareHumanFitBalanceCentre(body);
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   function inside(mass: IAutoMovieVector3): boolean {
-    return AutoMovieEnginePlanarGeometry.pointInPolygon({ x: mass.x, y: mass.z }, outline);
+    return AutoMovieEnginePlanarGeometry.pointInPolygon(
+      { x: mass.x, y: mass.z },
+      outline,
+    );
   }
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
@@ -100,7 +106,8 @@ export function supports(
   // onto the support plane. Aim for a convex combination of the actual
   // witnesses and verify the displayed pose against the original hull.
   const sum: IAutoMovieVector3 = hull.reduce(
-    (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieEngineVector3.add(a, b),
+    (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(a, b),
   );
   const fit: IAutoMovieMotionHumanBodyFitTypes.IResult = prepareHumanBodyFitFit({
     body,

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -15,13 +19,17 @@ export function prepareFloorEntryFeetCheck(
 ): (left: boolean, right: boolean, filmTime?: number, point?: IAutoMovieVector3) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   return (left, right, filmTime, point): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     if (left && right) return { success: true, value: undefined };
-    return refuseHumanMotion({
-      kind: "base",
-      axis: "base",
-      value: "not on both feet",
-      feasible: { kind: "alternatives", values: ["standing"] },
-      reason,
-      fix,
-    }, filmTime, point);
+    return refuseHumanMotion(
+      {
+        kind: "base",
+        axis: "base",
+        value: "not on both feet",
+        feasible: { kind: "alternatives", values: ["standing"] },
+        reason,
+        fix,
+      },
+      filmTime,
+      point,
+    );
   };
 }

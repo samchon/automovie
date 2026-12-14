@@ -22,10 +22,12 @@ export function projectedRectangle(bounds: Box3, projection: Matrix4, clip: bool
         maxX = Math.max(maxX, corner.x / corner.w);
         maxY = Math.max(maxY, corner.y / corner.w);
       }
-  return clip ? {
-    minX: MathUtils.clamp(minX, -1, 1),
-    minY: MathUtils.clamp(minY, -1, 1),
-    maxX: MathUtils.clamp(maxX, -1, 1),
-    maxY: MathUtils.clamp(maxY, -1, 1),
-  } : { minX, minY, maxX, maxY };
+  return clip
+    ? {
+        minX: MathUtils.clamp(minX, -1, 1),
+        minY: MathUtils.clamp(minY, -1, 1),
+        maxX: MathUtils.clamp(maxX, -1, 1),
+        maxY: MathUtils.clamp(maxY, -1, 1),
+      }
+    : { minX, minY, maxX, maxY };
 }

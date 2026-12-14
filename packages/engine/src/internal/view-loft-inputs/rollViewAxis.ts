@@ -1,19 +1,19 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewOutline,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewOutline } from "../../geometry/AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewOutlineRead } from "../../geometry/AutoMovieEngineViewOutlineRead";
 import { AutoMovieEngineViewParameter } from "../../geometry/AutoMovieEngineViewParameter";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL } from "./ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL";
 
 export function rollViewAxis(

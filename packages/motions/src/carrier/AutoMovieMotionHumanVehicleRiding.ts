@@ -1,8 +1,7 @@
-import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBikeTransfer,
@@ -15,6 +14,7 @@ import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { HumanBikeTransfer } from "../internal/bicycle-transfers/HumanBikeTransfer";
 import { prepareMobilityPlan } from "../internal/door-traversal/scene-mobility/prepareMobilityPlan";
+import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 import { vehicleRidingKitesurf } from "../internal/vehicle-riding/vehicleRidingKitesurf";
 import { vehicleRidingRideElephant } from "../internal/vehicle-riding/vehicleRidingRideElephant";
 import { vehicleRidingRideMechanicalBull } from "../internal/vehicle-riding/vehicleRidingRideMechanicalBull";
@@ -36,7 +36,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function bikeTransfer(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBikeTransfer>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    return prepareMobilityPlan(context, HumanBikeTransfer, HumanBikeTransfer.plan(context));
+    return prepareMobilityPlan(
+      context,
+      HumanBikeTransfer,
+      HumanBikeTransfer.plan(context),
+    );
   }
 
   /** Timed travel on two worn skate runners. */

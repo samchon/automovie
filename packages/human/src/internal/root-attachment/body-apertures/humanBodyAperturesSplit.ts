@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { HUMAN_BODY_APERTURES_SPACING } from "./HUMAN_BODY_APERTURES_SPACING";
 

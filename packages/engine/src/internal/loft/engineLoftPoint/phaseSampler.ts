@@ -12,9 +12,9 @@ import { place } from "../../surface-frame/engineLoftFrame/place";
 import { phase as capPhase } from "../engineLoftCapRead/phase";
 import { phase as reliefPhase } from "../engineLoftReliefCompose/phase";
 import { phase as sectionPhase } from "../engineLoftSection/phase";
+import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
-import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
 import type { IPhaseSamplerLocal } from "./IPhaseSamplerLocal";
 import { legacyPhase } from "./legacyPhase";
@@ -30,21 +30,27 @@ export function phaseSampler(
   s: number,
 ): IAutoMovieLoftChain.IPhaseSamplerResult {
   if (chain.solid !== undefined) {
-    const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, s);
+    const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
+      chain,
+      s,
+    );
     if (!admitted.success) return admitted;
     const surface: IAutoMovieSolidSurface = chain.solid.surface;
-    return { success: true, value(t: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
-      const j: ReturnType<typeof surface.jet> = surface.jet(s, t);
-      return j.success ? { ...j, value: { p: j.value.p, t: j.value.v } } : j;
-    } };
+    return {
+      success: true,
+      value(t: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
+        const j: ReturnType<typeof surface.jet> = surface.jet(s, t);
+        return j.success ? { ...j, value: { p: j.value.p, t: j.value.v } } : j;
+      },
+    };
   }
-  const cap: ReturnType<typeof capPhase> = capPhase(
+  const cap: ReturnType<typeof capPhase> = capPhase(chain, s);
+  if (!cap.success) return cap;
+  if (cap.value !== null) return { ...cap, value: cap.value };
+  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
     chain,
     s,
   );
-  if (!cap.success) return cap;
-  if (cap.value !== null) return { ...cap, value: cap.value };
-  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, s);
   if (!admitted.success) return admitted;
   const source: ReturnType<typeof sectionPhase> =
     sectionPhase(chain, s);

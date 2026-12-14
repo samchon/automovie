@@ -1,13 +1,13 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
-  IAutoMovieViewJointedPath,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
 import { AutoMovieEngineAxisDirection } from "../../../geometry/AutoMovieEngineAxisDirection";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { integrate } from "./integrate";
 
 /**

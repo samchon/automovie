@@ -11,20 +11,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { baseStand } from "../base/baseStand";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { baseStand } from "../base/baseStand";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { HUMAN_HEAD_NECK } from "../partner-contact/HUMAN_HEAD_NECK";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { stretchCalf } from "./stretchCalf";
 import { stretchSelfContact } from "./stretchSelfContact";
 import { stretchYoga } from "./stretchYoga";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** The stretch's instants. */
 type StretchInstant = "start" | "enter" | "reachEnd" | "release" | "end";
@@ -80,9 +80,16 @@ export function stretch(
     return numbered.value;
   }
   const enter: number = read("stretch.enter");
-  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? read("stretch.hold"), {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    context.params.hold ?? read("stretch.hold"),
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!held.success) return held;
   const hold: number = held.value;
   const share: number = read(
@@ -196,7 +203,13 @@ export function stretch(
       rows: [{ target: "any", window: "anytime", blend: "smooth" }],
     }),
     phases,
-    base: withContactWarnings({ ...base, value: { ...base.value, defaults: [...base.value.defaults, ...uses] } }, clock),
+    base: withContactWarnings(
+      {
+        ...base,
+        value: { ...base.value, defaults: [...base.value.defaults, ...uses] },
+      },
+      clock,
+    ),
     parts,
   });
 }

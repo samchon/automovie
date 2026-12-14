@@ -32,8 +32,8 @@ import { fixed as humanPhysicsFixed } from "../../../law/human-physics/fixed";
 import { prepare as humanPhysicsPrepare } from "../../../law/human-physics/prepare";
 import { prepareDuring as humanPhysicsPrepareDuring } from "../../../law/human-physics/prepareDuring";
 import { prepareStandRoot } from "../../../locomotion/prepareStandRoot";
-import { readMotionManner } from "../../../phase-clock/readMotionManner";
 import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { readMotionManner } from "../../../phase-clock/readMotionManner";
 import { prepareHumanFramePoint } from "../../../reference-frames/prepareHumanFramePoint";
 import { prepareHipJoints } from "../../../rider-placement/equestrian/prepareHipJoints";
 import { humanMountOffPlan } from "../../../rider-placement/mount-transfers/humanMountOffPlan";
@@ -133,12 +133,22 @@ export function plan(
       "perch dismounts require the seat and feet together to support the transfer",
       { balance: riseBalance },
     );
-    const dismount: ReturnType<typeof humanMountOffPlan> = humanMountOffPlan(context, start, r);
+    const dismount: ReturnType<typeof humanMountOffPlan> = humanMountOffPlan(
+      context,
+      start,
+      r,
+    );
     return balance.success
       ? dismount
-      : { ...dismount, warnings: [...balance.errors, ...(dismount.warnings ?? [])] };
+      : {
+          ...dismount,
+          warnings: [...balance.errors, ...(dismount.warnings ?? [])],
+        };
   }
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, context.params.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    context.params.manner,
+  );
   if (!manner.success) return manner;
   const rising: number =
     seatedTrajectoryDescent(r) *
@@ -313,35 +323,38 @@ export function plan(
   // continuing the swivel the trajectory chose before it.
   const releasing: number = 0.3 * rising;
   const released: number = prepared + away + releasing;
-  const preparedBody: ReturnType<typeof riseBody> = withContactWarnings(riseBody({
-    context,
-    body,
-    yaw,
-    pitch0,
-    relaxed,
-    legged,
-    legsAt,
-    rests,
-    entryRoot,
-    edged,
-    edging,
-    begin,
-    goal,
-    drawn,
-    swings,
-    prepared,
-    away,
-    rising,
-    flex,
-    pitchAt,
-    peak,
-    duration,
-    seatOff,
-    releasing,
-    released,
-    STOOD: RISE_STOOD,
-    LAG: RISE_LAG,
-  }), manner);
+  const preparedBody: ReturnType<typeof riseBody> = withContactWarnings(
+    riseBody({
+      context,
+      body,
+      yaw,
+      pitch0,
+      relaxed,
+      legged,
+      legsAt,
+      rests,
+      entryRoot,
+      edged,
+      edging,
+      begin,
+      goal,
+      drawn,
+      swings,
+      prepared,
+      away,
+      rising,
+      flex,
+      pitchAt,
+      peak,
+      duration,
+      seatOff,
+      releasing,
+      released,
+      STOOD: RISE_STOOD,
+      LAG: RISE_LAG,
+    }),
+    manner,
+  );
   if (!preparedBody.success) return preparedBody;
   const { posture: rose, settles }: IRiseBodyBody = preparedBody.value;
   const seatedSupport: IAutoMovieMotionHumanEntryState.ISupport | undefined =
@@ -475,7 +488,8 @@ export function plan(
       ...humanPhysicsDeclared(context.params, window),
       contacts,
       base: { kind: "standing" },
-      posture: (t: number): IAutoMovieMotionHumanPosture => corrected(rose(t), t),
+      posture: (t: number): IAutoMovieMotionHumanPosture =>
+        corrected(rose(t), t),
     },
   };
 }

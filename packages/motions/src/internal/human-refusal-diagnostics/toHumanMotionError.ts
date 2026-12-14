@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { describeHumanRefusalFeasible } from "./describeHumanRefusalFeasible";
 import type { IHumanMotionFinding } from "./IHumanMotionFinding";
+import { describeHumanRefusalFeasible } from "./describeHumanRefusalFeasible";
 
 /** Convert a refusal into an actionable finding for callers and visual review. */
 export function toHumanMotionError(

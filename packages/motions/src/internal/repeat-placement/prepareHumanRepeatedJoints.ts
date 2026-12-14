@@ -33,12 +33,15 @@ export function prepareHumanRepeatedJoints<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const stroke: IAutoMovieMotionHumanRepeatJoint =
     props.stroke as IAutoMovieMotionHumanRepeatJoint;
-  const timing: ReturnType<typeof humanStrokeClock> = humanStrokeClock(context, {
-    count: props.count,
-    start,
-    end,
-    ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
-  });
+  const timing: ReturnType<typeof humanStrokeClock> = humanStrokeClock(
+    context,
+    {
+      count: props.count,
+      start,
+      end,
+      ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
+    },
+  );
   if (!timing.success) return timing;
   const clock: IHumanStrokeClock = timing.value;
   const orbit: IAutoMovieMotionHumanJoints.Angles | undefined = stroke.orbit;

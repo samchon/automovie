@@ -1,10 +1,10 @@
 import type {
   IAutoMovieConstructionOutlineRange,
+  IAutoMovieGeometryError,
   IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/curve/engineViewHermite";

@@ -26,7 +26,9 @@ export function airborneTakeoffPrepareQuadrature<ErrorT extends IAutoMovieError>
 ): number[] | IAutoMovieResult<number[], ErrorT, null> {
   const warnings: ErrorT[] = [];
   function finish(value: number[]): number[] | IAutoMovieResult.ISuccess<number[], ErrorT> {
-    return checked ? { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) } : value;
+    return checked
+      ? { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) }
+      : value;
   }
   /**
    * One leaf's samples, half rules and corrected integral/error vectors.
@@ -97,7 +99,9 @@ export function airborneTakeoffPrepareQuadrature<ErrorT extends IAutoMovieError>
   }
   function read(t: number): ReturnType<typeof observe> {
     const sample: ReturnType<typeof observe> = observe(t);
-    return sample.success ? { success: true, value: admit(sample.value, t) } : sample;
+    return sample.success
+      ? { success: true, value: admit(sample.value, t) }
+      : sample;
   }
   function simpson(
     start: number,
@@ -178,7 +182,14 @@ export function airborneTakeoffPrepareQuadrature<ErrorT extends IAutoMovieError>
     fm.map(Math.abs),
     fb.map(Math.abs),
   );
-  const root: ReturnType<typeof panel> = panel(start, end, fa, fm, fb, simpson(start, end, fa, fm, fb));
+  const root: ReturnType<typeof panel> = panel(
+    start,
+    end,
+    fa,
+    fm,
+    fb,
+    simpson(start, end, fa, fm, fb),
+  );
   if (!root.success) return root;
   const leaves: IPanel[] = [root.value];
   interface IHalves {
@@ -187,9 +198,23 @@ export function airborneTakeoffPrepareQuadrature<ErrorT extends IAutoMovieError>
   }
   function halve(leaf: IPanel): IAutoMovieResult<IHalves, ErrorT, null> {
     const m: number = leaf.start + (leaf.end - leaf.start) / 2;
-    const left: ReturnType<typeof panel> = panel(leaf.start, m, leaf.fa, leaf.fl, leaf.fm, leaf.left);
+    const left: ReturnType<typeof panel> = panel(
+      leaf.start,
+      m,
+      leaf.fa,
+      leaf.fl,
+      leaf.fm,
+      leaf.left,
+    );
     if (!left.success) return left;
-    const right: ReturnType<typeof panel> = panel(m, leaf.end, leaf.fm, leaf.fr, leaf.fb, leaf.right);
+    const right: ReturnType<typeof panel> = panel(
+      m,
+      leaf.end,
+      leaf.fm,
+      leaf.fr,
+      leaf.fb,
+      leaf.right,
+    );
     if (!right.success) return right;
     return { success: true, value: { left: left.value, right: right.value } };
   }

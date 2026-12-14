@@ -2,8 +2,8 @@ import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSimulationError,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieSolvePhysicalArticulationTargets,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -107,7 +107,10 @@ export function preparePhysicalSwingReferencePose(
   const lacked: "x" | "y" | "z" | undefined =
     lacks.length === 1 ? lacks[0] : undefined;
   const above: string[] = chain.slice(0, -1);
-  const solve = prepareSolvePhysicalArticulationTargets({ profile, bones: above });
+  const solve = prepareSolvePhysicalArticulationTargets({
+    profile,
+    bones: above,
+  });
   const endpoint: IAutoMovieVector3 = localPoint ?? { x: 0, y: 0, z: 0 };
   return (
     moment: Omit<

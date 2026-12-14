@@ -1,8 +1,11 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import type { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
-
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /** Read a member posed by the assembly's uncoupled local articulations. */

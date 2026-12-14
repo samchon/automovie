@@ -1,5 +1,3 @@
-import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
-import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineMotionCycle,
@@ -11,8 +9,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 import { admitFixtureRevoluteJoint } from "../fixtureAdmission-operations/admitFixtureRevoluteJoint";
+import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
 
 /** Swing a pumped playground swing. */
 export function swing<Link extends string>(
@@ -59,9 +59,14 @@ export function swing<Link extends string>(
   );
   const half: number = Math.PI / omega;
   const end: number = props.epoch + props.halves * half;
-  const cycle = props.halves === 0 ? undefined : AutoMovieEngineMotionCycle.prepareFromTime({
-    name: "swing", start: props.epoch, end, frequency: 1 / (2 * half),
-  });
+  const cycle = props.halves === 0
+    ? undefined
+    : AutoMovieEngineMotionCycle.prepareFromTime({
+        name: "swing",
+        start: props.epoch,
+        end,
+        frequency: 1 / (2 * half),
+      });
   if (cycle?.success === false)
     return refuseFixture(props, "swing", props.epoch, cycle.errors.map((source) => ({
       axis: source.axis,

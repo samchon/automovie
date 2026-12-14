@@ -138,7 +138,9 @@ export function prepareSecondaryChain<Finding extends IAutoMovieError>(
       knot === requested ? props.end : props.start + knot * spacing;
     let anchor: IAutoMovieTransform;
     if ("observeAnchor" in props) {
-      const observed: IAutoMovieResult<IAutoMovieTransform, Finding, null> = props.observeAnchor(time);
+      const observed: IAutoMovieResult<IAutoMovieTransform, Finding, null> = props.observeAnchor(
+        time,
+      );
       warnings.push(...(observed.warnings ?? []));
       if (!observed.success) {
         interruption = observed;
@@ -236,7 +238,10 @@ export function prepareSecondaryChain<Finding extends IAutoMovieError>(
   }
 
   if ("observeAnchor" in props) {
-    const value: AutoMovieEngineMotionSecondary.IObservedPrepared = { end: last, sample };
+    const value: AutoMovieEngineMotionSecondary.IObservedPrepared = {
+      end: last,
+      sample,
+    };
     return interruption === undefined
       ? { success: true, value, warnings }
       : { ...interruption, value, warnings };

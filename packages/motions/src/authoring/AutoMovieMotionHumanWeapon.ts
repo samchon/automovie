@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieMotionHumanLexiconBladeParams,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
   IAutoMovieMotionHumanWeapon,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { weaponDefend } from "../internal/weapon/weaponDefend";

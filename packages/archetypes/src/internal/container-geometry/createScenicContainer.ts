@@ -1,13 +1,13 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import type { CreateScenicContainerAffordance } from "./CreateScenicContainerAffordance";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
+import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import { createMoldedCrateArchetype } from "./createMoldedCrateArchetype";
 import { createPlankCofferArchetype } from "./createPlankCofferArchetype";
 import { createScenicBasketArchetype } from "./createScenicBasketArchetype";
 import { scenicPodScenicContainerConstruction } from "./scenicPodScenicContainerConstruction";
-import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * Replay a saved scenicContainer variant with the original dimensions,

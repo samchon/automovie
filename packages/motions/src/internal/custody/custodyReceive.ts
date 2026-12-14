@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -11,12 +10,13 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { handoverContact } from "../partner-exchange/handoverContact";
 import { IDENTITY } from "./IDENTITY";
 import { defaulted } from "./defaulted";
 import { frameOf } from "./frameOf";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Takes a prop a partner hands over at a shared meeting, the receiver's half
@@ -30,9 +30,18 @@ export function custodyReceive<Instant extends string>(
   const outcome: IAutoMovieMotionHumanCustody.IReceive["outcome"] =
     props.outcome ?? "transfer";
   const contact: Instant = "contact" as Instant;
-  const located: ReturnType<typeof frameOf> = frameOf(context, props.meeting, context.offset + props.meeting.time);
+  const located: ReturnType<typeof frameOf> = frameOf(
+    context,
+    props.meeting,
+    context.offset + props.meeting.time,
+  );
   if (!located.success) return located;
-  const timing: ReturnType<typeof handoverContact> = handoverContact(props.phases, contact, props.meeting, context.offset);
+  const timing: ReturnType<typeof handoverContact> = handoverContact(
+    props.phases,
+    contact,
+    props.meeting,
+    context.offset,
+  );
   if (!timing.success) return timing;
   const frame: IAutoMovieRigidTransform = located.value;
   const at: number = timing.value;
@@ -40,7 +49,9 @@ export function custodyReceive<Instant extends string>(
   if (outcome === "withdraw" || props.prop === undefined) {
     const short: IAutoMovieMotionHumanDefault.INumbered | undefined =
       outcome === "withdraw" ? defaulted(context, "place.setback") : undefined;
-    const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
+    const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+      context,
+      {
         phases: props.phases,
         side: props.side,
         stages: [
@@ -64,13 +75,17 @@ export function custodyReceive<Instant extends string>(
           },
         ],
         back: "end" as Instant,
-    });
+      },
+    );
     if (!reached.success) return reached;
-    return { ...reached, value: joinHumanParts([
-      ...reached.value.base,
-      reached.value.part,
-      prepareHumanPart({ defaults: short === undefined ? [] : [short.use] }),
-    ]) };
+    return {
+      ...reached,
+      value: joinHumanParts([
+        ...reached.value.base,
+        reached.value.part,
+        prepareHumanPart({ defaults: short === undefined ? [] : [short.use] }),
+      ]),
+    };
   }
   if (
     props.site === undefined ||
@@ -96,7 +111,11 @@ export function custodyReceive<Instant extends string>(
       reason: `the receiving hand already holds ${occupied}`,
       fix: "free the receiving hand before the exchange",
     }], at, frame.position);
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop, at);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+    at,
+  );
   if (!binding.success) return binding;
   const offered: IAutoMovieMotionHumanProp = binding.value.prop;
   if (offered.fixed === true || offered.motion !== undefined)
@@ -119,12 +138,15 @@ export function custodyReceive<Instant extends string>(
     },
   );
   if (!grip.success) return grip;
-  return { ...grip, value: joinHumanParts([
-    grip.value,
-    prepareHumanPart({
-      events: props.phases.events().some((event) => event.name === "taken")
-        ? []
-        : [{ name: "taken", time: props.phases.end }],
-    }),
-  ]) };
+  return {
+    ...grip,
+    value: joinHumanParts([
+      grip.value,
+      prepareHumanPart({
+        events: props.phases.events().some((event) => event.name === "taken")
+          ? []
+          : [{ name: "taken", time: props.phases.end }],
+      }),
+    ]),
+  };
 }

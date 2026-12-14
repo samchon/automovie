@@ -14,11 +14,15 @@ export function recoveryConicResult(
   queries: number,
   diagnostics: Iterable<string>,
 ): IAutoMovieConicApproximation.IResult {
-  const admitted: typeof arcs = status === "refused" || arcs?.length === 0 ? undefined : arcs;
+  const admitted: typeof arcs = status === "refused" || arcs?.length === 0
+    ? undefined
+    : arcs;
   const value: IAutoMovieConicApproximation.IValue = {
     method,
     queries,
-    coverage: status === "refused" || admitted === undefined ? "unavailable" : status,
+    coverage: status === "refused" || admitted === undefined
+      ? "unavailable"
+      : status,
     arcs: admitted ?? [],
     maximumSampleErrorMm: admitted === undefined
       ? null

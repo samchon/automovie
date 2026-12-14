@@ -46,7 +46,10 @@ export function tabulateAirborneShapeKnots(
     while (pending.length !== 0) {
       const right: IAirborneShapeKnot = pending.pop()!;
       const left: number = times[times.length - 1]!;
-      const angle: number = maximumAirborneShapeTurn(knots[knots.length - 1]!, right.pose);
+      const angle: number = maximumAirborneShapeTurn(
+        knots[knots.length - 1]!,
+        right.pose,
+      );
       if (angle <= grid.turn) {
         times.push(right.time);
         knots.push(right.pose);

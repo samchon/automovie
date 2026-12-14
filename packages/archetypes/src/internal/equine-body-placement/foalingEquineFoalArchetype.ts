@@ -1,4 +1,8 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -32,7 +36,10 @@ export function foalingEquineFoalArchetype<Id extends string, D extends string>(
    * The source dimensions with the quadruped size the ride solves.
    */
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
-  const reclined = afterEquineRecumbency(mare, ride, { from: timing.from, ...timing.mare });
+  const reclined = afterEquineRecumbency(mare, ride, {
+    from: timing.from,
+    ...timing.mare,
+  });
   if (!reclined.success) return { ...reclined, value: { mare: reclined.value, foal: null } };
   const lying: AutoMovieArchetypeRide.IRide<Id, Dimension> = reclined.value;
   const halt: AutoMovieArchetypeRide.ISample<Id, Dimension> = ride.at(
@@ -49,7 +56,10 @@ export function foalingEquineFoalArchetype<Id extends string, D extends string>(
   const rest = restedEquineLibertyArchetype(foal, place, timing.foal);
   if (!rest.success) return { ...rest, value: { mare: lying, foal: null }, warnings: reclined.warnings };
   const prepared = planQuadrupedRestArchetype(foal, rest.value);
-  const warnings: IAutoMovieArchetypeError[] = [...(reclined.warnings ?? []), ...(prepared.warnings ?? [])];
+  const warnings: IAutoMovieArchetypeError[] = [
+    ...(reclined.warnings ?? []),
+    ...(prepared.warnings ?? []),
+  ];
   if (!prepared.success) return { ...prepared, value: { mare: lying, foal: null }, warnings };
   const clip: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, Dimension> = prepared.value;
   const down: number = clip.events.bellyOn;
@@ -96,5 +106,10 @@ export function foalingEquineFoalArchetype<Id extends string, D extends string>(
   warnings.push(...(nursed.warnings ?? []));
   return nursed.success
     ? { success: true, value: { mare: lying, foal: nursed.value }, warnings }
-    : { success: false, value: { mare: lying, foal: nursed.value }, errors: nursed.errors, warnings };
+    : {
+        success: false,
+        value: { mare: lying, foal: nursed.value },
+        errors: nursed.errors,
+        warnings,
+      };
 }

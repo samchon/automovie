@@ -2,16 +2,16 @@ import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkBalance } from "../body-kinematics/prepareHumanTrunkBalance";
 import type { Balance } from "../body-kinematics/prepare-human-trunk-balance/Balance";
+import { prepareHumanTrunkBalance } from "../body-kinematics/prepareHumanTrunkBalance";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";

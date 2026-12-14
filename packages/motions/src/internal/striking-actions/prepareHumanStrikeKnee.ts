@@ -1,5 +1,3 @@
-import { readHumanPersonFrameTarget } from "../reference-frames/readHumanPersonFrameTarget";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -18,7 +16,6 @@ import {
 import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -46,11 +43,14 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { readHumanPersonFrameTarget } from "../reference-frames/readHumanPersonFrameTarget";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import {
   KNEE_DELIVERY_SHARE,
 } from "./prepare-human-strike-knee/KNEE_DELIVERY_SHARE";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Prepares a staged knee action against the admitted target. */
 export function prepareHumanStrikeKnee(
@@ -91,17 +91,17 @@ export function prepareHumanStrikeKnee(
   );
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "drive" | "impact" | "start" | "end" | "launch" | "recovered", "launch" | "recovered">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
-    ...(p.manner === undefined ? {} : { manner: p.manner }),
-    phases: [
-      { name: "lift", length: lift, event: false },
-      { name: "drive", length: drive, event: false },
-      {
-        name: "impact",
-        length: { type: "range", range: STRIKING_RANGES.kickRecoil },
-      },
-    ],
-    names: { start: "launch", end: "recovered" },
-  });
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      phases: [
+        { name: "lift", length: lift, event: false },
+        { name: "drive", length: drive, event: false },
+        {
+          name: "impact",
+          length: { type: "range", range: STRIKING_RANGES.kickRecoil },
+        },
+      ],
+      names: { start: "launch", end: "recovered" },
+    });
   if (!clock.success) return withContactWarnings(clock, resolved);
   const phases: IAutoMovieMotionHumanPhases<"lift" | "drive" | "impact" | "start" | "end" | "launch" | "recovered"> = clock.value;
   // The knee lies a thigh's length from its hip: from beyond that the stance
@@ -109,11 +109,14 @@ export function prepareHumanStrikeKnee(
   // punch does by what the arm lacks, and from nearer it steps back. The foot
   // farther along the travel moves first: the lead stepping in, the rear
   // stepping back.
-  const advance: ReturnType<typeof AutoMovieMotionHumanGuard.advance> | undefined = AutoMovieMotionHumanGuard.advance(context, {
-    side,
-    effector: { type: "knee", side },
-    target,
-  });
+  const advance: ReturnType<typeof AutoMovieMotionHumanGuard.advance> | undefined = AutoMovieMotionHumanGuard.advance(
+    context,
+    {
+      side,
+      effector: { type: "knee", side },
+      target,
+    },
+  );
   if (advance?.success === false) return withContactWarnings(advance, resolved, clock);
   const travel: IAutoMovieVector3 = advance?.value ?? { x: 0, y: 0, z: 0 };
   const steps: boolean = travel.x !== 0 || travel.z !== 0;
@@ -123,12 +126,17 @@ export function prepareHumanStrikeKnee(
   );
   const step: ReturnType<typeof AutoMovieMotionHumanStep.shuffle> | undefined = steps
     ? AutoMovieMotionHumanStep.shuffle(context, {
-        phases, travel, start: "start", end: "drive",
+        phases,
+        travel,
+        start: "start",
+        end: "drive",
       })
     : undefined;
   if (step?.success === false)
     return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [step] }), resolved, clock, advance);
-  const body: readonly IAutoMovieMotionHumanPreparedPart[] = step === undefined ? [] : [step.value];
+  const body: readonly IAutoMovieMotionHumanPreparedPart[] = step === undefined
+    ? []
+    : [step.value];
   // The step closes at most a stance length; the hips drive in over the lead
   // foot by what the knee still lacks at the contact on the stepped body,
   // and the contact's tolerance, as the trunk leans back from the target.

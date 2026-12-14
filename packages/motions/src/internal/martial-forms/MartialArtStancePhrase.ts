@@ -266,11 +266,14 @@ export function MartialArtStancePhrase(
     },
   };
   const composition: ReturnType<typeof composeMotionHumanAction> =
-    withContactWarnings(composeMotionHumanAction({
-      base: humanBaseStill(clock.end, start, contact),
-      clock,
-      primitives: [legs],
-    }), phrase);
+    withContactWarnings(
+      composeMotionHumanAction({
+        base: humanBaseStill(clock.end, start, contact),
+        clock,
+        primitives: [legs],
+      }),
+      phrase,
+    );
   const variations: readonly IAutoMovieMotionHumanVariation.IUse[] = [
     depthQ.use,
     tempoQ.use,
@@ -359,7 +362,13 @@ export function MartialArtStancePhrase(
       const chamber = (at: number, end: number): IMartialArtArmKey =>
         placed(near, at, end, () => up, forward);
       const struck = (at: number, end: number): IMartialArtArmKey =>
-        placed(far, at, end, () => AutoMovieEngineVector3.scale(up, -1), forward);
+        placed(
+          far,
+          at,
+          end,
+          () => AutoMovieEngineVector3.scale(up, -1),
+          forward,
+        );
       return side === lead
         ? [struck(ready, stroke), chamber(strokeEnd, relax)]
         : [chamber(ready, stroke), struck(strokeEnd, relax)];

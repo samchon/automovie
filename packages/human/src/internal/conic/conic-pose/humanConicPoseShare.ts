@@ -1,4 +1,5 @@
 import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
+
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**

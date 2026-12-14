@@ -2,9 +2,9 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieCapsuleProxyPair,
+  IAutoMovieConstraintValidation,
   IAutoMovieSkeletonTopology,
   IAutoMovieValidateSelfIntersection,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";

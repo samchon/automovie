@@ -1,8 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWalkPace, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanWalkPace,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-
 import type { IWalkPace } from "./IWalkPace";
 import { WALK_PACE_FIRST } from "./WALK_PACE_FIRST";
 import { WALK_PACE_FLOOR } from "./WALK_PACE_FLOOR";
@@ -56,5 +60,8 @@ export function fitWalkPaceTravelled(
       (index: number): number => travel(opening + (index + 2 + boundary) * T),
     );
   const steps: number = 2 + firstClosing(complete);
-  return { success: true, value: prepareWalkPace({ ...props, steps, longest }) };
+  return {
+    success: true,
+    value: prepareWalkPace({ ...props, steps, longest }),
+  };
 }

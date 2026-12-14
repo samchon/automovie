@@ -5,9 +5,9 @@ import {
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /** A sea from its significant height, heading and seed. */
 export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSea.ISea> {

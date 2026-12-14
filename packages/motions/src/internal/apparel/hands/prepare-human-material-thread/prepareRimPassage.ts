@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { measureHumanThreadOpening } from "../../overhead/measureHumanThreadOpening";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { measureHumanThreadOpening } from "../../overhead/measureHumanThreadOpening";
 import { wardrobeFinding } from "../wardrobeFinding";
 import type { IMaterialTimes } from "./IMaterialTimes";
 import type { IRimKey } from "./IRimKey";
@@ -52,7 +52,9 @@ export function prepareRimPassage(
   for (const time of times) {
     const rim: readonly IAutoMovieVector3[] =
       time === opening ? crossing : read(offset + time);
-    const measured = time === opening ? atOpening : measureHumanThreadOpening(rim);
+    const measured = time === opening
+      ? atOpening
+      : measureHumanThreadOpening(rim);
     if (!measured.success) return locate(measured, time);
     const geometry = measured.value;
     if (
@@ -120,9 +122,15 @@ export function prepareRimPassage(
 
   function locate(result: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>, time: number): typeof result {
     const filmTime = offset + time;
-    return { ...result, errors: result.errors.map((finding) => ({
-      ...finding,
-      location: { ...finding.location, filmTime: finding.location?.filmTime ?? filmTime },
-    })) };
+    return {
+      ...result,
+      errors: result.errors.map((finding) => ({
+        ...finding,
+        location: {
+          ...finding.location,
+          filmTime: finding.location?.filmTime ?? filmTime,
+        },
+      })),
+    };
   }
 }

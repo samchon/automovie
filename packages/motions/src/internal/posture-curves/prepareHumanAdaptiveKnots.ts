@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IPrepareHumanAdaptiveKnotsKnots } from "./IPrepareHumanAdaptiveKnotsKnots";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
@@ -75,7 +78,10 @@ export function prepareHumanAdaptiveKnotsResult(
         const sampled: ReturnType<typeof props.evaluate> = props.evaluate(t);
         if (!("success" in sampled)) return { values: [...sampled], payload: undefined };
         return sampled.success
-          ? { ...sampled, value: { values: [...sampled.value], payload: undefined } }
+          ? {
+              ...sampled,
+              value: { values: [...sampled.value], payload: undefined },
+            }
           : sampled;
       },
     });

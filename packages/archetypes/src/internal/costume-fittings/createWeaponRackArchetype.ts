@@ -1,11 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeWeaponRack } from "../../weapons/AutoMovieArchetypeWeaponRack";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IWeaponRackModel } from "./IWeaponRackModel";
 import { WEAPON_RACK_BANDS } from "./WEAPON_RACK_BANDS";
 import { WEAPON_RACK_BASE } from "./WEAPON_RACK_BASE";
@@ -13,7 +14,6 @@ import { WEAPON_RACK_MODELS } from "./WEAPON_RACK_MODELS";
 import { WEAPON_RACK_POST } from "./WEAPON_RACK_POST";
 import { WEAPON_RACK_SLOTS } from "./WEAPON_RACK_SLOTS";
 import { WEAPON_RACK_UNITS } from "./WEAPON_RACK_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A floor weapon rack: a base with a row of slots and a top rail with a notch

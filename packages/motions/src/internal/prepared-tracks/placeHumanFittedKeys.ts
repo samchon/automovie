@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
@@ -6,7 +9,6 @@ import type { HumanFittedKeyProbe as IProbe } from "./HumanFittedKeyProbe";
 import type { IHumanFittedKeyPlacement } from "./IHumanFittedKeyPlacement";
 import type { IHumanFittedKeySample } from "./IHumanFittedKeySample";
 import type { IHumanFittedKeys } from "./IHumanFittedKeys";
-
 
 /*
  * AutoKnots (Vitenti, de Simoni, Penna-Lima and Barroso 2024, §2.2) refines
@@ -30,7 +32,9 @@ export function placeHumanFittedKeys<K>(
     index: number;
     sample: IHumanFittedKeySample<K>;
   }
-  const initial: readonly K[] = props.type === "checked" ? props.opening ?? [] : [];
+  const initial: readonly K[] = props.type === "checked"
+    ? (props.opening ?? [])
+    : [];
   let times: number[] = props.times.slice(0, initial.length);
   let keys: K[] = [...initial];
   const warnings: IAutoMovieMotionError[] = [];
@@ -43,7 +47,10 @@ export function placeHumanFittedKeys<K>(
   if (!opening.success) return opening;
   ({ times, keys } = opening.value);
   for (;;) {
-    const checked: IAutoMovieResult<IProbe<K>, IAutoMovieMotionError, null> = prepareProbe(keys, times);
+    const checked: IAutoMovieResult<IProbe<K>, IAutoMovieMotionError, null> = prepareProbe(
+      keys,
+      times,
+    );
     if (!checked.success) return checked;
     const error: IProbe<K> = checked.value;
     const next: number[] = [times[0]!];
@@ -114,7 +121,9 @@ export function placeHumanFittedKeys<K>(
     const result: ReturnType<typeof props.error> = props.error(fitted, seconds);
     if (typeof result === "function") return { success: true, value: result };
     warnings.push(...(result.warnings ?? []));
-    return result.success || warnings.length === 0 ? result : { ...result, warnings };
+    return result.success || warnings.length === 0
+      ? result
+      : { ...result, warnings };
   }
 
   function sample(error: IProbe<K>, time: number): ProbeRead {
@@ -155,8 +164,14 @@ export function placeHumanFittedKeys<K>(
     const errors: IAutoMovieMotionError[] = [...cause];
     let value: IHumanFittedKeys<K> | null = null;
     while (count >= 2) {
-      const admitted: IHumanFittedKeys<K> = { times: seconds.slice(0, count), keys: fitted.slice(0, count) };
-      const checked: IAutoMovieResult<IProbe<K>, IAutoMovieMotionError, null> = prepareProbe(admitted.keys, admitted.times);
+      const admitted: IHumanFittedKeys<K> = {
+        times: seconds.slice(0, count),
+        keys: fitted.slice(0, count),
+      };
+      const checked: IAutoMovieResult<IProbe<K>, IAutoMovieMotionError, null> = prepareProbe(
+        admitted.keys,
+        admitted.times,
+      );
       if (!checked.success) {
         errors.push(...checked.errors);
         break;
@@ -180,6 +195,11 @@ export function placeHumanFittedKeys<K>(
       }
       count = i;
     }
-    return { success: false, value, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: false,
+      value,
+      errors,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
 }

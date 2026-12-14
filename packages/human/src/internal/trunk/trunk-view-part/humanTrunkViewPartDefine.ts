@@ -1,5 +1,6 @@
 import { AutoMovieEngineViewParameter } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSiteShoulder,
   IAutoMovieHumanSectionSource,
@@ -9,13 +10,13 @@ import type {
   IAutoMovieHumanTrunkViewPart,
   IAutoMovieHumanTrunkViews,
   IAutoMovieLoftContract,
-  IAutoMovieGeometryError,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanSiteControlsOutline } from "../../calibration/site-controls/humanSiteControlsOutline";
 import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanTrunkAxisCreate } from "../trunk-axis/humanTrunkAxisCreate";
 import { humanTrunkConnectionApply } from "../trunk-connection/humanTrunkConnectionApply";
 import { humanTrunkSectionFamilyDefine } from "../trunk-section-family/humanTrunkSectionFamilyDefine";
@@ -23,7 +24,6 @@ import { HUMAN_TRUNK_VIEW_PART_GAP } from "./HUMAN_TRUNK_VIEW_PART_GAP";
 import { HUMAN_TRUNK_VIEW_PART_NAME } from "./HUMAN_TRUNK_VIEW_PART_NAME";
 import { HUMAN_TRUNK_VIEW_PART_ORDER } from "./HUMAN_TRUNK_VIEW_PART_ORDER";
 import { HUMAN_TRUNK_VIEW_PART_SAMPLES } from "./HUMAN_TRUNK_VIEW_PART_SAMPLES";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /** Prepare the identical original outlines, fullness, canonical neck and axis before raw lofting. */
 export function humanTrunkViewPartDefine(

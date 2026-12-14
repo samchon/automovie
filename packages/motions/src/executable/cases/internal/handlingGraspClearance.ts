@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalShapeCapsule,
@@ -34,7 +37,9 @@ export function handlingGraspClearance(
   const arm = prepareHumanColliderPlacementPlace(
     body.colliders.segments.filter(({ bone }) => ARM.has(bone)),
     ({ shapes }) =>
-      shapes.map((shape) => AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, glass)),
+      shapes.map((shape) =>
+        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, glass),
+      ),
   );
   const count: number = Math.max(1, Math.ceil(48 * (end - start)));
   const times: Set<number> = new Set([
@@ -53,7 +58,17 @@ export function handlingGraspClearance(
       for (const distance of distances) rigid = Math.max(rigid, -distance(pose, prop));
   }
   return [
-    everydayVerdicts.within("grasp arm against the body", skin, AutoMovieEngineFilmTolerance.SELF, "mm"),
-    everydayVerdicts.within("grasp arm against the glass", rigid, AutoMovieEngineFilmTolerance.RIGID, "mm"),
+    everydayVerdicts.within(
+      "grasp arm against the body",
+      skin,
+      AutoMovieEngineFilmTolerance.SELF,
+      "mm",
+    ),
+    everydayVerdicts.within(
+      "grasp arm against the glass",
+      rigid,
+      AutoMovieEngineFilmTolerance.RIGID,
+      "mm",
+    ),
   ];
 }

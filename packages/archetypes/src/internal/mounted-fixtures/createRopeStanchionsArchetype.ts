@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeRopeStanchions } from "../../architecture/AutoMo
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { ROPE_STANCHIONS_BASE_THICKNESS } from "../street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
-
 import { beginObstacleDraw } from "./beginObstacleDraw";
 
 /**

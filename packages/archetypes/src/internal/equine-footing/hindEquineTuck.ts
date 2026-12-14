@@ -19,9 +19,12 @@ export function hindEquineTuck(
   chain: readonly IAutoMovieVector3[],
   withers: number,
 ): EquineTuckTuck {
-  const limb: IQuadrupedLimbPrepared = requireStockArchetype(prepareQuadrupedLimb(chain, false, undefined, {
-    archetype: "horse", path: "$input.animal.hind",
-  }));
+  const limb: IQuadrupedLimbPrepared = requireStockArchetype(
+    prepareQuadrupedLimb(chain, false, undefined, {
+      archetype: "horse",
+      path: "$input.animal.hind",
+    }),
+  );
   const target: number =
     Math.hypot(
       chain[4]!.x - chain[0]!.x,

@@ -33,6 +33,7 @@ import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLim
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
@@ -57,7 +58,6 @@ import { HUMAN_TRAVEL_CAR_STAND } from "./HUMAN_TRAVEL_CAR_STAND";
 import { HUMAN_TRAVEL_CAR_STEP } from "./HUMAN_TRAVEL_CAR_STEP";
 import { HUMAN_TRAVEL_CAR_SWING } from "./HUMAN_TRAVEL_CAR_SWING";
 import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Get into a car seat through its door leg first: the nearer leg in, the

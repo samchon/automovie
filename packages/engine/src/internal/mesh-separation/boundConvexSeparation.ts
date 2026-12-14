@@ -13,8 +13,8 @@ export function boundConvexSeparation(
   const charge: (() => void) | undefined = spend === undefined
     ? undefined
     : () => {
-      spend();
-    };
+        spend();
+      };
   const measured = measureConvexSeparation(a, b, sufficient, charge)!;
   if (typeof measured !== "number")
     throw new Error(readGeometryFailureReason(measured));

@@ -15,9 +15,18 @@ export function readLockedPlanarSupport(
   const second: number = first + joints.second.minimum;
   const third: number = second + joints.third.minimum;
   const fourth: number = third + joints.fourth.minimum;
-  const directions: AutoMovieEnginePlanarSupport.IPose["directions"] = { first, second, third, fourth };
+  const directions: AutoMovieEnginePlanarSupport.IPose["directions"] = {
+    first,
+    second,
+    third,
+    fourth,
+  };
   const side: number = Math.sin(joints.second.minimum);
-  const bend: -1 | 1 = Math.abs(side) <= angleRoundoff ? props.bend ?? -1 : side > 0 ? -1 : 1;
+  const bend: -1 | 1 = Math.abs(side) <= angleRoundoff
+    ? (props.bend ?? -1)
+    : side > 0
+      ? -1
+      : 1;
   if (props.bend !== undefined && props.bend !== bend) return undefined;
 
   const floor: number = props.floor - root.y;
@@ -46,7 +55,10 @@ export function readLockedPlanarSupport(
       firstEnd: firstEnd!,
       secondEnd: secondEnd!,
       thirdEnd: thirdEnd!,
-      terminal: { ...end!, z: Math.max(terminal.minimum, Math.min(terminal.maximum, end!.z)) },
+      terminal: {
+        ...end!,
+        z: Math.max(terminal.minimum, Math.min(terminal.maximum, end!.z)),
+      },
     },
     directions,
     bend,

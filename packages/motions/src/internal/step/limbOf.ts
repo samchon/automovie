@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The limb that carries an effector to its goal, for `stance`'s reach reads:
@@ -22,11 +22,17 @@ export function limbOf(
     case "hand":
     case "elbow":
     case "forearm":
-      return { success: true, value: effector.side === "left" ? "leftArm" : "rightArm" };
+      return {
+        success: true,
+        value: effector.side === "left" ? "leftArm" : "rightArm",
+      };
     case "foot":
     case "knee":
     case "shin":
-      return { success: true, value: effector.side === "left" ? "leftLeg" : "rightLeg" };
+      return {
+        success: true,
+        value: effector.side === "left" ? "leftLeg" : "rightLeg",
+      };
     case "held":
       if (holds.left === effector.prop) return { success: true, value: "leftArm" };
       if (holds.right === effector.prop) return { success: true, value: "rightArm" };

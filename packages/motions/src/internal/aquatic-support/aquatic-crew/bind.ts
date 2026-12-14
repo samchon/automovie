@@ -5,17 +5,17 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { Context as AquaticPostureContext } from "../aquatic-posture/Context";
-import type { IHull as IAquaticCrewHull } from "./IHull";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
+import type { Context as AquaticPostureContext } from "../aquatic-posture/Context";
+import type { IHull as IAquaticCrewHull } from "./IHull";
 
 /**
  * Obtain entered anchors, with native handle validation for laws that pose
@@ -36,7 +36,10 @@ export function bind(
       reason: "a small-craft action must use the performance's moving hull",
       fix: "supply the subject id of the supporting hull",
     }]);
-  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, id);
+  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    id,
+  );
   if (reader === undefined)
     return humanValidationFailure(context, [{
       kind: "affordance",

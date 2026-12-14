@@ -63,7 +63,9 @@ export function constructionProfileSkin(
     const kept: boolean[] = [];
     for (const arc of end.checks) {
       const result = AutoMovieEngineSolidBodyMerge.kept(
-        body.faces[arc.face]!, end.station, arc.phase,
+        body.faces[arc.face]!,
+        end.station,
+        arc.phase,
       );
       if (!result.success) {
         for (const error of result.errors)
@@ -92,7 +94,11 @@ export function constructionProfileSkin(
     }
     const point = end.surface.point?.(end.station, 0);
     if (point === undefined) {
-      report(end.surface.name, "profile pole", "The original tip has no Point0.");
+      report(
+        end.surface.name,
+        "profile pole",
+        "The original tip has no Point0.",
+      );
       continue;
     }
     if (!point.success) {

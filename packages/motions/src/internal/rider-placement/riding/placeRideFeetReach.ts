@@ -9,9 +9,9 @@ import type {
 import type { IAnkleRidePedalFootTurn } from "../../bicycle-transfers/IAnkleRidePedalFootTurn";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHipJoints } from "../equestrian/prepareHipJoints";
 import type { IPlaceRideFeetReach } from "./IPlaceRideFeetReach";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a pedal the leg cannot reach, never stretched.

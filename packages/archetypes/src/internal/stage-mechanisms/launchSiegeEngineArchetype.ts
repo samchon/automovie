@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 
 /**
  * The stone's launch at the arm's release travel, turning at a rate: the

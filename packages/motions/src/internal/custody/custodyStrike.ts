@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -14,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { admitCustodySphereContact } from "../prop-custody/admitCustodySphereContact";
 import { prepareCustodyImpactFrame } from "../prop-custody/prepareCustodyImpactFrame";
@@ -44,7 +44,11 @@ export function custodyStrike<Instant extends string>(
   }
   const time: number = props.phases.time(props.time);
   const filmTime: number = context.offset + time;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop, time);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+    time,
+  );
   if (!binding.success) return decline(binding);
   const reader: IAutoMovieMotionHumanPropReader = binding.value;
   const prop: IAutoMovieMotionHumanProp = reader.prop;
@@ -87,7 +91,14 @@ export function custodyStrike<Instant extends string>(
     }, filmTime));
   const deflection: ReturnType<typeof prepareCustodyStrikeRebound> | undefined =
     aim.type === "deflect"
-      ? prepareCustodyStrikeRebound(context, reader, props.effector, aim, time, props.hand)
+      ? prepareCustodyStrikeRebound(
+          context,
+          reader,
+          props.effector,
+          aim,
+          time,
+          props.hand,
+        )
       : undefined;
   if (deflection?.success === false) return decline(deflection);
   warnings.push(...(deflection?.warnings ?? []));
@@ -113,10 +124,12 @@ export function custodyStrike<Instant extends string>(
   warnings.push(...(tangent?.warnings ?? []));
   const contact: IAutoMovieMotionHumanDefault.IUse | undefined = tangent?.value;
   const aimed: ReturnType<ReturnType<typeof prepareAimed>> | undefined =
-    aim.type === "deflect" ? undefined : prepareAimed(context, aim)(
-      time,
-      launchAimPoint(frame, sphere, aim.type),
-    );
+    aim.type === "deflect"
+      ? undefined
+      : prepareAimed(context, aim)(
+          time,
+          launchAimPoint(frame, sphere, aim.type),
+        );
   if (aimed?.success === false) return decline(aimed);
   warnings.push(...(aimed?.warnings ?? []));
   const velocity: IAutoMovieVector3 = aimed?.value.velocity ?? rebound!.velocity;
@@ -136,5 +149,7 @@ export function custodyStrike<Instant extends string>(
       },
     ],
   });
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

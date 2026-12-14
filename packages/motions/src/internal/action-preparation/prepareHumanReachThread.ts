@@ -14,9 +14,9 @@ import { refuseHumanThreadTimes as threadTimes } from "../apparel/overhead/refus
 import { prepareHumanMaterialTrouser } from "../apparel/prepareHumanMaterialTrouser";
 import { prepareHumanMaterialSock } from "../footwear/prepareHumanMaterialSock";
 import { prepareHumanReachFootwear } from "../footwear/prepareHumanReachFootwear";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { prepareHumanMaterialGlove } from "../prepared-tracks/prepareHumanMaterialGlove";
 import { prepareHumanReachRemoveClosedCollar } from "../prepared-tracks/prepareHumanReachRemoveClosedCollar";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { placeHumanActionResult } from "./placeHumanActionResult";
 import { prepareHumanPlan } from "./prepareHumanPlan";
 
@@ -77,13 +77,19 @@ export function prepareHumanReachThread<Instant extends string>(
       : props.held === undefined
         ? [props.limb === "leftArm" ? "leftArm" : "rightArm"]
         : ["leftArm", "rightArm"];
-  const settled: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(placed, context);
+  const settled: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    placed,
+    context,
+  );
   if (settled.value === null) return noHumanMotionValue(settled);
-  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(settled.value, {
-    name: `thread.${props.limb}`,
-    channels,
-    start: 0,
-    end,
-  });
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(
+    settled.value,
+    {
+      name: `thread.${props.limb}`,
+      channels,
+      start: 0,
+      end,
+    },
+  );
   return { ...settled, value };
 }

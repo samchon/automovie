@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieBallisticSolution,
@@ -11,12 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanCustodyRebound } from "../prop-custody/prepareHumanCustodyRebound";
 import type { IPlannedAim } from "./IPlannedAim";
 import type { IReleased } from "./IReleased";
 import { prepareAimed } from "./prepareAimed";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The release velocity a launch's aim asks, from the release point read on
@@ -31,9 +31,17 @@ export function prepareReleased<Instant extends string>(
   restitution: number | undefined,
 ): (release: IReleased) => IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> {
   if (aim.type === "speed") {
-    const speed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("aim.speed", aim.speed, {
-      kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum",
-    });
+    const speed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "aim.speed",
+      aim.speed,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "m/s",
+        open: "minimum",
+      },
+    );
     if (!speed.success) return () => speed;
     return (release: IReleased): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => {
       const solution: IAutoMovieBallisticSolution | null =

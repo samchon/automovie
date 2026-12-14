@@ -1,4 +1,9 @@
-import type { IAutoMovieGeometryError, IAutoMovieMesh, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieMesh,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { solidSplitSplitByPlane } from "../internal/solid-split/solidSplitSplitByPlane";
 

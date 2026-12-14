@@ -13,9 +13,8 @@ import type {
 
 import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
-
-import { humanBodyStripColumn } from "./humanBodyStripColumn";
 import { humanBodyStripBlend } from "./humanBodyStripBlend";
+import { humanBodyStripColumn } from "./humanBodyStripColumn";
 import { humanBodyStripVector } from "./humanBodyStripVector";
 
 /**
@@ -61,10 +60,18 @@ export function humanBodyStripControls(
     { point: c.C, tangent: c.c1, curvature: c.c2 },
     c.l,
   );
-  const a1: ReturnType<typeof humanBodyStripVector> = humanBodyStripVector(firstFrom);
-  const a2: ReturnType<typeof humanBodyStripVector> = humanBodyStripVector(secondFrom);
-  const c1: ReturnType<typeof humanBodyStripVector> = humanBodyStripVector(firstTo);
-  const c2: ReturnType<typeof humanBodyStripVector> = humanBodyStripVector(secondTo);
+  const a1: ReturnType<typeof humanBodyStripVector> = humanBodyStripVector(
+    firstFrom,
+  );
+  const a2: ReturnType<typeof humanBodyStripVector> = humanBodyStripVector(
+    secondFrom,
+  );
+  const c1: ReturnType<typeof humanBodyStripVector> = humanBodyStripVector(
+    firstTo,
+  );
+  const c2: ReturnType<typeof humanBodyStripVector> = humanBodyStripVector(
+    secondTo,
+  );
   out[0] = c.A;
   out[1] = AutoMovieEngineSolidVector.sum(c.A, AutoMovieEngineSolidVector.scale(a1, h / 3));
   out[2] = AutoMovieEngineSolidVector.sum(c.A, AutoMovieEngineSolidVector.scale(a1, h), AutoMovieEngineSolidVector.scale(a2, (h * h) / 3));

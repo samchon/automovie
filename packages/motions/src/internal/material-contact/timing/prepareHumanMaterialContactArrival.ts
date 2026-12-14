@@ -1,5 +1,9 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanMaterialContactArrivalResult } from "./IHumanMaterialContactArrivalResult";
 

@@ -1,15 +1,15 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHangBracedHold } from "../locomotion/IHangBracedHold";
 import type { IHangBracedStance } from "../locomotion/IHangBracedStance";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHangStaged } from "./IHangStaged";
 import { bracedHangHold } from "./bracedHangHold";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * A braced hang's stances for the closed-form solver: each limb's hold read
@@ -32,7 +32,11 @@ export function bracedHangStances(
       const { effector } = hold;
       if (effector.type !== "hand" && effector.type !== "foot")
         return withContactWarnings({ success: true, value: null }, { warnings });
-      const reading: ReturnType<typeof bracedHangHold> = bracedHangHold(context, hold, staged);
+      const reading: ReturnType<typeof bracedHangHold> = bracedHangHold(
+        context,
+        hold,
+        staged,
+      );
       if (!reading.success) return withContactWarnings(reading, { warnings });
       warnings.push(...(reading.warnings ?? []));
       const held: IHangBracedHold = reading.value;

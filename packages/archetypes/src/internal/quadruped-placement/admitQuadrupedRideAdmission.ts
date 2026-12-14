@@ -4,13 +4,13 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { calledQuadrupedChange } from "../quadruped-gait/calledQuadrupedChange";
 import { prepareCollectedQuadrupedSpeed } from "../quadruped-gait/prepareCollectedQuadrupedSpeed";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
 import { readTimingQuadrupedGaitArchetype } from "../quadruped-gait/readTimingQuadrupedGaitArchetype";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IQuadrupedRideAdmissionDomain } from "./IQuadrupedRideAdmissionDomain";
 import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
 
@@ -73,8 +73,7 @@ export function admitQuadrupedRideAdmission(
       ...rangeQuadrupedGaitArchetype(species, which, withers),
     }),
   );
-  if (gait !== undefined)
-    fixed(gait, trajectory.cruise);
+  if (gait !== undefined) fixed(gait, trajectory.cruise);
   if (
     gait === undefined &&
     trajectory.legs.some(
@@ -133,8 +132,17 @@ export function admitQuadrupedRideAdmission(
       }));
   }
   return errors.length === 0
-    ? { success: true, value: undefined, ...(warnings.length ? { warnings } : {}) }
-    : { success: false, value: null, errors, ...(warnings.length ? { warnings } : {}) };
+    ? {
+        success: true,
+        value: undefined,
+        ...(warnings.length ? { warnings } : {}),
+      }
+    : {
+        success: false,
+        value: null,
+        errors,
+        ...(warnings.length ? { warnings } : {}),
+      };
 
   function fixed(which: AutoMovieArchetypeQuadrupedGait.Gait, value: number): void {
     const admitted: ReturnType<typeof readTimingQuadrupedGaitArchetype> =

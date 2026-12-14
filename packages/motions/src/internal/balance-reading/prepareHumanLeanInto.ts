@@ -11,6 +11,8 @@ import type {
 
 import { HUMAN_BALANCE_RANGE } from "../balance-authoring/HUMAN_BALANCE_RANGE";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { HUMAN_REACH_LEAN_LIMIT } from "../reach-range/HUMAN_REACH_LEAN_LIMIT";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
@@ -23,8 +25,6 @@ import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
 import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { prepareSameStanding } from "./prepareSameStanding";
 import { samePoint } from "./samePoint";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /*
  * The lean of a standing body into a hand's work that lies beyond its standing
@@ -113,7 +113,9 @@ export function prepareHumanLeanInto(
                 ? 0
                 : shifted(
                     (shift: number): IAutoMovieMotionHumanPosture =>
-                      weighed(tipped(standing, Math.min(limit, index * KNOT), shift)),
+                      weighed(
+                        tipped(standing, Math.min(limit, index * KNOT), shift),
+                      ),
                     HUMAN_BALANCE_RANGE,
                     held,
                   ),
@@ -138,7 +140,11 @@ export function prepareHumanLeanInto(
       ratio: number,
       t?: number,
     ): ReturnType<IAutoMovieMotionHumanLeanInto.ILean["pitch"]> {
-      const wrist: ReturnType<typeof props.wrist> = props.wrist(posture, ratio, t);
+      const wrist: ReturnType<typeof props.wrist> = props.wrist(
+        posture,
+        ratio,
+        t,
+      );
       if (!wrist.success) return wrist;
       return withContactWarnings(solve(posture, wrist.value, t), wrist);
     }

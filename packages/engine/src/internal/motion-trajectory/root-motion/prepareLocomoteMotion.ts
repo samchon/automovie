@@ -12,7 +12,10 @@ import { prepareTravelMotion } from "./prepareTravelMotion";
 import { scaleMotionClipTime } from "./scaleMotionClipTime";
 
 const POSITIVE_RANGE = {
-  kind: "range", minimum: 0, maximum: null, open: "minimum",
+  kind: "range",
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
 } as const;
 
 /** Choose whole gait cycles and land at the requested travel distance. */

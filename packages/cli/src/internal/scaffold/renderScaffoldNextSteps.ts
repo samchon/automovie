@@ -1,7 +1,5 @@
 import { type IAutoMovieTemplateScaffoldProps } from "@automovie/template";
 
-const GUIDE: string = "https://automovie.dev/docs/first-film/";
-
 /**
  * Describe how to use the installed scaffold. A target that already held the
  * scaffold was updated in place, so it already has its repository and its
@@ -46,3 +44,5 @@ export function renderScaffoldNextSteps(
     `\nThe guide: ${GUIDE}\n`
   );
 }
+
+const GUIDE: string = "https://automovie.dev/docs/first-film/";

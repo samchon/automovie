@@ -10,9 +10,9 @@ import type {
 import { read } from "../engineLoftSectionBoundary/read";
 import { jet as sectionJet } from "../engineLoftSectionNative/jet";
 import { jets } from "../engineLoftViewRead/jets";
+import { withSectionReading } from "../withSectionReading";
 import type { Owner } from "./Owner";
 import type { Weight } from "./Weight";
-import { withSectionReading } from "../withSectionReading";
 import { familyJet } from "./familyJet";
 import { jetProduct } from "./jetProduct";
 import { nativeJet } from "./nativeJet";
@@ -53,15 +53,9 @@ export function jet(
     return familyJet(mixed.basis.field);
   // A weight held at one end, flat, reads that law alone: its station derivatives carry no blend term.
   if (w[1] === 0 && w[2] === 0 && w[3] === 0) return nativeJet(mixed, station);
-  const other: ReturnType<typeof otherJet> = otherJet(
-    mixed,
-    station,
-  );
+  const other: ReturnType<typeof otherJet> = otherJet(mixed, station);
   if (!other.success || (w[0] === 0 && w[2] === 0 && w[3] === 0)) return other;
-  const native: ReturnType<typeof nativeJet> = nativeJet(
-    mixed,
-    station,
-  );
+  const native: ReturnType<typeof nativeJet> = nativeJet(mixed, station);
   return withSectionReading(native, (on: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>) =>
     withSectionReading(other, (off: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>) => ({
       success: true,

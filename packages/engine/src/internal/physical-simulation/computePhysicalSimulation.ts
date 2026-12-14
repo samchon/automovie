@@ -156,7 +156,10 @@ export async function computePhysicalSimulation(
       coupling,
     );
     if (!outcome.success) return { ...outcome, value: completedPrefix() };
-    return { success: true, value: build(owned, cache, 0, diagnostics, coupling?.fits) };
+    return {
+      success: true,
+      value: build(owned, cache, 0, diagnostics, coupling?.fits),
+    };
   }
   {
     const kept: number = checkpointPhysicalSimulation(owned, previous);
@@ -185,7 +188,9 @@ export async function computePhysicalSimulation(
       start > 0,
     );
     const bodyPlaces: Map<string, number> = new Map();
-    bound.ids.forEach((id, index): void => { bodyPlaces.set(id, index); });
+    bound.ids.forEach((id, index): void => {
+      bodyPlaces.set(id, index);
+    });
     bound.coupling = coupling;
 
     // The equal prefix keeps the reports of its completed steps.
@@ -478,7 +483,12 @@ export async function computePhysicalSimulation(
         // (`preparePhysicalSettledReach`), and only such a substep is
         // solved.
         if (membership.size === owned.bodies.length) continue;
-        const tracked = trackStep(diagnostics, cache.recovery, cache.contacts, t);
+        const tracked = trackStep(
+          diagnostics,
+          cache.recovery,
+          cache.contacts,
+          t,
+        );
         if (!tracked.success) return { ...tracked, value: completedPrefix() };
         if (checkReturnPath === undefined && bound.handoffs.some(hasPhysicalHandoff))
           checkReturnPath = prepareCheckPhysicalReturnPath(owned, bound);
@@ -603,6 +613,9 @@ export async function computePhysicalSimulation(
           progress,
         );
     }
-    return { success: true, value: build(owned, cache, solved, diagnostics, coupling?.fits) };
+    return {
+      success: true,
+      value: build(owned, cache, solved, diagnostics, coupling?.fits),
+    };
   }
 }

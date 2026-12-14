@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -32,6 +31,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
@@ -56,7 +56,11 @@ export function prepareCustodyJuggle<Instant extends string>(
   velocity: (origin: IAutoMovieVector3, aim: IAutoMovieVector3, seconds: number) => IAutoMovieVector3,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const lead: AutoMovieHumanSide = props.lead ?? "right";
-  const measured: ReturnType<typeof measureCustodyJuggle> = measureCustodyJuggle(context, props, lead);
+  const measured: ReturnType<typeof measureCustodyJuggle> = measureCustodyJuggle(
+    context,
+    props,
+    lead,
+  );
   if (!measured.success) return measured;
   const schedule: typeof measured.value = measured.value;
   const warnings: IAutoMovieMotionError[] = [...(measured.warnings ?? [])];
@@ -100,7 +104,9 @@ export function prepareCustodyJuggle<Instant extends string>(
     if (release !== 0) key(hands[beat.from], release, hands[beat.from].release);
     if (caught !== undefined) key(hands[beat.to], caught, hands[beat.to].catch);
   }
-  const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(context);
+  const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+    context,
+  );
   type HandFrame = (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
   const tracks: IAutoMovieMotionHumanPreparedLimb[] = [];
   const left: ReturnType<typeof prepareHandRead> = prepareHandRead("left");
@@ -112,7 +118,10 @@ export function prepareCustodyJuggle<Instant extends string>(
     errors: [...(left.success ? [] : left.errors), ...(right.success ? [] : right.errors)],
     warnings,
   };
-  const displayed: Record<AutoMovieHumanSide, HandFrame> = { left: left.value, right: right.value };
+  const displayed: Record<AutoMovieHumanSide, HandFrame> = {
+    left: left.value,
+    right: right.value,
+  };
   const balls: (IBall | undefined)[] = props.props.map(() => undefined);
   const events: IAutoMovieMotionEvent[] = [];
   const launches: IAutoMovieMotionPropLaunch[] = [];
@@ -236,7 +245,9 @@ export function prepareCustodyJuggle<Instant extends string>(
     events: events.sort((a, b) => a.time - b.time),
     flights: launches.length,
   });
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 
   function prepareHandRead(
     side: AutoMovieHumanSide,
@@ -263,7 +274,9 @@ export function prepareCustodyJuggle<Instant extends string>(
       ...fitted,
       value: (t: number): ReturnType<HandFrame> => {
         const posed: ReturnType<typeof beneath> = beneath(t);
-        return posed.success ? { ...posed, value: wrist(lay(t, [], posed.value)) } : posed;
+        return posed.success
+          ? { ...posed, value: wrist(lay(t, [], posed.value)) }
+          : posed;
       },
     };
   }
@@ -322,7 +335,10 @@ export function prepareCustodyJuggle<Instant extends string>(
     side: AutoMovieHumanSide,
   ): IAutoMovieResult<IBall, IAutoMovieMotionError, null> {
     const name: string = props.props[index]!;
-    const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, name);
+    const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      name,
+    );
     if (!binding.success) return binding;
     const reader: IAutoMovieMotionHumanPropReader = binding.value;
     const holder = reader.holderAt?.(entry.time);

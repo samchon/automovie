@@ -52,8 +52,7 @@ export function choose<Result>(
     const tried: IPickUpPostureStance = lowered.value;
     warnings = lowered.warnings;
     const result: Result = choice.probe(tried, base.result);
-    if (choice.reaches(result))
-      return admitted(tried, result, result);
+    if (choice.reaches(result)) return admitted(tried, result, result);
     base = { stance: tried, result };
   }
   const turned: IPickUpPostureStance = pickUpAdjustTurned(

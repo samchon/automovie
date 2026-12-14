@@ -396,7 +396,10 @@ export function prepareKeyedHumanArmTransports(
                 const dist: number = AutoMovieEngineVector3.length(offset);
                 if (dist <= 1e-9 || (dist >= minReach && dist <= maxReach))
                   return target;
-                const clamped: number = Math.min(maxReach, Math.max(minReach, dist));
+                const clamped: number = Math.min(
+                  maxReach,
+                  Math.max(minReach, dist),
+                );
                 return AutoMovieEngineVector3.addScaled(
                   placed.shoulder,
                   offset,
@@ -404,11 +407,13 @@ export function prepareKeyedHumanArmTransports(
                 );
               };
               const baseShift: number = worstDepthMm / 1000 + 0.025;
-              const lifted: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-                x: escapeNormal.x,
-                y: escapeNormal.y + 0.5,
-                z: escapeNormal.z,
-              });
+              const lifted: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+                {
+                  x: escapeNormal.x,
+                  y: escapeNormal.y + 0.5,
+                  z: escapeNormal.z,
+                },
+              );
               const proposals: readonly IAutoMovieVector3[] = [
                 clampReach(
                   AutoMovieEngineVector3.addScaled(

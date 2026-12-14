@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanMeeting, IAutoMovieResult } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Require the role's authored mesh key. */
 export function requireHumanMeetingMeshKey(

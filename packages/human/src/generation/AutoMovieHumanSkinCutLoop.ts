@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanSkinCutLoopShares } from "../internal/body-surface/skin-cut-loop/humanSkinCutLoopShares";
 

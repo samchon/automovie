@@ -23,11 +23,11 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import type { IBaseHangingSwingPlan } from "./IBaseHangingSwingPlan";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { HangHoldAnchor } from "./HangHoldAnchor";
+import type { IBaseHangingSwingPlan } from "./IBaseHangingSwingPlan";
 import { readHangHoldAnchor } from "./readHangHoldAnchor";
 import { stagedHangHoldName } from "./stagedHangHoldName";
 
@@ -61,7 +61,11 @@ export function prepareBaseHangingSwingPlan(
     }, context.offset, entry.posture.root);
   const range: IAutoMovieResult<number, IAutoMovieMotionError, null> =
     admitHumanNumericRange("amplitude", amplitude, {
-      kind: "range", minimum: 0, maximum: 180, unit: "deg", open: "both",
+      kind: "range",
+      minimum: 0,
+      maximum: 180,
+      unit: "deg",
+      open: "both",
     });
   if (!range.success) return range;
   const warnings: IAutoMovieMotionError[] = [];
@@ -92,9 +96,15 @@ export function prepareBaseHangingSwingPlan(
     );
     if (support === undefined) return refuseHolds(`the ${part} does not enter gripping ${entity}.${point}`);
     if (!readers.has(entity)) {
-      const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, entity);
+      const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+        context,
+        entity,
+      );
       if (reader === undefined) return refuseHolds(`the grip names the absent prop ${entity}`);
-      const stationary: ReturnType<IBaseHangingSwingPlan["admitEnd"]> = admitReader(reader, end);
+      const stationary: ReturnType<IBaseHangingSwingPlan["admitEnd"]> = admitReader(
+        reader,
+        end,
+      );
       if (!stationary.success) return { ...stationary, warnings };
       readers.set(entity, reader);
     }
@@ -105,7 +115,10 @@ export function prepareBaseHangingSwingPlan(
     const grip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOf(
       body, effector.side, "grip",
     )(bones).point;
-    const miss: number = AutoMovieEngineVector3.distance(grip, frame.value.position);
+    const miss: number = AutoMovieEngineVector3.distance(
+      grip,
+      frame.value.position,
+    );
     if (miss > AutoMovieEngineFilmTolerance.SITE)
       return refuseHolds(`the ${part} misses ${entity}.${point} by ${miss} m`, grip);
     supports.push(support);
@@ -153,16 +166,16 @@ export function prepareBaseHangingSwingPlan(
     AutoMovieEngineMotionProfile.IPendulumPlan,
     IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>,
     null
-  > = AutoMovieEngineMotionProfile.prepare(
-    {
-      type: "pendulum",
-      start: 0,
-      release: range.value,
-      pendulum: { rest: 0, mass, moment, arm },
-    },
-  );
+  > = AutoMovieEngineMotionProfile.prepare({
+    type: "pendulum",
+    start: 0,
+    release: range.value,
+    pendulum: { rest: 0, mass, moment, arm },
+  });
   warnings.push(...(prepared.warnings ?? []).map(locate));
-  const notices: Pick<ReturnType<typeof prepareBaseHangingSwingPlan>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notices: Pick<ReturnType<typeof prepareBaseHangingSwingPlan>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!prepared.success)
     return { success: false, value: null, errors: prepared.errors.map(locate), ...notices };
   const profile: AutoMovieEngineMotionProfile.IPendulumPlan = prepared.value;
@@ -185,22 +198,30 @@ export function prepareBaseHangingSwingPlan(
   return { success: true, value, ...notices };
 
   function locate(source: IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>): IAutoMovieMotionError {
-    return toHumanMotionError({
-      kind: source.cause === "libration" ? "parameter" : "affordance",
-      performer: context.subject,
-      axis: source.cause === "libration" ? "amplitude" : "holds",
-      value: source.value,
-      feasible: source.feasible,
-      reason: source.reason,
-      fix: source.fix,
-      source,
-    }, context.offset, pivot, source.severity);
+    return toHumanMotionError(
+      {
+        kind: source.cause === "libration" ? "parameter" : "affordance",
+        performer: context.subject,
+        axis: source.cause === "libration" ? "amplitude" : "holds",
+        value: source.value,
+        feasible: source.feasible,
+        reason: source.reason,
+        fix: source.fix,
+        source,
+      },
+      context.offset,
+      pivot,
+      source.severity,
+    );
   }
 
   function admitEnd(to: number): ReturnType<IBaseHangingSwingPlan["admitEnd"]> {
     if (to !== end)
       for (const reader of readers.values()) {
-        const stationary: ReturnType<IBaseHangingSwingPlan["admitEnd"]> = admitReader(reader, to);
+        const stationary: ReturnType<IBaseHangingSwingPlan["admitEnd"]> = admitReader(
+          reader,
+          to,
+        );
         if (!stationary.success) return stationary;
       }
     return { success: true, value: undefined };
@@ -233,13 +254,19 @@ export function prepareBaseHangingSwingPlan(
     point: IAutoMovieVector3 = entry.posture.root,
     includeFrameWarnings: boolean = true,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    const refusal: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
-      kind: "reach",
-      axis: "holds",
-      value: holds,
-      reason,
-      fix: "establish one or two grips on a stationary horizontal bar first",
-    }, context.offset, point);
-    return includeFrameWarnings && warnings.length > 0 ? { ...refusal, warnings } : refusal;
+    const refusal: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion(
+      {
+        kind: "reach",
+        axis: "holds",
+        value: holds,
+        reason,
+        fix: "establish one or two grips on a stationary horizontal bar first",
+      },
+      context.offset,
+      point,
+    );
+    return includeFrameWarnings && warnings.length > 0
+      ? { ...refusal, warnings }
+      : refusal;
   }
 }

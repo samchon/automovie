@@ -15,6 +15,7 @@ import type { AutoMovieHumanNativeFamily } from "../../../generation/AutoMovieHu
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import { humanNativeControlLawOutline } from "../../calibration/native-control-law/humanNativeControlLawOutline";
 import { humanNativeControlLawSection } from "../../calibration/native-control-law/humanNativeControlLawSection";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanNativeScaleProfileOf } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
 import { humanConicLoftMirror } from "../conic-loft/humanConicLoftMirror";
 import { humanConicLoftPart } from "../conic-loft/humanConicLoftPart";
@@ -35,7 +36,6 @@ import { readNamedHumanNativeSource } from "../native-source-authority/readNamed
 import { reflectHumanNativeSourceAxis } from "../native-source-authority/reflectHumanNativeSourceAxis";
 import { sampleHumanNativeSourceRows } from "../native-source-authority/sampleHumanNativeSourceRows";
 import { humanNativeSourceLawCreate } from "../native-source-law/humanNativeSourceLawCreate";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Generate complete planar controls, independent fixed-direction features and native source functions together.

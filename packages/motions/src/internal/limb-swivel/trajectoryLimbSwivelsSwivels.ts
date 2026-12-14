@@ -1,19 +1,19 @@
 import {
   AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMath,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResult,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
@@ -32,19 +32,19 @@ import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajec
 import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbowPathLaid";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
+import type { SwivelFitSnapshot } from "./SwivelFitSnapshot";
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
+import { captureSwivelFitSnapshot } from "./captureSwivelFitSnapshot";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
 } from "./prepareTrajectoryLimbSwivelKnotsBetween";
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "./prepareTrajectoryLimbSwivelKnotsRates";
-import { trajectorySwivelStridesAfter } from "./trajectorySwivelStridesAfter";
-import type { SwivelFitSnapshot } from "./SwivelFitSnapshot";
-import { captureSwivelFitSnapshot } from "./captureSwivelFitSnapshot";
 import { sameSwivelFitSnapshot } from "./sameSwivelFitSnapshot";
+import { trajectorySwivelStridesAfter } from "./trajectorySwivelStridesAfter";
 
 /*
  * The swivel-and-branch trajectory of a plan's limb goals, read by a display that
@@ -552,7 +552,14 @@ export function trajectoryLimbSwivelsSwivels(
     from: IFit,
     steps: number,
   ): IFit | undefined {
-    const trial: IFit = fit(times[j]!, posture, from, nearRefined, undefined, steps);
+    const trial: IFit = fit(
+      times[j]!,
+      posture,
+      from,
+      nearRefined,
+      undefined,
+      steps,
+    );
     return trial.admission?.success === false ? undefined : trial;
   }
   // Every knot is fitted here, in order, and the minimum-jerk path through
@@ -685,7 +692,9 @@ export function trajectoryLimbSwivelsSwivels(
     },
   });
   if (!laid.success) return { ...laid, value: null };
-  const knots: readonly IFit[] = laid.value.map(({ knot }: IStrode): IFit => knot);
+  const knots: readonly IFit[] = laid.value.map(
+    ({ knot }: IStrode): IFit => knot,
+  );
   const rates: readonly TrajectoryLimbSwivelKnotsRates[] =
     trajectoryLimbSwivelKnotsRates(knots, limbs);
   const segmentAt: (t: number) => number =
@@ -696,7 +705,10 @@ export function trajectoryLimbSwivelsSwivels(
     );
   if (times.length === 1) {
     const { seeds }: IFit = knots[0]!;
-    return { ...laid, value: (): ReturnType<TrajectoryLimbSwivelsReader> => seeds };
+    return {
+      ...laid,
+      value: (): ReturnType<TrajectoryLimbSwivelsReader> => seeds,
+    };
   }
   const between: readonly ReturnType<
     typeof prepareTrajectoryLimbSwivelKnotsBetween

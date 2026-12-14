@@ -29,97 +29,6 @@ const KNEE_STRAIGHT_COS: number = Math.cos((15 * Math.PI) / 180);
 const ARM_DOWN_COS: number = Math.cos((22 * Math.PI) / 180);
 const ELBOW_STRAIGHT_COS: number = Math.cos((22 * Math.PI) / 180);
 
-function unitCos(a: IAutoMovieVector3, b: IAutoMovieVector3, c: IAutoMovieVector3): number {
-  const ux: number = b.x - a.x;
-  const uy: number = b.y - a.y;
-  const uz: number = b.z - a.z;
-  const vx: number = c.x - b.x;
-  const vy: number = c.y - b.y;
-  const vz: number = c.z - b.z;
-  const ul: number = Math.hypot(ux, uy, uz);
-  const vl: number = Math.hypot(vx, vy, vz);
-  if (ul <= 1e-6 || vl <= 1e-6) return -1;
-  return (ux * vx + uy * vy + uz * vz) / (ul * vl);
-}
-
-function posOf(bones: IAutoMovieResolvedBones, index: number): IAutoMovieVector3 | undefined {
-  const bone: IAutoMovieResolvedBone | undefined = bones[index];
-  return bone?.worldPosition;
-}
-
-function isAttentionPosture(bones: IAutoMovieResolvedBones): IAutoMovieVector3 | null {
-  const hips = posOf(bones, AutoMovieEngineBoneIndex.hips);
-  const chest =
-    posOf(bones, AutoMovieEngineBoneIndex.upperChest) ??
-    posOf(bones, AutoMovieEngineBoneIndex.chest);
-  const lShoulder = posOf(bones, AutoMovieEngineBoneIndex.leftUpperArm);
-  const lElbow = posOf(bones, AutoMovieEngineBoneIndex.leftLowerArm);
-  const lHand = posOf(bones, AutoMovieEngineBoneIndex.leftHand);
-  const rShoulder = posOf(bones, AutoMovieEngineBoneIndex.rightUpperArm);
-  const rElbow = posOf(bones, AutoMovieEngineBoneIndex.rightLowerArm);
-  const rHand = posOf(bones, AutoMovieEngineBoneIndex.rightHand);
-  const lHip = posOf(bones, AutoMovieEngineBoneIndex.leftUpperLeg);
-  const lKnee = posOf(bones, AutoMovieEngineBoneIndex.leftLowerLeg);
-  const lFoot = posOf(bones, AutoMovieEngineBoneIndex.leftFoot);
-  const rHip = posOf(bones, AutoMovieEngineBoneIndex.rightUpperLeg);
-  const rKnee = posOf(bones, AutoMovieEngineBoneIndex.rightLowerLeg);
-  const rFoot = posOf(bones, AutoMovieEngineBoneIndex.rightFoot);
-  if (
-    hips === undefined || chest === undefined ||
-    lShoulder === undefined || lElbow === undefined || lHand === undefined ||
-    rShoulder === undefined || rElbow === undefined || rHand === undefined ||
-    lHip === undefined || lKnee === undefined || lFoot === undefined ||
-    rHip === undefined || rKnee === undefined || rFoot === undefined
-  )
-    return null;
-
-  const trunkLen: number = Math.hypot(chest.x - hips.x, chest.y - hips.y, chest.z - hips.z);
-  if (trunkLen <= 1e-4 || (chest.y - hips.y) / trunkLen < TRUNK_UPRIGHT_COS) return null;
-
-  const lLegLen: number = Math.hypot(lHip.x - lFoot.x, lHip.y - lFoot.y, lHip.z - lFoot.z);
-  const rLegLen: number = Math.hypot(rHip.x - rFoot.x, rHip.y - rFoot.y, rHip.z - rFoot.z);
-  if (
-    lLegLen <= 1e-4 || rLegLen <= 1e-4 ||
-    hips.y - lFoot.y < 0.5 * lLegLen || hips.y - rFoot.y < 0.5 * rLegLen ||
-    unitCos(lHip, lKnee, lFoot) < KNEE_STRAIGHT_COS ||
-    unitCos(rHip, rKnee, rFoot) < KNEE_STRAIGHT_COS
-  )
-    return null;
-
-  const lUpperLen: number = Math.hypot(lElbow.x - lShoulder.x, lElbow.y - lShoulder.y, lElbow.z - lShoulder.z);
-  const rUpperLen: number = Math.hypot(rElbow.x - rShoulder.x, rElbow.y - rShoulder.y, rElbow.z - rShoulder.z);
-  if (
-    lUpperLen <= 1e-4 || rUpperLen <= 1e-4 ||
-    (lElbow.y - lShoulder.y) / lUpperLen > -ARM_DOWN_COS ||
-    (rElbow.y - rShoulder.y) / rUpperLen > -ARM_DOWN_COS ||
-    unitCos(lShoulder, lElbow, lHand) < ELBOW_STRAIGHT_COS ||
-    unitCos(rShoulder, rElbow, rHand) < ELBOW_STRAIGHT_COS ||
-    lHand.y > hips.y + 0.12 ||
-    rHand.y > hips.y + 0.12
-  )
-    return null;
-
-  return chest;
-}
-
-function movedWithin(
-  prev: IAutoMovieResolvedBones,
-  curr: IAutoMovieResolvedBones,
-  maxDist: number,
-): boolean {
-  for (const index of [
-    AutoMovieEngineBoneIndex.chest,
-    AutoMovieEngineBoneIndex.leftHand,
-    AutoMovieEngineBoneIndex.rightHand,
-  ]) {
-    const a = posOf(prev, index);
-    const b = posOf(curr, index);
-    if (a === undefined || b === undefined) return false;
-    if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > maxDist) return false;
-  }
-  return true;
-}
-
 /**
  * Detect performers holding a rigid upright attention pose (straight knees and
  * both straight arms hanging still at their sides) for at least 1.5 s without a
@@ -225,7 +134,11 @@ export function detectHumanAttentionPose(
             start: startFilm,
             end: endFilm,
           };
-          const key: string = JSON.stringify([subject, "attention-pose", findingIndex++]);
+          const key: string = JSON.stringify([
+            subject,
+            "attention-pose",
+            findingIndex++,
+          ]);
           const finding: IAutoMovieInspectionDiagnostics.IFinding = {
             check: "acting-rhythm",
             key,
@@ -276,7 +189,9 @@ export function detectHumanAttentionPose(
       const dt: number = clamped - prevT;
       if (dt <= 1e-6) break;
       const currBones: IAutoMovieResolvedBones = readBones(clamped);
-      const currAttention: IAutoMovieVector3 | null = isAttentionPosture(currBones);
+      const currAttention: IAutoMovieVector3 | null = isAttentionPosture(
+        currBones,
+      );
       const mid: number = (prevT + clamped) * 0.5;
       if (
         prevAttention !== null &&
@@ -323,4 +238,115 @@ export function detectHumanAttentionPose(
     }
     return { findings, coverage: [...coverage.values()] };
   };
+}
+
+function unitCos(a: IAutoMovieVector3, b: IAutoMovieVector3, c: IAutoMovieVector3): number {
+  const ux: number = b.x - a.x;
+  const uy: number = b.y - a.y;
+  const uz: number = b.z - a.z;
+  const vx: number = c.x - b.x;
+  const vy: number = c.y - b.y;
+  const vz: number = c.z - b.z;
+  const ul: number = Math.hypot(ux, uy, uz);
+  const vl: number = Math.hypot(vx, vy, vz);
+  if (ul <= 1e-6 || vl <= 1e-6) return -1;
+  return (ux * vx + uy * vy + uz * vz) / (ul * vl);
+}
+
+function posOf(bones: IAutoMovieResolvedBones, index: number): IAutoMovieVector3 | undefined {
+  const bone: IAutoMovieResolvedBone | undefined = bones[index];
+  return bone?.worldPosition;
+}
+
+function isAttentionPosture(bones: IAutoMovieResolvedBones): IAutoMovieVector3 | null {
+  const hips = posOf(bones, AutoMovieEngineBoneIndex.hips);
+  const chest =
+    posOf(bones, AutoMovieEngineBoneIndex.upperChest) ??
+    posOf(bones, AutoMovieEngineBoneIndex.chest);
+  const lShoulder = posOf(bones, AutoMovieEngineBoneIndex.leftUpperArm);
+  const lElbow = posOf(bones, AutoMovieEngineBoneIndex.leftLowerArm);
+  const lHand = posOf(bones, AutoMovieEngineBoneIndex.leftHand);
+  const rShoulder = posOf(bones, AutoMovieEngineBoneIndex.rightUpperArm);
+  const rElbow = posOf(bones, AutoMovieEngineBoneIndex.rightLowerArm);
+  const rHand = posOf(bones, AutoMovieEngineBoneIndex.rightHand);
+  const lHip = posOf(bones, AutoMovieEngineBoneIndex.leftUpperLeg);
+  const lKnee = posOf(bones, AutoMovieEngineBoneIndex.leftLowerLeg);
+  const lFoot = posOf(bones, AutoMovieEngineBoneIndex.leftFoot);
+  const rHip = posOf(bones, AutoMovieEngineBoneIndex.rightUpperLeg);
+  const rKnee = posOf(bones, AutoMovieEngineBoneIndex.rightLowerLeg);
+  const rFoot = posOf(bones, AutoMovieEngineBoneIndex.rightFoot);
+  if (
+    hips === undefined || chest === undefined ||
+    lShoulder === undefined || lElbow === undefined || lHand === undefined ||
+    rShoulder === undefined || rElbow === undefined || rHand === undefined ||
+    lHip === undefined || lKnee === undefined || lFoot === undefined ||
+    rHip === undefined || rKnee === undefined || rFoot === undefined
+  )
+    return null;
+
+  const trunkLen: number = Math.hypot(
+    chest.x - hips.x,
+    chest.y - hips.y,
+    chest.z - hips.z,
+  );
+  if (trunkLen <= 1e-4 || (chest.y - hips.y) / trunkLen < TRUNK_UPRIGHT_COS) return null;
+
+  const lLegLen: number = Math.hypot(
+    lHip.x - lFoot.x,
+    lHip.y - lFoot.y,
+    lHip.z - lFoot.z,
+  );
+  const rLegLen: number = Math.hypot(
+    rHip.x - rFoot.x,
+    rHip.y - rFoot.y,
+    rHip.z - rFoot.z,
+  );
+  if (
+    lLegLen <= 1e-4 || rLegLen <= 1e-4 ||
+    hips.y - lFoot.y < 0.5 * lLegLen || hips.y - rFoot.y < 0.5 * rLegLen ||
+    unitCos(lHip, lKnee, lFoot) < KNEE_STRAIGHT_COS ||
+    unitCos(rHip, rKnee, rFoot) < KNEE_STRAIGHT_COS
+  )
+    return null;
+
+  const lUpperLen: number = Math.hypot(
+    lElbow.x - lShoulder.x,
+    lElbow.y - lShoulder.y,
+    lElbow.z - lShoulder.z,
+  );
+  const rUpperLen: number = Math.hypot(
+    rElbow.x - rShoulder.x,
+    rElbow.y - rShoulder.y,
+    rElbow.z - rShoulder.z,
+  );
+  if (
+    lUpperLen <= 1e-4 || rUpperLen <= 1e-4 ||
+    (lElbow.y - lShoulder.y) / lUpperLen > -ARM_DOWN_COS ||
+    (rElbow.y - rShoulder.y) / rUpperLen > -ARM_DOWN_COS ||
+    unitCos(lShoulder, lElbow, lHand) < ELBOW_STRAIGHT_COS ||
+    unitCos(rShoulder, rElbow, rHand) < ELBOW_STRAIGHT_COS ||
+    lHand.y > hips.y + 0.12 ||
+    rHand.y > hips.y + 0.12
+  )
+    return null;
+
+  return chest;
+}
+
+function movedWithin(
+  prev: IAutoMovieResolvedBones,
+  curr: IAutoMovieResolvedBones,
+  maxDist: number,
+): boolean {
+  for (const index of [
+    AutoMovieEngineBoneIndex.chest,
+    AutoMovieEngineBoneIndex.leftHand,
+    AutoMovieEngineBoneIndex.rightHand,
+  ]) {
+    const a = posOf(prev, index);
+    const b = posOf(curr, index);
+    if (a === undefined || b === undefined) return false;
+    if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > maxDist) return false;
+  }
+  return true;
 }

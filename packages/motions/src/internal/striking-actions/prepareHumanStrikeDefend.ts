@@ -1,5 +1,7 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -11,10 +13,10 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -23,9 +25,7 @@ import {
 import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import {
-} from "../../authoring/AutoMovieMotionHumanFrame";
+{}
 import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -41,10 +41,12 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { DEFEND_FORM } from "./DEFEND_FORM";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { readStrikeParams } from "./readStrikeParams";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** The instants of a defence, in the order its timing puts them. */
 type Instant = "wait" | "read" | "set" | "contact" | "release";
@@ -407,13 +409,14 @@ export function prepareHumanStrikeDefend(
     }
   })();
   const offerStart: Instant = set > contact ? "set" : "read";
-  const offers: ReturnType<typeof AutoMovieMotionHumanWeapon.offer>[] = limbs.map((limb: typeof limbs[number]): ReturnType<typeof AutoMovieMotionHumanWeapon.offer> =>
-    AutoMovieMotionHumanWeapon.offer(context, {
-      phases,
-      weapon: { type: "limb", limb },
-      start: offerStart,
-      end: "release",
-    }),
+  const offers: ReturnType<typeof AutoMovieMotionHumanWeapon.offer>[] = limbs.map(
+    (limb: typeof limbs[number]): ReturnType<typeof AutoMovieMotionHumanWeapon.offer> =>
+      AutoMovieMotionHumanWeapon.offer(context, {
+        phases,
+        weapon: { type: "limb", limb },
+        start: offerStart,
+        end: "release",
+      }),
   );
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // Once the strike's contact has passed, the next defence of a combination

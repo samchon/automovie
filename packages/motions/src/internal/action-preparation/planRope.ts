@@ -7,11 +7,11 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { ropeSwing } from "../human-reaction/fall/stunt-fall-pose/ropeSwing";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { upright as ropeSupportUpright } from "../rope/rope-support/upright";
-import { readHumanActionPlan } from "./readHumanActionPlan";
 import { prepareHumanPlan } from "./prepareHumanPlan";
+import { readHumanActionPlan } from "./readHumanActionPlan";
 
 /**
  * Prepare a rope crossing by its kind: a climb or a descent of an upright rope, a
@@ -44,13 +44,23 @@ export function planRope(
       const planned: ReturnType<typeof ropeSwing> = ropeSwing(context, p);
       if (!planned.success) return planned;
       const plan: typeof planned.value = planned.value;
-      const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [{ name: "swing", length: plan.end, fixed: true, event: false }],
-      });
+      const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing">> = AutoMovieMotionHumanPhases.sequenceResult(
+        context,
+        {
+          phases: [
+            { name: "swing", length: plan.end, fixed: true, event: false },
+          ],
+        },
+      );
       if (!clock.success) return { ...clock, warnings: [...(planned.warnings ?? []), ...(clock.warnings ?? [])] };
-      const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(plan, context);
+      const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+        plan,
+        context,
+      );
       const warnings: readonly IAutoMovieMotionError[] = [
-        ...(planned.warnings ?? []), ...(clock.warnings ?? []), ...(placed.warnings ?? []),
+        ...(planned.warnings ?? []),
+        ...(clock.warnings ?? []),
+        ...(placed.warnings ?? []),
       ];
       if (placed.value === null) return { ...noHumanMotionValue(placed), warnings };
       return AutoMovieMotionHumanAuthoring.prepareResult(context, {

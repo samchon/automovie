@@ -2,6 +2,7 @@ import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanFootBody,
   IAutoMovieHumanFootSectionJets,
   IAutoMovieHumanFootSectors,
@@ -9,10 +10,11 @@ import type {
   IAutoMovieHumanLimbFrame,
   IAutoMovieLoftContract,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanResultReason } from "../../result/humanResultReason";
 import { HUMAN_FOOT_ARC_BODY } from "../foot-arc/HUMAN_FOOT_ARC_BODY";
 import { humanFootArcPieces } from "../foot-arc/humanFootArcPieces";
 import { humanFootFanPlane } from "../foot-fan/humanFootFanPlane";
@@ -23,8 +25,6 @@ import { humanFootSectionJetsPrepareJets } from "../foot-section-jets/humanFootS
 import { humanFootSectorsJoin } from "../foot-sectors/humanFootSectorsJoin";
 import { humanFootSectorsPiece } from "../foot-sectors/humanFootSectorsPiece";
 import { HUMAN_FOOT_BODY_ORDER } from "./HUMAN_FOOT_BODY_ORDER";
-import { humanResultReason } from "../../result/humanResultReason";
-import { humanResultFailure } from "../../result/humanResultFailure";
 
 /** A foot's body. */
 export function humanFootBodyOf(

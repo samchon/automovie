@@ -20,8 +20,12 @@ export function preparePlantedHumanStance(
   const body: IAutoMovieMotionHumanBody = context.body;
   const leftPlanted: boolean = context.entry.feet.left.planted;
   const rightPlanted: boolean = context.entry.feet.right.planted;
-  const leftHolds: readonly IHold[] = leftPlanted ? [] : prepareHumanLimbHolds(context, "leftLeg");
-  const rightHolds: readonly IHold[] = rightPlanted ? [] : prepareHumanLimbHolds(context, "rightLeg");
+  const leftHolds: readonly IHold[] = leftPlanted
+    ? []
+    : prepareHumanLimbHolds(context, "leftLeg");
+  const rightHolds: readonly IHold[] = rightPlanted
+    ? []
+    : prepareHumanLimbHolds(context, "rightLeg");
   const entry: IAutoMovieMotionHumanPosture["limbs"] =
     (context.beneath?.length ?? 0) === 0 ? context.entry.posture.limbs : {};
   const left: ReturnType<typeof prepareDirectPostureBones> | undefined =
@@ -33,9 +37,14 @@ export function preparePlantedHumanStance(
       ? prepareDirectPostureBones(body, ["rightFoot", "rightLowerLeg"])
       : undefined;
   const both: ReturnType<typeof prepareDirectPostureBones> | undefined =
-    left === undefined || right === undefined ? undefined : prepareDirectPostureBones(
-      body, ["leftFoot", "leftLowerLeg", "rightFoot", "rightLowerLeg"],
-    );
+    left === undefined || right === undefined
+      ? undefined
+      : prepareDirectPostureBones(body, [
+          "leftFoot",
+          "leftLowerLeg",
+          "rightFoot",
+          "rightLowerLeg",
+        ]);
   return (posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieMotionHumanPosture => {
     // A planted anchor survives root movement. A support track only decides
     // whether a missing anchor is needed, so it requires no target reader.
@@ -48,22 +57,31 @@ export function preparePlantedHumanStance(
     const needRight: boolean = !rightAnchor?.planted &&
       (rightPlanted || rightHolds.some((hold: IHold): boolean => hold.held(t)));
     const frames: IAutoMovieResolvedBones | undefined =
-      needLeft ? (needRight ? both! : left!)(posture)
-        : needRight ? right!(posture) : undefined;
+      needLeft
+        ? (needRight ? both! : left!)(posture)
+        : needRight
+          ? right!(posture)
+          : undefined;
     // Turning a planted world goal remains inadmissible even when no foot
     // needs reconstruction. Two preserved anchors bypass assembly as before.
     if (frames === undefined && posture.rotation !== undefined &&
         !(leftAnchor?.planted && rightAnchor?.planted)) turnHumanPosture(posture);
-    const leftLeg: IAutoMovieHumanLimbGoal | undefined = leftAnchor?.planted ? leftAnchor
-      : needLeft ? goal(
-          frames![AutoMovieEngineBoneIndex.leftFoot]!,
-          frames![AutoMovieEngineBoneIndex.leftLowerLeg]!,
-        ) : undefined;
-    const rightLeg: IAutoMovieHumanLimbGoal | undefined = rightAnchor?.planted ? rightAnchor
-      : needRight ? goal(
-          frames![AutoMovieEngineBoneIndex.rightFoot]!,
-          frames![AutoMovieEngineBoneIndex.rightLowerLeg]!,
-        ) : undefined;
+    const leftLeg: IAutoMovieHumanLimbGoal | undefined = leftAnchor?.planted
+      ? leftAnchor
+      : needLeft
+        ? goal(
+            frames![AutoMovieEngineBoneIndex.leftFoot]!,
+            frames![AutoMovieEngineBoneIndex.leftLowerLeg]!,
+          )
+        : undefined;
+    const rightLeg: IAutoMovieHumanLimbGoal | undefined = rightAnchor?.planted
+      ? rightAnchor
+      : needRight
+        ? goal(
+            frames![AutoMovieEngineBoneIndex.rightFoot]!,
+            frames![AutoMovieEngineBoneIndex.rightLowerLeg]!,
+          )
+        : undefined;
     return {
       ...posture,
       limbs: {

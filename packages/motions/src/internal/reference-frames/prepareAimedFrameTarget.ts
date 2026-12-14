@@ -8,18 +8,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AIM_ROLL_SINE } from "./AIM_ROLL_SINE";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { AIM_ROLL_SINE } from "./AIM_ROLL_SINE";
+import type { EntityStage } from "./EntityStage";
 import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { EntityStage } from "./EntityStage";
 import { frameHumanSurface } from "./frameHumanSurface";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Orient a frame toward its target with the roll guide projected across the aim. */
 export function prepareAimedFrameTarget(

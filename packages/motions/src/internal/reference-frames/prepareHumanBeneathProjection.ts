@@ -82,9 +82,15 @@ export function prepareHumanBeneathProjection<Value>(
       if (sample.success) samples.push(sample.value);
       else errors.push(...sample.errors);
     }
-    const notes: Pick<IObservation, "warnings"> = warnings.length ? { warnings } : {};
+    const notes: Pick<IObservation, "warnings"> = warnings.length
+      ? { warnings }
+      : {};
     return errors.length
       ? { success: false, value: null, errors, ...notes }
-      : { success: true, value: project(read(t, samples, channels, under), samples), ...notes };
+      : {
+          success: true,
+          value: project(read(t, samples, channels, under), samples),
+          ...notes,
+        };
   };
 }

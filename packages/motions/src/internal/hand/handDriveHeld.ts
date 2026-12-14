@@ -13,10 +13,10 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHeldDigits } from "../held-prop/prepareHeldDigits";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IDigitKey } from "./IDigitKey";
 import { digitTracks } from "./digitTracks";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Drives the hinge or slider of a held prop with the pad of one digit. Use it
@@ -131,6 +131,11 @@ export function handDriveHeld<Instant extends string>(
       },
     ],
   });
-  const warnings: readonly IAutoMovieMotionError[] = [...(grip.warnings ?? []), ...(bound.warnings ?? [])];
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(grip.warnings ?? []),
+    ...(bound.warnings ?? []),
+  ];
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

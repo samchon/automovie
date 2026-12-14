@@ -1,10 +1,10 @@
 import type {
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintValidation,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftFurnishing,
   IAutoMovieSoftNamedState,
   IAutoMovieValidateSoftFurnishings,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

@@ -12,12 +12,17 @@ export function slipConstraint(
   offset: number,
   point: IAutoMovieVector3,
 ): IAutoMovieMotionError {
-  return toHumanMotionError({
-    kind: "affordance",
-    axis: "ground",
-    value: source.value,
-    reason: source.reason,
-    fix: source.fix,
-    source,
-  }, offset + (source.location?.filmTime ?? 0), source.location?.point ?? point, source.severity);
+  return toHumanMotionError(
+    {
+      kind: "affordance",
+      axis: "ground",
+      value: source.value,
+      reason: source.reason,
+      fix: source.fix,
+      source,
+    },
+    offset + (source.location?.filmTime ?? 0),
+    source.location?.point ?? point,
+    source.severity,
+  );
 }

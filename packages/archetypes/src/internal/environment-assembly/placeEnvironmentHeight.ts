@@ -19,7 +19,10 @@ export function placeEnvironmentHeight(
 ): IAutoMovieResult<IAutoMovieHeightRule, IAutoMovieArchetypeError, null> {
   switch (rule.kind) {
     case "constant":
-      return { success: true, value: { kind: "constant", value: rule.value + frame.translation.y } };
+      return {
+        success: true,
+        value: { kind: "constant", value: rule.value + frame.translation.y },
+      };
     case "plane": {
       // A yaw rotates the gradient. The transformed local origin supplies its height datum.
       const slope: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -52,13 +55,16 @@ export function placeEnvironmentHeight(
           reason: `${id}.height: place a turned lattice in world coordinates`,
           fix: "Author the field in its world frame or place it without a yaw rotation.",
         });
-      return { success: true, value: {
-        ...rule,
-        originX: rule.originX + frame.translation.x,
-        originZ: rule.originZ + frame.translation.z,
-        samples: rule.samples.map(
-          (height: number): number => height + frame.translation.y,
-        ),
-      } };
+      return {
+        success: true,
+        value: {
+          ...rule,
+          originX: rule.originX + frame.translation.x,
+          originZ: rule.originZ + frame.translation.z,
+          samples: rule.samples.map(
+            (height: number): number => height + frame.translation.y,
+          ),
+        },
+      };
   }
 }

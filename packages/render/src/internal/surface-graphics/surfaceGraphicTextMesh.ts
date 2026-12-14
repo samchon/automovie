@@ -1,8 +1,14 @@
-import type { IAutoMovieConstraintError, IAutoMovieFont, IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSurfaceGraphicLayerText } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieFont,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSurfaceGraphicLayerText,
+} from "@automovie/interface";
 
+import { fontSourceFinding } from "../font-decoding/fontSourceFinding";
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
 import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
-import { fontSourceFinding } from "../font-decoding/fontSourceFinding";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
 import { createSurfaceGraphicText } from "./createSurfaceGraphicText";
@@ -32,10 +38,16 @@ export function surfaceGraphicTextMesh(
       };
     const lettering: ReturnType<typeof createSurfaceGraphicText> =
       createSurfaceGraphicText(width, depth, layer, font, path);
-    const mesh: ISurfaceGraphicMesh | null = lettering.value === null ? null : surfaceGraphicMesh(
-      lettering.value, createSurfaceGraphicMaterial(graphic.emission, layer.color), owned,
-    );
-    return lettering.success ? { ...lettering, value: mesh! } : { ...lettering, value: mesh };
+    const mesh: ISurfaceGraphicMesh | null = lettering.value === null
+      ? null
+      : surfaceGraphicMesh(
+          lettering.value,
+          createSurfaceGraphicMaterial(graphic.emission, layer.color),
+          owned,
+        );
+    return lettering.success
+      ? { ...lettering, value: mesh! }
+      : { ...lettering, value: mesh };
   }
 
   const texture: ReturnType<typeof createSystemTextTexture> = createSystemTextTexture(

@@ -30,9 +30,19 @@ export async function admitFilmDialogue(
   const repeated: number | null = findRepeatedFilmSoundId(authored);
   if (repeated !== null) {
     const id: string = authored[repeated]!.id;
-    return { success: false, value: null, errors: [filmSoundFinding(`$input.sound.lines[${repeated}].id`, id,
-      "A unique film dialogue line ID.", `Film sound declares line id "${id}" more than once.`,
-      "Assign a distinct line ID before rendering.")] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        filmSoundFinding(
+          `$input.sound.lines[${repeated}].id`,
+          id,
+          "A unique film dialogue line ID.",
+          `Film sound declares line id "${id}" more than once.`,
+          "Assign a distinct line ID before rendering.",
+        ),
+      ],
+    };
   }
 
   const clock: Pick<
@@ -63,9 +73,16 @@ export async function admitFilmDialogue(
         sampleRate: SAMPLE_RATE,
       });
     } catch (cause: unknown) {
-      return retain([filmSoundFinding(path, cause, "A receipt and PCM recording matching the dialogue line.",
-        cause instanceof Error ? cause.message : String(cause), "Restore the recorded PCM and its original receipt.",
-        line.startFrame / clock.fps)]);
+      return retain([
+        filmSoundFinding(
+          path,
+          cause,
+          "A receipt and PCM recording matching the dialogue line.",
+          cause instanceof Error ? cause.message : String(cause),
+          "Restore the recorded PCM and its original receipt.",
+          line.startFrame / clock.fps,
+        ),
+      ]);
     }
     const endFrame: number = AutoMovieEngineSound.speechEndFrame(
       clock,

@@ -1,8 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { ISmokingPropDrawModel } from "./ISmokingPropDrawModel";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
 import type { ISmokingPropDrawPrepareResult } from "./ISmokingPropDrawPrepareResult";
@@ -13,8 +15,6 @@ import type { SmokingPropDrawAffordance } from "./SmokingPropDrawAffordance";
 import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
 import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 import type { SmokingPropDrawModel } from "./SmokingPropDrawModel";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Prepare an empty builder and the previously recorded smoking dimensions.

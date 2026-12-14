@@ -33,8 +33,17 @@ export async function bakeHumanPlayback<Performance extends IAutoMovieMotionHuma
     resolved: IHumanPerformanceState,
   ) => Performance,
 ): Promise<IAutoMovieResult<Performance, IAutoMovieMotionError | IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError>> {
-  const reading = await bakeHumanSimulationWindow(performance, state, window, mode);
+  const reading = await bakeHumanSimulationWindow(
+    performance,
+    state,
+    window,
+    mode,
+  );
   if (reading.value === null) return { ...reading, value: performance };
-  const value: Performance = new create(input, [...windows, reading.value], state);
+  const value: Performance = new create(
+    input,
+    [...windows, reading.value],
+    state,
+  );
   return { ...reading, value };
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { PLANTED_SPRING_STEP } from "../internal/motion-planted-spring/PLANTED_SPRING_STEP";
 import { plantedSpringPrepare } from "../internal/motion-planted-spring/plantedSpringPrepare";

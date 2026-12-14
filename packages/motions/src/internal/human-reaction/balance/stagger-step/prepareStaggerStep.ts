@@ -106,7 +106,9 @@ export function prepareStaggerStep(
     // longer than a forward or backward step's (`LATERAL`).
     const previous: IStaggerRecoveryStep | undefined = state.steps.at(-1);
     const loading: number = previous === undefined
-      ? unloaded ? unloadedTransfer : transferTime
+      ? unloaded
+        ? unloadedTransfer
+        : transferTime
       : (previous.land - previous.start) * doubleToSingle;
     moved = pendulum.transfer(moved, stance, loading);
     const from: IAutoMovieMotionHumanFoot.IPlacement = moved.feet[side];

@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import type { IGiven } from "./IGiven";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The cues the placed actions give, in walk order: each cue at its action's

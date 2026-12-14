@@ -1,6 +1,7 @@
 import type {
   IAutoMovieErrorRange,
 } from "@automovie/interface";
+
 import type { ILeggedRefusal } from "./ILeggedRefusal";
 
 export function refuseLeggedPosture(

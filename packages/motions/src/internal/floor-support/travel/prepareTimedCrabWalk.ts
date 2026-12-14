@@ -41,7 +41,9 @@ export function prepareTimedCrabWalk(
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanBase.IPreparedCrabWalk["phases"] = clock.value;
   const plan: ReturnType<typeof planHumanCrabWalk> = planHumanCrabWalk(
-    context, { ...props, phases, start: "start", settled: "settled", arrived: "arrived" }, route,
+    context,
+    { ...props, phases, start: "start", settled: "settled", arrived: "arrived" },
+    route,
   );
   const result: ReturnType<typeof prepareTimedCrabWalk> = plan.success
     ? { ...plan, value: { phases, base: prepareHumanPlan(plan.value) } }

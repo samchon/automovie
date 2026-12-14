@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieScheduleEntry } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { refuse } from "./refuse";

@@ -38,7 +38,12 @@ export function prepareMotionSpeedProfile(
     };
   }
   function missingRate(name: "acceleration" | "deceleration", index: number) {
-    return fail(name, undefined, `stretch ${index} changes speed, which needs the profile's ${name}`, `Supply the profile's ${name} in metres per second squared.`);
+    return fail(
+      name,
+      undefined,
+      `stretch ${index} changes speed, which needs the profile's ${name}`,
+      `Supply the profile's ${name} in metres per second squared.`,
+    );
   }
 
   const phases: IAutoMovieSpeedProfile.IPhase[] = [];
@@ -192,65 +197,65 @@ export function prepareMotionSpeedProfile(
   return { success: true, value: profile() };
 
   function profile(): IAutoMovieSpeedProfile.IProfile {
-  const length: number = s;
-  const first: number = props.start;
-  const last: number = t;
-  const moving: readonly IMotionSpeedMoving[] = phases.map(
-    prepareMotionSpeedMoving,
-  );
-  const arrivals: readonly ((distance: number) => number)[] =
+    const length: number = s;
+    const first: number = props.start;
+    const last: number = t;
+    const moving: readonly IMotionSpeedMoving[] = phases.map(
+      prepareMotionSpeedMoving,
+    );
+    const arrivals: readonly ((distance: number) => number)[] =
     phases.map(prepareMotionSpeedArrival);
-  const inTime: IMotionSpeedReaching = prepareMotionSpeedReachingPhases(
-    phases.map(({ end }: IAutoMovieSpeedProfile.IPhase): number => end),
-  );
-  const inDistance: IMotionSpeedReaching = prepareMotionSpeedReachingPhases(
-    phases.map(({ to }: IAutoMovieSpeedProfile.IPhase): number => to),
-  );
-  const phaseAfter: (t: number) => number =
+    const inTime: IMotionSpeedReaching = prepareMotionSpeedReachingPhases(
+      phases.map(({ end }: IAutoMovieSpeedProfile.IPhase): number => end),
+    );
+    const inDistance: IMotionSpeedReaching = prepareMotionSpeedReachingPhases(
+      phases.map(({ to }: IAutoMovieSpeedProfile.IPhase): number => to),
+    );
+    const phaseAfter: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       inTime.ends.length,
       (index: number): number => inTime.ends[index]!,
     );
-  const phaseReaching: (distance: number) => number =
+    const phaseReaching: (distance: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
       inDistance.ends.length,
       (index: number): number => inDistance.ends[index]!,
     );
-  function at(t: number): IAutoMovieSpeedProfile.IState {
+    function at(t: number): IAutoMovieSpeedProfile.IState {
     // Held at the start before the first second, then moving at the start speed from it.
-    if (t < first) return { distance: 0, speed: 0, acceleration: 0 };
-    if (phases.length === 0 || t === first)
+      if (t < first) return { distance: 0, speed: 0, acceleration: 0 };
+      if (phases.length === 0 || t === first)
       return { distance: 0, speed: props.speed, acceleration: 0 };
-    const clamped: number = Math.min(last, t);
+      const clamped: number = Math.min(last, t);
     // The last second is the last phase's that reaches it.
-    const index: number =
+      const index: number =
       inTime.phases[
         Math.min(inTime.phases.length - 1, phaseAfter(clamped))
       ]!;
+      return {
+        ...moving[index]!(clamped),
+        acceleration: t > last ? 0 : phases[index]!.acceleration,
+      };
+    }
+    function when(distance: number): number {
+      const d: number = Math.max(0, Math.min(length, distance));
+      const index: number | undefined = inDistance.phases[phaseReaching(d)];
+      if (index === undefined) return phases.length === 0 ? first : last;
+      return arrivals[index]!(d);
+    }
     return {
-      ...moving[index]!(clamped),
-      acceleration: t > last ? 0 : phases[index]!.acceleration,
+      phases,
+      stretches,
+      start: first,
+      end: last,
+      length,
+      peak: stretches.reduce(
+        (most: number, stretch: IAutoMovieSpeedProfile.IStretch): number =>
+          Math.max(most, stretch.peak),
+        props.speed,
+      ),
+      at,
+      when,
     };
-  }
-  function when(distance: number): number {
-    const d: number = Math.max(0, Math.min(length, distance));
-    const index: number | undefined = inDistance.phases[phaseReaching(d)];
-    if (index === undefined) return phases.length === 0 ? first : last;
-    return arrivals[index]!(d);
-  }
-  return {
-    phases,
-    stretches,
-    start: first,
-    end: last,
-    length,
-    peak: stretches.reduce(
-      (most: number, stretch: IAutoMovieSpeedProfile.IStretch): number =>
-        Math.max(most, stretch.peak),
-      props.speed,
-    ),
-    at,
-    when,
-  };
   }
 }

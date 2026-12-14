@@ -18,9 +18,9 @@ import type { IRest as IHumanArmTrajectoryModelRest } from "../human-arm-traject
 import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
-import { humanArmContactSkin } from "./humanArmContactSkin";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
+import { humanArmContactSkin } from "./humanArmContactSkin";
 
 /**
  * The pair readers of an arms' trajectory context
@@ -181,8 +181,14 @@ export function HumanArmTrajectoryAllowances(
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
         const kept: readonly number[] =
           readDeclared || frame.resting.length !== 0
-            ? SEGMENTS.map((own: HumanArmTrajectoryModelSegment, segment: number): number =>
-                humanArmContactSkin(frame, own, s.part, declared(a, k, segment, s.bone)),
+            ? SEGMENTS.map(
+                (own: HumanArmTrajectoryModelSegment, segment: number): number =>
+                  humanArmContactSkin(
+                    frame,
+                    own,
+                    s.part,
+                    declared(a, k, segment, s.bone),
+                  ),
               )
             : allSkin;
         const body: boolean = s.part >= 0 && s.part < modelPartsLength;

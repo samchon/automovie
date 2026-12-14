@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanKiss,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,13 +13,13 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HUMAN_KISS_HOLD } from "./HUMAN_KISS_HOLD";
 import { HUMAN_KISS_MOUTH } from "./HUMAN_KISS_MOUTH";
 import { HUMAN_KISS_TURN } from "./HUMAN_KISS_TURN";
 import { HUMAN_KISS_TURNED } from "./HUMAN_KISS_TURNED";
 import type { HumanKissInstant } from "./HumanKissInstant";
 import { kissRegionRefusal } from "./kissRegionRefusal";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanKissHand } from "./prepareHumanKissHand";
 
 /**
@@ -45,9 +45,13 @@ export function prepareHumanKissRegion(
     site: p.region,
   };
   type Frame = ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>>;
-  const origin: Frame = AutoMovieMotionHumanFrame.prepareAt(context, { target: HUMAN_KISS_MOUTH })(0);
+  const origin: Frame = AutoMovieMotionHumanFrame.prepareAt(context, { target: HUMAN_KISS_MOUTH })(
+    0,
+  );
   if (!origin.success) return origin;
-  const destination: Frame = AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
+  const destination: Frame = AutoMovieMotionHumanFrame.prepareAt(context, { target })(
+    0,
+  );
   if (!destination.success) return withContactWarnings(destination, origin);
   const mouth: IAutoMovieVector3 = origin.value.position;
   const region: IAutoMovieVector3 = destination.value.position;
@@ -94,10 +98,19 @@ export function prepareHumanKissRegion(
     ...head,
     errors: head.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => kissRegionRefusal(error, p.region)),
   }, origin, destination, clock);
-  return withContactWarnings({ success: true, value: {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    decisive: "contact",
-    parts: [head.value],
-  } }, origin, destination, clock, head);
+  return withContactWarnings(
+    {
+      success: true,
+      value: {
+        phases,
+        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        decisive: "contact",
+        parts: [head.value],
+      },
+    },
+    origin,
+    destination,
+    clock,
+    head,
+  );
 }

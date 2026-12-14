@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -18,13 +17,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import { readHumanPostureRootFrame } from "../reference-frames/readHumanPostureRootFrame";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit a one-handed ball toss and fit its stroke on the authored clock. */
 export function prepareCustodyToss<Instant extends string>(
@@ -78,7 +78,10 @@ export function prepareCustodyToss<Instant extends string>(
       reason: `the ball must enter solely in the ${side} hand`,
       fix: `stage ${prop} in the ${side} hand before the toss`,
     }, context.offset);
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, prop);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    prop,
+  );
   if (!bound.success) return bound;
   const ball: IAutoMovieMotionHumanProp = bound.value.prop;
   if (
@@ -111,12 +114,22 @@ export function prepareCustodyToss<Instant extends string>(
     props.back === undefined
       ? available / 2
       : release - phases.time(props.back);
-  const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("back", swing, {
-    kind: "range", minimum: 0, maximum: available, unit: "s", open: "both",
-  });
+  const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "back",
+    swing,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: available,
+      unit: "s",
+      open: "both",
+    },
+  );
   if (!timed.success) return timed;
 
-  const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(context);
+  const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+    context,
+  );
   const released: ReturnType<typeof beneath> = beneath(release);
   if (!released.success) return withContactWarnings(released, timed);
   const atRelease: IAutoMovieMotionHumanPosture = released.value;
@@ -177,7 +190,22 @@ export function prepareCustodyToss<Instant extends string>(
     },
   );
   if (!stroke.success) return withContactWarnings(stroke, timed, released, followed);
-  return withContactWarnings({ ...stroke, value: { arm: stroke.value, side, aim, point: frame.position, release, end } }, timed, released, followed);
+  return withContactWarnings(
+    {
+      ...stroke,
+      value: {
+        arm: stroke.value,
+        side,
+        aim,
+        point: frame.position,
+        release,
+        end,
+      },
+    },
+    timed,
+    released,
+    followed,
+  );
 }
 
 interface IPreparedToss {

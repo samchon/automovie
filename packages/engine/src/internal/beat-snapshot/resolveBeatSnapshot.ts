@@ -8,10 +8,10 @@ import {
   IAutoMovieSceneNode,
   IAutoMovieShot,
   type IAutoMoviePose,
-  type IAutoMovieVector3,
   type IAutoMovieResolveBeatProps,
   type IAutoMovieResult,
   type IAutoMovieStagedSet,
+  type IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
@@ -23,14 +23,6 @@ import type { IPerformanceEntry } from "./IPerformanceEntry";
 import { prepareActorAt } from "./actorAt";
 import { prepareRootTranslation } from "./prepareRootTranslation";
 import { translatedNodes } from "./translatedNodes";
-
-interface IPreparedBeatSnapshot {
-  /** Independent actor states at a shot-local instant. */
-  readonly sample: (instant: number) => IAutoMovieBeatEndState;
-
-  /** Nodes omitted because their supplied bindings failed admission. */
-  readonly unresolvedNodes: ReadonlySet<string>;
-}
 
 export function resolveBeatSnapshot(
   props: IAutoMovieResolveBeatProps,
@@ -202,6 +194,14 @@ export function prepareBeatSnapshot(
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };
+}
+
+interface IPreparedBeatSnapshot {
+  /** Independent actor states at a shot-local instant. */
+  readonly sample: (instant: number) => IAutoMovieBeatEndState;
+
+  /** Nodes omitted because their supplied bindings failed admission. */
+  readonly unresolvedNodes: ReadonlySet<string>;
 }
 
 function bindingError(

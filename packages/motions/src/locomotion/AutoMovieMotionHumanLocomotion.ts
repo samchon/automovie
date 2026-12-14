@@ -60,7 +60,11 @@ export namespace AutoMovieMotionHumanLocomotion {
   export function aidWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    return prepareMobilityPlan(context, HumanAidWalk, HumanAidWalk.plan(context));
+    return prepareMobilityPlan(
+      context,
+      HumanAidWalk,
+      HumanAidWalk.plan(context),
+    );
   }
 
   /**

@@ -75,12 +75,15 @@ export function environmentSupportSweep(
       below: nearest,
     });
   }
-  return { ...bodies, value: {
-    measured: resolved.length,
-    compared,
-    grounded,
-    borne,
-    floating,
-    unresolved,
-  } };
+  return {
+    ...bodies,
+    value: {
+      measured: resolved.length,
+      compared,
+      grounded,
+      borne,
+      floating,
+      unresolved,
+    },
+  };
 }

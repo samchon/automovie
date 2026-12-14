@@ -14,8 +14,6 @@ import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
 import type { ISurfaceSite as IHumanSupportStepPlantsSurfaceSite } from "./ISurfaceSite";
 import type { ISurfacesContext as IHumanSupportStepPlantsSurfacesContext } from "./ISurfacesContext";
 
-type Surfaces = IAutoMovieResult<IHumanSupportStepPlantsSurface[], IAutoMovieMotionError>;
-
 /**
  * A support's declared surfaces in the world at a second.
  * Parameter context: The step's context.
@@ -100,9 +98,13 @@ export function prepareSurfaces(
           ).y >=
           1 - 1e-8,
       );
-    const notes: Pick<Surfaces, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    const notes: Pick<Surfaces, "warnings"> = warnings.length === 0
+      ? {}
+      : { warnings };
     return errors.length === 0
       ? { success: true, value, ...notes }
       : { success: false, value, errors, ...notes };
   };
 }
+
+type Surfaces = IAutoMovieResult<IHumanSupportStepPlantsSurface[], IAutoMovieMotionError>;

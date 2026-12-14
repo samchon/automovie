@@ -5,10 +5,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -17,6 +16,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -35,6 +35,7 @@ import { prepareHumanColliderPlacement } from "../../collider-placement/prepareH
 import {
   prepareStandStance,
 } from "../../foot-support/prepareStandStance";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
 import { prepareHumanArmObstacleShapes } from "../kinematics/prepareHumanArmObstacleShapes";
 import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
@@ -50,7 +51,6 @@ import type {
   IPreparedHumanArmSwingClearance as IPreparedSwingClearance,
 } from "./IPreparedHumanArmSwingClearance";
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 const NEAR_FOREARM_MARGIN: number = 1e-6;
 
@@ -71,9 +71,13 @@ export function prepareHumanArmSwingClearance(
   cap?: number,
   order?: readonly AutoMovieHumanSide[],
 ) => IPreparedSwingClearance {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
+    body,
+  );
   const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const placement: ReturnType<typeof prepareHumanColliderPlacement> = prepareHumanColliderPlacement(body);
+  const placement: ReturnType<typeof prepareHumanColliderPlacement> = prepareHumanColliderPlacement(
+    body,
+  );
   const precision: number = humanArmSwingPrecision(body);
   return (sides: readonly AutoMovieHumanSide[]): ReturnType<ReturnType<typeof prepareHumanArmSwingClearance>> => {
     const prepared: Partial<Record<AutoMovieHumanSide, ISwungArm>> = {};

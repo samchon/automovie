@@ -1,4 +1,7 @@
-import type { IAutoMovieFrameEdgeError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieFrameEdgeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import { Box3, BufferAttribute, Vector3 } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";

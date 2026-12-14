@@ -38,8 +38,12 @@ export function fractureSeparate(
   function held(capture: IFractureCapture): AutoMovieMotionProp.IFractureSeparationPlan {
     const { instant, frame, shards } = capture;
     return {
-      instant, end: instant.time,
-      at: (t: number) => t < instant.time ? null : shards.map((shard) => ({ shard, frame, velocity: ZERO })),
+      instant,
+      end: instant.time,
+      at: (t: number) =>
+        t < instant.time
+          ? null
+          : shards.map((shard) => ({ shard, frame, velocity: ZERO })),
     };
   }
   const { velocities }: AutoMovieMotionProp.IFractureSeparation = props;
@@ -103,9 +107,22 @@ export function fractureSeparate(
       );
     },
   };
-  return clear.value === null ? { success: true, value }
-    : refusePropMotion("", "fractureSeparate", value, "floor", {
-        axis: "floor", value: stop, feasible: null,
-        fix: "Start clear of the floor and end the fall by its first contact.",
-      }, { filmTime: stop, point: { ...clear.value.witness.point, y: props.floor } });
+  return clear.value === null
+    ? { success: true, value }
+    : refusePropMotion(
+        "",
+        "fractureSeparate",
+        value,
+        "floor",
+        {
+          axis: "floor",
+          value: stop,
+          feasible: null,
+          fix: "Start clear of the floor and end the fall by its first contact.",
+        },
+        {
+          filmTime: stop,
+          point: { ...clear.value.witness.point, y: props.floor },
+        },
+      );
 }

@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { CastRole } from "./motion-human-bearing-couple/CastRole";
 import type { ICast } from "./motion-human-bearing-couple/ICast";
 import type { ICoupled } from "./motion-human-bearing-couple/ICoupled";
@@ -25,7 +26,6 @@ import { prepareWeight } from "./motion-human-bearing-couple/prepareWeight";
 import { reader } from "./motion-human-bearing-couple/reader";
 import { rested } from "./motion-human-bearing-couple/rested";
 import { seated } from "./motion-human-bearing-couple/seated";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * One role of a body borne on others, the body of
@@ -76,15 +76,27 @@ export function motionHumanBearingCouple<Instant extends string>(
           : "a second helper is named but no key on it",
       fix: "give a second helper and its key together, or neither",
     }]);
-  const leadHands: ReturnType<typeof clasps> = clasps(props.key, "bearer", partners.second !== undefined, "key", context.offset);
+  const leadHands: ReturnType<typeof clasps> = clasps(
+    props.key,
+    "bearer",
+    partners.second !== undefined,
+    "key",
+    context.offset,
+  );
   if (!leadHands.success) return leadHands;
   const secondHands: ReturnType<typeof clasps> | undefined = props.secondKey === undefined
-    ? undefined : clasps(props.secondKey, "second", true, "secondKey", context.offset);
+    ? undefined
+    : clasps(props.secondKey, "second", true, "secondKey", context.offset);
   if (secondHands?.success === false) return secondHands;
-  const leadRest: ReturnType<typeof rested> = rested(props.key, "key", context.offset);
+  const leadRest: ReturnType<typeof rested> = rested(
+    props.key,
+    "key",
+    context.offset,
+  );
   if (!leadRest.success) return leadRest;
   const secondRest: ReturnType<typeof rested> | undefined = props.secondKey === undefined
-    ? undefined : rested(props.secondKey, "secondKey", context.offset);
+    ? undefined
+    : rested(props.secondKey, "secondKey", context.offset);
   if (secondRest?.success === false) return secondRest;
   // A hand seat places its locked palms at the hands' carrying reach, the
   // elbow raised by the carrying flexion every carry shares.
@@ -132,7 +144,11 @@ export function motionHumanBearingCouple<Instant extends string>(
     borne: bound.borne!,
     second: bound.second,
   };
-  const meeting: ReturnType<typeof context.meeting> = context.meeting(kind(props, cast, elbow?.value ?? 0), role, others);
+  const meeting: ReturnType<typeof context.meeting> = context.meeting(
+    kind(props, cast, elbow?.value ?? 0),
+    role,
+    others,
+  );
   if (!meeting.success)
     return { ...meeting, value: null, errors: meeting.errors.map(relabel) };
   const coupling: IAutoMovieMotionCoupling | undefined = meeting.value.coupling;
@@ -158,8 +174,13 @@ export function motionHumanBearingCouple<Instant extends string>(
           prepareWeight(props, at, end),
           members,
         );
-  const warnings: readonly IAutoMovieMotionError[] = [...(meeting.warnings ?? []), ...(made.warnings ?? [])];
-  const notes: Pick<typeof made, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(meeting.warnings ?? []),
+    ...(made.warnings ?? []),
+  ];
+  const notes: Pick<typeof made, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!made.success && (made.value === null || made.value.plan.end <= at.reach))
     return { ...made, value: null, ...notes };
   const { plan, channels }: ICoupled = made.value!;
@@ -167,7 +188,12 @@ export function motionHumanBearingCouple<Instant extends string>(
     elbow === undefined
       ? plan
       : { ...plan, defaults: [...(plan.defaults ?? []), elbow.use] },
-    { name: "couple", channels, start: at.reach, end: Math.min(at.back, plan.end) },
+    {
+      name: "couple",
+      channels,
+      start: at.reach,
+      end: Math.min(at.back, plan.end),
+    },
   );
   return { ...made, value, ...notes };
 

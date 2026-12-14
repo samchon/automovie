@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { IHumanMountOffSupportsRate } from "./IHumanMountOffSupportsRate";
 import type { HumanMountOffSupportsRead } from "./HumanMountOffSupportsRead";
+import type { IHumanMountOffSupportsRate } from "./IHumanMountOffSupportsRate";
 
 /*
  * A dismount's material-frame custody up to the instant it leaves support.

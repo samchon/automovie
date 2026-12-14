@@ -164,17 +164,19 @@ function refuseMoment(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "constraint",
-      kind: "coverage",
-      severity: "error",
-      axis: "support",
-      path: "$input.support",
-      value: moment.support,
-      expected: "One or more bearing support points.",
-      reason: "The balance outcome needs a support point",
-      fix: "Supply a point where the body bears on its surroundings.",
-    }],
+    errors: [
+      {
+        domain: "constraint",
+        kind: "coverage",
+        severity: "error",
+        axis: "support",
+        path: "$input.support",
+        value: moment.support,
+        expected: "One or more bearing support points.",
+        reason: "The balance outcome needs a support point",
+        fix: "Supply a point where the body bears on its surroundings.",
+      },
+    ],
   };
 }
 
@@ -182,27 +184,38 @@ function refusePositive(
   axis: "mass" | "length" | "reach" | "step" | "first" | "gravity",
   value: number,
 ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-  const unit: string = axis === "mass" ? "kg"
-    : axis === "gravity" ? "m/s²"
-    : axis === "step" || axis === "first" ? "s"
-    : "m";
+  const unit: string = axis === "mass"
+    ? "kg"
+    : axis === "gravity"
+      ? "m/s²"
+      : axis === "step" || axis === "first"
+        ? "s"
+        : "m";
   const reason: string = axis === "gravity"
     ? "The inverted pendulum needs positive gravity"
     : "The balance outcome needs a positive mass, pendulum length, reach and step time";
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "constraint",
-      kind: "range",
-      severity: "error",
-      axis,
-      path: `$input.${axis}`,
-      value,
-      expected: `A positive ${axis} in ${unit}.`,
-      reason,
-      feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit },
-      fix: `Give a positive ${axis}.`,
-    }],
+    errors: [
+      {
+        domain: "constraint",
+        kind: "range",
+        severity: "error",
+        axis,
+        path: `$input.${axis}`,
+        value,
+        expected: `A positive ${axis} in ${unit}.`,
+        reason,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit,
+        },
+        fix: `Give a positive ${axis}.`,
+      },
+    ],
   };
 }

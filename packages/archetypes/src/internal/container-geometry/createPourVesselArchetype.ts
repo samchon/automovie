@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -9,6 +9,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePourVessel } from "../../props/AutoMovieArchetypePourVessel";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IPourVesselSection } from "./IPourVesselSection";
 import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
 import { POUR_VESSEL_SIDES } from "./POUR_VESSEL_SIDES";
@@ -16,8 +18,6 @@ import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
 import type { PourVesselAffordance } from "./PourVesselAffordance";
 import type { PourVesselDimension } from "./PourVesselDimension";
 import { pourVesselSection } from "./pourVesselSection";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /** Build a rigid, empty ceramic serving cup or pouring pitcher. */
 export function createPourVesselArchetype(

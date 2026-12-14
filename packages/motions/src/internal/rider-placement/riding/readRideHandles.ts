@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { preparePlaceRideReinPalm } from "../equestrian/preparePlaceRideReinPalm";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Read the support's points a ride's hands are told to hold (`HumanRideHands`):

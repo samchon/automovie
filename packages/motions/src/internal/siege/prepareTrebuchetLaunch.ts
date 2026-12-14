@@ -63,13 +63,26 @@ export function prepareTrebuchetLaunch<
   const stoneRadius: number = props.stoneRadius ?? 0;
 
   if (end <= releaseTime) {
-    return refusePropMotion(trebuchet.id, "trebuchet", null, "span", {
-      axis: "end",
-      value: end,
-      feasible: { kind: "range", minimum: releaseTime, maximum: null, unit: "s", open: "minimum" },
-      reason: "the shot must end after the release pin frees the arm",
-      fix: "set end strictly greater than releaseTime",
-    }, { filmTime: releaseTime, point: placement.position });
+    return refusePropMotion(
+      trebuchet.id,
+      "trebuchet",
+      null,
+      "span",
+      {
+        axis: "end",
+        value: end,
+        feasible: {
+          kind: "range",
+          minimum: releaseTime,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+        reason: "the shot must end after the release pin frees the arm",
+        fix: "set end strictly greater than releaseTime",
+      },
+      { filmTime: releaseTime, point: placement.position },
+    );
   }
   if (
     mechanics.armLength <= 0 ||
@@ -87,22 +100,41 @@ export function prepareTrebuchetLaunch<
     }, { filmTime: releaseTime, point: placement.position });
   }
   if (stoneRadius < 0) {
-    return refusePropMotion(stone.id, "trebuchet", null, "mechanics", {
-      axis: "stoneRadius",
-      value: stoneRadius,
-      feasible: { kind: "range", minimum: 0, maximum: null, unit: "m" },
-      reason: "stoneRadius cannot be negative",
-      fix: "use a nonnegative collision radius in metres",
-    }, { filmTime: releaseTime, point: placement.position });
+    return refusePropMotion(
+      stone.id,
+      "trebuchet",
+      null,
+      "mechanics",
+      {
+        axis: "stoneRadius",
+        value: stoneRadius,
+        feasible: { kind: "range", minimum: 0, maximum: null, unit: "m" },
+        reason: "stoneRadius cannot be negative",
+        fix: "use a nonnegative collision radius in metres",
+      },
+      { filmTime: releaseTime, point: placement.position },
+    );
   }
   if (cock !== undefined && (cock.end <= cock.start || cock.end > releaseTime)) {
-    return refusePropMotion(trebuchet.id, "trebuchet", null, "span", {
-      axis: "cock",
-      value: cock,
-      feasible: { kind: "range", minimum: cock.start, maximum: releaseTime, unit: "s" },
-      reason: "cocking must run forward and finish on or before releaseTime",
-      fix: "set cock.start < cock.end <= releaseTime",
-    }, { filmTime: cock.start, point: placement.position });
+    return refusePropMotion(
+      trebuchet.id,
+      "trebuchet",
+      null,
+      "span",
+      {
+        axis: "cock",
+        value: cock,
+        feasible: {
+          kind: "range",
+          minimum: cock.start,
+          maximum: releaseTime,
+          unit: "s",
+        },
+        reason: "cocking must run forward and finish on or before releaseTime",
+        fix: "set cock.start < cock.end <= releaseTime",
+      },
+      { filmTime: cock.start, point: placement.position },
+    );
   }
   if (pin !== undefined && (pin.end <= pin.start || pin.end > releaseTime || pin.travel <= 0)) {
     return refusePropMotion(trebuchet.id, "trebuchet", null, "span", {
@@ -162,10 +194,16 @@ export function prepareTrebuchetLaunch<
       success: false,
       value: null,
       errors: articulated.errors.map((error) =>
-        describePropMotionFinding(trebuchet.id, "trebuchet", error.cause, error, {
-          filmTime: releaseTime,
-          point: placement.position,
-        }),
+        describePropMotionFinding(
+          trebuchet.id,
+          "trebuchet",
+          error.cause,
+          error,
+          {
+            filmTime: releaseTime,
+            point: placement.position,
+          },
+        ),
       ),
     };
   }
@@ -265,19 +303,31 @@ export function prepareTrebuchetLaunch<
       value: null,
       errors: flightResult.success
         ? [
-            describePropMotionFinding(stone.id, "trebuchet", "launch", {
-              axis: "end",
-              value: end,
-              feasible: null,
-              reason: "the stone flight window has zero duration",
-              fix: "extend end after the stone leaves the pouch",
-            }, { filmTime: launchTime, point: pouchAtLaunch.position }),
+            describePropMotionFinding(
+              stone.id,
+              "trebuchet",
+              "launch",
+              {
+                axis: "end",
+                value: end,
+                feasible: null,
+                reason: "the stone flight window has zero duration",
+                fix: "extend end after the stone leaves the pouch",
+              },
+              { filmTime: launchTime, point: pouchAtLaunch.position },
+            ),
           ]
         : flightResult.errors.map((error) =>
-            describePropMotionFinding(stone.id, "trebuchet", error.cause, error, {
-              filmTime: launchTime,
-              point: pouchAtLaunch.position,
-            }),
+            describePropMotionFinding(
+              stone.id,
+              "trebuchet",
+              error.cause,
+              error,
+              {
+                filmTime: launchTime,
+                point: pouchAtLaunch.position,
+              },
+            ),
           ),
     };
   }
@@ -291,13 +341,20 @@ export function prepareTrebuchetLaunch<
       impactPlane.normal.z,
     );
     if (normLen <= 1e-9) {
-      return refusePropMotion(stone.id, "trebuchet", null, "impactPlane", {
-        axis: "impactPlane.normal",
-        value: impactPlane.normal,
-        feasible: null,
-        reason: "impactPlane.normal must be a nonzero vector",
-        fix: "supply a nonzero normal facing the incoming stone",
-      }, { filmTime: launchTime, point: impactPlane.point });
+      return refusePropMotion(
+        stone.id,
+        "trebuchet",
+        null,
+        "impactPlane",
+        {
+          axis: "impactPlane.normal",
+          value: impactPlane.normal,
+          feasible: null,
+          reason: "impactPlane.normal must be a nonzero vector",
+          fix: "supply a nonzero normal facing the incoming stone",
+        },
+        { filmTime: launchTime, point: impactPlane.point },
+      );
     }
     colliders.push(
       AutoMovieEnginePhysicalProjectile.planeCollider(
@@ -381,7 +438,9 @@ export function prepareTrebuchetLaunch<
         rotation: { ...stopFrame.rotation },
       };
     }
-    const sample: AutoMovieEngineMotionBallistic.IFlightLegState = flight.at(t - launchTime);
+    const sample: AutoMovieEngineMotionBallistic.IFlightLegState = flight.at(
+      t - launchTime,
+    );
     return {
       position: sample.position,
       rotation: sample.rotation!,

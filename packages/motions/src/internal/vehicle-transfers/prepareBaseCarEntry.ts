@@ -1,7 +1,6 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedPart,
@@ -15,6 +14,7 @@ import { placeHumanActionResult } from "../action-preparation/placeHumanActionRe
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
 
 /**
@@ -25,9 +25,14 @@ export function prepareBaseCarEntry(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTravelCar.IParams,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedCarEntry, IAutoMovieMotionError, ICarEntryFallback | null> {
-  const planned = readHumanValidation(context, () => humanTravelCarGetIn.plan({ ...context, params: props }));
+  const planned = readHumanValidation(context, () =>
+    humanTravelCarGetIn.plan({ ...context, params: props }),
+  );
   if (!planned.success) return planned;
-  const result: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(planned.value, context);
+  const result: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    planned.value,
+    context,
+  );
   const action = result.value;
   if (action === null) return noHumanMotionValue(result);
   const motion: IHumanPlan = action;
@@ -41,21 +46,24 @@ export function prepareBaseCarEntry(
       "stand" | "pivot" | "leadIn" | "seated",
       "swung"
     >(context, {
-      phases: [
-        {
-          name: "stand",
-          length: { type: "at", time: at("pivot") },
-          event: false,
-        },
-        { name: "pivot", length: { type: "at", time: at("leadIn") } },
-        { name: "leadIn", length: { type: "at", time: at("seated") } },
-        { name: "seated", length: { type: "at", time: motion.end } },
-      ],
-      names: { end: "swung" },
-    });
-  return withContactWarnings(timing.success
-    ? { ...timing, value: { phases: timing.value, base } }
-    : { ...timing, value: { base, end: motion.end } }, result);
+    phases: [
+      {
+        name: "stand",
+        length: { type: "at", time: at("pivot") },
+        event: false,
+      },
+      { name: "pivot", length: { type: "at", time: at("leadIn") } },
+      { name: "leadIn", length: { type: "at", time: at("seated") } },
+      { name: "seated", length: { type: "at", time: motion.end } },
+    ],
+    names: { end: "swung" },
+  });
+  return withContactWarnings(
+    timing.success
+      ? { ...timing, value: { phases: timing.value, base } }
+      : { ...timing, value: { base, end: motion.end } },
+    result,
+  );
 }
 
 interface ICarEntryFallback {

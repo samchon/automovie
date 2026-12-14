@@ -104,7 +104,10 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
       root,
       parents[parent],
     );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(parentAxis, root);
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      parentAxis,
+      root,
+    );
     const distance: number = AutoMovieEngineVector3.length(toward);
     const proximalRadius: number = radii[0]!;
     const stations: IQuadrupedSkinStation[] = stationsQuadrupedSkin(
@@ -126,7 +129,9 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
       stations[0]!.normal = AutoMovieEngineVector3.subtract(nodes[1]!, root);
       stations.unshift({
         centre: AutoMovieEngineVector3.addScaled(
-          root, toward, Math.min(1, proximalRadius / distance),
+          root,
+          toward,
+          Math.min(1, proximalRadius / distance),
         ),
         across: proximalRadius,
         along: proximalRadius,

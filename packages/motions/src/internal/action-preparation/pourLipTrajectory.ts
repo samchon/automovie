@@ -6,17 +6,17 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPour,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieResult,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -27,13 +27,13 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { UP } from "../reference-frames/UP";
 import { placeHumanActionResult } from "./placeHumanActionResult";
 import { prepareHumanPlan } from "./prepareHumanPlan";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare the held lip's offset and the recipient's stage placements. During
@@ -220,23 +220,28 @@ export function pourLipTrajectory(
   }
   if (errors.length !== 0)
     return { success: false, value: null, errors, ...(warnings.length ? { warnings } : {}) };
-  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-    base,
-    clock: phases.clock,
-    primitives: [
-      humanArmCarryCarried({
-        body: context.body,
-        side,
-        start: span.start,
-        end: span.end,
-        rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
-        span,
-        goal,
-        weight: (t) => (t < ready ? weightIn(t) : 1 - weightOut(t)),
-      }),
-    ],
-  });
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(composed, context);
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base,
+      clock: phases.clock,
+      primitives: [
+        humanArmCarryCarried({
+          body: context.body,
+          side,
+          start: span.start,
+          end: span.end,
+          rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
+          span,
+          goal,
+          weight: (t) => (t < ready ? weightIn(t) : 1 - weightOut(t)),
+        }),
+      ],
+    },
+  );
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    composed,
+    context,
+  );
   if (placed.value === null) return withContactWarnings(noHumanMotionValue(placed), { warnings });
   const plan: typeof placed.value = placed.value;
   const value: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(

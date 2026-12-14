@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { EntityStage } from "./EntityStage";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { EntityStage } from "./EntityStage";
 import { ORIGIN } from "./ORIGIN";
 import { frameHumanSurface } from "./frameHumanSurface";
 import {

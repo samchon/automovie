@@ -35,25 +35,34 @@ export function createCafeKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ICafeKitParams,
 ): IAutoMovieEnvironmentItem["use"] {
   const tables: number = params.tables;
-  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(params, { count: tables, capacity: "tables" });
+  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(
+    params,
+    { count: tables, capacity: "tables" },
+  );
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
     if (layout.refusals.length !== 0)
       return refuseFurnishRoomLayout(context.id, layout.refusals);
     const seed: number | undefined = context.seed;
-    const counter: IAutoMovieModel = requireStockArchetype(createTableArchetype(
-      { kind: "serviceCounter" },
-      seed === undefined ? undefined : deriveArchetypeSeed(seed, "counter"),
-    ));
-    const table: IAutoMovieModel = requireStockArchetype(createTableArchetype(
-      { kind: "dining" },
-      seed === undefined ? undefined : deriveArchetypeSeed(seed, "table"),
-    ));
-    const chair: IAutoMovieModel = requireStockArchetype(createSeat(
-      { kind: "dining" },
-      seed === undefined ? undefined : deriveArchetypeSeed(seed, "chair"),
-    ));
+    const counter: IAutoMovieModel = requireStockArchetype(
+      createTableArchetype(
+        { kind: "serviceCounter" },
+        seed === undefined ? undefined : deriveArchetypeSeed(seed, "counter"),
+      ),
+    );
+    const table: IAutoMovieModel = requireStockArchetype(
+      createTableArchetype(
+        { kind: "dining" },
+        seed === undefined ? undefined : deriveArchetypeSeed(seed, "table"),
+      ),
+    );
+    const chair: IAutoMovieModel = requireStockArchetype(
+      createSeat(
+        { kind: "dining" },
+        seed === undefined ? undefined : deriveArchetypeSeed(seed, "chair"),
+      ),
+    );
     const counterBox: IAutoMoviePropBox = measureFurnishRoom(counter);
     const tableBox: IAutoMoviePropBox = measureFurnishRoom(table);
     const chairBox: IAutoMoviePropBox = measureFurnishRoom(chair);

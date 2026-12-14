@@ -10,8 +10,8 @@ import type {
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 import { MANIPULATE_REACH_SHARE } from "./MANIPULATE_REACH_SHARE";
 import { prepareManipulateSiteContacts } from "./prepareManipulateSiteContacts";
@@ -44,27 +44,42 @@ export function readManipulatePresses(
   const given: typeof contacts.value = contacts.value;
   if (given === null || given.length === 0) {
     if (!contacts.success) return { ...contacts, value: null };
-    return withContactWarnings(refuseHumanMotion({
-      kind: "parameter",
-      axis: "contacts",
-      value: 0,
-      reason: "a keyed sequence needs at least one contact",
-      fix: "give contacts or a text",
-    }, context.offset), contacts);
+    return withContactWarnings(
+      refuseHumanMotion(
+        {
+          kind: "parameter",
+          axis: "contacts",
+          value: 0,
+          reason: "a keyed sequence needs at least one contact",
+          fix: "give contacts or a text",
+        },
+        context.offset,
+      ),
+      contacts,
+    );
   }
   const timed: number = given.filter(
     (c: IAutoMovieMotionHumanManipulate.IContactAt): boolean =>
       c.time !== undefined,
   ).length;
   if (timed !== 0 && timed !== given.length) {
-    const mixed: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
-      kind: "parameter",
-      axis: "contacts.at",
-      value: timed,
-      reason: `${timed} of ${given.length} contacts give a time`,
-      fix: "give every contact a time, or none",
-    }, context.offset);
-    return withContactWarnings({ ...mixed, errors: [...(contacts.success ? [] : contacts.errors), ...mixed.errors] }, contacts);
+    const mixed: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion(
+      {
+        kind: "parameter",
+        axis: "contacts.at",
+        value: timed,
+        reason: `${timed} of ${given.length} contacts give a time`,
+        fix: "give every contact a time, or none",
+      },
+      context.offset,
+    );
+    return withContactWarnings(
+      {
+        ...mixed,
+        errors: [...(contacts.success ? [] : contacts.errors), ...mixed.errors],
+      },
+      contacts,
+    );
   }
 
   // Times from skill: typing's interval with its variability.
@@ -140,5 +155,10 @@ export function readManipulatePresses(
       depth: c.depth,
     }),
   );
-  return withContactWarnings(contacts.success ? { ...assigned, value } : { ...assigned, success: false, value, errors: contacts.errors }, contacts);
+  return withContactWarnings(
+    contacts.success
+      ? { ...assigned, value }
+      : { ...assigned, success: false, value, errors: contacts.errors },
+    contacts,
+  );
 }

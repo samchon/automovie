@@ -1,8 +1,8 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { reinBackPhaseEquineFootwork } from "../equine-footing/reinBackPhaseEquineFootwork";
 import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
@@ -35,7 +35,10 @@ export function buildQuadrupedStridePlan(
 ): AutoMovieArchetype.IAdmission<IQuadrupedStridePlanPlan> {
   const step: number = (clock.movingEnd - clock.start) / QUADRUPED_STRIDE_PLAN_STEPS;
   const warnings: IAutoMovieArchetypeError[] = [];
-  const first: IQuadrupedStridePlanStride = decide(clock.at(clock.start), initial);
+  const first: IQuadrupedStridePlanStride = decide(
+    clock.at(clock.start),
+    initial,
+  );
   const strides: IQuadrupedStridePlanStride[] = [
     first,
     decide(clock.at(clock.start), first),
@@ -158,17 +161,25 @@ export function buildQuadrupedStridePlan(
     const before: number = landing(entry.limb, entry.index - 1);
     const after: number = landing(entry.limb, entry.index + 1);
     if (before >= entry.phase || entry.phase >= after) {
-      const refusal: ReturnType<typeof refuseArchetypeOperation> = refuseArchetypeOperation({
-        kind: "parameter",
-        archetype: species.archetype,
-        axis: `gait.landings[${index}].phase`,
-        value: entry.phase,
-        feasible: before < after
-          ? { kind: "range", minimum: before, maximum: after, open: "both", unit: "cycles" }
-          : null,
-        reason: `A moved ${entry.limb} landing must stay between its neighbours`,
-        fix: "Move the landing to a phase strictly between its neighbours.",
-      });
+      const refusal: ReturnType<typeof refuseArchetypeOperation> = refuseArchetypeOperation(
+        {
+          kind: "parameter",
+          archetype: species.archetype,
+          axis: `gait.landings[${index}].phase`,
+          value: entry.phase,
+          feasible: before < after
+            ? {
+                kind: "range",
+                minimum: before,
+                maximum: after,
+                open: "both",
+                unit: "cycles",
+              }
+            : null,
+          reason: `A moved ${entry.limb} landing must stay between its neighbours`,
+          fix: "Move the landing to a phase strictly between its neighbours.",
+        },
+      );
       return { ...refusal, warnings };
     }
   }
@@ -195,5 +206,9 @@ export function buildQuadrupedStridePlan(
       return m;
     },
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

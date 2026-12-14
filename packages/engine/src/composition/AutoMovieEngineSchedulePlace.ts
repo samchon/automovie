@@ -242,7 +242,14 @@ export namespace AutoMovieEngineSchedulePlace {
       let anchor: number | undefined = source?.time;
       if (node.event !== undefined && events !== undefined) {
         const instant: ReturnType<typeof AutoMovieEngineScheduleWalk.instant> =
-          AutoMovieEngineScheduleWalk.instant(walk, node.anchor, events, node.event, node.index ?? 0, first);
+          AutoMovieEngineScheduleWalk.instant(
+            walk,
+            node.anchor,
+            events,
+            node.event,
+            node.index ?? 0,
+            first,
+          );
         if (!instant.success) return instant;
         anchor = instant.value;
       }
@@ -274,8 +281,7 @@ export namespace AutoMovieEngineSchedulePlace {
         );
       const target: number = anchor + node.offset;
       const before: number = walk.entries.length;
-      if (node.align === undefined)
-        return placeAndResume(target);
+      if (node.align === undefined) return placeAndResume(target);
 
       // The part's own instant falls on the target: the laws say when it must
       // start for that, since only they know how long it takes to get there.
@@ -300,17 +306,19 @@ export namespace AutoMovieEngineSchedulePlace {
           },
         );
       const aligned: IAutoMovieResult<number | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> =
-        walk.read("align", () => align.call(walk.laws, first, instant, target, {
-          start: target,
-          entries: walk.entries,
-          anchor: {
-            of: node.anchor,
-            offset: node.offset,
-            ...(node.event === undefined ? {} : { event: node.event }),
-            ...(node.index === undefined ? {} : { index: node.index }),
-            instants: events ?? [],
-          },
-        }));
+        walk.read("align", () =>
+          align.call(walk.laws, first, instant, target, {
+            start: target,
+            entries: walk.entries,
+            anchor: {
+              of: node.anchor,
+              offset: node.offset,
+              ...(node.event === undefined ? {} : { event: node.event }),
+              ...(node.index === undefined ? {} : { index: node.index }),
+              instants: events ?? [],
+            },
+          }),
+        );
       if (!aligned.success) return aligned;
       return aligned.value === undefined
         ? { success: true, value: start }

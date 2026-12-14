@@ -29,31 +29,34 @@ export function prepareNeckLoopBearing(
   const slide: number = releasedEarly
     ? 0
     : (duration * route.path.lengths[2]!) / route.lowering;
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "lifted" | "cleared" | "nape" | "placed" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "lift", length: lifted, fixed: true, event: false },
-      { name: "lifted", length: clearSeconds, fixed: true, event: false },
-      {
-        name: "cleared",
-        length: releasedEarly ? rest : slide,
-        fixed: true,
-        event: false,
-      },
-      {
-        name: "nape",
-        length: releasedEarly ? 0 : rest - slide,
-        fixed: true,
-        event: false,
-      },
-      { name: "placed", length: release - placed, fixed: true, event: false },
-      {
-        name: "release",
-        length: end - release,
-        fixed: true,
-        event: false,
-      },
-    ],
-  });
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "lifted" | "cleared" | "nape" | "placed" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "lift", length: lifted, fixed: true, event: false },
+        { name: "lifted", length: clearSeconds, fixed: true, event: false },
+        {
+          name: "cleared",
+          length: releasedEarly ? rest : slide,
+          fixed: true,
+          event: false,
+        },
+        {
+          name: "nape",
+          length: releasedEarly ? 0 : rest - slide,
+          fixed: true,
+          event: false,
+        },
+        { name: "placed", length: release - placed, fixed: true, event: false },
+        {
+          name: "release",
+          length: end - release,
+          fixed: true,
+          event: false,
+        },
+      ],
+    },
+  );
   if (!timing.success) return timing;
   const phases: typeof timing.value = timing.value;
   const poses: readonly IAutoMovieRigidTransform[] = route.path.frames;
@@ -83,11 +86,15 @@ export function prepareNeckLoopBearing(
     },
   );
   if (!bearing.success) return withContactWarnings(bearing, timing);
-  return withContactWarnings({
-    success: true,
-    value: {
-      part: bearing.value,
-      ...(releasedEarly ? { assistRelease: phases.time("cleared") } : {}),
+  return withContactWarnings(
+    {
+      success: true,
+      value: {
+        part: bearing.value,
+        ...(releasedEarly ? { assistRelease: phases.time("cleared") } : {}),
+      },
     },
-  }, timing, bearing);
+    timing,
+    bearing,
+  );
 }

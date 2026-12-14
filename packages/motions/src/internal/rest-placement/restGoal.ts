@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieQuaternion,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRest,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import { ZERO } from "../reference-frames/ZERO";

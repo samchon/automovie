@@ -45,7 +45,8 @@ export function prepareHumanBodyFitExterior(
     bones: moving.map(
       (segment: (typeof moving)[number]): AutoMovieHumanoidBone => segment.bone,
     ),
-    read: (bones: IAutoMovieResolvedBones): IHumanFitExteriorPair[] => binding.value(place(bones)),
+    read: (bones: IAutoMovieResolvedBones): IHumanFitExteriorPair[] =>
+      binding.value(place(bones)),
   };
   return { ...binding, value };
 }

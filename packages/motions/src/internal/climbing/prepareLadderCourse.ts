@@ -1,9 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanLadder,
@@ -11,18 +9,22 @@ import type {
   IAutoMovieMotionHumanPhasesRanged,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IAdmitted } from "./admit-ladder-climb/IAdmitted";
 import { admitLadderClimb } from "./admitLadderClimb";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { admitLadderRange } from "./admitLadderRange";
 import { RUNG } from "./human-ladder/RUNG";
 import { prepareRung } from "./human-ladder/prepareRung";
 import type { IPair } from "./ladder-access-rails/IPair";
@@ -36,8 +38,6 @@ import type { IMove } from "./prepare-ladder-course/IMove";
 import type { IPart } from "./prepare-ladder-course/IPart";
 import { ORDER } from "./prepare-ladder-course/ORDER";
 import { SLOWEST } from "./prepare-ladder-course/SLOWEST";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { admitLadderRange } from "./admitLadderRange";
 
 /** Bind the existing four-beat ladder schedule to the chosen grip material. */
 export function prepareLadderCourse(
@@ -48,11 +48,19 @@ export function prepareLadderCourse(
   grips: "rungs" | "rails",
   manner?: IAutoMovieMotionManner,
 ): IAutoMovieResult<ILadderCourse, IAutoMovieMotionError, null> {
-  const base: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const base: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!base.success) return base;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!binding.success) return binding;
   const prop: IAutoMovieMotionHumanPropReader = binding.value;
   const { motion, point, poseAt, hasArticulations, mounted, worn, held }: typeof prop.prop = prop.prop;
@@ -81,7 +89,11 @@ export function prepareLadderCourse(
     }]);
   const at: ReturnType<typeof prepareRung> =
     prepareRung(ladder);
-  const entry: ReturnType<typeof admitLadderClimb> = admitLadderClimb(context, ladder, count);
+  const entry: ReturnType<typeof admitLadderClimb> = admitLadderClimb(
+    context,
+    ladder,
+    count,
+  );
   if (!entry.success) return entry;
   const admitted: IAdmitted = entry.value;
   const left: ReturnType<typeof handGripsFor> = handGripsFor("left");
@@ -267,7 +279,16 @@ export function prepareLadderCourse(
       );
     },
   );
-  return withContactWarnings({ ...clock, value: { phases, stances, defaults: admitted.defaults, closes } }, entry, left, right, { warnings });
+  return withContactWarnings(
+    {
+      ...clock,
+      value: { phases, stances, defaults: admitted.defaults, closes },
+    },
+    entry,
+    left,
+    right,
+    { warnings },
+  );
 
   function site(side: AutoMovieHumanSide, index: number): string {
     return rails?.[side]?.id ?? `rung${index}`;

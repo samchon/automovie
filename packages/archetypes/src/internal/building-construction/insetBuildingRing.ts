@@ -1,4 +1,8 @@
-import type { IAutoMovieArchetypeError, IAutoMovieProfilePoint, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieProfilePoint,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { offsetPlanarMiter } from "../path-clearance/offsetPlanarMiter";
 import { refuseBuildingInput } from "./refuseBuildingInput";

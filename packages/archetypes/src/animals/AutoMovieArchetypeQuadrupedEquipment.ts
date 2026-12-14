@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { layQuadrupedEquipmentArchetype } from "../internal/quadruped-anatomy/layQuadrupedEquipmentArchetype";
 import type { IQuadrupedEquipmentPlan } from "../internal/quadruped-equipment/IQuadrupedEquipmentPlan";
 import { prepareQuadrupedEquipmentArchetype } from "../internal/quadruped-equipment/prepareQuadrupedEquipmentArchetype";
 import { refusedArchetypeConstruction } from "../internal/seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
 /**
  * A yoke and a pack frame laid on a quadruped's rest landmarks, every dimension
@@ -215,6 +215,11 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
   ): AutoMovieArchetype.IAdmission<IQuadrupedEquipmentPlan> {
     const prepared: AutoMovieArchetype.IAdmission<IQuadrupedEquipmentPlan> =
       prepareQuadrupedEquipmentArchetype(rig, params, archetype, spheres);
-    return prepared.success ? prepared : { ...refusedArchetypeConstruction(prepared.errors), warnings: prepared.warnings };
+    return prepared.success
+      ? prepared
+      : {
+          ...refusedArchetypeConstruction(prepared.errors),
+          warnings: prepared.warnings,
+        };
   }
 }

@@ -1,10 +1,10 @@
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
@@ -78,6 +78,10 @@ export function prepareHumanClearanceSubjectsKeeper(
         ? {}
         : { clearance: Math.max(goal.clearance ?? 0, keep.clearance) }),
     };
-    return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   };
 }

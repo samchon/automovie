@@ -1,11 +1,11 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
-import { createTissueArchetype } from "../handheld-accessories/createTissueArchetype";
 import { createCombArchetype } from "../handheld-accessories/createCombArchetype";
-import { createToothbrushArchetype } from "../handheld-accessories/createToothbrushArchetype";
-import { createSqueezeTubeArchetype } from "../handheld-accessories/createSqueezeTubeArchetype";
-import { createShavingRazorArchetype } from "../handheld-accessories/createShavingRazorArchetype";
 import { createLipstickArchetype } from "../handheld-accessories/createLipstickArchetype";
+import { createShavingRazorArchetype } from "../handheld-accessories/createShavingRazorArchetype";
+import { createSqueezeTubeArchetype } from "../handheld-accessories/createSqueezeTubeArchetype";
+import { createTissueArchetype } from "../handheld-accessories/createTissueArchetype";
+import { createToothbrushArchetype } from "../handheld-accessories/createToothbrushArchetype";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";
 
 /** Build the personal-care prop selected by a saved recipe. */

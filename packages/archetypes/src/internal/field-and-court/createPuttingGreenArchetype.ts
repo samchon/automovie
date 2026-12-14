@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -10,10 +10,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePuttingGreen } from "../../sport/AutoMovieArchetypePuttingGreen";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { PUTTING_GREEN_CUP_DEPTH } from "./PUTTING_GREEN_CUP_DEPTH";
 import { PUTTING_GREEN_CUP_DIAMETER } from "./PUTTING_GREEN_CUP_DIAMETER";
 import { PUTTING_GREEN_SECTORS } from "./PUTTING_GREEN_SECTORS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A square putting green with its cup at the centre, the putting surface at Y =
@@ -25,7 +25,13 @@ export function createPuttingGreenArchetype(
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<"side"> =
-  new AutoMovieArchetypeDrawSession("puttingGreen", { side: "m" }, seed, {}, errors);
+  new AutoMovieArchetypeDrawSession(
+    "puttingGreen",
+    { side: "m" },
+    seed,
+    {},
+    errors,
+  );
   const { side }: Record<"side", number> = draw.dimensions({
     side: AutoMovieArchetypeBand.metres(
       6,

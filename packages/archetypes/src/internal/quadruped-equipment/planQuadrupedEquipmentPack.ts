@@ -58,9 +58,21 @@ export function planQuadrupedEquipmentPack(
     rig.barrel.halfWidth + pack.clearance + pack.thickness / 2;
   const rail: number = middle + pack.width / 2 + pack.railRadius;
   const minimum: number = rig.back + pack.railRadius + pack.clearance;
-  const rear: number | null = plan.bridgeHeight(minimum, x, -pack.length / 2, pack.railRadius, pack.clearance);
+  const rear: number | null = plan.bridgeHeight(
+    minimum,
+    x,
+    -pack.length / 2,
+    pack.railRadius,
+    pack.clearance,
+  );
   if (rear === null) return;
-  const front: number | null = plan.bridgeHeight(minimum, x, pack.length / 2, pack.railRadius, pack.clearance);
+  const front: number | null = plan.bridgeHeight(
+    minimum,
+    x,
+    pack.length / 2,
+    pack.railRadius,
+    pack.clearance,
+  );
   if (front === null) return;
   const bridge: number = Math.max(rear, front);
   for (const [side, sign, id] of [

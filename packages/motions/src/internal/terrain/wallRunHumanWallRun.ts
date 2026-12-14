@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -23,6 +22,7 @@ import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IWallRunHumanWallRunWall as IWall } from "./IWallRunHumanWallRunWall";
 import { WALL_RUN_HUMAN_WALL_RUN_CAT as CAT } from "./WALL_RUN_HUMAN_WALL_RUN_CAT";
 import { WALL_RUN_HUMAN_WALL_RUN_HANGING as HANGING } from "./WALL_RUN_HUMAN_WALL_RUN_HANGING";
@@ -124,7 +124,10 @@ export function wallRunHumanWallRun(
   )(0);
   if (!rightToeFrame.success) return withContactWarnings(rightToeFrame, faced, leftToeFrame);
   const rightToe: IAutoMovieVector3 = rightToeFrame.value.position;
-  located.push(...(leftToeFrame.warnings ?? []), ...(rightToeFrame.warnings ?? []));
+  located.push(
+    ...(leftToeFrame.warnings ?? []),
+    ...(rightToeFrame.warnings ?? []),
+  );
   function toe(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return side === "left" ? leftToe : rightToe;
   }
@@ -214,7 +217,13 @@ export function wallRunHumanWallRun(
     if (!crest.success) return { ...crest, warnings: located };
     const top: IAutoMovieVector3 = crest.value;
     const admitted: ReturnType<typeof admitWallTop> =
-      admitWallTop(top.y, wall.floor, measure, first / measure.hipHeight, p.top);
+      admitWallTop(
+        top.y,
+        wall.floor,
+        measure,
+        first / measure.hipHeight,
+        p.top,
+      );
     if (!admitted.success) return withContactWarnings(admitted, { warnings: located });
     located.push(...(admitted.warnings ?? []));
     // Each hand takes the top on its own side, the climber's left read off
@@ -272,7 +281,10 @@ export function wallRunHumanWallRun(
       },
     );
   }
-  const hanging: ReturnType<typeof AutoMovieMotionHumanBase.hang> = AutoMovieMotionHumanBase.hang(context, { phases, stances });
+  const hanging: ReturnType<typeof AutoMovieMotionHumanBase.hang> = AutoMovieMotionHumanBase.hang(
+    context,
+    { phases, stances },
+  );
   if (!hanging.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: located.length === 0 ? hanging : {
@@ -335,17 +347,32 @@ export function wallRunHumanWallRun(
     return {
       ...arc,
       value: prepared.value,
-      errors: prepared.success ? arc.errors : [...arc.errors, ...prepared.errors],
-      warnings: [...located, ...(hanging.warnings ?? []), ...(arc.warnings ?? []), ...(prepared.warnings ?? [])],
+      errors: prepared.success
+        ? arc.errors
+        : [...arc.errors, ...prepared.errors],
+      warnings: [
+        ...located,
+        ...(hanging.warnings ?? []),
+        ...(arc.warnings ?? []),
+        ...(prepared.warnings ?? []),
+      ],
     };
   }
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    interrupts: {},
-    yields: [],
-    phases,
-    base: { ...base, ends: { kind: "standing" } },
-    parts: arc === undefined ? [defaults] : [arc.value, defaults],
-  });
-  const warnings: IAutoMovieMotionError[] = [...located, ...(hanging.warnings ?? []), ...(arc?.warnings ?? []), ...(prepared.warnings ?? [])];
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      interrupts: {},
+      yields: [],
+      phases,
+      base: { ...base, ends: { kind: "standing" } },
+      parts: arc === undefined ? [defaults] : [arc.value, defaults],
+    },
+  );
+  const warnings: IAutoMovieMotionError[] = [
+    ...located,
+    ...(hanging.warnings ?? []),
+    ...(arc?.warnings ?? []),
+    ...(prepared.warnings ?? []),
+  ];
   return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

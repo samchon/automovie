@@ -2,9 +2,9 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyRoots,
-  IAutoMovieResult,
   IAutoMovieHumanLoftApertureConstruction,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyStripSurface } from "../../body-anatomy/body-strip/humanBodyStripSurface";
@@ -37,15 +37,22 @@ export function humanBodyRootsTrim(
     s: number,
     t: number,
   ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-    const point: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s, t);
+    const point: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+      chain,
+      s,
+      t,
+    );
     if (point.warnings !== undefined) warnings.push(...point.warnings);
     if (!point.success) return { ...point, warnings };
     const p: AutoMovieVector3Tuple = point.value;
-    return { success: true, value: [
-      dot(p, outline.lateral),
-      dot(p, outline.up),
-      dot(p, outline.forward),
-    ] };
+    return {
+      success: true,
+      value: [
+        dot(p, outline.lateral),
+        dot(p, outline.up),
+        dot(p, outline.forward),
+      ],
+    };
   }
   // Starting point: a coarse search over the margin's heights.
   const target0: [number, number] = outline.points[0]!;

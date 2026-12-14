@@ -1,23 +1,23 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanFootSource,
   IAutoMovieHumanLegSourceFamily,
   IAutoMovieHumanLegWalk,
   IAutoMovieHumanSiteRegionControls,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanWalkPart,
-  IAutoMovieGeometryError,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
 import { humanSiteRegionControlsCreate } from "../../calibration/site-region-controls/humanSiteRegionControlsCreate";
 import { humanFootSourceFromRegion } from "../../foot/foot-source/humanFootSourceFromRegion";
+import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanLegRegionFromControls } from "../leg-region/humanLegRegionFromControls";
 import { humanLegWalkReparent } from "../leg-walk/humanLegWalkReparent";
 import { humanLegWalkSource } from "../leg-walk/humanLegWalkSource";
-import { humanResultReason } from "../../result/humanResultReason";
-import { humanResultFailure } from "../../result/humanResultFailure";
 
 /**
  * Own the lazy base and explicit completion without a global registry.

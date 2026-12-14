@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -13,6 +12,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import type { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 import type { IThreadRow } from "./prepare-wardrobe-thread/IThreadRow";
 import { THREAD_ROWS } from "./prepare-wardrobe-thread/THREAD_ROWS";
@@ -44,42 +44,58 @@ export function prepareWardrobeThread(
   const passage: number = context.params.passage ?? measured!.clear - measured!.opening;
   const recover: number = context.params.recover ?? measured!.end - measured!.clear;
   const recovery = admitHumanNumericRange("recover", recover, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   });
   if (!recovery.success) return recovery;
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "crossing" | "recovery", string>> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      { name: "crossing", length: passage, fixed: true, event: false },
-      {
-        name: "recovery",
-        length: recovery.value,
-        fixed: true,
-        event: false,
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "crossing" | "recovery", string>> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "approach", length: approach, fixed: true, event: false },
+        { name: "crossing", length: passage, fixed: true, event: false },
+        {
+          name: "recovery",
+          length: recovery.value,
+          fixed: true,
+          event: false,
+        },
+      ],
+      names: {
+        crossing: row.openingEvent,
+        recovery: row.clearEvent,
+        end: "relax",
       },
-    ],
-    names: {
-      crossing: row.openingEvent,
-      recovery: row.clearEvent,
-      end: "relax",
     },
-  });
+  );
   if (!timing.success) return withContactWarnings(timing, natural, recovery);
   const phases: typeof timing.value = timing.value;
   const written = AutoMovieMotionHumanReach.thread(context, {
-      ...passing,
-      phases,
-      times: { opening: "crossing", clear: "recovery" },
-  });
-  const warnings: readonly IAutoMovieMotionError[] = [...(natural?.warnings ?? []), ...(recovery.warnings ?? []), ...(timing.warnings ?? [])];
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "wardrobe",
+    ...passing,
     phases,
-    base: sleeve ? AutoMovieMotionHumanBase.entered(context, { phases }) : written,
-    parts: sleeve ? [written] : [],
-    decisive: row.clearEvent,
-    interrupts: WARDROBE_RECOVERY_CUTS,
+    times: { opening: "crossing", clear: "recovery" },
   });
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(natural?.warnings ?? []),
+    ...(recovery.warnings ?? []),
+    ...(timing.warnings ?? []),
+  ];
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      family: "wardrobe",
+      phases,
+      base: sleeve
+        ? AutoMovieMotionHumanBase.entered(context, { phases })
+        : written,
+      parts: sleeve ? [written] : [],
+      decisive: row.clearEvent,
+      interrupts: WARDROBE_RECOVERY_CUTS,
+    },
+  );
   return warnings.length === 0
     ? prepared
     : { ...prepared, warnings: [...warnings, ...(prepared.warnings ?? [])] };

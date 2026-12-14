@@ -1,16 +1,16 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyJuggledBeat,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Schedule vanilla siteswap by balancing its periodic landing slots.
@@ -29,7 +29,9 @@ export function measureCustodyJuggle(
   const { pattern, height, throws, dwell = 0.75 } = props;
   const findings: IHumanMotionAbortProps[] = [];
   const syntax = /^[0-9a-z]+$/i.test(pattern);
-  const notation: number[] = syntax ? [...pattern].map((digit) => parseInt(digit, 36)) : [];
+  const notation: number[] = syntax
+    ? [...pattern].map((digit) => parseInt(digit, 36))
+    : [];
   const first: number = notation.findIndex((toss) => toss > 0);
   if (!syntax)
     findings.push(invalid("pattern", pattern, "use vanilla siteswap digits or letters"));
@@ -50,7 +52,13 @@ export function measureCustodyJuggle(
     if (toss === 0) continue;
     const landing: number = (slot + toss) % size;
     if (cycle[landing] === 0 || incoming[landing] !== undefined) {
-      findings.push(invalid("pattern", pattern, "give each occupied slot exactly one incoming throw"));
+      findings.push(
+        invalid(
+          "pattern",
+          pattern,
+          "give each occupied slot exactly one incoming throw",
+        ),
+      );
       break;
     }
     incoming[landing] = toss;
@@ -134,7 +142,10 @@ export function measureCustodyJuggle(
       height: height * (airTime / flight) ** 2,
     });
   }
-  return { success: true, value: { props: count / size, beat, duration, beats } };
+  return {
+    success: true,
+    value: { props: count / size, beat, duration, beats },
+  };
 }
 
 /** The flight's share of a beat after reserving time in the receiving hand. */

@@ -1,4 +1,8 @@
-import type { IAutoMovieConstraintError, IAutoMovieErrorRange, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieErrorRange,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IPreparedArticulation } from "./IPreparedArticulation";
@@ -69,7 +73,9 @@ export function prepareResolveTravels<Bone extends string>(
           `Articulated ${names[at]} is coupled and cannot be set directly`,
           "Set the leader or use a reversible follower.",
         );
-      const inverted: ReturnType<typeof coupling.invert> = coupling.invert(travels[at]!);
+      const inverted: ReturnType<typeof coupling.invert> = coupling.invert(
+        travels[at]!,
+      );
       if (!inverted.success) return inverted;
       const derived: number = inverted.value;
       const known: number | undefined = given[coupling.leader];
@@ -117,9 +123,22 @@ export function prepareResolveTravels<Bone extends string>(
   }
 
   function refuse(at: number, value: unknown, kind: IAutoMovieConstraintError["kind"], reason: string, fix: string, feasible?: IAutoMovieErrorRange): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-    return { success: false, value: null, errors: [{
-      domain: "constraint", kind, severity: "error", path: travelPath(at),
-      value, reason, fix, expected: fix, ...(feasible === undefined ? {} : { feasible }),
-    }] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        {
+          domain: "constraint",
+          kind,
+          severity: "error",
+          path: travelPath(at),
+          value,
+          reason,
+          fix,
+          expected: fix,
+          ...(feasible === undefined ? {} : { feasible }),
+        },
+      ],
+    };
   }
 }

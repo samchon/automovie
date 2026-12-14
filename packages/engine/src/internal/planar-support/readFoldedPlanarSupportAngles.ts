@@ -14,9 +14,18 @@ export function readFoldedPlanarSupportAngles(
   const low: number = third - turn - middle.maximum;
   const high: number = third - turn - middle.minimum;
   const angles: number[] = [];
-  const proximal: readonly AutoMovieEnginePlanarSupport.ILink[] = [links.first, links.second];
-  const cylinder: number = Math.max(0, ...proximal.filter((link) => link.type === "cylinder").map((link) => link.radius));
-  const capsule: number = Math.max(0, ...proximal.filter((link) => link.type === "capsule").map((link) => link.radius));
+  const proximal: readonly AutoMovieEnginePlanarSupport.ILink[] = [
+    links.first,
+    links.second,
+  ];
+  const cylinder: number = Math.max(
+    0,
+    ...proximal.filter((link) => link.type === "cylinder").map((link) => link.radius),
+  );
+  const capsule: number = Math.max(
+    0,
+    ...proximal.filter((link) => link.type === "capsule").map((link) => link.radius),
+  );
 
   // At a full fold the two centerlines coincide. On each quadrant the lower
   // surface is a concave cosine/sine sum until the dominant shell changes.
@@ -25,8 +34,12 @@ export function readFoldedPlanarSupportAngles(
     const cross: number = Math.asin(capsule / cylinder);
     critical.push(cross, Math.PI - cross, Math.PI + cross, tau - cross);
   }
-  const firstRevolution: number = Math.ceil((first.minimum - high - roundoff) / tau);
-  const lastRevolution: number = Math.floor((first.maximum - low + roundoff) / tau);
+  const firstRevolution: number = Math.ceil(
+    (first.minimum - high - roundoff) / tau,
+  );
+  const lastRevolution: number = Math.floor(
+    (first.maximum - low + roundoff) / tau,
+  );
   // The intersection of two one-turn intervals can meet at most three lifts.
   for (let i: number = 0; i < 3 && firstRevolution + i <= lastRevolution; ++i) {
     const revolution: number = firstRevolution + i;

@@ -125,14 +125,17 @@ export function preparePointHumanLink(
       rotation,
       0,
     );
-    return { success: true, value: {
-      position: hit.point,
-      rotation: {
-        x: rotation[0]!,
-        y: rotation[1]!,
-        z: rotation[2]!,
-        w: rotation[3]!,
+    return {
+      success: true,
+      value: {
+        position: hit.point,
+        rotation: {
+          x: rotation[0]!,
+          y: rotation[1]!,
+          z: rotation[2]!,
+          w: rotation[3]!,
+        },
       },
-    } };
+    };
   };
 }

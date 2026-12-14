@@ -348,7 +348,9 @@ function plants(
         (contact.part !== "leftFoot" && contact.part !== "rightFoot")
       )
         continue;
-      const socket: ReturnType<typeof contactWindowSocket> = contactWindowSocket(contact.socket);
+      const socket: ReturnType<typeof contactWindowSocket> = contactWindowSocket(
+        contact.socket,
+      );
       out.push({
         socket: socket?.type === "named" ? socket.name : undefined,
         action: segment.name,

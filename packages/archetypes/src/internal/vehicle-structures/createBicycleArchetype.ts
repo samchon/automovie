@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -10,6 +10,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { UP } from "../world-axes/UP";
 import { BICYCLE_BANDS } from "./BICYCLE_BANDS";
 import { BICYCLE_CHAINSTAY } from "./BICYCLE_CHAINSTAY";
@@ -17,7 +18,6 @@ import { BICYCLE_PEDAL } from "./BICYCLE_PEDAL";
 import { BICYCLE_SADDLE } from "./BICYCLE_SADDLE";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A bicycle: two wheels, a frame, a saddle, handlebars, and a crank with its
@@ -282,5 +282,8 @@ export function createBicycleArchetype(
       rides: "crank",
     });
   }
-  return { success: true, value: builder.build(d.mass, { rests: "rubber", ground: "asphalt" }) };
+  return {
+    success: true,
+    value: builder.build(d.mass, { rests: "rubber", ground: "asphalt" }),
+  };
 }

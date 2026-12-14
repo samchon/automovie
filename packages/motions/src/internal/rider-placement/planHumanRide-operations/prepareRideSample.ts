@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { prepareRideSite } from "./prepareRideSite";
 import { ZERO_RATE } from "./ZERO_RATE";
+import type { prepareRideSite } from "./prepareRideSite";
 
 /**
  * Prepare the carrier inputs the ride kernel uses.
@@ -29,11 +29,17 @@ export function prepareRideSample(
     return t === 0 ? { success: true, value: opening } : carrier(t);
   }
   return (time: number): IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, IAutoMovieMotionFrameSample | null> => {
-    const before: ReturnType<typeof at> | undefined = share === 0 ? undefined : at(time - h);
+    const before: ReturnType<typeof at> | undefined = share === 0
+      ? undefined
+      : at(time - h);
     const now: ReturnType<typeof at> = at(time);
-    const after: ReturnType<typeof at> | undefined = share === 0 ? undefined : at(time + h);
+    const after: ReturnType<typeof at> | undefined = share === 0
+      ? undefined
+      : at(time + h);
     const warnings: IAutoMovieMotionError[] = [
-      ...(before?.warnings ?? []), ...(now.warnings ?? []), ...(after?.warnings ?? []),
+      ...(before?.warnings ?? []),
+      ...(now.warnings ?? []),
+      ...(after?.warnings ?? []),
     ];
     const errors: IAutoMovieMotionError[] = [
       ...(before?.success === false ? before.errors : []),

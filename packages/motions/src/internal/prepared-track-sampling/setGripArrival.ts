@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { gripAngleArrival } from "./set-grip-arrival/gripAngleArrival";
 import { gripArrivalRates } from "./set-grip-arrival/gripArrivalRates";
 import { replaceGripSpans } from "./set-grip-arrival/replaceGripSpans";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Match the translating site's velocity and keep the wrist's closure attitude. */
 export function setGripArrival(

@@ -30,7 +30,10 @@ export function prepareSteps(
       still,
     );
     if (lay === undefined) continue;
-    const dependencies: ReturnType<typeof humanTrackDependencies> = humanTrackDependencies(body, track);
+    const dependencies: ReturnType<typeof humanTrackDependencies> = humanTrackDependencies(
+      body,
+      track,
+    );
     steps.push({
       reads: prepareReadsPreparedTrack(track, terminal),
       ...(track.source === undefined ? {} : { source: track.source }),

@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
-import { createPhoneArchetype } from "../handheld-electronics/createPhoneArchetype";
 import { createCameraArchetype } from "../handheld-electronics/createCameraArchetype";
+import { createPhoneArchetype } from "../handheld-electronics/createPhoneArchetype";
+import { createRadioArchetype } from "../handheld-electronics/createRadioArchetype";
 import { createRemoteArchetype } from "../handheld-electronics/createRemoteArchetype";
 import { createTabletArchetype } from "../handheld-electronics/createTabletArchetype";
-import { createRadioArchetype } from "../handheld-electronics/createRadioArchetype";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";
 
 /** Build the saved phone, camera, remote, tablet or two-way radio. */

@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieViewConic } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
 import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
@@ -13,6 +17,10 @@ export function locate(
     phi,
   );
   return ray === null
-    ? refuseGeometry("surface", "The native source has no admitted phase reading.", { path: "$input.phase", value: phi })
+    ? refuseGeometry(
+        "surface",
+        "The native source has no admitted phase reading.",
+        { path: "$input.phase", value: phi },
+      )
     : { success: true, value: ray };
 }

@@ -72,15 +72,23 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       : { pivot: { ...selected.pivot }, turn: selected.turn };
   const pitchId: Id | undefined =
     support?.kind === "fixedGround" ? support.pitch : undefined;
-  const hitchContact: ReturnType<typeof trailer.affordanceResult> = trailer.affordanceResult(coupling);
+  const hitchContact: ReturnType<typeof trailer.affordanceResult> = trailer.affordanceResult(
+    coupling,
+  );
   const turnContact: ReturnType<typeof trailer.affordanceResult> | undefined =
     front === null ? undefined : trailer.affordanceResult(front.turn);
   const pitchContact: ReturnType<typeof trailer.affordanceResult> | undefined =
     pitchId === undefined ? undefined : trailer.affordanceResult(pitchId);
   const pitchTravel: ReturnType<typeof trailer.travel> | undefined =
-    pitchId === undefined || !pitchContact?.success ? undefined : trailer.travel(pitchId);
-  warnings.push(...(hitchContact.warnings ?? []), ...(turnContact?.warnings ?? []),
-    ...(pitchContact?.warnings ?? []), ...(pitchTravel?.warnings ?? []));
+    pitchId === undefined || !pitchContact?.success
+      ? undefined
+      : trailer.travel(pitchId);
+  warnings.push(
+    ...(hitchContact.warnings ?? []),
+    ...(turnContact?.warnings ?? []),
+    ...(pitchContact?.warnings ?? []),
+    ...(pitchTravel?.warnings ?? []),
+  );
   if (!hitchContact.success || turnContact?.success === false ||
       pitchContact?.success === false || pitchTravel?.success === false)
     return {
@@ -211,7 +219,10 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       );
     const angle: number =
       Math.atan2(qy, qz) - Math.atan2(vertical, forward * reach);
-    return { success: true, value: { reach, pitch: Math.atan2(Math.sin(angle), Math.cos(angle)) } };
+    return {
+      success: true,
+      value: { reach, pitch: Math.atan2(Math.sin(angle), Math.cos(angle)) },
+    };
   }
   /**
    * The datum that seats the wheel on the authored plane under the solved
@@ -228,8 +239,13 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
     let reach: number = Math.abs(qz);
     const warnings: IAutoMovieArchetypeError[] = [];
     function planeAt(reach: number): AutoMovieArchetype.IAdmission<IArchetypeTowingPlane> {
-      const read: ReturnType<ArchetypeTowingGround> = terrain!(hitch.x - sin * reach, hitch.z - cos * reach);
-      const result: ReturnType<typeof planeAt> = "success" in read ? read : { success: true as const, value: read };
+      const read: ReturnType<ArchetypeTowingGround> = terrain!(
+        hitch.x - sin * reach,
+        hitch.z - cos * reach,
+      );
+      const result: ReturnType<typeof planeAt> = "success" in read
+        ? read
+        : { success: true as const, value: read };
       warnings.push(...(result.warnings ?? []));
       return result;
     }
@@ -291,10 +307,15 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       "The axle's ground plane does not settle; author a plane under the whole wheel track",
     ), warnings };
   }
-  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const tilt: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+    { x: 0, y: 1, z: 0 },
+  );
+  const tilt: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+    { x: 1, y: 0, z: 0 },
+  );
   return {
-    success: true, warnings,
+    success: true,
+    warnings,
     value: {
       front: front === null ? null : { ...front, pivot: { ...front.pivot } },
       body,
@@ -310,41 +331,43 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       theta: number,
       phi: number,
   ): AutoMovieArchetype.IAdmission<IArchetypeTowingPreparedPoseResult<Id>> {
-      const admitted: ReturnType<typeof height> = height(hitch.y, ground);
-      if (!admitted.success) return admitted;
-      const solved: IArchetypeTowingPreparedHeightResult = admitted.value;
-      const travels: Partial<Record<Id, number>> = {};
-      if (front !== null)
+    const admitted: ReturnType<typeof height> = height(hitch.y, ground);
+    if (!admitted.success) return admitted;
+    const solved: IArchetypeTowingPreparedHeightResult = admitted.value;
+    const travels: Partial<Record<Id, number>> = {};
+    if (front !== null)
         travels[front.turn] = (theta - phi) / AutoMovieArchetypeUnits.DEGREE;
-      if (pitchId !== undefined)
+    if (pitchId !== undefined)
         travels[pitchId] =
           solved.pitch / (pitchSign * AutoMovieArchetypeUnits.DEGREE);
-      const yaw: number =
+    const yaw: number =
         front === null ? theta + (forward < 0 ? Math.PI : 0) : phi;
-      const rotation: IAutoMovieTransform["rotation"] =
+    const rotation: IAutoMovieTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
           turn(yaw / AutoMovieArchetypeUnits.DEGREE),
-          tilt(front === null ? solved.pitch / AutoMovieArchetypeUnits.DEGREE : 0),
+          tilt(
+            front === null ? solved.pitch / AutoMovieArchetypeUnits.DEGREE : 0,
+          ),
         );
-      const world: IAutoMovieVector3 = {
-        x: hitch.x - Math.sin(theta) * solved.reach,
-        y: ground + pivot.y,
-        z: hitch.z - Math.cos(theta) * solved.reach,
-      };
-      return {
-        ...admitted,
-        value: {
-          placement: {
-            translation: AutoMovieEngineVector3.subtract(
-              world,
-              AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
-            ),
-            rotation,
-            scale: { ...AutoMovieArchetypeFrame.UNIT },
-          },
-          travels,
+    const world: IAutoMovieVector3 = {
+      x: hitch.x - Math.sin(theta) * solved.reach,
+      y: ground + pivot.y,
+      z: hitch.z - Math.cos(theta) * solved.reach,
+    };
+    return {
+      ...admitted,
+      value: {
+        placement: {
+          translation: AutoMovieEngineVector3.subtract(
+            world,
+            AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+          ),
+          rotation,
+          scale: { ...AutoMovieArchetypeFrame.UNIT },
         },
-      };
+        travels,
+      },
+    };
   }
 
   /**
@@ -370,6 +393,9 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
    * A missing declared freedom is an actionable model/support refusal.
    */
   function refuse(axis: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
-    return { ...refuseTowingArchetypeTowing(trailer.archetype, coupling, axis, reason), warnings };
+    return {
+      ...refuseTowingArchetypeTowing(trailer.archetype, coupling, axis, reason),
+      warnings,
+    };
   }
 }

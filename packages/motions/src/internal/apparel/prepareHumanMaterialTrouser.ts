@@ -9,22 +9,22 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/prepareHumanPerformanceSoftRims";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { preparePlacePreparedBones } from "../prepared-track-sampling/preparePlacePreparedBones";
@@ -72,7 +72,10 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   if (offset < 0 || offset + end > material.end)
     return refuse("parameter", "times", end, "place the whole course inside the prepared material span");
 
-  const garment: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.garment);
+  const garment: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.garment,
+  );
   if (!garment.success) return garment;
   const domain: IAutoMovieMotionHumanProp.ISoftDomain | undefined = garment.value.prop.soft;
   if (domain === undefined || "lattice" in domain || props.opening === trouser.cuff ||
@@ -95,7 +98,9 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
       (legBones.has(collider.capsule.from) || legBones.has(collider.capsule.to))))
     return refuse("affordance", "opening", props.opening, "solve the trouser opening independently of the threading leg");
 
-  const boundary: ReturnType<typeof prepareHumanPerformanceSoftRims> = prepareHumanPerformanceSoftRims(domain);
+  const boundary: ReturnType<typeof prepareHumanPerformanceSoftRims> = prepareHumanPerformanceSoftRims(
+    domain,
+  );
   if (!boundary.success) return { ...boundary, value: null };
   const rims: ReadonlyMap<string, readonly number[]> = boundary.value!;
   const waistIndices: readonly number[] = rims.get(props.opening)!;
@@ -218,26 +223,31 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     [crossing, through(0)],
     [clear, through(depth)],
   );
-  const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-    body,
-    limb: props.limb,
-    start: 0,
-    end,
-    command: "AutoMovieMotionHumanReach.thread",
-    ...(context.work === undefined ? {} : { work: context.work }),
-    keys: keys.map(([time, point], i) => ({
-      type: i === 0 || time === retreat || i === keys.length - 1
-        ? "stop"
-        : "pass",
-      time,
-      pose: entry.pose,
-      goal: { point, rotation, bend, contact: localCentre, reach: "exact" },
-      retainFittedWrist: true,
-    })),
-  });
+  const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
+      body,
+      limb: props.limb,
+      start: 0,
+      end,
+      command: "AutoMovieMotionHumanReach.thread",
+      ...(context.work === undefined ? {} : { work: context.work }),
+      keys: keys.map(([time, point], i) => ({
+        type: i === 0 || time === retreat || i === keys.length - 1
+          ? "stop"
+          : "pass",
+        time,
+        pose: entry.pose,
+        goal: { point, rotation, bend, contact: localCentre, reach: "exact" },
+        retainFittedWrist: true,
+      })),
+    },
+  );
   if (!fitted.success) return fitted;
   const track: IAutoMovieMotionHumanPreparedLimb = fitted.value;
-  const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(body, track);
+  const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
+    body,
+    track,
+  );
   // The shin, foot and toes take slots 0 to 2 of one placement per posture.
   const place: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform[] =
     preparePlacePreparedBones(body, [

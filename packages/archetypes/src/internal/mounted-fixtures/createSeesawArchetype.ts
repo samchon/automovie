@@ -1,14 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SEESAW_BANDS } from "./SEESAW_BANDS";
 import { SEESAW_UNITS } from "./SEESAW_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A playground seesaw: a pivot post with a beam along `z` balanced on it, a
@@ -23,7 +23,13 @@ export function createSeesawArchetype(
 > {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeesaw.Dimension> =
-    new AutoMovieArchetypeDrawSession("seesaw", SEESAW_UNITS, seed, params, errors);
+    new AutoMovieArchetypeDrawSession(
+      "seesaw",
+      SEESAW_UNITS,
+      seed,
+      params,
+      errors,
+    );
   const {
     pivot,
     length,

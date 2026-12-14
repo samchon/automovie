@@ -1,7 +1,7 @@
 import {
-  type IAutoMovieConstraintError,
   IAutoMovieProductionSoundCue,
   IAutoMovieProductionSoundPlan,
+  type IAutoMovieConstraintError,
   type IAutoMovieResult,
 } from "@automovie/interface";
 

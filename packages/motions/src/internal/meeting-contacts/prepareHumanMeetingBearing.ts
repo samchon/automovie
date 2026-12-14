@@ -23,8 +23,8 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IHumanMeetingBearingSites } from "./IHumanMeetingBearingSites";
 import { holdsMeetingCompleteBase } from "./holdsMeetingCompleteBase";
@@ -135,7 +135,9 @@ export function prepareHumanMeetingBearing<Instant extends string>(
   const observed: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
     prepareHumanBeneathObservation(context, phases.end)(start);
   if (!observed.success) return withContactWarnings(observed, anchorRead);
-  const pose: IAutoMoviePose = prepareAssembleHumanPosture(context.body)(observed.value).pose;
+  const pose: IAutoMoviePose = prepareAssembleHumanPosture(context.body)(
+    observed.value,
+  ).pose;
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(pose);
   const partnerBones: IAutoMovieResolvedBones = other.prepareBones()(
     context.offset + start,
@@ -158,7 +160,13 @@ export function prepareHumanMeetingBearing<Instant extends string>(
     film,
   );
   if (actorGround !== undefined) return withContactWarnings(actorGround, anchorRead, observed);
-  const partnerGround = verifyMeetingBearingGround(other.body, partnerBones, partnerPlants, "anchor", film);
+  const partnerGround = verifyMeetingBearingGround(
+    other.body,
+    partnerBones,
+    partnerPlants,
+    "anchor",
+    film,
+  );
   if (partnerGround !== undefined) return withContactWarnings(partnerGround, anchorRead, observed);
   const material = verifyMeetingBearingContact(
     context.body,

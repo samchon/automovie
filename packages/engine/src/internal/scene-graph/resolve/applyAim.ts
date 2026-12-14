@@ -65,14 +65,6 @@ export function applyAim(
   recompose(d.owner, world, localById, childrenById);
 }
 
-function validateAimVector(
-  label: "aimAxis" | "upAxis" | "worldUp",
-  value: IAutoMovieVector3,
-): void {
-  const finding = aimVectorFinding(label, `$input.${label}`, value);
-  if (finding !== null) throw new Error(finding.reason);
-}
-
 /** Aim vectors must define a direction before they can drive a frame. */
 export function aimVectorFinding(
   label: "aimAxis" | "upAxis" | "worldUp",
@@ -90,6 +82,14 @@ export function aimVectorFinding(
     reason: `world driver aim ${label} must be non-zero`,
     fix: `Supply a non-zero vector for ${label}`,
   };
+}
+
+function validateAimVector(
+  label: "aimAxis" | "upAxis" | "worldUp",
+  value: IAutoMovieVector3,
+): void {
+  const finding = aimVectorFinding(label, `$input.${label}`, value);
+  if (finding !== null) throw new Error(finding.reason);
 }
 
 /**

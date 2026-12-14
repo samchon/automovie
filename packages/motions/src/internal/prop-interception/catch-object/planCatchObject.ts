@@ -5,13 +5,13 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieMotionClock,
   IAutoMovieMotionContactFreedomSphere,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
@@ -21,8 +21,8 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
@@ -35,14 +35,13 @@ import type {
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../../action-placement/human-segment-clock/STEP";
+import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { prepareHumanArmMoveMove } from "../../arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
 import { trajectoryArmAtPace } from "../../arm-trajectory/trajectoryArmAtPace";
 import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
 import type { IPreparedBall } from "../../ballStrike/human-ball/IPreparedBall";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
@@ -51,7 +50,9 @@ import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionCl
 import { prepareHumanHandTarget } from "../../hand-kinematics/prepareHumanHandTarget";
 import { halfBreadth as humanHandHalfBreadth } from "../../hand-placement/human-hand/halfBreadth";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { LEFT } from "../../reference-frames/LEFT";
 import { ZERO } from "../../reference-frames/ZERO";
@@ -79,7 +80,6 @@ import { prepareCatchChestward } from "./prepareCatchChestward";
 import { prepareCatchClock } from "./prepareCatchClock";
 import { prepareCatchGave } from "./prepareCatchGave";
 import { prepareCatchPocketPoint } from "./prepareCatchPocketPoint";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare a fitted reception and carry the ball into the hold.
@@ -128,24 +128,43 @@ export function planCatchObject(
       else errors.push(...sample.errors);
     }
     return errors.length === 0
-      ? { success: true, value: observed, ...(notices.length ? { warnings: notices } : {}) }
-      : { success: false, value: null, errors, ...(notices.length ? { warnings: notices } : {}) };
+      ? {
+          success: true,
+          value: observed,
+          ...(notices.length ? { warnings: notices } : {}),
+        }
+      : {
+          success: false,
+          value: null,
+          errors,
+          ...(notices.length ? { warnings: notices } : {}),
+        };
   }
   const lead: number = Math.min(HUMAN_SEGMENT_CLOCK_STEP, contact / 2);
-  const entryTimes: ReadonlySet<number> = new Set(spherical
-    ? [contact, contact - lead]
-    : [contact, contact + HUMAN_SEGMENT_CLOCK_STEP, Math.max(0, contact - HUMAN_SEGMENT_CLOCK_STEP)]);
+  const entryTimes: ReadonlySet<number> = new Set(
+    spherical
+      ? [contact, contact - lead]
+      : [
+          contact,
+          contact + HUMAN_SEGMENT_CLOCK_STEP,
+          Math.max(0, contact - HUMAN_SEGMENT_CLOCK_STEP),
+        ],
+  );
   const entryRead: ReturnType<typeof admit> = admit(entryTimes);
   if (!entryRead.success) return withContactWarnings(entryRead, { warnings });
   warnings.push(...(entryRead.warnings ?? []));
   const prepared: ((t: number) => IAutoMovieMotionHumanPosture) | undefined = staged?.posture;
   const moving = prepared === undefined
-    ? interception === undefined ? undefined : context.carrier
+    ? interception === undefined
+      ? undefined
+      : context.carrier
     : { posture: prepared };
   // The staged keys were checked at preparation. Playback remains a direct
   // read of the underlying motion at arbitrary film seconds.
   const landmark: ((t: number) => IAutoMovieMotionHumanPosture) | undefined =
-    staged === undefined ? moving?.posture : (t: number): IAutoMovieMotionHumanPosture => entryRead.value.get(t)!;
+    staged === undefined
+      ? moving?.posture
+      : (t: number): IAutoMovieMotionHumanPosture => entryRead.value.get(t)!;
   const standing: IAutoMovieMotionHumanPosture =
     interception === undefined
       ? neutral
@@ -250,7 +269,12 @@ export function planCatchObject(
   const reach: number = clock.time("reach");
   const secured: number = clock.time("secured");
   const duration: number = clock.end;
-  const heldTimes: Set<number> = new Set([reach, clock.time("prepare"), secured, clock.time("held")]);
+  const heldTimes: Set<number> = new Set([
+    reach,
+    clock.time("prepare"),
+    secured,
+    clock.time("held"),
+  ]);
   for (const t of entryTimes) heldTimes.delete(t);
   const heldRead: ReturnType<typeof admit> = admit(heldTimes);
   if (!heldRead.success) return withContactWarnings(heldRead, { warnings });
@@ -951,7 +975,10 @@ export function planCatchObject(
       },
     };
   }
-  const ball: ReturnType<typeof prepareCatchBall> = prepareCatchBall(context.params.ball, radius);
+  const ball: ReturnType<typeof prepareCatchBall> = prepareCatchBall(
+    context.params.ball,
+    radius,
+  );
 
   const base: IAutoMovieMotionHumanActionPlan = prepared === undefined
     ? humanBaseUnder(context, duration)
@@ -966,7 +993,9 @@ export function planCatchObject(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanEntryState["pose"] {
     const carried: IAutoMovieMotionHumanPosture | undefined =
-      reach <= 0 ? undefined : (reachingFrom ?? context.carrier?.posture(reach));
+      reach <= 0
+        ? undefined
+        : (reachingFrom ?? context.carrier?.posture(reach));
     if (carried === undefined) return context.entry.pose;
     const { leftArm, rightArm, ...legs } = carried.limbs;
     const other: IAutoMovieMotionHumanPosture["limbs"] =
@@ -1017,10 +1046,14 @@ export function planCatchObject(
     // A refused trajectory has a preview with no contact event. Its deferred
     // result owns the findings, before the launch can be checked for timing.
     if (composed.contact === undefined) {
-      const traced: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(composed);
+      const traced: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+        composed,
+      );
       if (!traced.success)
         return withContactWarnings(traced, { warnings }, pocketRead, assembled);
-      throw new Error("An admitted catch trajectory must retain its contact event.");
+      throw new Error(
+        "An admitted catch trajectory must retain its contact event.",
+      );
     }
   }
   // The ball follows the sternum and heading. Keep the catch's arm and hand

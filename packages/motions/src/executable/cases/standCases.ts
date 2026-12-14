@@ -15,9 +15,9 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 /*
  * The capture case of quiet standing on the polygon man (`stand`): the named

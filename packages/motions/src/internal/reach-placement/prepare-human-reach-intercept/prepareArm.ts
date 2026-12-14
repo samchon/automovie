@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareCheckHumanReach } from "../prepareCheckHumanReach";
 import type { IArm } from "./IArm";
 import type { IFlight } from "./IFlight";
@@ -32,13 +32,19 @@ export function prepareArm(
   const half: number = flight.width / 2;
   const limb: IAutoMovieMotionHumanReach.Limb =
     side === "left" ? "leftArm" : "rightArm";
-  const measure: ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasurePoint> = AutoMovieMotionHumanReach.prepareMeasurePoint(context, {
+  const measure: ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasurePoint> = AutoMovieMotionHumanReach.prepareMeasurePoint(
+    context,
+    {
+      limb,
+      side,
+      effector: { type: "hand", side, surface: "palm" },
+      margin,
+    },
+  );
+  const shoulder: ReturnType<typeof prepareCheckHumanReach> = prepareCheckHumanReach(
+    context.body,
     limb,
-    side,
-    effector: { type: "hand", side, surface: "palm" },
-    margin,
-  });
-  const shoulder: ReturnType<typeof prepareCheckHumanReach> = prepareCheckHumanReach(context.body, limb);
+  );
   return {
     side,
     read(

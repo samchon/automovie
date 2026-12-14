@@ -1,8 +1,8 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { prepareFootholdAtPoint } from "../motion-stance/prepareFootholdAtPoint";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**

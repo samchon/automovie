@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HumanPhysicsInvalid } from "./HumanPhysicsInvalid";
@@ -36,7 +36,10 @@ export function HumanPhysicsActionSecond(
     };
     const resolved = resolve(humanPhysicsInstant(bound, bound.of));
     return resolved.success
-      ? { ...resolved, value: { kind: "second", value: resolved.value - offset } }
+      ? {
+          ...resolved,
+          value: { kind: "second", value: resolved.value - offset },
+        }
       : resolved;
   }
   if (index === 0 && bound.event === "start")

@@ -1,7 +1,8 @@
-import type { IBaseballStance } from "./IBaseballStance";
-import type { IBareBaseballGrounder } from "./IBareBaseballGrounder";
-import type { IGlovedBaseballGrounder } from "./IGlovedBaseballGrounder";
 import type { IAutoMovieMotionHumanBaseball } from "@automovie/interface";
+
+import type { IBareBaseballGrounder } from "./IBareBaseballGrounder";
+import type { IBaseballStance } from "./IBaseballStance";
+import type { IGlovedBaseballGrounder } from "./IGlovedBaseballGrounder";
 
 /** Bind the fielding hand and source launch at the crouch's ready cue. */
 export function planBaseballGrounder(
@@ -16,7 +17,21 @@ export function planBaseballGrounder(
   const ready: number = phases.time(decisive);
   return {
     type: "bare",
-    solve: { prop: ball, sides: [gloved], anchor: partner, start: 0, end: ready, time: ready, reachAxis: "partner" },
-    take: { phases, prop: ball, sides: [gloved], start: "start", time: decisive },
+    solve: {
+      prop: ball,
+      sides: [gloved],
+      anchor: partner,
+      start: 0,
+      end: ready,
+      time: ready,
+      reachAxis: "partner",
+    },
+    take: {
+      phases,
+      prop: ball,
+      sides: [gloved],
+      start: "start",
+      time: decisive,
+    },
   };
 }

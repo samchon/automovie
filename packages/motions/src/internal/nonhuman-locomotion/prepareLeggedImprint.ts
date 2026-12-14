@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineFilmTolerance,
-  type AutoMovieEngineGroundImprint,
   AutoMovieEnginePlanarGeometry,
+  type AutoMovieEngineGroundImprint,
 } from "@automovie/engine";
 import type {
   IAutoMovieConstraintError,
@@ -58,7 +58,13 @@ export function prepareLeggedImprint<
       ));
     } else previous = index;
     if (!Number.isFinite(load) || load < 0) {
-      errors.push(refuseImprintContact(`${axis}.load`, load, "Use a finite nonnegative normal load."));
+      errors.push(
+        refuseImprintContact(
+          `${axis}.load`,
+          load,
+          "Use a finite nonnegative normal load.",
+        ),
+      );
     }
     if (stance === undefined || errors.length !== before) continue;
     if (yielding && load > 0) {
@@ -74,11 +80,13 @@ export function prepareLeggedImprint<
       const gap: number = sole.y - height;
       // The surface height and the XZ patch constrain separate coordinates.
       if (Math.abs(gap) > AutoMovieEngineFilmTolerance.RIGID) {
-        errors.push(refuseImprintContact(
-          `${axis}.ground`,
-          gap,
-          "Use the movement's original ground.",
-        ));
+        errors.push(
+          refuseImprintContact(
+            `${axis}.ground`,
+            gap,
+            "Use the movement's original ground.",
+          ),
+        );
       }
       if (
         !AutoMovieEnginePlanarGeometry.pointInPolygon(
@@ -91,11 +99,13 @@ export function prepareLeggedImprint<
           ),
         )
       ) {
-        errors.push(refuseImprintContact(
-          `${axis}.outline`,
-          index,
-          "Enclose the displayed sole's contact point at touchdown.",
-        ));
+        errors.push(
+          refuseImprintContact(
+            `${axis}.outline`,
+            index,
+            "Enclose the displayed sole's contact point at touchdown.",
+          ),
+        );
       }
       if (errors.length !== before) continue;
     }

@@ -2,14 +2,14 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandDirectionSource,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { IHumanHandAxes } from "./IHumanHandAxes";
 import { readHumanHandAxes } from "./readHumanHandAxes";
 
@@ -78,7 +78,8 @@ export function prepareSolveHumanHandDirection(
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   return {
     success: true,
-    value: (yaw: number): IAutoMovieVector3 => prepareHumanFramePoint({ origin, yaw })(unit),
+    value: (yaw: number): IAutoMovieVector3 =>
+      prepareHumanFramePoint({ origin, yaw })(unit),
   };
 }
 

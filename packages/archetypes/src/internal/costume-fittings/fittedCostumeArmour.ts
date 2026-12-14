@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieBodyMeasure } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieBodyMeasure,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";

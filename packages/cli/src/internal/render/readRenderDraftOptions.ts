@@ -7,7 +7,9 @@ export function readRenderDraftOptions(
   overlay: boolean,
 ): AutoMovieCliRenderTypes.IDraftRequest {
   const dimensions: string = size ?? "480x270";
-  const match: RegExpExecArray | null = /^([1-9]\d*)x([1-9]\d*)$/u.exec(dimensions);
+  const match: RegExpExecArray | null = /^([1-9]\d*)x([1-9]\d*)$/u.exec(
+    dimensions,
+  );
   if (match === null)
     throw new Error(`Render --size "${dimensions}" needs an even <width>x<height> raster`);
   const width: number = Number(match[1]);

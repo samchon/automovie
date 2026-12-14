@@ -56,7 +56,9 @@ export function settleStand(
       : { kind: "prop", subject: prop };
   }
   const left: IAutoMovieMotionHumanContactWindow.ISupport = bearing("leftFoot");
-  const right: IAutoMovieMotionHumanContactWindow.ISupport = bearing("rightFoot");
+  const right: IAutoMovieMotionHumanContactWindow.ISupport = bearing(
+    "rightFoot",
+  );
   const arms: ReturnType<ReturnType<typeof prepareStandClearArms>> = prepareStandClearArms(context.body)([
     prepareWriteStandFeet(context.body)(feet)(
       { root: middle, yaw, pitch: 0, roll: 0, joints: upright.joints, limbs: {} } satisfies IAutoMovieMotionHumanPosture,

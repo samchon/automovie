@@ -5,9 +5,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanDefault,
@@ -15,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -23,6 +23,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BONES_ARMS } from "../body-kinematics/HUMAN_BONES_ARMS";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
 import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
@@ -39,7 +40,6 @@ import type { IPrepareKeepHumanClearanceKeptMargin as IKeptMargin } from "./IPre
 import { PREPARE_KEEP_HUMAN_CLEARANCE_SOLVER as KEEP_SOLVER } from "./PREPARE_KEEP_HUMAN_CLEARANCE_SOLVER";
 import { prepareKeepHumanClearanceKept as prepareKept } from "./prepareKeepHumanClearanceKept";
 import { prepareMeasuredPart } from "./prepareMeasuredPart";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Restore the requested clearance at every sampled posture. */
 export function prepareKeepHumanClearance<Instant extends string>(
@@ -59,7 +59,11 @@ export function prepareKeepHumanClearance<Instant extends string>(
     }]);
   const chains: IKeptChain[] = [];
   for (const part of props.parts) {
-    const measured: IMeasuredPart = prepareMeasuredPart(context, part, props.subjects);
+    const measured: IMeasuredPart = prepareMeasuredPart(
+      context,
+      part,
+      props.subjects,
+    );
     if (measured.profile.length === 0)
       return humanValidationFailure(context, [{
         kind: "parameter",

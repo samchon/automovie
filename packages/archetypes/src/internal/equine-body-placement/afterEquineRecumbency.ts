@@ -14,9 +14,9 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IEquineRecumbencyCue } from "./IEquineRecumbencyCue";
 import { prepareEquineBlend } from "./prepareEquineBlend";
 
@@ -43,7 +43,11 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
   const rise: number = down + cue.hold;
   const end: number = rise + cue.down;
   if (!(cue.from < down && down <= rise && rise < end)) {
-    refuse("down", cue.down, "Use transition times that remain distinct on the recumbency clock.");
+    refuse(
+      "down",
+      cue.down,
+      "Use transition times that remain distinct on the recumbency clock.",
+    );
     return { success: false, value: ride, errors };
   }
   const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
@@ -136,10 +140,16 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
   return { success: true, value };
 
   function refuse(axis: string, value: number, fix: string): void {
-    errors.push(createArchetypeError({
-      kind: "parameter", archetype: animal.archetype, axis, value,
-      path: `$input.${axis}`,
-      reason: `The recumbency cannot be prepared with this ${axis}.`, fix,
-    }));
+    errors.push(
+      createArchetypeError({
+        kind: "parameter",
+        archetype: animal.archetype,
+        axis,
+        value,
+        path: `$input.${axis}`,
+        reason: `The recumbency cannot be prepared with this ${axis}.`,
+        fix,
+      }),
+    );
   }
 }

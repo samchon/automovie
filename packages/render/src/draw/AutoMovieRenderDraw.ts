@@ -11,8 +11,8 @@ import type {
   IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
 
-import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/appendInspectionMarkFindings";
+import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
 import { bindDrawSceneSoftProps } from "../internal/draw-session/bindDrawSceneSoftProps";

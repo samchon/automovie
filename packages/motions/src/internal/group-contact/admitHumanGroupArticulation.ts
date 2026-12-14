@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanGroupArticulation } from "./IHumanGroupArticulation";

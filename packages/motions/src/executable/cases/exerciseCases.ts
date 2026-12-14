@@ -13,13 +13,13 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { EXERCISE_THIGH } from "../../internal/workout-planning/EXERCISE_THIGH";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 // The exercise's public template; a kind its law does not plan yet refuses.
 const TEMPLATE:
@@ -221,10 +221,10 @@ export function* exerciseCases(
               // The shoulder line's turn about +Y from its entry, positive
               // toward the left; the lead is right on odd repetitions.
               const turn = (time: number): number => {
-                const l: IAutoMovieVector3 = at(time, "leftUpperArm");
-                const r: IAutoMovieVector3 = at(time, "rightUpperArm");
-                return (Math.atan2(r.z - l.z, l.x - r.x) * 180) / Math.PI;
-              };
+              const l: IAutoMovieVector3 = at(time, "leftUpperArm");
+              const r: IAutoMovieVector3 = at(time, "rightUpperArm");
+              return (Math.atan2(r.z - l.z, l.x - r.x) * 180) / Math.PI;
+            };
               const toward: number = i % 2 === 0 ? -1 : 1;
               const turned: number = (turn(t) - turn(0)) * toward;
               verdicts.push({

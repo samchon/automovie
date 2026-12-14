@@ -5,18 +5,18 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
-  IAutoMovieResult,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareHumanCustodyRebound } from "../prop-custody/prepareHumanCustodyRebound";
 import { prepareHumanCustodyReboundBall } from "../prop-custody/prepareHumanCustodyReboundBall";
 import type { IReboundContact } from "./place-human-rebound/IReboundContact";
 import { prepareHumanPerformanceHand } from "./prepareHumanPerformanceHand";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Fit a planned one-floor rebound between the actual displayed attachments. */
 export function placeHumanRebound(

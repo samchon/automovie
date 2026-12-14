@@ -25,7 +25,9 @@ export function prepareHumanArmContinuousDuration(
       for (let index = 1; index < knots.length; ++index) {
         const duration = times[index]! - times[index - 1]!;
         const { coefficients } = humanQuinticSegmentPrepare(
-          boundary(index - 1), boundary(index), duration,
+          boundary(index - 1),
+          boundary(index),
+          duration,
         );
         for (const [axis, values] of coefficients.entries()) {
           const rate = HUMAN_ARM_COORDINATE_RATES[axis]!;

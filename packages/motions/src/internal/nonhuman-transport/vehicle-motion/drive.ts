@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
-
 import { readVehicleRideRate, type IVehicleRide } from "../vehicleRide";
 import { prepare } from "./drive-operations/prepare";
 

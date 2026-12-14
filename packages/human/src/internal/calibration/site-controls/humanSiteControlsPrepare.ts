@@ -14,9 +14,9 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanSiteControlsNative } from "./humanSiteControlsNative";
 import { humanSiteControlsOutline } from "./humanSiteControlsOutline";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Resolve original scalar controls directly from anatomical/site input.

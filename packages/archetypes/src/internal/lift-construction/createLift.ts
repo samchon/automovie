@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { createElevatorArchetype } from "../passenger-conveyance/createElevatorArchetype";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IBuildLiftEnvironmentResult } from "./IBuildLiftEnvironmentResult";
 import type { ILiftInterval } from "./ILiftInterval";
 import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
@@ -48,7 +48,9 @@ export function createLift(
       reason: "Lift landing depth must be a positive number of metres.",
       fix: "Provide a positive landing depth in metres.",
     }).errors);
-  const schedule: ReturnType<typeof prepareLiftSchedule> = prepareLiftSchedule(props);
+  const schedule: ReturnType<typeof prepareLiftSchedule> = prepareLiftSchedule(
+    props,
+  );
   if (!schedule.success)
     return { ...schedule, errors: [...dimensions, ...schedule.errors] };
   if (dimensions.length !== 0)
@@ -57,7 +59,10 @@ export function createLift(
   function use(
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult {
-    const admitted: ReturnType<typeof createElevatorArchetype> = createElevatorArchetype(props.car, context.seed);
+    const admitted: ReturnType<typeof createElevatorArchetype> = createElevatorArchetype(
+      props.car,
+      context.seed,
+    );
     if (!admitted.success) return admitted;
     const car: typeof admitted.value = admitted.value;
     const placed: ReturnType<typeof liftStopHeights> = liftStopHeights(
@@ -67,22 +72,31 @@ export function createLift(
     );
     if (!placed.success) return { ...placed, warnings: [...(admitted.warnings ?? []), ...(placed.warnings ?? [])] };
     const stops: ILiftStopHeightsStop[] = placed.value;
-    const built: ReturnType<typeof buildLiftEnvironment> = buildLiftEnvironment({
-      context,
-      car,
-      stops,
-      gap: props.gap,
-      landingDepth: props.landingDepth,
-      first: props.schedule[0]!,
-    });
-    const warnings: IAutoMovieError[] = [...(admitted.warnings ?? []), ...(placed.warnings ?? []), ...(built.warnings ?? [])];
+    const built: ReturnType<typeof buildLiftEnvironment> = buildLiftEnvironment(
+      {
+        context,
+        car,
+        stops,
+        gap: props.gap,
+        landingDepth: props.landingDepth,
+        first: props.schedule[0]!,
+      },
+    );
+    const warnings: IAutoMovieError[] = [
+      ...(admitted.warnings ?? []),
+      ...(placed.warnings ?? []),
+      ...(built.warnings ?? []),
+    ];
     if (!built.success) return { ...built, warnings };
     const assembly: IBuildLiftEnvironmentResult = built.value;
     const lowered: ReturnType<typeof AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment> =
       AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
         assembly.environment,
       );
-    const findings: IAutoMovieError[] = [...warnings, ...(lowered.warnings ?? [])];
+    const findings: IAutoMovieError[] = [
+      ...warnings,
+      ...(lowered.warnings ?? []),
+    ];
     if (!lowered.success) return { ...lowered, warnings: findings };
     const value: IAutoMovieEnvironmentContribution = {
       ...lowered.value,

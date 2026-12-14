@@ -1,5 +1,4 @@
 import {
-  type IAutoMovieResult,
   AutoMovieHumanoidBone,
   IAutoMovieGait,
   IAutoMovieGaitLimb,
@@ -15,6 +14,7 @@ import {
   type IAutoMoviePlacement,
   type IAutoMovieProfile,
   type IAutoMovieRecoilPush,
+  type IAutoMovieResult,
   type IAutoMovieRigidTransform,
   type IAutoMovieSkeleton,
 } from "@automovie/interface";

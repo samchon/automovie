@@ -7,13 +7,13 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
-  IAutoMovieTransform,
   IAutoMovieResult,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareArchetypeContactReader } from "../internal/articulated-placement/prepareArchetypeContactReader";
 import type { IArchetypePose } from "../internal/articulated-placement/IArchetypePose";
+import { prepareArchetypeContactReader } from "../internal/articulated-placement/prepareArchetypeContactReader";
 import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
 import { readModelArticulationTravel } from "../internal/articulated-placement/readModelArticulationTravel";
 import { reposeArchetype } from "../internal/articulated-placement/reposeArchetype";
@@ -26,6 +26,7 @@ import { prepareArchetypeShapeReader } from "../internal/path-clearance/prepareA
 import { breakArchetypeModel } from "../internal/physical-properties/breakArchetypeModel";
 import { readArchetypeMoment } from "../internal/physical-properties/readArchetypeMoment";
 import { resolveModelPartFriction } from "../internal/physical-properties/resolveModelPartFriction";
+import { readArchetypeOperation } from "../internal/seeded-parameters/readArchetypeOperation";
 import type { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeDrawSession } from "./AutoMovieArchetypeDrawSession";
@@ -38,7 +39,6 @@ import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
-import { readArchetypeOperation } from "../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * What a producer returns: a model of one thing people hold, use, sit on, ride
@@ -335,7 +335,9 @@ export class AutoMovieArchetype<
    *   id its type allows, as a glass lacks a mug's handle.
    */
   public affordance(id: Id): IAutoMovieAffordance {
-    const result: ReturnType<typeof archetypeAffordance> = this.affordanceResult(id);
+    const result: ReturnType<typeof archetypeAffordance> = this.affordanceResult(
+      id,
+    );
     if (!result.success) throw result.errors[0]!;
     return result.value;
   }
@@ -357,13 +359,19 @@ export class AutoMovieArchetype<
    *   outside 0 to 1.
    */
   public site(id: Id, u?: number, v?: number): IAutoMovieTransform {
-    return readArchetypeOperation(AutoMovieArchetypeSite.at(this.#rest.archetype, this.affordance(id), u, v));
+    return readArchetypeOperation(
+      AutoMovieArchetypeSite.at(this.#rest.archetype, this.affordance(id), u, v),
+    );
   }
 
   /** Read an authored site with its contact or coordinate findings. */
   public siteResult(id: string, u?: number, v?: number): AutoMovieArchetype.IAdmission<IAutoMovieTransform> {
-    const contact: ReturnType<typeof archetypeAffordance> = this.affordanceResult(id);
-    return contact.success ? AutoMovieArchetypeSite.at(this.#rest.archetype, contact.value, u, v) : contact;
+    const contact: ReturnType<typeof archetypeAffordance> = this.affordanceResult(
+      id,
+    );
+    return contact.success
+      ? AutoMovieArchetypeSite.at(this.#rest.archetype, contact.value, u, v)
+      : contact;
   }
 
   /**

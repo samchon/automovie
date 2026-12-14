@@ -1,11 +1,12 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IKeyboardHardwareDrawResult } from "./IKeyboardHardwareDrawResult";
 import type { IKeyboardHardwareModel } from "./IKeyboardHardwareModel";
 import type { IKeyboardHardwareParams } from "./IKeyboardHardwareParams";
@@ -18,8 +19,6 @@ import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
 import type { KeyboardHardwareDrawContact } from "./KeyboardHardwareDrawContact";
 import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
 import type { KeyboardHardwareModel } from "./KeyboardHardwareModel";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Draws the original dimensions in metres and builds the base and key

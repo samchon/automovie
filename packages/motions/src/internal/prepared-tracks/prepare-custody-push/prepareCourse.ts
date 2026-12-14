@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
@@ -11,8 +10,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedProp,
   IAutoMovieQuaternion,
   IAutoMovieResult,
@@ -23,6 +22,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareCustodyFixtureFrame } from "../../prop-custody/prepareCustodyFixtureFrame";
@@ -86,7 +86,9 @@ export function prepareCourse<Instant extends string>(
     explicit === undefined ? beneath!(start) : undefined;
   if (arrived?.success === false) return arrived;
   const opening: ReturnType<IPushCourse["at"]> | undefined =
-    arrived === undefined ? parent?.(start) : { ...arrived, value: root(arrived.value) };
+    arrived === undefined
+      ? parent?.(start)
+      : { ...arrived, value: root(arrived.value) };
   if (opening?.success === false) return opening;
   const localEntry: IAutoMovieRigidTransform =
     opening === undefined
@@ -161,17 +163,26 @@ export function prepareCourse<Instant extends string>(
       };
       if (explicit === undefined) {
         const at: ReturnType<NonNullable<typeof beneath>> = posture === undefined
-          ? beneath!(t) : { success: true, value: posture };
+          ? beneath!(t)
+          : { success: true, value: posture };
         if (!at.success) return at;
-        const anchor: IAutoMovieRigidTransform = t === start ? opening!.value! : root(at.value);
-        return { ...at, value: AutoMovieEngineRigidTransform.prepareCompose(anchor)(pose) };
+        const anchor: IAutoMovieRigidTransform = t === start
+          ? opening!.value!
+          : root(at.value);
+        return {
+          ...at,
+          value: AutoMovieEngineRigidTransform.prepareCompose(anchor)(pose),
+        };
       }
       if (parent === undefined) return { success: true, value: pose };
       const frame: ReturnType<typeof parent> = t === start
         ? { success: true, value: opening!.value! }
         : parent(t);
       if (!frame.success) return frame;
-      return { ...frame, value: AutoMovieEngineRigidTransform.prepareCompose(frame.value)(pose) };
+      return {
+        ...frame,
+        value: AutoMovieEngineRigidTransform.prepareCompose(frame.value)(pose),
+      };
     },
   };
   return withContactWarnings({ success: true, value }, opening);

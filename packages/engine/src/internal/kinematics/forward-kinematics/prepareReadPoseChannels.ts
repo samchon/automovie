@@ -145,7 +145,12 @@ export function prepareReadPoseChannels(
     const originX: number = shift.x;
     const originY: number = shift.y;
     const originZ: number = shift.z;
-    const basis: IAutoMovieQuaternion = { x: rootX, y: rootY, z: rootZ, w: rootW };
+    const basis: IAutoMovieQuaternion = {
+      x: rootX,
+      y: rootY,
+      z: rootZ,
+      w: rootW,
+    };
     const origin: IAutoMovieVector3 = { x: originX, y: originY, z: originZ };
 
     // A single-channel request walks only its precomputed ancestor chain using

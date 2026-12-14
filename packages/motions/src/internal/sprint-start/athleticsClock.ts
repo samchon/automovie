@@ -28,14 +28,20 @@ export function athleticsClock(
   modifiers: IAutoMovieMotionManner.IModifiers,
   filmTime?: number,
 ): ReturnType<typeof motionClockPhrase> {
-  const phrase: ReturnType<typeof motionClockPhrase> = motionClockPhrase({
-    prepare: crouch,
-    attack: 0,
-    hold,
-    retract: drive ?? 0.001,
-  }, filmTime);
+  const phrase: ReturnType<typeof motionClockPhrase> = motionClockPhrase(
+    {
+      prepare: crouch,
+      attack: 0,
+      hold,
+      retract: drive ?? 0.001,
+    },
+    filmTime,
+  );
   if (!phrase.success) return phrase;
-  const timed: IAutoMovieMotionClock = motionMannerTime(phrase.value, modifiers);
+  const timed: IAutoMovieMotionClock = motionMannerTime(
+    phrase.value,
+    modifiers,
+  );
   const gun: number = timed.time("relax");
   const lag: number = drive === undefined ? 0 : reaction;
   const release: number = gun + lag;

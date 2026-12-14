@@ -17,6 +17,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanHeadDomeAttempt } from "../head-dome/humanHeadDomeAttempt";
 import { humanHeadEarFrameOf } from "../head-ear-frame/humanHeadEarFrameOf";
 import { humanHeadEarPlateOf } from "../head-ear-plate/humanHeadEarPlateOf";
@@ -24,7 +25,6 @@ import { humanHeadEarRidgeOf } from "../head-ear-ridge/humanHeadEarRidgeOf";
 import { humanHeadEarRidgePort } from "../head-ear-ridge/humanHeadEarRidgePort";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { HUMAN_HEAD_EAR_PARTS_INSET } from "./HUMAN_HEAD_EAR_PARTS_INSET";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Both auricles and their parts.

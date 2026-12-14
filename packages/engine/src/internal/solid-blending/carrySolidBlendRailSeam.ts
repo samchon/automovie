@@ -31,12 +31,7 @@ export function carrySolidBlendRailSeam(
     owner: {
       count,
       across: (u, v) => {
-        const foot = solidCycleFoot(
-          { chart: columns },
-          u,
-          v,
-          period,
-        );
+        const foot = solidCycleFoot({ chart: columns }, u, v, period);
         return {
           success: true,
           value: { u: station, v: step * (foot.segment + foot.share) },

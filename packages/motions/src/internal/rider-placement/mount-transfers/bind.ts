@@ -5,15 +5,14 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanSeated,
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
@@ -25,9 +24,11 @@ import type {
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { locateHumanObjectFinding } from "../../object-articulation/locateHumanObjectFinding";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import type { IBound } from "./IBound";
@@ -39,7 +40,6 @@ import type { SeatBox } from "./SeatBox";
 import { prepareMountSeat } from "./prepareMountSeat";
 import { stirrup } from "./stirrup";
 import { top } from "./top";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Bind the posed material once for either preparation entry.
@@ -65,7 +65,10 @@ export function bind(
   )
     return { success: true, value: undefined };
 
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, carrier);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    carrier,
+  );
   if (!binding.success) return binding;
   const prop: IAutoMovieMotionHumanPropReader = binding.value;
   const prepareSite: IAutoMovieMotionHumanPropReader["prepareSite"] =
@@ -92,7 +95,11 @@ export function bind(
   const warnings: IAutoMovieMotionError[] = [...(binding.warnings ?? [])];
   function report(finding: IAutoMovieArchetypeError): void {
     (finding.severity === "warning" ? warnings : errors).push(
-      locateHumanObjectFinding(finding, context.offset, snapshot?.frame.position),
+      locateHumanObjectFinding(
+        finding,
+        context.offset,
+        snapshot?.frame.position,
+      ),
     );
   }
   if (state === undefined)
@@ -103,7 +110,9 @@ export function bind(
   }
   if (errors.length !== 0) return { success: false, value: null, errors, warnings };
   const posed: Pick<IAutoMovieMotionHumanPropReader["prop"], "affordances" | "shapes"> | undefined =
-    state === undefined ? (snapshot?.posed ?? prop.prop) : requested?.value ?? undefined;
+    state === undefined
+      ? (snapshot?.posed ?? prop.prop)
+      : (requested?.value ?? undefined);
   const affordances: readonly IAutoMovieAffordance[] | undefined =
     posed?.affordances;
   const shapes: readonly IAutoMoviePhysicalShape[] | undefined = posed?.shapes;
@@ -135,7 +144,9 @@ export function bind(
   };
   const local: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareRelative(named)(ORIGIN);
-  const onDeck: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> = AutoMovieEngineRigidTransform.prepareCompose(local);
+  const onDeck: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> = AutoMovieEngineRigidTransform.prepareCompose(
+    local,
+  );
   const halfWidth: number = surface.width / 2;
   const depth: number = surface.depth;
   const deck: SeatBox | undefined = shapes.find(
@@ -158,7 +169,9 @@ export function bind(
   const posture: IAutoMovieMotionHumanPosture = { ...final(), limbs: {} };
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.sockets.seat;
-  const resolved: ReturnType<ReturnType<typeof prepareResolveHumanPosture>>["pose"] = prepareResolveHumanPosture(context.body)(posture).pose;
+  const resolved: ReturnType<ReturnType<typeof prepareResolveHumanPosture>>["pose"] = prepareResolveHumanPosture(context.body)(
+    posture,
+  ).pose;
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [socket.bone])(
     resolved,
   );
@@ -170,7 +183,9 @@ export function bind(
     position: point,
     rotation: world.rotation,
   };
-  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> = AutoMovieEngineRigidTransform.prepareRelative(basis);
+  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> = AutoMovieEngineRigidTransform.prepareRelative(
+    basis,
+  );
   const pelvis: IPrepareMountSeatSolid[] = prepareHumanColliderPlacement(
     context.body,
   )(bones).flatMap(

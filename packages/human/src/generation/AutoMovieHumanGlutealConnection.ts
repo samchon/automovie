@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieHumanGlutealConnection,
   IAutoMovieGeometryError,
+  IAutoMovieHumanGlutealConnection,
   IAutoMovieResult,
 } from "@automovie/interface";
 

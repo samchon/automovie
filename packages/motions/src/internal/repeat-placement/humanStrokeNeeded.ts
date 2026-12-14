@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 
 /**
  * The point a stroke moves, refused when neither the stroke stage nor the

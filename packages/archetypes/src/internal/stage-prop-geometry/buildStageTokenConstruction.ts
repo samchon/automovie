@@ -1,16 +1,17 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import { PROJECTILE_BANDS } from "../projectile-geometry/PROJECTILE_BANDS";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IStageTokenConstructionModel } from "./IStageTokenConstructionModel";
 import { PROJECTILE_MODELS } from "./PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "./PROJECTILE_UNITS";
 import { STAGE_TOKEN_NAMES } from "./STAGE_TOKEN_NAMES";
 import type { StageTokenConstructionBuild } from "./StageTokenConstructionBuild";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Resolve an inert digital display token.

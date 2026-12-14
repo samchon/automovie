@@ -18,13 +18,13 @@ import { prepareBendLowerFold } from "../../bend-lowering/prepareBendLowerFold";
 import { prepareBendLowerLateralTilt } from "../../bend-lowering/prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "../../bend-lowering/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../bend-lowering/prepareBendLowerStance";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchStance";
 import { pickUpPostureLeaned } from "../pickUpPostureLeaned";
 import type { IStance as IPickUpPostureStance } from "./IStance";
 import type { Lowering as PickUpPostureLowering } from "./Lowering";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * The body a pick up reaches from, and the reach it reads.
@@ -137,10 +137,12 @@ export function lowered(
     return result;
   }
   const selected: ReturnType<typeof lowering> =
-    chooseHumanTouchStance<PickUpPostureLowering, IAutoMovieMotionHumanBendLower.ISolved>({
-      candidates: ["auto", "squat"],
-      reach: lowering,
-    });
+    chooseHumanTouchStance<PickUpPostureLowering, IAutoMovieMotionHumanBendLower.ISolved>(
+      {
+        candidates: ["auto", "squat"],
+        reach: lowering,
+      },
+    );
   if (!selected.success) {
     const distance: number = AutoMovieEngineVector3.length({
       ...AutoMovieEngineVector3.subtract(grip, shoulder(entry)),

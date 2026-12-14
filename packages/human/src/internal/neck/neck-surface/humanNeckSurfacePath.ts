@@ -1,5 +1,9 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
 import type { IHumanNeckSurfacePath } from "./IHumanNeckSurfacePath";
@@ -35,7 +39,10 @@ export function humanNeckSurfacePath(
   }
 
   for (const chain of chains) {
-    const initial: ReturnType<typeof offset> = offset(chain, chain.layers[0]!.y);
+    const initial: ReturnType<typeof offset> = offset(
+      chain,
+      chain.layers[0]!.y,
+    );
     if (!initial.success) return initial;
     let previous: number = initial.value;
     for (let i: number = 1; i < chain.layers.length; ++i) {

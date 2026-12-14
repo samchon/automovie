@@ -19,7 +19,11 @@ export function prepareResolvedContactFreedomMirror(
   return (
     freedom: IAutoMovieMotionContactFreedom,
   ): IAutoMovieResult<IAutoMovieMotionContactFreedom, IAutoMovieMotionError, null> => {
-    const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(freedom);
-    return admitted.success ? { ...admitted, value: mirror(freedom) } : admitted;
+    const admitted: ReturnType<typeof requireResolvedContactFreedom> = requireResolvedContactFreedom(
+      freedom,
+    );
+    return admitted.success
+      ? { ...admitted, value: mirror(freedom) }
+      : admitted;
   };
 }

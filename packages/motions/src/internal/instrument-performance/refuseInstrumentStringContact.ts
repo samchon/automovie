@@ -8,12 +8,15 @@ export function refuseInstrumentStringContact(
   performer?: string,
   filmTime?: number,
 ): ReturnType<typeof refuseHumanMotion> {
-  return refuseHumanMotion({
-    performer: performer ?? "",
-    kind: "affordance",
-    axis: "instrument.prop",
-    value: site,
-    reason: `${string}: ${reason}`,
-    fix: "supply the instrument's rigid string, fret and soundboard contacts",
-  }, filmTime);
+  return refuseHumanMotion(
+    {
+      performer: performer ?? "",
+      kind: "affordance",
+      axis: "instrument.prop",
+      value: site,
+      reason: `${string}: ${reason}`,
+      fix: "supply the instrument's rigid string, fret and soundboard contacts",
+    },
+    filmTime,
+  );
 }

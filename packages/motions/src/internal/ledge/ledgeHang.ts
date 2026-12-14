@@ -1,4 +1,3 @@
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -10,6 +9,7 @@ import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { GRIP } from "./GRIP";
 import { prepareLedgePhases } from "./prepareLedgePhases";
@@ -21,9 +21,12 @@ export function ledgeHang(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLedge.IHang>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
   const { grips, hold }: AutoMovieMotionHumanLedge.IHang = context.params;
-  const clock: ReturnType<typeof prepareLedgePhases<"hanging">> = prepareLedgePhases(context, {
-    phases: [{ name: "hanging", length: hold, fixed: true }],
-  });
+  const clock: ReturnType<typeof prepareLedgePhases<"hanging">> = prepareLedgePhases(
+    context,
+    {
+      phases: [{ name: "hanging", length: hold, fixed: true }],
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "hanging" | "end"> = clock.value;
   const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
@@ -38,23 +41,27 @@ export function ledgeHang(
       balance: "free",
       ends: "hanging",
     }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [],
-      family: "ledgeHang",
-      decisive: "hanging",
-      interrupts: defineHumanCuts({
-        rows: [
-          { target: "ledgeShimmy", window: { start: "hanging", end: 1 } },
-          { target: "mantle", window: { start: "hanging", end: 1 } },
-          { target: "climbUp", window: { start: "hanging", end: 1 } },
-          { target: "dropDown", window: { start: "hanging", end: 1 } },
-        ],
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: [],
+        family: "ledgeHang",
+        decisive: "hanging",
+        interrupts: defineHumanCuts({
+          rows: [
+            { target: "ledgeShimmy", window: { start: "hanging", end: 1 } },
+            { target: "mantle", window: { start: "hanging", end: 1 } },
+            { target: "climbUp", window: { start: "hanging", end: 1 } },
+            { target: "dropDown", window: { start: "hanging", end: 1 } },
+          ],
+        }),
       }),
-    }),
   );
   return clock.warnings === undefined
     ? prepared
-    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

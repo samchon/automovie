@@ -19,8 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
@@ -32,6 +30,7 @@ import type {
 import {
   prepareHumanMaterialContact,
 } from "../material-contact/site/prepareHumanMaterialContact";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IElevatedHeel } from "./IElevatedHeel";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";

@@ -2,13 +2,13 @@ import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionSharedLoop,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
   IAutoMovieSolidSharedCurve,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidSharedCurve } from "../../geometry/AutoMovieEngineSolidSharedCurve";
@@ -39,8 +39,7 @@ export function createConstructionSharedLoop(
     return refuse("shared loop", `the count ${node.count} is not a multiple of 4 of at least 8`, "$input.count", node.count);
   const curve: IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError, null> =
     curveConstructionPortCurve(loop, node.count, host.faces[face]!.period);
-  if (!curve.success)
-    return annotate(curve, "shared loop");
+  if (!curve.success) return annotate(curve, "shared loop");
 
   // The contact: the loop through the host, its foot on the part from the seed's part point when the seed states one.
   const start: [number, number] | undefined =
@@ -85,8 +84,7 @@ export function createConstructionSharedLoop(
       host,
       diff: node.kind === "diff",
     });
-  if (!width.success)
-    return annotate(width, "width");
+  if (!width.success) return annotate(width, "width");
   const first: IAutoMovieSolidIntersection.IPoint = shared.curve.points[0]!;
   return {
     success: true,
@@ -112,14 +110,20 @@ export function createConstructionSharedLoop(
   };
 
   function refuse(contract: string, reason: string, path: string, value: unknown): IAutoMovieResult.IFailure<null, IAutoMovieConstructionSharedLoop.IError> {
-    return annotate(refuseGeometry("construction", reason, { path, value }), contract);
+    return annotate(
+      refuseGeometry("construction", reason, { path, value }),
+      contract,
+    );
   }
 
   function annotate(
     failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
     contract: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieConstructionSharedLoop.IError> {
-    const tag = (error: IAutoMovieGeometryError): IAutoMovieConstructionSharedLoop.IError => ({ ...error, contract });
+    const tag = (error: IAutoMovieGeometryError): IAutoMovieConstructionSharedLoop.IError => ({
+      ...error,
+      contract,
+    });
     return {
       success: false,
       value: null,

@@ -39,14 +39,16 @@ export function sailTurn(
     return refused("luff", "heading", heading);
   const jibe = through(stern);
   const fraction = (jibe ? stern : bow) / travel;
-  const prepared: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> = AutoMovieEngineMotionProfile.prepare({
-    type: "trapezoid",
-    from: 0,
-    to: 1,
-    start,
-    rate: rate / Math.abs(travel),
-    acceleration: acceleration / Math.abs(travel),
-  });
+  const prepared: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> = AutoMovieEngineMotionProfile.prepare(
+    {
+      type: "trapezoid",
+      from: 0,
+      to: 1,
+      start,
+      rate: rate / Math.abs(travel),
+      acceleration: acceleration / Math.abs(travel),
+    },
+  );
   if (!prepared.success) return prepared;
   const plan: typeof prepared.value = prepared.value;
   const crossing = AutoMovieEngineMath.bracketedRoot(

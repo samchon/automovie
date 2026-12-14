@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IAutoMovieEngineMotionChainCrack } from "../../motion/IAutoMovieEngineMotionChainCrack";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";

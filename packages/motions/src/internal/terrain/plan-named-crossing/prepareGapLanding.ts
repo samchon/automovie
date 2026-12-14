@@ -83,16 +83,19 @@ export function prepareGapLanding(
       to.left + foot * LANE_MARGIN,
       Math.min(0, to.right - foot * LANE_MARGIN),
     );
-    return { success: true, value: {
-      params: {
-        to: frame.point({
-          x: lane,
-          y: to.height,
-          z: to.near + LANDING_DEPTH * foot,
-        }),
-        on: request.to.prop,
+    return {
+      success: true,
+      value: {
+        params: {
+          to: frame.point({
+            x: lane,
+            y: to.height,
+            z: to.near + LANDING_DEPTH * foot,
+          }),
+          on: request.to.prop,
+        },
+        subjects: [request.from.prop, request.to.prop],
       },
-      subjects: [request.from.prop, request.to.prop],
-    } };
+    };
   };
 }

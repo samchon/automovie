@@ -84,7 +84,6 @@ import {
   resolveMeshPhysicalVertices as resolveMeshPhysicalVerticesImplementation,
   weldMeshVertices as weldMeshVerticesImplementation,
 } from "../internal/mesh-topology/physicalMeshPartition";
-import { searchBracketedCrossing } from "../internal/numeric-search/bracketedSearch/searchBracketedCrossing";
 import {
   bracketedBisection as bracketedBisectionImplementation,
   bracketedCrossing as bracketedCrossingImplementation,
@@ -92,6 +91,7 @@ import {
   bracketedRoot as bracketedRootImplementation,
   bracketedRootSearch as bracketedRootSearchImplementation,
 } from "../internal/numeric-search/bracketedSearch";
+import { searchBracketedCrossing } from "../internal/numeric-search/bracketedSearch/searchBracketedCrossing";
 import {
   mixSeed as mixSeedImplementation,
   seededValue as seededValueImplementation,
@@ -2091,8 +2091,9 @@ export namespace AutoMovieEngineMath {
   }
 
   /** Threshold search with a checked reading at each probe. */
-  export interface ICheckedCrossingProps<ErrorT extends IAutoMovieError>
-    extends Omit<IBracketedCrossingProps, "f"> {
+  export interface ICheckedCrossingProps<
+    ErrorT extends IAutoMovieError,
+  > extends Omit<IBracketedCrossingProps, "f"> {
     f(x: number): IAutoMovieResult<number, ErrorT, null>;
   }
 

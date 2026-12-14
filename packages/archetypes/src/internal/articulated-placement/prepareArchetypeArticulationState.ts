@@ -40,8 +40,7 @@ export function prepareArchetypeArticulationState(
       const resolved: IAutoMovieAffordanceArticulation.IInput =
         read(id, input);
       if (!resolved.success) {
-        for (const error of resolved.errors)
-          errors.push(describe(id, error));
+        for (const error of resolved.errors) errors.push(describe(id, error));
         continue;
       }
       const { id: leader, travel } = resolved.value;
@@ -68,7 +67,9 @@ export function prepareArchetypeArticulationState(
   ): IAutoMovieArchetypeError {
     const at: IAutoMovieAffordance | undefined = byId.get(error.id);
     if (error.type === "range" && at !== undefined) {
-      const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(at);
+      const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+        at,
+      );
       return createArchetypeError({
         kind: "articulation",
         archetype,
@@ -78,7 +79,9 @@ export function prepareArchetypeArticulationState(
           kind: "range",
           minimum,
           maximum,
-          unit: ["hinge", "knob", "crank", "wheel"].includes(at.kind) ? "degrees" : "m",
+          unit: ["hinge", "knob", "crank", "wheel"].includes(at.kind)
+            ? "degrees"
+            : "m",
         },
         reason: `the ${at.kind} "${at.id}" cannot travel ${error.travel}`,
         fix: "set the travel inside the articulation's range",

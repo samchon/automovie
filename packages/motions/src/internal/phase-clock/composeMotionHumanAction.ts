@@ -1,8 +1,8 @@
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmTrajectory,
@@ -25,15 +25,15 @@ import { humanChannelMask } from "../action-channels/humanChannelMask";
 import { humanMaskChannels } from "../action-channels/humanMaskChannels";
 import { prepareHumanChannelMerge } from "../action-channels/prepareHumanChannelMerge";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IComposedHumanActionPlan } from "./IComposedHumanActionPlan";
 import type { IComposedHumanClaim } from "./IComposedHumanClaim";
 import type { IComposedHumanReads } from "./IComposedHumanReads";
 import { prepareHumanPrimitiveHolds } from "./prepareHumanPrimitiveHolds";
 import { prepareHumanPrimitiveReads } from "./prepareHumanPrimitiveReads";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * An action composed of part primitives over a base.
@@ -274,10 +274,12 @@ export function composeMotionHumanAction(
     contact.support.kind === "ground" &&
     (contact.kind === "plant" || contact.kind === "pivot" || contact.kind === "bear")
   ));
-  const weapons: IAutoMovieMotionWeaponPath[] = complete ? [
-    ...(base.weapons ?? []),
-    ...admitted.flatMap((primitive) => primitive.weapons ?? []),
-  ] : [];
+  const weapons: IAutoMovieMotionWeaponPath[] = complete
+    ? [
+        ...(base.weapons ?? []),
+        ...admitted.flatMap((primitive) => primitive.weapons ?? []),
+      ]
+    : [];
 
   // Primitives that move only the head, the arms and the hands leave the
   // root, the trunk and the legs as the base keeps them: still wherever the
@@ -420,7 +422,9 @@ export function composeMotionHumanAction(
     preparePosture: preparedPosture,
     prepareOutgoing: () => preparePosture(provisional, true)(),
   };
-  const warnings = provisional.warnings.length === 0 ? {} : { warnings: provisional.warnings };
+  const warnings = provisional.warnings.length === 0
+    ? {}
+    : { warnings: provisional.warnings };
   return provisional.errors === undefined
     ? { success: true, value: plan, ...warnings }
     : { success: false, value: plan, errors: provisional.errors, ...warnings };
@@ -612,7 +616,10 @@ export function composeMotionHumanAction(
         staged = arm.stage.bind(played);
       } else if (stage === "ready") {
         if (source.ready !== undefined) {
-          const outcome: ReturnType<typeof source.ready> = source.ready(prepareBefore(), base);
+          const outcome: ReturnType<typeof source.ready> = source.ready(
+            prepareBefore(),
+            base,
+          );
           warnings.push(...(outcome.warnings ?? []));
           if (!outcome.success) {
             errors = outcome.errors;

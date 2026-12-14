@@ -6,7 +6,6 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -24,6 +23,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import { UP } from "../reference-frames/UP";
@@ -31,7 +32,6 @@ import type { ICarriedEntry as IPrepareBaseAstrideRideCarriedEntry } from "./pre
 import type { ISite } from "./prepareBaseAstrideRide-operations/ISite";
 import { MIN_OPPOSITION } from "./prepareBaseAstrideRide-operations/MIN_OPPOSITION";
 import { noRigidSite } from "./prepareBaseAstrideRide-operations/noRigidSite";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Carry one seated pose whose soles already meet pegs on its seat's prop.
@@ -62,7 +62,10 @@ export function prepareBaseAstrideRide(
   const subject: string | undefined = props.site.entity;
   if (subject === undefined || subject === context.subject)
     return noRigidSite("site", props.site, context.offset);
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!binding.success) return binding;
   const reader: IHumanPerformancePropMaterialReader = binding.value;
   const prop: IAutoMovieMotionHumanProp = reader.prop;
@@ -83,7 +86,10 @@ export function prepareBaseAstrideRide(
   const left: ReturnType<typeof plant> = plant("left", soleLeft);
   const right: ReturnType<typeof plant> = plant("right", soleRight);
   const warnings: IAutoMovieMotionError[] = [
-    ...(binding.warnings ?? []), ...(site.warnings ?? []), ...(left.warnings ?? []), ...(right.warnings ?? []),
+    ...(binding.warnings ?? []),
+    ...(site.warnings ?? []),
+    ...(left.warnings ?? []),
+    ...(right.warnings ?? []),
   ];
   if (!site.success || !left.success || !right.success)
     return {
@@ -95,7 +101,9 @@ export function prepareBaseAstrideRide(
       ],
     };
   const value: IAutoMovieMotionHumanPreparedPart = entered({
-    opening: AutoMovieEngineRigidTransform.prepareCompose(frame)(site.value.local),
+    opening: AutoMovieEngineRigidTransform.prepareCompose(frame)(
+      site.value.local,
+    ),
     input: { name: "ride.astride", target: props.site },
     contacts: [
       contact("seat", "seat", props.site),

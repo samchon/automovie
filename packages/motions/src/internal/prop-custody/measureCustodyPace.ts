@@ -1,15 +1,15 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyPaced,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Equate Pandolf, Givoni and Goldman's loaded and unloaded metabolic rates.
@@ -43,7 +43,12 @@ export function measureCustodyPace(
       Number.EPSILON,
       "lower",
     ) * mass;
-    return humanValidationFailure(context, [invalid("load", load, 0, limit, "kg")], 0, root);
+    return humanValidationFailure(
+      context,
+      [invalid("load", load, 0, limit, "kg")],
+      0,
+      root,
+    );
   }
   // Rationalizing the positive root avoids cancellation near the load limit.
   const paced: number = (2 * moving) / (slope + Math.sqrt(slope * slope + 6 * moving));
@@ -63,7 +68,13 @@ function invalid(
     kind: "parameter",
     axis,
     value,
-    feasible: { kind: "range", minimum, maximum, unit, ...(open === undefined ? {} : { open }) },
+    feasible: {
+      kind: "range",
+      minimum,
+      maximum,
+      unit,
+      ...(open === undefined ? {} : { open }),
+    },
     reason: `${axis} cannot be ${value} at this walking rate`,
     fix: maximum === null
       ? `give a ${axis} ${open === undefined ? "at or above" : "above"} ${minimum} ${unit}`

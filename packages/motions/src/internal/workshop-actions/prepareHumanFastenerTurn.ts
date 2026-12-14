@@ -20,17 +20,19 @@ export function prepareHumanFastenerTurn(
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [AutoMovieMotionHumanGrip.driveTool(context, {
-      phases,
-      target: fastener,
-      tool: { prop: wrench.entity, site: wrench.site },
-      side,
-      angle,
-      clearance,
-      time: "engaged",
-      holdEnd: "turned",
-      end: "returned",
-    })],
+    parts: [
+      AutoMovieMotionHumanGrip.driveTool(context, {
+        phases,
+        target: fastener,
+        tool: { prop: wrench.entity, site: wrench.site },
+        side,
+        angle,
+        clearance,
+        time: "engaged",
+        holdEnd: "turned",
+        end: "returned",
+      }),
+    ],
     decisive: "turned",
     family: "turnFastener",
   });

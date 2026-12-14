@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
 import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
 import type { Handover } from "./Handover";
@@ -51,8 +51,12 @@ export function prepareSweep(
     );
     const final: boolean = !self.resolving && through === Infinity;
     if (launches.length === 0) {
-      const capture: ReturnType<typeof admitted> | undefined = final ? admitted([]) : undefined;
-      return capture?.success === false ? { ...capture, value: [] } : { success: true, value: [] };
+      const capture: ReturnType<typeof admitted> | undefined = final
+        ? admitted([])
+        : undefined;
+      return capture?.success === false
+        ? { ...capture, value: [] }
+        : { success: true, value: [] };
     }
     const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
       state.grips ?? collectHumanGrips(self, subject, prop);
@@ -81,10 +85,13 @@ export function prepareSweep(
         }
         if (seat !== undefined) {
           const value: IAutoMovieMotionHumanPropFlight.IFlight = flight.value;
-          const seated: IAutoMovieResult<undefined, IAutoMovieMotionError, null> = readHumanValidation(undefined, (): undefined => {
-            seat(value);
-            return undefined;
-          });
+          const seated: IAutoMovieResult<undefined, IAutoMovieMotionError, null> = readHumanValidation(
+            undefined,
+            (): undefined => {
+              seat(value);
+              return undefined;
+            },
+          );
           warnings.push(...(seated.warnings ?? []));
           if (!seated.success) errors.push(...seated.errors);
         }
@@ -94,7 +101,11 @@ export function prepareSweep(
         warnings.push(...(capture.warnings ?? []));
         if (!capture.success) errors.push(...capture.errors);
         else {
-          const returned: ReturnType<typeof humanPropFlightAdmitHandbacks> = humanPropFlightAdmitHandbacks(self, subject, out);
+          const returned: ReturnType<typeof humanPropFlightAdmitHandbacks> = humanPropFlightAdmitHandbacks(
+            self,
+            subject,
+            out,
+          );
           warnings.push(...(returned.warnings ?? []));
           if (!returned.success) errors.push(...returned.errors);
         }

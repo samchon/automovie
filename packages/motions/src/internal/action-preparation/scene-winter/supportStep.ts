@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanSurface,
 } from "@automovie/interface";
 
 import { HumanSupportStep } from "../../carrier-support/HumanSupportStep";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { humanSurfaceSupportStep } from "../../ground-contact/surface-motion/humanSurfaceSupportStep";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { prepareWinterPlan } from "./prepareWinterPlan";
 
 /** Keep a supported walking prefix without the completed transfer cut. */
@@ -17,7 +17,9 @@ export function supportStep(
   if (step.value === null) return noHumanMotionValue(step);
   const prepared: ReturnType<typeof prepareWinterPlan> = prepareWinterPlan(
     context,
-    step.success ? humanSurfaceSupportStep : { ...humanSurfaceSupportStep, interrupts: {} },
+    step.success
+      ? humanSurfaceSupportStep
+      : { ...humanSurfaceSupportStep, interrupts: {} },
     step.value,
   );
   const warnings: readonly IAutoMovieMotionError[] = [

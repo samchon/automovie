@@ -13,9 +13,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "./ILeggedRefusal";
 
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import type { ILeggedRefusal } from "./ILeggedRefusal";
 import type { ILimbKey } from "./ILimbKey";
 import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimb } from "./IPostureLimb";
@@ -26,8 +26,8 @@ import { prepareLeggedArticulationClosure } from "./leggedArticulation-operation
 import { prepareLeggedArticulationProjection } from "./leggedArticulation-operations/prepareLeggedArticulationProjection";
 import { prepareLeggedReachAdjustment } from "./leggedArticulation-operations/prepareLeggedReachAdjustment";
 import { readLeggedArticulationSide } from "./leggedArticulation-operations/readLeggedArticulationSide";
-import { LEGGED_POSE_SOLVER } from "./leggedPose-operations/LEGGED_POSE_SOLVER";
 import { readLeggedAttitudeDegrees } from "./leggedFittedArticulation-operations/readLeggedAttitudeDegrees";
+import { LEGGED_POSE_SOLVER } from "./leggedPose-operations/LEGGED_POSE_SOLVER";
 import { prepareBend } from "./prepareLeggedPostureLimb-operations/prepareBend";
 import { refuseLeggedPosture } from "./refuseLeggedPosture";
 
@@ -72,7 +72,10 @@ export function prepareLeggedPostureLimb<
   }
   const advances: ReturnType<typeof prepareAdvance>[] =
     chain.map(({ rest }) => prepareAdvance(rest));
-  const side: IAutoMovieVector3 | null = readLeggedArticulationSide(chain, advances);
+  const side: IAutoMovieVector3 | null = readLeggedArticulationSide(
+    chain,
+    advances,
+  );
   if (side === null)
     return refuseLeggedPosture(
       "entity.effectors", plant.id, "Give the planted chain a bent rest plane.",
@@ -158,7 +161,9 @@ export function prepareLeggedPostureLimb<
         reached.rotations,
         tip.position,
         tip.rotation,
-        direction === undefined ? undefined : { bend: direction, distal: undefined },
+        direction === undefined
+          ? undefined
+          : { bend: direction, distal: undefined },
       );
       function measure(turns: readonly IAutoMovieQuaternion[]): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> {
         const placed: Partial<Record<Link, IAutoMovieQuaternion>> = {
@@ -175,9 +180,14 @@ export function prepareLeggedPostureLimb<
         return AutoMovieEngineVector3.distance(contact, plant.position);
       }
       const { RIGID, SITE_ATTITUDE } = AutoMovieEngineFilmTolerance;
-      let measured: Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> = measure(rotations);
+      let measured: Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> = measure(
+        rotations,
+      );
       let miss: number = missOf(measured[tipLink]!);
-      let tilt: number = readLeggedAttitudeDegrees(measured[tipLink]!.rotation, plant.rotation);
+      let tilt: number = readLeggedAttitudeDegrees(
+        measured[tipLink]!.rotation,
+        plant.rotation,
+      );
       // The analytic closure and FABRIK can approach a constrained plant
       // from different joint branches. Retain the best admitted displayed
       // contact instead of choosing a seed by FABRIK's position alone.
@@ -187,14 +197,27 @@ export function prepareLeggedPostureLimb<
         base,
         ...(fitted.length === 0 ? [] : [fitted.at(-1)!.rotations]),
       ];
-      const target: IAutoMovieRigidTransform = { position: plant.position, rotation: plant.rotation };
+      const target: IAutoMovieRigidTransform = {
+        position: plant.position,
+        rotation: plant.rotation,
+      };
       for (const candidate of candidates) {
         if (miss <= RIGID && tilt <= SITE_ATTITUDE) break;
-        const placed: IAutoMovieQuaternion[] = adjust(carrier, target, candidate);
+        const placed: IAutoMovieQuaternion[] = adjust(
+          carrier,
+          target,
+          candidate,
+        );
         const actual = measure(placed);
         const position: number = missOf(actual[tipLink]!);
-        const attitude: number = readLeggedAttitudeDegrees(actual[tipLink]!.rotation, plant.rotation);
-        const error: number = Math.max(position / RIGID, attitude / SITE_ATTITUDE);
+        const attitude: number = readLeggedAttitudeDegrees(
+          actual[tipLink]!.rotation,
+          plant.rotation,
+        );
+        const error: number = Math.max(
+          position / RIGID,
+          attitude / SITE_ATTITUDE,
+        );
         if (error >= Math.max(miss / RIGID, tilt / SITE_ATTITUDE)) continue;
         rotations = placed;
         measured = actual;

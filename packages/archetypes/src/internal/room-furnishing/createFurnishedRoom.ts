@@ -31,7 +31,9 @@ import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
 export function createFurnishedRoom(
   params: AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams,
 ): IAutoMovieEnvironmentItem["use"] {
-  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(params);
+  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(
+    params,
+  );
   if (layout.refusals.length !== 0)
     return (context: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult =>
       refuseFurnishRoomLayout(context.id, layout.refusals);

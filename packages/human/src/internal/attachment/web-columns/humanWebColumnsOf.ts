@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanWeb,
   IAutoMovieHumanWebBranch,
   IAutoMovieHumanWebChild,
@@ -17,12 +16,13 @@ import type {
   IAutoMovieHumanWebInput,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
 import { humanSeamHermite } from "../../seam/seam/humanSeamHermite";
-import { prepareHumanWebSection } from "../../shape-curves/web-curve/prepareHumanWebSection";
 import { humanWebCurveSampled } from "../../shape-curves/web-curve/humanWebCurveSampled";
+import { prepareHumanWebSection } from "../../shape-curves/web-curve/prepareHumanWebSection";
 import type { IHumanWebSequenceItem } from "./IHumanWebSequenceItem";
 
 /** Draw every child's columns and count the rows.
@@ -101,7 +101,9 @@ export function humanWebColumnsOf(
     // The section's angle at every phase, unwrapped in the sense phase turns.
     const table: number[] = [];
     for (let k: number = 0; k <= TABLE; k++) {
-      const point: ReturnType<typeof onChild> = onChild((HUMAN_HAND_VECTOR_TWO_PI * k) / TABLE);
+      const point: ReturnType<typeof onChild> = onChild(
+        (HUMAN_HAND_VECTOR_TWO_PI * k) / TABLE,
+      );
       if (point.warnings !== undefined) warnings.push(...point.warnings);
       if (!point.success) return { ...point, warnings };
       const theta: number = angle(point.value);
@@ -114,8 +116,7 @@ export function humanWebColumnsOf(
       let x: number = theta;
       const lo: number = Math.min(table[0]!, table[TABLE]!);
       while (x < lo) x += HUMAN_HAND_VECTOR_TWO_PI;
-      while (x >= lo + HUMAN_HAND_VECTOR_TWO_PI)
-        x -= HUMAN_HAND_VECTOR_TWO_PI;
+      while (x >= lo + HUMAN_HAND_VECTOR_TWO_PI) x -= HUMAN_HAND_VECTOR_TWO_PI;
       let a: number = 0;
       let b: number = TABLE;
       for (let i: number = 0; i < 40 && b - a > 1; i++) {
@@ -262,7 +263,9 @@ export function humanWebColumnsOf(
         s: number,
         vertex?: number,
       ): IAutoMovieResult<IAutoMovieHumanWebColumnPlain, IAutoMovieGeometryError, null> {
-        const tau: number = vertex === undefined ? phaseAt(s) : input.phase.get(vertex)!;
+        const tau: number = vertex === undefined
+          ? phaseAt(s)
+          : input.phase.get(vertex)!;
         const phi: number = phaseOf(
           crestBefore + (s / total) * (crestAfter - crestBefore),
         );
@@ -273,7 +276,8 @@ export function humanWebColumnsOf(
         if (!origin.success) return origin;
         const destination: ReturnType<typeof arrival> = arrival(phi);
         const findings: IAutoMovieGeometryError[] = [
-          ...(origin.warnings ?? []), ...(destination.warnings ?? []),
+          ...(origin.warnings ?? []),
+          ...(destination.warnings ?? []),
         ];
         if (!destination.success) return { ...destination, warnings: findings };
         const value: IAutoMovieHumanWebColumnPlain = {
@@ -339,7 +343,10 @@ export function humanWebColumnsOf(
       if (end.warnings !== undefined) warnings.push(...end.warnings);
       if (!end.success) return { ...end, warnings };
       const q: AutoMovieVector3Tuple = end.value.point;
-      const run: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(q, web.S);
+      const run: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        q,
+        web.S,
+      );
       const flat: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
         run,
         AutoMovieEngineSolidVector.scale(
@@ -347,7 +354,10 @@ export function humanWebColumnsOf(
           AutoMovieEngineSolidVector.dot(run, web.ea),
         ),
       );
-      const toward: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(O, web.S);
+      const toward: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        O,
+        web.S,
+      );
       const eta: AutoMovieVector3Tuple =
         AutoMovieEngineSolidVector.norm(flat) > 1e-3 * web.rho
           ? AutoMovieEngineVector3.normalizeTuple(flat)

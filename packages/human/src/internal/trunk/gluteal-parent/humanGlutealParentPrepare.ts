@@ -1,13 +1,13 @@
 import { AutoMovieEngineLoftViewSource } from "@automovie/engine";
 import type {
-  IAutoMovieLoftViewSource,
   IAutoMovieGeometryError,
-  IAutoMovieViewPart,
+  IAutoMovieLoftViewSource,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanResultContext } from "../../result/humanResultContext";
+import { humanResultFailure } from "../../result/humanResultFailure";
 import type { HumanGlutealParentField } from "./HumanGlutealParentField";
 
 /**
@@ -29,7 +29,6 @@ export function humanGlutealParentPrepare(part: IAutoMovieViewPart): IAutoMovieR
       "an actual prepared direct-fullness source",
       "construction",
     );
-  if (!result.success)
-    return humanResultContext(result, part.name);
+  if (!result.success) return humanResultContext(result, part.name);
   return { success: true, value: { part, source: result.value } };
 }

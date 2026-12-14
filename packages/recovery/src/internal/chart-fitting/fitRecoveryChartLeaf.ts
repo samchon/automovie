@@ -119,7 +119,10 @@ export function fitRecoveryChartLeaf(
         controlIds: patch.controlIds,
       }),
     );
-    const boundary: ReturnType<typeof prepareRecoveryChartLeafBoundary> = prepareRecoveryChartLeafBoundary(input, registry);
+    const boundary: ReturnType<typeof prepareRecoveryChartLeafBoundary> = prepareRecoveryChartLeafBoundary(
+      input,
+      registry,
+    );
     if (!boundary.success) return retainFailure(boundary, round);
     const controls: (Readonly<AutoMovieVector3Tuple> | null)[] = boundary.value;
     let initialControlsMm: Readonly<AutoMovieVector3Tuple>[] | undefined,
@@ -346,9 +349,15 @@ export function fitRecoveryChartLeaf(
       physicalGradientLengthMm: input.physicalGradientLengthMm,
     });
     if (!quadrature.success && previous !== undefined) return retainFailure(quadrature, round);
-    const area: IAutoMovieRecoveryChartAreaObservations.IResult | null = quadrature.success ? quadrature.value : null;
-    const findings: readonly IAutoMovieRecoveryError[] = quadrature.success ? [] : quadrature.errors;
-    const reason: string | null = quadrature.success ? null : findings.map(({ reason: cause }): string => cause).join("\n");
+    const area: IAutoMovieRecoveryChartAreaObservations.IResult | null = quadrature.success
+      ? quadrature.value
+      : null;
+    const findings: readonly IAutoMovieRecoveryError[] = quadrature.success
+      ? []
+      : quadrature.errors;
+    const reason: string | null = quadrature.success
+      ? null
+      : findings.map(({ reason: cause }): string => cause).join("\n");
     const fitted: ReturnType<typeof fitRecoveryChart> = fitRecoveryChart({
       controls,
       patches: patches.map(
@@ -511,7 +520,9 @@ export function fitRecoveryChartLeaf(
             for (const finding of closure.errors) {
               refinementWarnings.push({
                 ...finding,
-                path: finding.path === "$input.maxLeaves" ? "$input.maxPatches" : finding.path,
+                path: finding.path === "$input.maxLeaves"
+                  ? "$input.maxPatches"
+                  : finding.path,
                 severity: "warning",
               });
               joint.diagnostics.push(

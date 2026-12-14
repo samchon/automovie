@@ -1,6 +1,6 @@
+import type { AutoMovieArchetypeArrow } from "../../archery/AutoMovieArchetypeArrow";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeArrow } from "../../archery/AutoMovieArchetypeArrow";
 import { PROJECTILE_ARROW_SOURCE } from "../projectile-geometry/PROJECTILE_ARROW_SOURCE";
 
 /**

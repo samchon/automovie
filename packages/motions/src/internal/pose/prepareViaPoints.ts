@@ -3,11 +3,14 @@ import {
   AutoMovieEngineMotionKeyCurve,
   type IAutoMovieEngineMotionKeyChannelScalar,
 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
-
-import { admitHumanKeyCurve } from "../prepared-tracks/admitHumanKeyCurve";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { admitHumanKeyCurve } from "../prepared-tracks/admitHumanKeyCurve";
 import type { IViaPoints } from "./IViaPoints";
 
 /**
@@ -38,7 +41,8 @@ export function prepareViaPoints(
   );
   type Prepared = AutoMovieEngineMotionKeyChannels.IPrepared<IAutoMovieEngineMotionKeyChannelScalar[]>;
   const result: ReturnType<typeof admitHumanKeyCurve<Prepared>> = admitHumanKeyCurve(
-    AutoMovieEngineMotionKeyChannels.prepare({ times, channels, peak: false }), context,
+    AutoMovieEngineMotionKeyChannels.prepare({ times, channels, peak: false }),
+    context,
   );
   if (!result.success) return result;
   const prepared: Prepared = result.value;
@@ -55,5 +59,8 @@ export function prepareViaPoints(
     )), context,
   );
   if (!reader.success) return withContactWarnings(reader, result);
-  return withContactWarnings({ ...reader, value: { at: reader.value, curves } }, result);
+  return withContactWarnings(
+    { ...reader, value: { at: reader.value, curves } },
+    result,
+  );
 }

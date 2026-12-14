@@ -6,15 +6,16 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSurface,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../../reference-frames/UP";
 import { HEAD_ON as HUMAN_SUPPORT_STEP_PLANTS_HEAD_ON } from "./HEAD_ON";
 import type { IAssigned as IHumanSupportStepPlantsAssigned } from "./IAssigned";
@@ -26,7 +27,6 @@ import { fit as humanSupportStepPlantsFit } from "./fit";
 import { holds as humanSupportStepPlantsHolds } from "./holds";
 import { local as humanSupportStepPlantsLocal } from "./local";
 import { outside } from "./outside";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /*
  * The footprints of a support step (`HumanSupportStep`): which support each of
@@ -304,7 +304,11 @@ export function prepareAssign(
     const byDown = (a: IHumanSupportStepPlantsPlant, b: IHumanSupportStepPlantsPlant): number => a.down - b.down;
     return {
       success: true,
-      value: { left: leftPlants.sort(byDown), right: rightPlants.sort(byDown), contacts },
+      value: {
+        left: leftPlants.sort(byDown),
+        right: rightPlants.sort(byDown),
+        contacts,
+      },
       ...notes,
     };
   };

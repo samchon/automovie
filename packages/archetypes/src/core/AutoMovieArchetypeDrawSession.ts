@@ -1,3 +1,5 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import type { IArchetypeDrawState } from "../internal/seeded-parameters/IArchetypeDrawState";
 import { createArchetypeDrawState } from "../internal/seeded-parameters/createArchetypeDrawState";
 import { drawArchetypeDimensions } from "../internal/seeded-parameters/drawArchetypeDimensions";
@@ -5,7 +7,6 @@ import { recordDerivedArchetypeDimension } from "../internal/seeded-parameters/r
 import { selectArchetypeCatalogueModel } from "../internal/seeded-parameters/selectArchetypeCatalogueModel";
 import { snapshotArchetypeDrawProvenance } from "../internal/seeded-parameters/snapshotArchetypeDrawProvenance";
 import type { AutoMovieArchetypeBandUnit } from "./AutoMovieArchetypeBandUnit";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IAutoMovieArchetypeBand } from "./IAutoMovieArchetypeBand";
 
 /**

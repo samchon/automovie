@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -16,6 +15,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 
 /**
@@ -26,31 +26,40 @@ export function hostageYieldWeapon(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IYield>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { partner, of, prop, armed } = context.params;
-  const grip: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> = AutoMovieMotionHumanMeeting.wait(context, { partner: of, event: "gripped", delay: 0 });
+  const grip: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> = AutoMovieMotionHumanMeeting.wait(
+    context,
+    { partner: of, event: "gripped", delay: 0 },
+  );
   if (!grip.success) return grip;
-  const taken: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> = AutoMovieMotionHumanMeeting.wait(context, { partner: of, event: "taken", delay: 0 });
+  const taken: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> = AutoMovieMotionHumanMeeting.wait(
+    context,
+    { partner: of, event: "taken", delay: 0 },
+  );
   if (!taken.success) return taken;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"waiting" | "gripped" | "opening">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      {
-        name: "waiting",
-        length: {
-          type: "at",
-          time: grip.value,
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"waiting" | "gripped" | "opening">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        {
+          name: "waiting",
+          length: {
+            type: "at",
+            time: grip.value,
+          },
+          still: true,
+          event: false,
         },
-        still: true,
-        event: false,
-      },
-      {
-        name: "gripped",
-        length: {
-          type: "at",
-          time: taken.value,
+        {
+          name: "gripped",
+          length: {
+            type: "at",
+            time: taken.value,
+          },
         },
-      },
-      { name: "opening", length: 0.4, event: false },
-    ],
-  });
+        { name: "opening", length: 0.4, event: false },
+      ],
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "waiting" | "gripped" | "opening" | "end"> = clock.value;
   // `AutoMovieMotionHumanBase.entered` leaves a holding arm to custody, and
@@ -64,7 +73,9 @@ export function hostageYieldWeapon(
   const heldTracks: IAutoMovieMotionHumanPreparedJoint[] = [];
   if (context.entry.holds[armedSide] !== undefined) {
     for (const joint of context.entry.pose.joints) {
-      const channel: AutoMovieMotionHumanChannel = motionHumanChannel(joint.bone);
+      const channel: AutoMovieMotionHumanChannel = motionHumanChannel(
+        joint.bone,
+      );
       if (channel !== armChannel && channel !== handChannel) continue;
       const trackEnd: number = channel === handChannel ? opening : phases.end;
       if (trackEnd <= 0) continue;

@@ -1,18 +1,18 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanTrace,
-  IAutoMovieVector3,
-  IAutoMovieMotionError,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import { humanTraceLimits } from "../trace-placement/humanTraceLimits";
 import type { IHumanTracePathTimed } from "../trace-timing/IHumanTracePathTimed";
 import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
 import { humanTracePathLength } from "../trace-timing/humanTracePathLength";
 import { humanTracePathTime } from "../trace-timing/humanTracePathTime";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * How many seconds a path takes, for sizing the phase {@link along} or a
@@ -45,5 +45,8 @@ export function traceLength(
     humanTraceLimits(context).limit,
     readHumanNumericDefault(context, "contact.touch").value,
   );
-  return { success: true, value: Math.max(humanTracePathLength(points) / props.speed, timed.end) };
+  return {
+    success: true,
+    value: Math.max(humanTracePathLength(points) / props.speed, timed.end),
+  };
 }

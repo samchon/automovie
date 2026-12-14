@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { modifiers as humanEffortModifiers } from "../human-effort/human-effort/modifiers";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IMotionMannerVariationAxes } from "./IMotionMannerVariationAxes";
 import { MOTION_MANNER_BOUNDS } from "./MOTION_MANNER_BOUNDS";
 import { MOTION_MANNER_HOLD } from "./MOTION_MANNER_HOLD";
 import { readMotionMannerOffset } from "./readMotionMannerOffset";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * The modifiers of a manner.
@@ -51,7 +51,10 @@ export function resolveMotionManner(
     if (value === undefined) continue;
     const admitted: ReturnType<typeof admitHumanNumericRange> =
       admitHumanNumericRange(`manner.${name}`, value, {
-        kind: "range", minimum: 0, maximum, unit: "",
+        kind: "range",
+        minimum: 0,
+        maximum,
+        unit: "",
         ...(open === undefined ? {} : { open }),
       });
     if (!admitted.success) return admitted;

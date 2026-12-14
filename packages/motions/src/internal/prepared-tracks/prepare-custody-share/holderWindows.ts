@@ -7,9 +7,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IShareHolder } from "./IShareHolder";
 import type { IShareKey } from "./IShareKey";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Resolve shared windows and require continuous coverage of the path. */
 export function holderWindows<Instant extends string>(

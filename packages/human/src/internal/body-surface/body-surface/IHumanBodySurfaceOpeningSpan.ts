@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanApertureSpan, IAutoMovieHumanBodyApertures } from "@automovie/interface";
+import type {
+  IAutoMovieHumanApertureSpan,
+  IAutoMovieHumanBodyApertures,
+} from "@automovie/interface";
 
 /** A prepared opening with its admitted span on the body. */
 export interface IHumanBodySurfaceOpeningSpan {

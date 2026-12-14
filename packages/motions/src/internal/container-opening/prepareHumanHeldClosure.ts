@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -13,6 +12,7 @@ import {
 import type {
   AutoMovieMotionHumanUtensilTasks,
 } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Guide a held lid or cap while maintaining the container's support. */
 export function prepareHumanHeldClosure(
@@ -34,29 +34,32 @@ export function prepareHumanHeldClosure(
     });
   if (!timed.success) return timed;
   const phases: Clock = timed.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.prepareCarry(context, {
-        phases,
-        prop: vessel,
-        sides: [steady],
-        start: "start",
-        end: "end",
-      }),
-      AutoMovieMotionHumanCustody.move(context, {
-        phases,
-        prop: closure,
-        lead: side,
-        frame,
-        path: [
-          { time: "loosened", pose: loosened },
-          { time: "opened", pose: lifted },
-        ],
-      }),
-    ],
-    decisive: "opened",
-    family,
-  }), timed);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanCustody.prepareCarry(context, {
+          phases,
+          prop: vessel,
+          sides: [steady],
+          start: "start",
+          end: "end",
+        }),
+        AutoMovieMotionHumanCustody.move(context, {
+          phases,
+          prop: closure,
+          lead: side,
+          frame,
+          path: [
+            { time: "loosened", pose: loosened },
+            { time: "opened", pose: lifted },
+          ],
+        }),
+      ],
+      decisive: "opened",
+      family,
+    }),
+    timed,
+  );
 }

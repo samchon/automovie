@@ -1,13 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanHand,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IStraightDigit } from "./IStraightDigit";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IStraightDigit } from "./IStraightDigit";
 
 /** Bind the wrist calculation to the digits present in the turned hand. */
 export function pressWristReader(
@@ -42,17 +42,20 @@ export function pressWristReader(
       digit.length -
       drop * slope -
       Math.sqrt(Math.max(0, digit.length * digit.length - tangentSquared));
-    return { success: true, value: AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.addScaled(
+    return {
+      success: true,
+      value: AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.addScaled(
-          press.point,
-          press.normal,
-          props.hover,
+          AutoMovieEngineVector3.addScaled(
+            press.point,
+            press.normal,
+            props.hover,
+          ),
+          digit.along,
+          advance,
         ),
-        digit.along,
-        advance,
+        digit.surface,
       ),
-      digit.surface,
-    ) };
+    };
   };
 }

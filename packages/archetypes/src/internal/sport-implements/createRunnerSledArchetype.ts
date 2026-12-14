@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRunnerSled } from "../../sport/AutoMovieArchetypeRunnerSled";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { RUNNER_SLED_BAR } from "./RUNNER_SLED_BAR";
 import { RUNNER_SLED_DECK } from "./RUNNER_SLED_DECK";
 import { RUNNER_SLED_INSET } from "./RUNNER_SLED_INSET";
@@ -15,8 +17,6 @@ import { RUNNER_SLED_RUNNER } from "./RUNNER_SLED_RUNNER";
 import { RUNNER_SLED_RUNNER_HEIGHT } from "./RUNNER_SLED_RUNNER_HEIGHT";
 import { RUNNER_SLED_SEAT } from "./RUNNER_SLED_SEAT";
 import { RUNNER_SLED_UNITS } from "./RUNNER_SLED_UNITS";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A steel-runner sled: a birch deck on two runners, with a steering bar ahead

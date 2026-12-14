@@ -1,15 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInsect } from "../../animals/AutoMovieArchetypeInsect";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { INSECT_BANDS } from "./INSECT_BANDS";
 import { INSECT_UNITS } from "./INSECT_UNITS";
 
@@ -50,25 +50,39 @@ export function createInsect(
   // The head at the front of the length, the thorax behind it and the
   // abdomen tapering to the sting at the back of the length.
   const head: number = HEAD * length;
-  builder.ball("head", head, AutoMovieEngineVector3.create(0, axis, length / 2 - head), {
-    color: DARK,
-  });
+  builder.ball(
+    "head",
+    head,
+    AutoMovieEngineVector3.create(0, axis, length / 2 - head),
+    {
+      color: DARK,
+    },
+  );
   const thorax: number = THORAX * length;
   const middle: number = THORAX_AT * length;
-  builder.ball("thorax", thorax, AutoMovieEngineVector3.create(0, axis, middle), {
-    color: DARK,
-  });
+  builder.ball(
+    "thorax",
+    thorax,
+    AutoMovieEngineVector3.create(0, axis, middle),
+    {
+      color: DARK,
+    },
+  );
   builder.convex(
     "abdomen",
-    ABDOMEN_RINGS.flatMap(([z, radius]: readonly [number, number]): IAutoMovieVector3[] =>
-      Array.from({ length: 8 }, (_: unknown, j: number): IAutoMovieVector3 => {
-        const angle: number = (j * Math.PI) / 4;
-        return AutoMovieEngineVector3.create(
-          radius * length * Math.cos(angle),
-          axis + radius * length * Math.sin(angle),
-          z * length,
-        );
-      }),
+    ABDOMEN_RINGS.flatMap(
+      ([z, radius]: readonly [number, number]): IAutoMovieVector3[] =>
+        Array.from(
+          { length: 8 },
+          (_: unknown, j: number): IAutoMovieVector3 => {
+            const angle: number = (j * Math.PI) / 4;
+            return AutoMovieEngineVector3.create(
+              radius * length * Math.cos(angle),
+              axis + radius * length * Math.sin(angle),
+              z * length,
+            );
+          },
+        ),
     ),
     undefined,
     { color: AMBER },
@@ -202,9 +216,8 @@ function plate(
   thickness: number,
 ): IAutoMovieVector3[] {
   return [0, -thickness].flatMap((down: number): IAutoMovieVector3[] =>
-    outline.map(
-      ([span, ahead]: readonly [number, number]): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.create(rootX + out * span, y + down, rootZ + ahead),
+    outline.map(([span, ahead]: readonly [number, number]): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.create(rootX + out * span, y + down, rootZ + ahead),
     ),
   );
 }

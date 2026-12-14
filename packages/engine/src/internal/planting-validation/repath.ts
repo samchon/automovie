@@ -11,5 +11,7 @@ export function repath(
   path: string,
   validation: IAutoMovieConstraintValidation,
 ): void {
-  appendNested(out, validation, (source: string): string => source.replace("$input", path));
+  appendNested(out, validation, (source: string): string =>
+    source.replace("$input", path),
+  );
 }

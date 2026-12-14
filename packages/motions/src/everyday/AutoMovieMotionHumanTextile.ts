@@ -134,11 +134,16 @@ export namespace AutoMovieMotionHumanTextile {
    * @mechanics delegated
    */
   export function shakeSheet(context: IAutoMovieMotionHumanActionContext<IShake>): ReturnType<typeof prepareHumanTextileCourse> {
-    return prepareHumanTextileCourse(context, "panel", [
-      { name: "opened", ...context.params.open },
-      { name: "snapped", ...context.params.snap },
-      { name: "caught", ...context.params.catch },
-    ], "snapped");
+    return prepareHumanTextileCourse(
+      context,
+      "panel",
+      [
+        { name: "opened", ...context.params.open },
+        { name: "snapped", ...context.params.snap },
+        { name: "caught", ...context.params.catch },
+      ],
+      "snapped",
+    );
   }
 
   /**
@@ -148,7 +153,9 @@ export namespace AutoMovieMotionHumanTextile {
    * @mechanics delegated
    */
   export function pullRope(context: IAutoMovieMotionHumanActionContext<IPull>): ReturnType<typeof prepareHumanTextileCourse> {
-    return prepareHumanTextileCourse(context, "cord", [{ name: "pulled", ...context.params.pull }]);
+    return prepareHumanTextileCourse(context, "cord", [
+      { name: "pulled", ...context.params.pull },
+    ]);
   }
 
   /**

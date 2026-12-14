@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanSharedCarry,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -18,6 +18,9 @@ export function prepareCopySharedFrame(
       1e-8
     )
       return sharedCarryFailure(episode, "supply a unit rotation", t, { ...position });
-    return { success: true, value: { position: { ...position }, rotation: { ...rotation } } };
+    return {
+      success: true,
+      value: { position: { ...position }, rotation: { ...rotation } },
+    };
   };
 }

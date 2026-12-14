@@ -6,13 +6,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindowGround,
@@ -23,6 +22,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -34,10 +34,11 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanMaterialContactFloorBones } from "../material-contact/geometry/prepareHumanMaterialContactFloorBones";
-import { UP } from "../reference-frames/UP";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { UP } from "../reference-frames/UP";
 import { humanBeneathPosed } from "../reference-frames/humanBeneathPosed";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IOneFootRoll } from "./IOneFootRoll";
@@ -52,7 +53,6 @@ import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { prepareOneFootLandingCourse } from "./prepareOneFootLandingCourse";
 import { prepareOneFootPushCourse } from "./prepareOneFootPushCourse";
 import { prepareOneFootRocker } from "./prepareOneFootRocker";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Prepare a single displayed support through absorption or ball-pivot push. */
 export function prepareHumanFlightOneFootSupport(
@@ -78,7 +78,11 @@ export function prepareHumanFlightOneFootSupport(
   for (const [axis, value, minimum, maximum, unit, open] of ranges) {
     if (value === undefined) continue;
     const admitted = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum, maximum, unit, ...(open === undefined ? {} : { open }),
+      kind: "range",
+      minimum,
+      maximum,
+      unit,
+      ...(open === undefined ? {} : { open }),
     });
     if (!admitted.success) return admitted;
   }
@@ -93,7 +97,11 @@ export function prepareHumanFlightOneFootSupport(
   const v0: IAutoMovieVector3 = incoming?.motion?.((pose: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => pose.root) ?? entry.velocity.linear;
   if (!takeoff) {
     const descending = admitHumanNumericRange("incoming descent", -v0.y, {
-      kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum",
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m/s",
+      open: "minimum",
     });
     if (!descending.success) return withContactWarnings(descending, arrivedAt);
   }
@@ -179,8 +187,16 @@ export function prepareHumanFlightOneFootSupport(
   const rocker: ((weight: number) => IOneFootRoll) | undefined = props.type === "landing"
     ? undefined
     : prepareOneFootRocker(
-        body, side, flat, fixedBall!, angles, props.heel,
-        Math.max(0, prepareHumanMaterialContactFloorBones(body, [toes])(shown, fixedBall!.y)?.clearance ?? Infinity),
+        body,
+        side,
+        flat,
+        fixedBall!,
+        angles,
+        props.heel,
+        Math.max(
+          0,
+          prepareHumanMaterialContactFloorBones(body, [toes])(shown, fixedBall!.y)?.clearance ?? Infinity,
+        ),
       );
   const hip: IAutoMovieVector3 | undefined = props.type === "rebound" ||
     (props.type === "landing" && props.depth === undefined)
@@ -190,13 +206,14 @@ export function prepareHumanFlightOneFootSupport(
     ? props.depth
     : props.depth === undefined
       ? 0.12 * body.measure.hipHeight
-      : prepareHumanPostureShort(body)(props.depth)(
-          hip!,
-          flat.ankle,
-        );
+      : prepareHumanPostureShort(body)(props.depth)(hip!, flat.ankle);
   if (props.type !== "rebound") {
     const compression = admitHumanNumericRange("depth", depth, {
-      kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum",
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m",
+      open: "minimum",
     });
     if (!compression.success) return withContactWarnings(compression, arrivedAt);
   }
@@ -250,7 +267,10 @@ export function prepareHumanFlightOneFootSupport(
   const past: IAutoMovieMotionHumanPosture = end === clockEnd ? exit : posture;
   let terminal: IAutoMoviePose | undefined;
   let compressed: IAutoMovieResolvedBones | undefined;
-  const warnings: IAutoMovieMotionError[] = [...(arrivedAt?.warnings ?? []), ...(prepared.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(arrivedAt?.warnings ?? []),
+    ...(prepared.warnings ?? []),
+  ];
   for (const time of [start, course.bottom, end]) {
     const fitted: IAutoMovieResult<ReturnType<typeof resolve>, IAutoMovieMotionError, null> =
       readHumanValidation(
@@ -269,10 +289,7 @@ export function prepareHumanFlightOneFootSupport(
     const socket: AutoMovieHumanoidSocket = pivot ? ballSocket : soleSocket;
     const fixed: IAutoMovieVector3 = pivot ? fixedBall! : fixedSole;
     const bearing = point(displayed, socket);
-    const error: number = AutoMovieEngineVector3.distance(
-      bearing,
-      fixed,
-    );
+    const error: number = AutoMovieEngineVector3.distance(bearing, fixed);
     if (error > AutoMovieEngineFilmTolerance.SITE)
       return withContactWarnings(oneFootReachRefusal(socket, error, "the fitted support must keep its displayed contact", context.offset + time, bearing), { warnings });
     const toePoint = point(displayed, toeSocket);

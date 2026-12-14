@@ -54,7 +54,10 @@ export function writeProductionModulePage(
     try {
       remove();
     } catch (cleanup) {
-      throw new AggregateError([cause, cleanup], "Failed to write and remove the production page");
+      throw new AggregateError(
+        [cause, cleanup],
+        "Failed to write and remove the production page",
+      );
     }
     throw cause;
   }

@@ -16,10 +16,12 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
-const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+  { x: 1, y: 0, z: 0 },
+);
 const faceCosine: number = Math.cos(
   (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
 );
@@ -29,7 +31,10 @@ export function handPalmSupport(
   context: IAutoMovieMotionHumanActionContext,
   { target, normal }: IAutoMovieMotionHumanHand.IPalmSupport,
 ): IAutoMovieResult<IAutoMovieMotionHumanHand.IPalmSupportFace, IAutoMovieMotionError, null> {
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, target.entity);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    target.entity,
+  );
   if (!bound.success) return bound;
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const site: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
@@ -52,7 +57,10 @@ export function handPalmSupport(
       return withContactWarnings(refuse("the face has no positive material width and depth", placed.position), sampled);
     if (!(outward.y >= faceCosine))
       return withContactWarnings(refuse("the face's outward normal does not oppose the pressure", placed.position), sampled);
-    return withContactWarnings({ success: true, value: { target, width } }, sampled);
+    return withContactWarnings(
+      { success: true, value: { target, width } },
+      sampled,
+    );
   }
   if (
     (site.kind !== "handle" && site.kind !== "bar") ||
@@ -74,31 +82,41 @@ export function handPalmSupport(
   });
   if (!(AutoMovieEngineVector3.dot(radial, outward) >= faceCosine))
     return withContactWarnings(refuse("the round wall cannot oppose pressure along the handle axis", placed.position), sampled);
-  return withContactWarnings<ReturnType<typeof handPalmSupport>>({
-    success: true,
-    value: {
-      target: {
-        type: "offset",
-        of: target,
-        transform: {
-          position: AutoMovieEngineVector3.scale(radial, radius),
-          rotation: turn((Math.atan2(radial.z, radial.y) * 180) / Math.PI),
+  return withContactWarnings<ReturnType<typeof handPalmSupport>>(
+    {
+      success: true,
+      value: {
+        target: {
+          type: "offset",
+          of: target,
+          transform: {
+            position: AutoMovieEngineVector3.scale(radial, radius),
+            rotation: turn((Math.atan2(radial.z, radial.y) * 180) / Math.PI),
+          },
         },
+        width: Math.min(2 * radius, site.length ?? Infinity),
       },
-      width: Math.min(2 * radius, site.length ?? Infinity),
     },
-  }, sampled);
+    sampled,
+  );
 
   function refuse(
     reason: string,
     point?: IAutoMovieVector3,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return humanValidationFailure(context, [{
-      kind: "affordance",
-      axis: "target",
-      value: target,
-      reason,
-      fix: "name a sized material face or round handle facing the pressure",
-    }], 0, point);
+    return humanValidationFailure(
+      context,
+      [
+        {
+          kind: "affordance",
+          axis: "target",
+          value: target,
+          reason,
+          fix: "name a sized material face or round handle facing the pressure",
+        },
+      ],
+      0,
+      point,
+    );
   }
 }

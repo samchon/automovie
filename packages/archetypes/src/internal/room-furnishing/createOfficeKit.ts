@@ -42,7 +42,10 @@ export function createOfficeKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IOfficeKitParams,
 ): IAutoMovieEnvironmentItem["use"] {
   const desks: number = params.desks;
-  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(params, { count: desks, capacity: "desks" });
+  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(
+    params,
+    { count: desks, capacity: "desks" },
+  );
   const approach: number = ROOM_CLEARANCES.clearFloor.width!;
   return (
     context: IAutoMovieEnvironmentModule.IContext,
@@ -53,22 +56,18 @@ export function createOfficeKit(
     function draw(role: string): number | undefined {
       return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
     }
-    const desk: IAutoMovieModel = requireStockArchetype(createTableArchetype(
-      { kind: "desk" },
-      draw("desk"),
-    ));
-    const chair: IAutoMovieModel = requireStockArchetype(createSeat(
-      { kind: "office" },
-      draw("chair"),
-    ));
-    const filing: IAutoMovieModel = requireStockArchetype(createDrawerUnitArchetype(
-      { kind: "filingCabinet" },
-      draw("filing"),
-    ));
-    const bookcase: IAutoMovieModel = requireStockArchetype(createBookcaseArchetype(
-      {},
-      draw("bookcase"),
-    ));
+    const desk: IAutoMovieModel = requireStockArchetype(
+      createTableArchetype({ kind: "desk" }, draw("desk")),
+    );
+    const chair: IAutoMovieModel = requireStockArchetype(
+      createSeat({ kind: "office" }, draw("chair")),
+    );
+    const filing: IAutoMovieModel = requireStockArchetype(
+      createDrawerUnitArchetype({ kind: "filingCabinet" }, draw("filing")),
+    );
+    const bookcase: IAutoMovieModel = requireStockArchetype(
+      createBookcaseArchetype({}, draw("bookcase")),
+    );
     const deskBox: IAutoMoviePropBox = measureFurnishRoom(desk);
     const chairBox: IAutoMoviePropBox = measureFurnishRoom(chair);
     const filingBox: IAutoMoviePropBox = measureFurnishRoom(filing);

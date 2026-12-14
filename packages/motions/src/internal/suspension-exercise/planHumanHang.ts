@@ -1,13 +1,13 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,9 +30,6 @@ import { frictionalHang } from "./frictionalHang";
 import { hangStagedAt } from "./hangStagedAt";
 import { prepareHangParentRead } from "./prepareHangParentRead";
 import { stanceHangHolds } from "./stanceHangHolds";
-
-type IHangResult = IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null>;
-type ISupportResult = ReturnType<typeof planSupport>;
 
 /**
  * A hang's plan: its stances' holds staged by name and solved by the support
@@ -60,7 +57,9 @@ export function planHumanHang(
     typeof fixedStations === "object" ? fixedStations : undefined;
   const ordinary: boolean = stationaryHandWaypoints === undefined && !fixedStations;
   const paired: IHangParentRead | undefined =
-    ordinary && props.braced !== true ? prepareHangParentRead(context, props.stances) : undefined;
+    ordinary && props.braced !== true
+      ? prepareHangParentRead(context, props.stances)
+      : undefined;
   let planned: IAutoMovieResult<ISupportResult, IAutoMovieMotionError, null>;
   try {
     planned = readHumanValidation(context, prepare);
@@ -72,20 +71,36 @@ export function planHumanHang(
   const action: IAutoMovieMotionHumanActionPlan | null = supported.value;
   if (action === null) return noHumanMotionValue(supported);
   const measured: IAutoMovieResult<ReturnType<typeof frictionalHang>, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): ReturnType<typeof frictionalHang> => frictionalHang(context, props, action));
-  const checked: ReturnType<typeof frictionalHang> = measured.success ? measured.value : measured;
-  const warnings: IAutoMovieMotionError[] = [...(supported.warnings ?? []), ...(checked.warnings ?? [])];
-  const notices: Pick<IHangResult, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    readHumanValidation(context, (): ReturnType<typeof frictionalHang> =>
+      frictionalHang(context, props, action),
+    );
+  const checked: ReturnType<typeof frictionalHang> = measured.success
+    ? measured.value
+    : measured;
+  const warnings: IAutoMovieMotionError[] = [
+    ...(supported.warnings ?? []),
+    ...(checked.warnings ?? []),
+  ];
+  const notices: Pick<IHangResult, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (supported.success) return { ...checked, ...notices };
   if (checked.success) return { ...supported, value: checked.value, ...notices };
-  return { ...supported, value: checked.value, errors: [...supported.errors, ...checked.errors], ...notices };
+  return {
+    ...supported,
+    value: checked.value,
+    errors: [...supported.errors, ...checked.errors],
+    ...notices,
+  };
 
   function prepare(): ISupportResult {
     const positioned: ReturnType<typeof stanceHangHolds> =
       stanceHangHolds(paired?.context ?? context, props, opening);
     if (!positioned.success) return positioned;
     const { stances, staged: places, end }: IHangStanced = positioned.value;
-    const observations: IAutoMovieMotionError[] = [...(positioned.warnings ?? [])];
+    const observations: IAutoMovieMotionError[] = [
+      ...(positioned.warnings ?? []),
+    ];
     const fixed: Map<IHangStaged, IAutoMovieRigidTransform> = new Map();
     if (!ordinary)
       for (const place of places) {
@@ -181,6 +196,12 @@ export function planHumanHang(
             : stances,
       },
     };
-    return withContactWarnings(planSupport(support, trajectory, props.braced === true), { warnings: observations });
+    return withContactWarnings(
+      planSupport(support, trajectory, props.braced === true),
+      { warnings: observations },
+    );
   }
 }
+type IHangResult = IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null>;
+
+type ISupportResult = ReturnType<typeof planSupport>;

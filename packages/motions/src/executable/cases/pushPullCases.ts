@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeFrame, AutoMovieArchetypeSled } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeSled,
+} from "@automovie/archetypes";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -28,9 +31,6 @@ const sled = "sled";
 const sides = ["left", "right"] as const;
 const radius = AutoMovieArchetypeSled.POLE / 2;
 const identity = AutoMovieEngineQuaternion.identity();
-const duration = 1.5;
-const travel = 1.4;
-
 /** Load transport and open-palm pressure on the same two-post apparatus. */
 export function* pushPullCases(
   bodies: readonly string[] = ["m-average"],
@@ -49,6 +49,9 @@ export function* pushPullCases(
     }
   }
 }
+const duration = 1.5;
+
+const travel = 1.4;
 
 type Row = IAutoMovieMotionHumanPushPull.Way | "press";
 
@@ -61,7 +64,12 @@ function capture(
   const params: IAutoMovieMotionHumanPushPull.IParams =
     row === "press"
       ? { prop: sled, way: "push", load: "light", moves: false, duration }
-      : { prop: sled, way: row, load: "light", to: { x: 0, y: 0, z: row === "pull" ? -travel : travel } };
+      : {
+          prop: sled,
+          way: row,
+          load: "light",
+          to: { x: 0, y: 0, z: row === "pull" ? -travel : travel },
+        };
   const performance: IAutoMovieMotionHumanPerformance.IView = FamilyCaseKit.perform(
     "push-pull",
     [{ subject, body: who.body }],
@@ -185,12 +193,14 @@ function capture(
     const direction: number = row === "pull" ? -1 : 1;
     const atStart = posture(start);
     const atStop = posture(release);
-    checks.push(everydayVerdicts.within(
-      "the travelling body reaches the authored destination",
-      Math.abs(atStop.root.z - atStart.root.z - direction * travel),
-      slipTolerance,
-      "mm",
-    ));
+    checks.push(
+      everydayVerdicts.within(
+        "the travelling body reaches the authored destination",
+        Math.abs(atStop.root.z - atStart.root.z - direction * travel),
+        slipTolerance,
+        "mm",
+      ),
+    );
     checks.push(TouchVerdicts.within(
       "the sled retains its fore-aft offset to the body",
       (t): number => Math.abs(readProp(t).position.z - posture(t).root.z -
@@ -201,7 +211,10 @@ function capture(
   }
   return {
     name,
-    times: FamilyCaseKit.times(performance, 0.3, [[start, cue], [release, "release"]]),
+    times: FamilyCaseKit.times(performance, 0.3, [
+      [start, cue],
+      [release, "release"],
+    ]),
     performers: [FamilyCaseKit.figure(performance, who.man)],
     solids: [FamilyCaseKit.solid(performance, prop, 0x59646e)],
     verdicts: checks,

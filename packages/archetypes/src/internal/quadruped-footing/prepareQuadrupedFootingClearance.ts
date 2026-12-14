@@ -43,9 +43,13 @@ export function prepareQuadrupedFootingClearance(
       ...frameQuadrupedFootingPlane(plane),
     }),
   );
-  const display: ReturnType<typeof equineBreathingDisplay> = equineBreathingDisplay(source);
+  const display: ReturnType<typeof equineBreathingDisplay> = equineBreathingDisplay(
+    source,
+  );
   const floors: readonly QuadrupedRestFloorPartFloor[] = preparePoseQuadrupedRestFloor(
-    source, source.parts, display,
+    source,
+    source.parts,
+    display,
   );
   return (model: Pick<IQuadrupedFootingSource, "parts" | "convexCells">, placement: IAutoMovieTransform): number => {
     let lift: number = 0;

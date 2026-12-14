@@ -1,5 +1,8 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
-import type { IAutoMovieInspectionDiagnostics, IAutoMovieSceneCollision } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieSceneCollision,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
@@ -127,7 +130,9 @@ export function inspectFilmProduction(
       });
     return sample.place === undefined || props.fps === undefined
       ? resolved
-      : resolved.map((layer) => layer.sweeps === undefined ? { ...layer, sweeps: [] } : layer);
+      : resolved.map((layer) =>
+          layer.sweeps === undefined ? { ...layer, sweeps: [] } : layer,
+        );
   }
   const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
     layersAt(sample.time.filmTime);

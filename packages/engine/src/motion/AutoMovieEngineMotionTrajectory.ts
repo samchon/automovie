@@ -1,5 +1,6 @@
 import type {
   IAutoMovieClassifyLocomoteGroundDisplacement,
+  IAutoMovieError,
   IAutoMovieFollowPathMotion,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotion,
@@ -8,7 +9,6 @@ import type {
   IAutoMoviePathLocomotion,
   IAutoMovieQuaternion,
   IAutoMovieResult,
-  IAutoMovieError,
   IAutoMovieSpeedProfile,
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieTrajectoryIntegrationError,

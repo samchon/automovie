@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanFlight, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { JUMP_PUSH_DESCENT } from "../jump/JUMP_PUSH_DESCENT";
 import { JUMP_PUSH_SPEED_LIMIT } from "../jump/JUMP_PUSH_SPEED_LIMIT";

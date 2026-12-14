@@ -5,9 +5,9 @@ import { measureOvalCourse } from "../internal/course-geometry/measureOvalCourse
 import { placeOnOvalCourse } from "../internal/course-geometry/placeOnOvalCourse";
 import { sampleOvalLaneOvalCourse } from "../internal/course-geometry/sampleOvalLaneOvalCourse";
 import { sampleOvalRailOvalCourse } from "../internal/course-geometry/sampleOvalRailOvalCourse";
+import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import type { AutoMovieArchetypeManoeuvre } from "./AutoMovieArchetypeManoeuvre";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 
 /**
  * An oval racecourse run counter-clockwise with the inner rail on the runners'

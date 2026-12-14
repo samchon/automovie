@@ -1,9 +1,9 @@
 import {
+  type IAutoMovieConstraintValidation,
   type IAutoMovieLowerSoftFurnishing,
   type IAutoMovieSoftFurnishing,
   type IAutoMovieSoftFurnishingFrame,
   type IAutoMovieValidateSoftFurnishings,
-  type IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { prepareLowerSoftFurnishing as prepareLowerSoftFurnishingInternal } from "../internal/soft-furnishing/prepareLowerSoftFurnishing";

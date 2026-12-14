@@ -33,8 +33,14 @@ export function prepareRelativeReferenceFrame(
         value: null,
         errors: [...(of.success ? [] : of.errors), ...(relative.success ? [] : relative.errors)],
       }, of, relative);
-    return withContactWarnings({
-      ...relative, value: AutoMovieEngineRigidTransform.prepareRelative(relative.value)(of.value),
-    }, of);
+    return withContactWarnings(
+      {
+        ...relative,
+        value: AutoMovieEngineRigidTransform.prepareRelative(relative.value)(
+          of.value,
+        ),
+      },
+      of,
+    );
   };
 }

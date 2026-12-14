@@ -3,9 +3,9 @@ import type {
   IAutoMovieLoftCoefficientSource,
 } from "@automovie/interface";
 
+import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { controls } from "../engineLoftCoefficientSource/controls";
 import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
-import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import type { Pick } from "./Pick";
 import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
 import { sectionArrays } from "./sectionArrays";

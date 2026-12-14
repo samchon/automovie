@@ -1,9 +1,9 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanApertureSeam,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanLoftAperture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanApertureSeamDrawn } from "../internal/root-attachment/aperture-seam/humanApertureSeamDrawn";

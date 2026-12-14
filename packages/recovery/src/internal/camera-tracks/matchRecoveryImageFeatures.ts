@@ -20,7 +20,10 @@ export function matchRecoveryImageFeatures(
   ratio: number,
   maxPairs: number,
   path: string = "$input.maxPairs",
-  pairs: number = countRecoveryImageDescriptorComparisons(first.length, second.length),
+  pairs: number = countRecoveryImageDescriptorComparisons(
+    first.length,
+    second.length,
+  ),
 ): IAutoMovieResult<IAutoMovieRecoveryImageFeaturesMatching.IResult, IAutoMovieRecoveryError.ICameraBudget, null> {
   if (pairs > maxPairs)
     return refuseRecoveryCameraBudget(path, pairs, maxPairs, "camera-matches: descriptor pair budget exhausted");

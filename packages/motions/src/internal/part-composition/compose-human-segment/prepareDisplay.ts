@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
@@ -11,7 +12,6 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
-  IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
@@ -553,7 +553,12 @@ export function prepareDisplay(
     ];
     const admission: IAutoMovieResult<null, IAutoMovieMotionError> = errors.length === 0
       ? { success: true, value: null, warnings }
-      : { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+      : {
+          success: false,
+          value: null,
+          errors,
+          ...(warnings.length === 0 ? {} : { warnings }),
+        };
     return { ...fits, admission };
   }
 }

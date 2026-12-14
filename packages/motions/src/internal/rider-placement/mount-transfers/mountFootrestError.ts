@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionError } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionError,
+} from "@automovie/interface";
 
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
@@ -9,7 +12,9 @@ export function mountFootrestError(
   reason: string,
   side?: AutoMovieHumanSide,
 ): IAutoMovieMotionError {
-  const site: IPrepareMountMaterialSeatContext["seat"] | IPrepareMountMaterialSeatContext["treads"][AutoMovieHumanSide] = side === undefined ? support.seat : support.treads[side];
+  const site: IPrepareMountMaterialSeatContext["seat"] | IPrepareMountMaterialSeatContext["treads"][AutoMovieHumanSide] = side === undefined
+    ? support.seat
+    : support.treads[side];
   return toHumanMotionError(
     {
       kind: "affordance",

@@ -24,5 +24,7 @@ export function constructionKnownPortPoint(
   if (point !== undefined)
     return point.success ? { success: true, value: [...point.value] } : point;
   const sample = side.field.jet(chart[0], chart[1]);
-  return sample.success ? { success: true, value: [...sample.value.p] } : sample;
+  return sample.success
+    ? { success: true, value: [...sample.value.p] }
+    : sample;
 }

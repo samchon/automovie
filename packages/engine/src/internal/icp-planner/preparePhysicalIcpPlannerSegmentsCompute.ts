@@ -15,13 +15,25 @@ export function preparePhysicalIcpPlannerSegmentsCompute(
   const brief: boolean = total <= 1.0e-7;
   const w: AutoMovieEnginePhysicalIcpPlannerSegments.ICopies<AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IState> = segments.world;
   const local = segments.sole;
-  const worldEntry = preparePhysicalIcpPlannerToolsCapturePoint(omega, w.initialIcp, w.initialCmp);
-  const worldExit = preparePhysicalIcpPlannerToolsCapturePoint(omega, w.end.position, w.finalCmp);
+  const worldEntry = preparePhysicalIcpPlannerToolsCapturePoint(
+    omega,
+    w.initialIcp,
+    w.initialCmp,
+  );
+  const worldExit = preparePhysicalIcpPlannerToolsCapturePoint(
+    omega,
+    w.end.position,
+    w.finalCmp,
+  );
   const localEntry = preparePhysicalIcpPlannerToolsCapturePoint(
-    omega, onFloor(local.initialIcp), onFloor(local.initialCmp),
+    omega,
+    onFloor(local.initialIcp),
+    onFloor(local.initialCmp),
   );
   const localExit = preparePhysicalIcpPlannerToolsCapturePoint(
-    omega, onFloor(local.end.position), onFloor(local.finalCmp),
+    omega,
+    onFloor(local.end.position),
+    onFloor(local.finalCmp),
   );
   const startRatio: number = startOfSpline / total;
   const endRatio: number = endOfSpline / total;
@@ -73,8 +85,14 @@ export function preparePhysicalIcpPlannerSegmentsCompute(
     const fromSole = carry(localSpline(elapsed), sole, weight, rate);
     const fromWorld = worldSpline(elapsed);
     return {
-      position: { x: fromSole.position.x + fromWorld.position.x, z: fromSole.position.z + fromWorld.position.z },
-      velocity: { x: fromSole.velocity.x + fromWorld.velocity.x, z: fromSole.velocity.z + fromWorld.velocity.z },
+      position: {
+        x: fromSole.position.x + fromWorld.position.x,
+        z: fromSole.position.z + fromWorld.position.z,
+      },
+      velocity: {
+        x: fromSole.velocity.x + fromWorld.velocity.x,
+        z: fromSole.velocity.z + fromWorld.velocity.z,
+      },
     };
   };
 }

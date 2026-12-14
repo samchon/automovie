@@ -70,10 +70,13 @@ export function prepareHumanContactFreedom(
     ): ReturnType<AutoMovieMotionHumanContactFreedom.Read> => {
       const placed: ReturnType<typeof frame.at> = frame.at(t);
       if (!placed.success) return placed;
-      return { ...placed, value: inHand(
-        AutoMovieEngineQuaternion.rotateVector(placed.value.rotation, normal),
-        hand,
-      ) };
+      return {
+        ...placed,
+        value: inHand(
+          AutoMovieEngineQuaternion.rotateVector(placed.value.rotation, normal),
+          hand,
+        ),
+      };
     };
   }
   if (freedom?.type !== "path")

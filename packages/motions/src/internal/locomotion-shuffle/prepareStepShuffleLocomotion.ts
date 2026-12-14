@@ -12,13 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
 import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
 import type { IStepShuffleLocomotion } from "./prepare-step-shuffle-locomotion/IStepShuffleLocomotion";
@@ -84,7 +84,11 @@ export function prepareStepShuffleLocomotion(
     return rejected(refuse("lead", props.lead, "lead with the foot nearer the lateral destination"));
   const width: number = Math.abs(along);
   const admittedWidth = admitHumanNumericRange("stance", width, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
   });
   if (!admittedWidth.success) return admittedWidth;
   const stance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
@@ -106,7 +110,10 @@ export function prepareStepShuffleLocomotion(
     },
   );
   const stride = admitHumanNumericRange("stride", props.stride ?? 1, {
-    kind: "range", minimum: 0.6, maximum: 1.3, unit: "",
+    kind: "range",
+    minimum: 0.6,
+    maximum: 1.3,
+    unit: "",
   });
   if (!stride.success) return stride;
   const longest: number = Math.min(width, width * stance.value * stride.value);
@@ -118,12 +125,16 @@ export function prepareStepShuffleLocomotion(
   const requested: IAutoMovieMotionHumanStep.IMeasureLocomote["speed"] = props.speed;
   const admittedSpeed = typeof requested === "number"
     ? admitHumanNumericRange("speed", requested, {
-        kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m/s",
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "m/s",
       })
     : undefined;
   if (admittedSpeed?.success === false) return admittedSpeed;
   const speed: number = admittedSpeed?.value ?? longest / timing.value * Math.sqrt(
-    WALK_FROUDE[typeof requested === "number" ? "normal" : requested ?? "normal"] / WALK_FROUDE.normal,
+    WALK_FROUDE[typeof requested === "number" ? "normal" : (requested ?? "normal")] / WALK_FROUDE.normal,
   );
   const period: number = distance / count / speed;
   const end: number = count * period;

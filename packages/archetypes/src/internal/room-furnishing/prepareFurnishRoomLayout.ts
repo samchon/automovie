@@ -1,8 +1,11 @@
-import type { IAutoMovieFurnishingLayout, IAutoMovieFurnishingOverride } from "@automovie/interface";
+import type {
+  IAutoMovieFurnishingLayout,
+  IAutoMovieFurnishingOverride,
+} from "@automovie/interface";
 
-import type { IFurnishRoomOverrideEntry } from "./IFurnishRoomOverrideEntry";
 import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
+import type { IFurnishRoomOverrideEntry } from "./IFurnishRoomOverrideEntry";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IPreparedFurnishRoomLayout } from "./IPreparedFurnishRoomLayout";
 import { withinFurnishingRect } from "./withinFurnishingRect";
@@ -72,9 +75,14 @@ export function prepareFurnishRoomLayout(
     refusals,
     room,
     keepClear,
-    overrides: layout.overrides === undefined ? undefined : Object.fromEntries(overrideEntries),
+    overrides: layout.overrides === undefined
+      ? undefined
+      : Object.fromEntries(overrideEntries),
     overrideEntries: overrideEntries.map(
-      ([role, override]: [string, IAutoMovieFurnishingOverride]): IFurnishRoomOverrideEntry => ({ role, override }),
+      ([role, override]: [string, IAutoMovieFurnishingOverride]): IFurnishRoomOverrideEntry => ({
+        role,
+        override,
+      }),
     ),
   };
 }

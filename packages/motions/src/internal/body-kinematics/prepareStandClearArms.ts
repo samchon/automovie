@@ -17,8 +17,6 @@ import type { ISinks } from "./prepare-stand-clear-arms/ISinks";
 import { prepareSinking } from "./prepare-stand-clear-arms/prepareSinking";
 import { readHumanBone } from "./readHumanBone";
 
-type IArmResult<T> = IAutoMovieResult<T, IAutoMovieMotionError, null>;
-
 /**
  * The relaxed hanging arms of a body over the stance it actually stands in: the
  * quiet stance's relaxed arms (`standRelaxed`), each shoulder abducted further
@@ -75,7 +73,12 @@ export function prepareStandClearArms(
     // clear, and reads neither end.
     return {
       success: true,
-      value: AutoMovieEngineMath.bracketedBisection(sinks, start, range.max, AutoMovieEngineRomTolerance),
+      value: AutoMovieEngineMath.bracketedBisection(
+        sinks,
+        start,
+        range.max,
+        AutoMovieEngineRomTolerance,
+      ),
     };
   }
   return (stances: readonly IAutoMovieMotionHumanPosture[]): IArmResult<IAutoMovieMotionHumanPosture["joints"]> => {
@@ -105,3 +108,5 @@ export function prepareStandClearArms(
     return { success: true, value };
   };
 }
+
+type IArmResult<T> = IAutoMovieResult<T, IAutoMovieMotionError, null>;

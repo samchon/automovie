@@ -5,13 +5,13 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResult,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
@@ -152,7 +152,13 @@ export function prepareHumanArmChainContinued(
             },
           };
       }
-    return { left, right, near: next, input: undefined, admission: solved.admission };
+    return {
+      left,
+      right,
+      near: next,
+      input: undefined,
+      admission: solved.admission,
+    };
   }
   // An instant whose posture, goals included, is the one before it keeps
   // that instant's fit: the refinement a continued fit runs never returns

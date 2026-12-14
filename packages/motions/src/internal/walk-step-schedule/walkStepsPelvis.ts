@@ -111,7 +111,9 @@ export function walkStepsPelvis(
       flying(side),
       landing,
       forefoot,
-      forefoot ? Math.max(0, -humanFootPitch(input.entry.feet[side].rotation)) : 0,
+      forefoot
+        ? Math.max(0, -humanFootPitch(input.entry.feet[side].rotation))
+        : 0,
     );
   }
   const leftFoot: (t: number) => IWalkStepFootScheduled =
@@ -171,7 +173,14 @@ export function walkStepsPelvis(
   // Each foot's rocker hand-overs, the knots its stance pitch is solved at.
   const rockers: Record<AutoMovieHumanSide, number[]> = {
     left: walkStepFootRockers(left, typical, raised, inPlace, landing, forefoot),
-    right: walkStepFootRockers(right, typical, raised, inPlace, landing, forefoot),
+    right: walkStepFootRockers(
+      right,
+      typical,
+      raised,
+      inPlace,
+      landing,
+      forefoot,
+    ),
   };
   return { firstLeft, own: { left, right }, foot, root, amount, rockers };
 }

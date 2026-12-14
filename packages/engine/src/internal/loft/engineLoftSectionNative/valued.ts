@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftViewRead,
+  IAutoMovieResult,
   IAutoMovieViewChain,
   IAutoMovieViewSectionField,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { controls } from "./controls";

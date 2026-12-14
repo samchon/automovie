@@ -338,7 +338,9 @@ function seated(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
     const name: string = `everyday-seated-${seat}${suffix}`;
     const props = seat === "chair" ? [chairProp] : [];
     const performance: IAutoMovieMotionHumanPerformance.IView | null =
-      FamilyCaseKit.attempt(out, name, () => everydayCaseKit.one(c, chain, props));
+      FamilyCaseKit.attempt(out, name, () =>
+        everydayCaseKit.one(c, chain, props),
+      );
     if (performance === null) continue;
     const segments = performance.segments("a");
     out.push({

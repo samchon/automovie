@@ -121,13 +121,20 @@ export function airborneRotationPrepareIntegrate(
               props.momentumTolerance,
             ),
   });
-  const value = prepareAirborneRotationFlight(trajectory.value, variations.length);
+  const value = prepareAirborneRotationFlight(
+    trajectory.value,
+    variations.length,
+  );
   if (trajectory.success) return { success: true, value };
   return {
     success: false,
     value,
-    errors: trajectory.errors.map(airborneMomentumDefectPrepareFailure(
-      history, momentum, props.momentumTolerance,
-    )),
+    errors: trajectory.errors.map(
+      airborneMomentumDefectPrepareFailure(
+        history,
+        momentum,
+        props.momentumTolerance,
+      ),
+    ),
   };
 }

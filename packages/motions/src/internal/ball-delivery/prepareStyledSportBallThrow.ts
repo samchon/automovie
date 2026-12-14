@@ -5,16 +5,15 @@ import type {
   IAutoMoviePhysicalShapeSphere,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-
 import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanDominance,
 } from "../../authoring";
-import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
-import type { IHeldThrow } from "./IHeldThrow";
-import { prepareHeldThrow } from "./prepareHeldThrow";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHeldThrow } from "./IHeldThrow";
+import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
+import { prepareHeldThrow } from "./prepareHeldThrow";
 
 /**
  * Compose a planted sport-ball delivery from a style and an aim point: the
@@ -48,6 +47,9 @@ export function prepareStyledSportBallThrow(
     prop: ball,
     point: sphere.transform.position,
     style,
-    target: (): ReturnType<IHeldThrow["target"]> => ({ success: true, value: target }),
+    target: (): ReturnType<IHeldThrow["target"]> => ({
+      success: true,
+      value: target,
+    }),
   });
 }

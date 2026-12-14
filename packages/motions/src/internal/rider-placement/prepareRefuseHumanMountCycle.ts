@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPerformanceState, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 /**

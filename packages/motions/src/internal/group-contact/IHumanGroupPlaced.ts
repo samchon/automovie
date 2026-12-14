@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanSegment, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { HumanGroupPreparedTranslation } from "./HumanGroupPreparedTranslation";
 import type { IHumanGroupArticulation } from "./IHumanGroupArticulation";

@@ -1,17 +1,17 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidIntersectionWalk,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTraceLaw,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidDomainJet } from "./solidDomainJet";
 import { solidIntersectionTraceAtlas } from "./solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "./solidIntersectionTraceBeyond";
@@ -64,7 +64,13 @@ export function solidIntersectionTraceCreate(
     detail: string,
     findings?: readonly IAutoMovieGeometryError[],
   ): IAutoMovieSolidIntersection.IResult {
-    diagnostics.push({ producer, level: 6, contract, detail, ...(findings === undefined ? {} : { findings }) });
+    diagnostics.push({
+      producer,
+      level: 6,
+      contract,
+      detail,
+      ...(findings === undefined ? {} : { findings }),
+    });
     return { curve: null, diagnostics };
   }
   if (part.period === undefined)

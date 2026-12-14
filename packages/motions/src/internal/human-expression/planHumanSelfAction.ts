@@ -20,17 +20,17 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { readMotionManner } from "../phase-clock/readMotionManner";
 import { locatePhaseFailure } from "../phase-clock/locatePhaseFailure";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
+import { readMotionManner } from "../phase-clock/readMotionManner";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { ROLL_BONES } from "./ROLL_BONES";
 import type { IHumanSelfActionPlace } from "./self-action/IHumanSelfActionPlace";
 import type { IHumanSelfActionRaise } from "./self-action/IHumanSelfActionRaise";
 import { SELF_ACTION_RAISES } from "./self-action/SELF_ACTION_RAISES";
 import { selfActionGoal } from "./self-action/selfActionGoal";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * A whole-body self action while standing (`IAutoMovieMotionHumanSelfAction`).
@@ -64,9 +64,17 @@ export function planHumanSelfAction(
   const { kind, manner }: IAutoMovieMotionHumanSelfAction.IParams = context.params;
   const rolling: boolean = kind === "neckRoll" || kind === "shoulderRoll";
   const pump: boolean = kind === "fistPump";
-  const count: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", context.params.count ?? (rolling ? 2 : pump ? 3 : 1), {
-    kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
-  });
+  const count: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "count",
+    context.params.count ?? (rolling ? 2 : pump ? 3 : 1),
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: null,
+      unit: "",
+      whole: true,
+    },
+  );
   if (!count.success) return count;
   if (kind === "neckRoll" || kind === "shoulderRoll")
     return roll(context, kind, manner, count.value);
@@ -94,40 +102,46 @@ function roll(
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
     Exclude<SelfInstant, "start" | "end">
   >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      ...(manner === undefined ? {} : { manner }),
-      phases: [
-        { name: "prepare", length: 0.4, event: false },
-        { name: "strokeStart", length: count },
-        { name: "strokeEnd", length: 0.15, still: true },
-        { name: "recover", length: 0.4 },
-      ],
-    });
+    ...(manner === undefined ? {} : { manner }),
+    phases: [
+      { name: "prepare", length: 0.4, event: false },
+      { name: "strokeStart", length: count },
+      { name: "strokeEnd", length: 0.15, still: true },
+      { name: "recover", length: 0.4 },
+    ],
+  });
   if (!timed.success) return timed;
   const phases: IAutoMovieMotionHumanPhases<SelfInstant> = timed.value;
-  const orbit: ReturnType<typeof AutoMovieMotionHumanRepeat.jointOrbit> = AutoMovieMotionHumanRepeat.jointOrbit({
-    bones: ROLL_BONES[kind],
-    flexion: 0.25,
-    abduction: 0.25,
-  });
+  const orbit: ReturnType<typeof AutoMovieMotionHumanRepeat.jointOrbit> = AutoMovieMotionHumanRepeat.jointOrbit(
+    {
+      bones: ROLL_BONES[kind],
+      flexion: 0.25,
+      abduction: 0.25,
+    },
+  );
   if (!orbit.success) return withContactWarnings(orbit, timed);
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    family: "selfAction",
-    decisive: "strokeStart",
-    interrupts: RECOVERY_CUTS,
-    overlay: true,
-    parts: [
-      AutoMovieMotionHumanRepeat.of(context, {
-        phases,
-        count,
-        start: "strokeStart",
-        end: "strokeEnd",
-        events: "rollPeak",
-        stroke: orbit.value,
-      }),
-    ],
-  }), timed, orbit);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      family: "selfAction",
+      decisive: "strokeStart",
+      interrupts: RECOVERY_CUTS,
+      overlay: true,
+      parts: [
+        AutoMovieMotionHumanRepeat.of(context, {
+          phases,
+          count,
+          start: "strokeStart",
+          end: "strokeEnd",
+          events: "rollPeak",
+          stroke: orbit.value,
+        }),
+      ],
+    }),
+    timed,
+    orbit,
+  );
 }
 
 function raise(
@@ -163,7 +177,10 @@ function raise(
   }
   if (errors.length !== 0) return { success: false, value: null, errors, warnings };
   const travelled: ReturnType<typeof AutoMovieMotionHumanVariation.transport> =
-    AutoMovieMotionHumanVariation.transport(context, { distance: travel, target: 0 });
+    AutoMovieMotionHumanVariation.transport(context, {
+      distance: travel,
+      target: 0,
+    });
   if (!travelled.success) return withContactWarnings(travelled, { warnings });
   const rise: IAutoMovieMotionHumanVariation.IAccurate = travelled.value;
   // A yawn's stretch rises and comes down languidly, each over a share of the
@@ -193,7 +210,10 @@ function raise(
   // A swept arm passes its via halfway up and halfway down.
   const via: IHumanSelfActionPlace | null = raised.via;
   const leg: number = via === null ? lift : lift / 2;
-  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, p.manner);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    p.manner,
+  );
   if (!manner.success)
     return withContactWarnings(locatePhaseFailure(context, manner), { warnings }, travelled);
   const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<Exclude<RaiseInstant, "start" | "end">>> =

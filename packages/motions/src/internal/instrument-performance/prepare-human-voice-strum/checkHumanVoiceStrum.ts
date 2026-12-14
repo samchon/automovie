@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanVoiceStrum } from "./IHumanVoiceStrum";
 import type { IHumanVoiceStrumTail } from "./IHumanVoiceStrumTail";

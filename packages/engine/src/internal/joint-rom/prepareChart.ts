@@ -22,8 +22,8 @@ import type { IReading } from "./IReading";
 import type { IRefused } from "./IRefused";
 import { MARGIN } from "./MARGIN";
 import { PIECE } from "./PIECE";
-import { prepareChartCeilings } from "./prepareChartCeilings";
 import { TURN } from "./TURN";
+import { prepareChartCeilings } from "./prepareChartCeilings";
 
 /*
  * Prepare one chart of a box: each limited axis with its bounds.

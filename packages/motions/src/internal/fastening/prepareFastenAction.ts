@@ -29,41 +29,48 @@ export function prepareFastenAction(
   type Clock = IAutoMovieMotionHumanPhases<
     "start" | "approach" | "stroke" | "relax" | "end"
   >;
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "stroke" | "relax">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      {
-        name: "approach",
-        length: { type: "aimed", reach: reach.value, target: 0 },
-        event: false,
-      },
-      { name: "stroke", length: duration },
-      { name: "relax", length: { type: "transport", reach: reach.value } },
-    ],
-  });
-  if (!timed.success) return withContactWarnings(timed, reach);
-  const phases: Clock = timed.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "fasten",
-    interrupts: {
-      any: [
-        { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "stroke" | "relax">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        {
+          name: "approach",
+          length: { type: "aimed", reach: reach.value, target: 0 },
+          event: false,
+        },
+        { name: "stroke", length: duration },
+        { name: "relax", length: { type: "transport", reach: reach.value } },
       ],
     },
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanHand.fasten(context, {
-        phases,
-        side,
-        fastener,
-        ...(direction === undefined ? {} : { direction }),
-        ...(steady === undefined ? {} : { steady }),
-        start: "start",
-        time: "stroke",
-        holdEnd: "relax",
-        end: "end",
-      }),
-    ],
-    decisive: "fastened",
-  }), reach, timed);
+  );
+  if (!timed.success) return withContactWarnings(timed, reach);
+  const phases: Clock = timed.value;
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      family: "fasten",
+      interrupts: {
+        any: [
+          { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+        ],
+      },
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanHand.fasten(context, {
+          phases,
+          side,
+          fastener,
+          ...(direction === undefined ? {} : { direction }),
+          ...(steady === undefined ? {} : { steady }),
+          start: "start",
+          time: "stroke",
+          holdEnd: "relax",
+          end: "end",
+        }),
+      ],
+      decisive: "fastened",
+    }),
+    reach,
+    timed,
+  );
 }

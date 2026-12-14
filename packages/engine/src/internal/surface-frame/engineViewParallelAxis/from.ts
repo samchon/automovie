@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionParallelAxis,
-  IAutoMovieViewAxis,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieViewAxis,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";

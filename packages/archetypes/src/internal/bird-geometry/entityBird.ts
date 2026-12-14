@@ -29,7 +29,11 @@ export function entityBird(
   const effectors: IAutoMovieEffector[] = [];
   for (const side of ["left", "right"] as const) {
     const id: AutoMovieArchetypeBird.Leg = `${side}Foot`;
-    const chain: AutoMovieArchetypeBird.Leg[] = [`${side}Knee`, `${side}Hock`, id];
+    const chain: AutoMovieArchetypeBird.Leg[] = [
+      `${side}Knee`,
+      `${side}Hock`,
+      id,
+    ];
     chain.forEach((joint: AutoMovieArchetypeBird.Leg): void => {
       legs.add(joint);
     });

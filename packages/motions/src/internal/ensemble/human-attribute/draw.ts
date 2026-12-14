@@ -58,7 +58,12 @@ export function draw(
   return {
     success: true,
     value: (index: number): number => {
-      const random: IAutoMovieRandom = humanAttributeStream(seed, ensemble, index, name);
+      const random: IAutoMovieRandom = humanAttributeStream(
+        seed,
+        ensemble,
+        index,
+        name,
+      );
       const deviate: number = distribution.shape === "uniform"
         ? Math.sqrt(3) * (2 * random.float(0) - 1)
         : humanSkillNormal(random, 0);

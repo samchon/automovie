@@ -43,23 +43,31 @@ export function prepareHumanAuthoringResult(
   const admitted: ReturnType<typeof admitHumanParts> =
     admitHumanParts(context, { phases: props.phases, base, parts });
   if (keeping && admitted.success) {
-    const value: IAutoMovieMotionHumanPrepared = compose({ ...props, base, parts });
+    const value: IAutoMovieMotionHumanPrepared = compose({
+      ...props,
+      base,
+      parts,
+    });
     if (props.decisive === undefined || value.decisive !== undefined)
       return { success: true, value, ...metadata };
     return {
       success: false,
       value,
-      errors: [toHumanMotionError({
-        kind: "parameter",
-        axis: "decisive",
-        value: props.decisive,
-        feasible: {
-          kind: "alternatives",
-          values: value.events.map((event: IAutoMovieMotionEvent): string => event.name),
-        },
-        reason: `the act names no event "${props.decisive}"`,
-        fix: "name the decisive instant by one of the act's events",
-      })],
+      errors: [
+        toHumanMotionError({
+          kind: "parameter",
+          axis: "decisive",
+          value: props.decisive,
+          feasible: {
+            kind: "alternatives",
+            values: value.events.map(
+              (event: IAutoMovieMotionEvent): string => event.name,
+            ),
+          },
+          reason: `the act names no event "${props.decisive}"`,
+          fix: "name the decisive instant by one of the act's events",
+        }),
+      ],
       ...metadata,
     };
   }

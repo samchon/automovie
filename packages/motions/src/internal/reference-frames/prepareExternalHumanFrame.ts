@@ -24,8 +24,8 @@ export function prepareExternalHumanFrame(
   if (isWorldTree(target)) return read();
   return {
     pose: (t: number): IAutoMovieRigidTransform => read().pose(t),
-    at: (t: number): ReturnType<IHumanFrameReader["at"]> =>
-      read().at(t),
-    sample: (t: number): ReturnType<IHumanFrameReader["sample"]> => read().sample(t),
+    at: (t: number): ReturnType<IHumanFrameReader["at"]> => read().at(t),
+    sample: (t: number): ReturnType<IHumanFrameReader["sample"]> =>
+      read().sample(t),
   };
 }

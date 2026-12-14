@@ -21,7 +21,9 @@ export function prepareHumanRangeLean(): (
     const amount: IAutoMovieMotionHumanRange.IAmountSource =
       humanRangeAdmitAmount(input);
     if (amount.type === "explicit") return check(amount);
-    const share: ReturnType<typeof humanRangeShareOf> = humanRangeShareOf(amount);
+    const share: ReturnType<typeof humanRangeShareOf> = humanRangeShareOf(
+      amount,
+    );
     return share.success ? { ...share, value: share.value * end } : share;
   };
 }

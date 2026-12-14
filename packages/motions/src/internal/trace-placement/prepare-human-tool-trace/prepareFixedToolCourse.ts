@@ -44,13 +44,29 @@ export function prepareFixedToolCourse(
     AutoMovieEngineRigidTransform.preparePoint(frame);
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const inputs: IAutoMovieMotionFrameSample[] = [
-    { transform: frame, velocity: zero, angularVelocity: zero, acceleration: zero },
+    {
+      transform: frame,
+      velocity: zero,
+      angularVelocity: zero,
+      acceleration: zero,
+    },
   ];
-  const path: ReturnType<typeof prepareToolTracePosition> = prepareToolTracePosition(props.keys);
-  const position: ReturnType<typeof prepareReadPreparedVector> = prepareReadPreparedVector(path);
+  const path: ReturnType<typeof prepareToolTracePosition> = prepareToolTracePosition(
+    props.keys,
+  );
+  const position: ReturnType<typeof prepareReadPreparedVector> = prepareReadPreparedVector(
+    path,
+  );
   const hand: ReturnType<typeof prepareHumanPostureLinkFrame> =
-    prepareHumanPostureLinkFrame(props.body, props.limb === "leftArm" ? "leftHand" : "rightHand");
-  const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey(props, props.keys, true);
+    prepareHumanPostureLinkFrame(
+      props.body,
+      props.limb === "leftArm" ? "leftHand" : "rightHand",
+    );
+  const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey(
+    props,
+    props.keys,
+    true,
+  );
   let index: number = 0;
   function key(time: number): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
     // The fitter admits the required keys in order before inserting any.

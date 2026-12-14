@@ -14,7 +14,10 @@ import { prepareProductionFrameRate } from "./prepareProductionFrameRate";
 export function resolveProductionFrameRate(
   props: IAutoMovieResolveProductionFrameRate.IProps,
 ): IAutoMovieProductionFrameRate {
-  const checked: ReturnType<typeof prepareProductionFrameRate> = prepareProductionFrameRate(props, "$input");
+  const checked: ReturnType<typeof prepareProductionFrameRate> = prepareProductionFrameRate(
+    props,
+    "$input",
+  );
   if (checked.success) return checked.value;
   throw new Error(checked.errors[0]!.reason);
 }

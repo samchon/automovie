@@ -1,8 +1,12 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import type { Endpoint } from "./Endpoint";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { Endpoint } from "./Endpoint";
 
 /**
  * Require a unit rotation before quaternion products.

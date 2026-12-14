@@ -6,10 +6,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { HUMAN_DRILL_CADENCES } from "./HUMAN_DRILL_CADENCES";
 import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
 import type { IHumanGaitRegulatedResult as IRegulatedResult } from "./IHumanGaitRegulatedResult";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A march's cadence and step in metres: its regulation's time and pace, or TC

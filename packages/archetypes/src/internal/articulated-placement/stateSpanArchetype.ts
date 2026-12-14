@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { locateSpanArchetype } from "./locateSpanArchetype";
 
 /** A span's ends and slack in a pose. */
@@ -90,7 +90,15 @@ export function stateSpanArchetype(
         "the extended span cannot be represented as geometry",
       );
   }
-  return { success: true, value: { from, to, length, slack: span.length !== null && length < span.length } };
+  return {
+    success: true,
+    value: {
+      from,
+      to,
+      length,
+      slack: span.length !== null && length < span.length,
+    },
+  };
 }
 
 /**

@@ -1,16 +1,16 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidRail,
   IAutoMovieSolidSharedCurve,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
@@ -54,11 +54,7 @@ export function solidSharedCurveCreate(
     guess: readonly [number, number],
   ): IAutoMovieResult<ISolidSharedCurveFootRead, IAutoMovieGeometryError, null> {
     const c: ReturnType<IAutoMovieSolidSharedCurve.Loop> = input.loop(t);
-    const hostSample = solidDomainJet(
-      face,
-      c.point[0],
-      c.point[1],
-    );
+    const hostSample = solidDomainJet(face, c.point[0], c.point[1]);
     if (!hostSample.success) return hostSample;
     const b = hostSample.value;
     if (b === null)
@@ -85,11 +81,7 @@ export function solidSharedCurveCreate(
     const reach: number = SOLID_SHARED_CURVE_ROUNDING * (1 + AutoMovieEngineSolidVector.norm(b.p));
     let settled: boolean = false;
     for (let step: number = 0; step < SOLID_SHARED_CURVE_STEPS && !settled; ++step) {
-      const partSample = solidDomainJet(
-        part,
-        s,
-        phi,
-      );
+      const partSample = solidDomainJet(part, s, phi);
       if (!partSample.success) return partSample;
       const a = partSample.value;
       if (a === null)
@@ -220,11 +212,7 @@ export function solidSharedCurveCreate(
         "a part without a declared domain needs the start of its first foot",
       );
     const first = input.loop(0);
-    const sampled = solidDomainJet(
-      face,
-      first.point[0],
-      first.point[1],
-    );
+    const sampled = solidDomainJet(face, first.point[0], first.point[1]);
     if (!sampled.success)
       return refuse("shared loop", readGeometryFailureReason(sampled), sampled.errors);
     const origin = sampled.value;
@@ -397,10 +385,13 @@ export function solidSharedCurveCreate(
           face.orientation *
           (input.keep === "outside" ? 1 : -1);
     if (Math.abs(product) <= 0) return { success: true, value: null };
-    return { success: true, value: {
-      part: AutoMovieEngineSolidVector.scale(square, product > 0 ? 1 : -1),
-      host: hostSide,
-    } };
+    return {
+      success: true,
+      value: {
+        part: AutoMovieEngineSolidVector.scale(square, product > 0 ? 1 : -1),
+        host: hostSide,
+      },
+    };
   };
 
   // One kept side all round: neighbouring points' part directions turn with the loop, never against each other.

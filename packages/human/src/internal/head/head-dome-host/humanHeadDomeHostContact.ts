@@ -1,22 +1,22 @@
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import {
   AutoMovieEngineLoftSectionNative,
   AutoMovieEngineLoftViewRead,
   AutoMovieEngineLoftViewSource,
 } from "@automovie/engine";
 import type {
-  IAutoMovieLoftSectionPhase,
   IAutoMovieHumanHeadDome,
   IAutoMovieHumanHeadDomeHost,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanHeadDomeHostLocate } from "./humanHeadDomeHostLocate";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanHeadDomeHostLocate } from "./humanHeadDomeHostLocate";
 
 /**
  * First bracketed regular contact of the unchanged nominal cap axis and its

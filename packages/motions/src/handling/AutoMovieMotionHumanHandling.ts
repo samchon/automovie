@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPlaying,
-  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPour,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
 
@@ -22,8 +22,11 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { pour as preparePour } from "../internal/action-preparation/pour";
 import { prepareDrawFromCarrier } from "../internal/carrier-draw/prepareDrawFromCarrier";
+import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../internal/human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHarpAction } from "../internal/instrument-performance/prepareHarpAction";
 import { prepareInstrumentPlayAction } from "../internal/instrument-performance/prepareInstrumentPlayAction";
+import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
 import { PICKUP_CUTS } from "../internal/pickup/PICKUP_CUTS";
 import { preparePickUpAction } from "../internal/pickup/preparePickUpAction";
 import { prepareTakeFromCarrierAction } from "../internal/pickup/prepareTakeFromCarrierAction";
@@ -31,9 +34,6 @@ import { PUT_DOWN_CUTS } from "../internal/put-down/PUT_DOWN_CUTS";
 import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
 import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
 import { preparePutDownApertureAction } from "../internal/put-down/preparePutDownApertureAction";
-import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../internal/human-refusal-diagnostics/refuseHumanMotion";
 
 /** Handling action templates for grasps, placements and instruments. */
 export namespace AutoMovieMotionHumanHandling {
@@ -336,38 +336,42 @@ export namespace AutoMovieMotionHumanHandling {
     );
     if (!timed.success) return withContactWarnings(timed, { warnings });
     const phases: typeof timed.value = timed.value;
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: sides.flatMap((side: AutoMovieHumanSide) => {
-        const hand: IBringHand = context.params.hands[side]!;
-        return [
-          AutoMovieMotionHumanReach.arm(context, {
-            phases,
-            side,
-            stages: [
-              {
-                type: "goal",
-                goal: {
-                  effector: effector(side),
-                  target: hand.target,
-                  align: hand.align ?? "frame",
+    return withContactWarnings(
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        parts: sides.flatMap((side: AutoMovieHumanSide) => {
+          const hand: IBringHand = context.params.hands[side]!;
+          return [
+            AutoMovieMotionHumanReach.arm(context, {
+              phases,
+              side,
+              stages: [
+                {
+                  type: "goal",
+                  goal: {
+                    effector: effector(side),
+                    target: hand.target,
+                    align: hand.align ?? "frame",
+                  },
+                  start: "brought",
                 },
-                start: "brought",
-              },
-            ],
-          }),
-          AutoMovieMotionHumanCustody.prepareCarry(context, {
-            phases,
-            prop: hand.prop,
-            sides: [side],
-            start: "start",
-            end: "end",
-          }),
-        ];
+              ],
+            }),
+            AutoMovieMotionHumanCustody.prepareCarry(context, {
+              phases,
+              prop: hand.prop,
+              sides: [side],
+              start: "start",
+              end: "end",
+            }),
+          ];
+        }),
+        decisive: "brought",
       }),
-      decisive: "brought",
-    }), { warnings }, timed);
+      { warnings },
+      timed,
+    );
   }
 
   /** Held sites brought to frames, by hand. */

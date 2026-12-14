@@ -1,12 +1,13 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeVaultingPole } from "../../sport/AutoMovieArchetypeVaultingPole";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IVaultingPoleSeries } from "./IVaultingPoleSeries";
 import { VAULTING_POLE_BANDS } from "./VAULTING_POLE_BANDS";
 import { VAULTING_POLE_BREAK } from "./VAULTING_POLE_BREAK";
@@ -15,7 +16,6 @@ import { VAULTING_POLE_SERIES } from "./VAULTING_POLE_SERIES";
 import { VAULTING_POLE_STAGES } from "./VAULTING_POLE_STAGES";
 import { VAULTING_POLE_TOLERANCE } from "./VAULTING_POLE_TOLERANCE";
 import { VAULTING_POLE_UNITS } from "./VAULTING_POLE_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box

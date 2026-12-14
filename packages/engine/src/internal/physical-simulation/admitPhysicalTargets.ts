@@ -72,7 +72,10 @@ export function admitPhysicalTargets(
         return invalid(step, "dynamicSegments", target.dynamicSegments,
           "a supported dynamic subtree with every selected parent's descendants");
     }
-    const relationships = admitRelationships(target.bindings, target.pointBounds);
+    const relationships = admitRelationships(
+      target.bindings,
+      target.pointBounds,
+    );
     if (!relationships.success)
       return {
         ...relationships,
@@ -148,7 +151,10 @@ export function admitPhysicalTargets(
     expected: string,
   ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
     return refusePhysicalSimulation({
-      kind: "target", path: `${targetPath(step)}.${field}`, value, expected,
+      kind: "target",
+      path: `${targetPath(step)}.${field}`,
+      value,
+      expected,
       reason: `The ${field} target cannot be applied to ${body.id}.`,
       fix: `Author ${expected} at this output step.`,
       location: { subject: body.id, filmTime: step / input.rate },

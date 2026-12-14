@@ -185,7 +185,9 @@ export function* everydayGestureCases(
       const palmRight: ReturnType<typeof humanHandPrepareFrame> =
         humanHandPrepareFrame(body, "right", "palm");
       for (let k: number = 0; k < 4; k++) {
-        const b: IAutoMovieResolvedBones = bonesOf(s + ((k + 0.5) / 4) * (e - s));
+        const b: IAutoMovieResolvedBones = bonesOf(
+          s + ((k + 0.5) / 4) * (e - s),
+        );
         verdicts.push(
           within(
             `palms meet on beat ${k + 1}`,

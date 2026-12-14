@@ -19,6 +19,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
@@ -27,7 +28,6 @@ import { ropeSwingTrajectory } from "../../rope/ropeSwingTrajectory";
 import type { IHumanSwingFlight as IPrepareHumanFlightSwingHumanSwingFlight } from "./IHumanSwingFlight";
 import type { IRelease as IPrepareHumanFlightSwingRelease } from "./IRelease";
 import type { ISwingPrefix } from "./ISwingPrefix";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Time the forward half swing and ballistic release from AutoMovie
@@ -51,10 +51,14 @@ export function prepare(
   ]);
   const hips: IAutoMovieVector3 = hipsOf(entry);
   const pivot: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.anchor })(start);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.anchor })(
+      start,
+    );
   if (!pivot.success) return withContactWarnings(pivot, entered);
   const arrival: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.landing })(start);
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.landing })(
+      start,
+    );
   if (!arrival.success) return withContactWarnings(arrival, entered, pivot);
   const anchor: IAutoMovieVector3 = pivot.value.position;
   const landing: IAutoMovieRigidTransform = arrival.value;
@@ -120,33 +124,57 @@ export function prepare(
     if (refined.miss < (best?.miss ?? Infinity)) best = refined;
   }
   if (best === undefined || best.miss > AutoMovieEngineFilmTolerance.SITE) {
-    const refused = refuseHumanMotion({
-      kind: "reach",
-      axis: "landing",
-      value: landing.position,
-      reason: "no measured release lands within the site tolerance",
-      fix: "place the landing on the forward swing's path",
-    }, context.offset + start + (best?.time ?? trajectory.half), landing.position);
-    return withContactWarnings({
-      ...refused,
-      value: { trajectory, entry, hips, anchor, direction, through: best?.time ?? trajectory.half },
-    }, entered, pivot, arrival);
+    const refused = refuseHumanMotion(
+      {
+        kind: "reach",
+        axis: "landing",
+        value: landing.position,
+        reason: "no measured release lands within the site tolerance",
+        fix: "place the landing on the forward swing's path",
+      },
+      context.offset + start + (best?.time ?? trajectory.half),
+      landing.position,
+    );
+    return withContactWarnings(
+      {
+        ...refused,
+        value: {
+          trajectory,
+          entry,
+          hips,
+          anchor,
+          direction,
+          through: best?.time ?? trajectory.half,
+        },
+      },
+      entered,
+      pivot,
+      arrival,
+    );
   }
   const touchdown: number = best.time + best.duration;
   // The source's landing absorption interval.
-  return withContactWarnings({ success: true, value: {
-    timing: { release: best.time, touchdown, duration: touchdown + 0.35 },
-    trajectory,
-    releasePosition: best.position,
-    releaseVelocity: best.velocity,
-    entry,
-    hips,
-    anchor,
-    direction,
-    landing,
-    standing,
-    standingHips,
-  } }, entered, pivot, arrival);
+  return withContactWarnings(
+    {
+      success: true,
+      value: {
+        timing: { release: best.time, touchdown, duration: touchdown + 0.35 },
+        trajectory,
+        releasePosition: best.position,
+        releaseVelocity: best.velocity,
+        entry,
+        hips,
+        anchor,
+        direction,
+        landing,
+        standing,
+        standingHips,
+      },
+    },
+    entered,
+    pivot,
+    arrival,
+  );
 
   function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     const bones: IAutoMovieResolvedBones = readHips(assemble(posture).pose);

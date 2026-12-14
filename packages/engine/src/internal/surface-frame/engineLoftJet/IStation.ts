@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieLoftSectionJet, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftSectionJet,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IControls } from "./IControls";
 import type { ILift } from "./ILift";

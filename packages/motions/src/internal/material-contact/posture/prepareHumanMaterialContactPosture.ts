@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -32,7 +32,9 @@ export function prepareHumanMaterialContactPosture(
     prepareHumanMaterialContactBody(body, names, contact);
   if (!material.success) return material;
   const bones: IHumanPoseBones = preparePoseBones(body, names);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
+    body,
+  );
   return {
     ...material,
     value: (

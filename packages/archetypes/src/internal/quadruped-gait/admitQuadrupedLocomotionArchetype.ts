@@ -117,7 +117,10 @@ export function admitQuadrupedLocomotionArchetype(
       ? transitionQuadrupedGait(source.change, previous, rows, axis)
       : undefined;
     if (change?.success === false) return change;
-    const elevation: ReturnType<typeof elevationQuadrupedGaitAdmission> = elevationQuadrupedGaitAdmission(source.elevation, axis);
+    const elevation: ReturnType<typeof elevationQuadrupedGaitAdmission> = elevationQuadrupedGaitAdmission(
+      source.elevation,
+      axis,
+    );
     if (!elevation.success) return elevation;
     const current: AutoMovieArchetypeQuadrupedGait.IGait = {
       rows,

@@ -3,8 +3,8 @@ import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type {
@@ -118,12 +118,7 @@ export function prepareTrackPhysicalContactTargets(
         if (!coupled.success) return { ...coupled, value: { scene: viewed } };
         fitted = bound.contactTargets[at]!;
       } else {
-        const seeded = seedAt(
-          target,
-          step,
-          revision,
-          viewed,
-        );
+        const seeded = seedAt(target, step, revision, viewed);
         if (!seeded.success)
           return {
             ...seeded,
@@ -150,23 +145,29 @@ export function prepareTrackPhysicalContactTargets(
               location: { ...error.location, subject: body.id, filmTime: t },
             })),
           };
-        const next = planPhysicalTargetInterval({
-          step,
-          revision,
-          time: t,
-          rate,
-          nativeRate,
-          previous: fitted?.plan,
-          initial: seed.initial,
-          targets: outcome.value.targets,
-        }, fitted?.sample);
+        const next = planPhysicalTargetInterval(
+          {
+            step,
+            revision,
+            time: t,
+            rate,
+            nativeRate,
+            previous: fitted?.plan,
+            initial: seed.initial,
+            targets: outcome.value.targets,
+          },
+          fitted?.sample,
+        );
         fitted = preparePhysicalTargetInterval(next, rate);
       }
     }
-    return { success: true, value: {
-      scene: read,
-      planned: fitted,
-      goals: fitted!.sample(t),
-    } };
+    return {
+      success: true,
+      value: {
+        scene: read,
+        planned: fitted,
+        goals: fitted!.sample(t),
+      },
+    };
   };
 }

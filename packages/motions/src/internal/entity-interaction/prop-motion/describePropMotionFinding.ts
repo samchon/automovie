@@ -1,4 +1,7 @@
-import type { IAutoMovieErrorLocation, IAutoMovieMotionProp } from "@automovie/interface";
+import type {
+  IAutoMovieErrorLocation,
+  IAutoMovieMotionProp,
+} from "@automovie/interface";
 
 import type { IPropMotionFinding } from "./IPropMotionFinding";
 
@@ -13,12 +16,25 @@ export function describePropMotionFinding<Cause extends string>(
 ): IAutoMovieMotionProp.IError<Cause> {
   const { axis, value, feasible, fix, reason, path, expected, source }: IPropMotionFinding = finding;
   return {
-    domain: "motion", kind: cause === "pose" ? "rule" : "parameter",
-    severity, performer: subject, act, instance: 0, cause,
-    axis, path: path ?? (axis.startsWith("$") ? axis : `$input.${axis}`), value,
-    expected: expected ?? fix, reason: reason ?? `${axis} violates the ${cause} constraint.`, fix,
+    domain: "motion",
+    kind: cause === "pose" ? "rule" : "parameter",
+    severity,
+    performer: subject,
+    act,
+    instance: 0,
+    cause,
+    axis,
+    path: path ?? (axis.startsWith("$") ? axis : `$input.${axis}`),
+    value,
+    expected: expected ?? fix,
+    reason: reason ?? `${axis} violates the ${cause} constraint.`,
+    fix,
     feasible,
     ...(source === undefined ? {} : { source }),
-    location: { ...(subject === "" ? {} : { subject }), ...location, ...finding.location },
+    location: {
+      ...(subject === "" ? {} : { subject }),
+      ...location,
+      ...finding.location,
+    },
   };
 }

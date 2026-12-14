@@ -1,4 +1,8 @@
-import type { IAutoMoviePlacedPixelsError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMoviePlacedPixelsError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
 import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";

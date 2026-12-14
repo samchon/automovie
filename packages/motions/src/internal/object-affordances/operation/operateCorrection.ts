@@ -17,8 +17,8 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import { prepareHumanBalanceSupport } from "../../balance-reading/prepareHumanBalanceSupport";
-import { prepareHumanTrunkBalance } from "../../body-kinematics/prepareHumanTrunkBalance";
 import type { Balance } from "../../body-kinematics/prepare-human-trunk-balance/Balance";
+import { prepareHumanTrunkBalance } from "../../body-kinematics/prepareHumanTrunkBalance";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../../law/human-physics/SupportOffset";
 import { prepareSupportOffset } from "../../law/human-physics/prepareSupportOffset";

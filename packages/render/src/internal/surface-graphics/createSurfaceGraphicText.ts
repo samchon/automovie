@@ -1,7 +1,7 @@
 import { AutoMovieEngineTypography } from "@automovie/engine";
 import type {
-  IAutoMovieFont,
   IAutoMovieConstraintError,
+  IAutoMovieFont,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSurfaceGraphicLayerText,
@@ -34,8 +34,7 @@ export function createSurfaceGraphicText(
   path: string,
 ): IAutoMovieResult<THREE.BufferGeometry, IAutoMovieConstraintError | IAutoMovieGeometryError, THREE.BufferGeometry | null> {
   const prepared: ReturnType<typeof AutoMovieEngineTypography.prepareTextGeometry> =
-    AutoMovieEngineTypography.prepareTextGeometry(
-    {
+    AutoMovieEngineTypography.prepareTextGeometry({
       font,
       text: layer.text,
       size: layer.size * faceDepth,
@@ -45,17 +44,25 @@ export function createSurfaceGraphicText(
       },
       ...(layer.align === undefined ? {} : { align: layer.align }),
       ...(layer.lineHeight === undefined ? {} : { lineHeight: layer.lineHeight }),
-    },
-  );
+    });
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] =
-    prepared.success ? [] : prepared.errors.map((finding): IAutoMovieConstraintError | IAutoMovieGeometryError => ({
-      ...finding,
-      path: finding.path.startsWith("$input.font.") ? `${path}.font`
-        : `${path}.${finding.path.slice("$input.".length).replace(/^box\./u, "")}`,
-      value: finding.path.startsWith("$input.font.")
-        ? { font: layer.font, glyphPath: finding.path, observed: finding.value }
-        : finding.value,
-    }));
+    prepared.success
+      ? []
+      : prepared.errors.map(
+          (finding): IAutoMovieConstraintError | IAutoMovieGeometryError => ({
+            ...finding,
+            path: finding.path.startsWith("$input.font.")
+              ? `${path}.font`
+              : `${path}.${finding.path.slice("$input.".length).replace(/^box\./u, "")}`,
+            value: finding.path.startsWith("$input.font.")
+              ? {
+                  font: layer.font,
+                  glyphPath: finding.path,
+                  observed: finding.value,
+                }
+              : finding.value,
+          }),
+        );
   const tessellation: IAutoMovieTessellation | null = prepared.value;
   if (tessellation === null) return { success: false, value: null, errors };
   const left: number = (layer.x - 0.5) * faceWidth;
@@ -74,5 +81,7 @@ export function createSurfaceGraphicText(
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
   geometry.setIndex(tessellation.indices);
-  return prepared.success ? { success: true, value: geometry } : { success: false, value: geometry, errors };
+  return prepared.success
+    ? { success: true, value: geometry }
+    : { success: false, value: geometry, errors };
 }

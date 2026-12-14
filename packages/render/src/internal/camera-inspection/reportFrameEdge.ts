@@ -34,7 +34,9 @@ export function reportFrameEdge(
   )
     return { ...row, success: true };
   const { crossings, surface } = measured;
-  const cut = surface.success && surface.value?.type === "cut" ? surface.value : undefined;
+  const cut = surface.success && surface.value?.type === "cut"
+    ? surface.value
+    : undefined;
   const extents: number[] = crossings.flatMap(
     (crossing: AutoMovieRenderInspectionCamera.IFrameEdgeCrossing): number[] =>
       crossing.extent === undefined ? [] : [crossing.extent],
@@ -99,7 +101,9 @@ export function reportFrameEdge(
     : {
         ...row,
         success: false,
-        type: surface.errors[0]!.cause === "over-budget" ? "deferred" : "unsupported",
+        type: surface.errors[0]!.cause === "over-budget"
+          ? "deferred"
+          : "unsupported",
         reason: surface.errors[0]!.reason,
       };
 }

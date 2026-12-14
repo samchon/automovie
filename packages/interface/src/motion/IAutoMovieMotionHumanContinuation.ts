@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
 
 /**
  * The result of `AutoMovieMotionHumanContinuation` in `@automovie/motions`,

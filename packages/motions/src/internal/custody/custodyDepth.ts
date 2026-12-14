@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -9,8 +8,9 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { custodySiteExtent } from "../prop-custody/custodySiteExtent";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { custodySiteExtent } from "../prop-custody/custodySiteExtent";
 
 /**
  * Measure a prop's solid extent below a site's local XZ plane, in metres.
@@ -19,7 +19,10 @@ export function custodyDepth(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IDepth,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, props.prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
+  );
   if (!binding.success) return binding;
   const model: IAutoMovieMotionHumanProp = binding.value.prop;
   const affordances: readonly IAutoMovieAffordance[] =

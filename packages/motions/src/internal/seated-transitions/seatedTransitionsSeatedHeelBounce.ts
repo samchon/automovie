@@ -24,14 +24,21 @@ export function seatedTransitionsSeatedHeelBounce(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, count, cadence, amplitude }: IAutoMovieMotionHumanSeatedHeelBounce =
     context.params;
-  const timed: ReturnType<typeof AutoMovieMotionHumanFoot.bounceDuration> = AutoMovieMotionHumanFoot.bounceDuration({
-    count,
-    rate: cadence,
-  });
+  const timed: ReturnType<typeof AutoMovieMotionHumanFoot.bounceDuration> = AutoMovieMotionHumanFoot.bounceDuration(
+    {
+      count,
+      rate: cadence,
+    },
+  );
   if (!timed.success) return timed;
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["seated"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["seated"],
+  );
   if (!entered.success) return entered;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const stationary: ReturnType<typeof AutoMovieMotionHumanBase.requireStationarySeatAndFeet> =
     AutoMovieMotionHumanBase.requireStationarySeatAndFeet(context, {
@@ -42,7 +49,9 @@ export function seatedTransitionsSeatedHeelBounce(
   if (!stationary.success) return stationary;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "bounce" | "end">, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "bounce", length: timed.value, fixed: true, event: false }],
+      phases: [
+        { name: "bounce", length: timed.value, fixed: true, event: false },
+      ],
     });
   const warnings: IAutoMovieMotionError[] = [
     ...(timed.warnings ?? []),
@@ -65,17 +74,19 @@ export function seatedTransitionsSeatedHeelBounce(
     });
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base: {
-          ...AutoMovieMotionHumanBase.entered(context, { phases }),
-          ends: entered.value,
-        },
-        parts: [bounce],
-        family: "seatedHeelBounce",
-        ...(bounce.success ? { decisive: "heelDown", interrupts: HEEL_BOUNCE_CUTS } : {}),
+      phases,
+      base: {
+        ...AutoMovieMotionHumanBase.entered(context, { phases }),
+        ends: entered.value,
+      },
+      parts: [bounce],
+      family: "seatedHeelBounce",
+      ...(bounce.success ? { decisive: "heelDown", interrupts: HEEL_BOUNCE_CUTS } : {}),
     });
-  return warnings.length === 0 ? prepared : {
-    ...prepared,
-    warnings: [...warnings, ...(prepared.warnings ?? [])],
-  };
+  return warnings.length === 0
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...warnings, ...(prepared.warnings ?? [])],
+      };
 }

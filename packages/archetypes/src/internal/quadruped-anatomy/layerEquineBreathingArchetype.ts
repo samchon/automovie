@@ -106,8 +106,7 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
   const section: IQuadrupedBarrelSection = record.barrel.trunk.section;
   const ribcageId: string = display.ribcage;
   const nostril: readonly boolean[] = animal.parts.map(
-    (part: IAutoMovieModelPart): boolean =>
-      display.nostrils.includes(part.id),
+    (part: IAutoMovieModelPart): boolean => display.nostrils.includes(part.id),
   );
   const carried: readonly boolean[] = animal.parts.map(
     (part: IAutoMovieModelPart, place: number): boolean =>
@@ -198,7 +197,8 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
     );
     const local: number[] = AutoMovieEngineMatrix4.compose(
       AutoMovieEngineQuaternion.rotateVector(
-        inverse, AutoMovieEngineVector3.scale(frame.translation, -1),
+        inverse,
+        AutoMovieEngineVector3.scale(frame.translation, -1),
       ),
       inverse,
       AutoMovieArchetypeFrame.UNIT,
@@ -212,7 +212,10 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
     function outward(origin: IAutoMovieTransform): IAutoMovieTransform {
       return {
         ...origin,
-        translation: AutoMovieEngineMatrix4.transformPoint(carry, origin.translation),
+        translation: AutoMovieEngineMatrix4.transformPoint(
+          carry,
+          origin.translation,
+        ),
       };
     }
     const parts: IAutoMovieModelPart[] = model.parts.map(
@@ -239,7 +242,9 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
     at,
     breath,
     frame: (id: Id, t: number): IAutoMovieTransform => {
-      const sample: AutoMovieArchetypeRide.ISample<Id, D> | undefined = expandedAt(t);
+      const sample: AutoMovieArchetypeRide.ISample<Id, D> | undefined = expandedAt(
+        t,
+      );
       if (sample === undefined) return ride.frame(id, t);
       return AutoMovieArchetypeFrame.compose(
         sample.placement,

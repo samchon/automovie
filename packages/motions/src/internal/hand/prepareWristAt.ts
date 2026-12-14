@@ -2,9 +2,9 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";

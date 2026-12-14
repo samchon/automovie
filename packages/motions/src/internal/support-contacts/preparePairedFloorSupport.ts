@@ -44,7 +44,9 @@ export function preparePairedFloorSupport(
   const halfFits: Map<number, ReturnType<typeof prepareHumanBodyFitFit>> = new Map();
   function halfFitFor(forward: IAutoMovieVector3): ReturnType<typeof prepareHumanBodyFitFit> {
     const mask: number = (forward.x !== 0 ? 1 : 0) | (forward.z !== 0 ? 2 : 0);
-    let fit: ReturnType<typeof prepareHumanBodyFitFit> | undefined = halfFits.get(mask);
+    let fit: ReturnType<typeof prepareHumanBodyFitFit> | undefined = halfFits.get(
+      mask,
+    );
     if (fit === undefined) {
       fit = prepareHumanBodyFitFit({
         body,
@@ -103,10 +105,14 @@ export function preparePairedFloorSupport(
       return undefined;
     // Require symmetric left/right preferred joints when solving floor stances.
     if (handsFloor) {
-      for (const bone of Object.keys(preferred.joints) as AutoMovieHumanoidBone[]) {
+      for (const bone of Object.keys(
+        preferred.joints,
+      ) as AutoMovieHumanoidBone[]) {
         if (!bone.startsWith("left")) continue;
         const lAngles: Angles | undefined = preferred.joints[bone];
-        const rAngles: Angles | undefined = preferred.joints[humanArmMirrorOpposite(bone)];
+        const rAngles: Angles | undefined = preferred.joints[humanArmMirrorOpposite(
+          bone,
+        )];
         if (
           lAngles === undefined ||
           rAngles === undefined ||

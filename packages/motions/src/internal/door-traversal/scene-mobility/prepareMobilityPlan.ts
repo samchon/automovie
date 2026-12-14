@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -11,9 +10,10 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /** Keep each mobility plan's clock, events and contacts in its prepared body. */
 export function prepareMobilityPlan<P extends object>(
@@ -23,14 +23,20 @@ export function prepareMobilityPlan<P extends object>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   if (result.value === null) return noHumanMotionValue(result);
   const plan: IAutoMovieMotionHumanActionPlan = result.value;
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(result, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    result,
+    context,
+  );
   if (placed.value === null) return noHumanMotionValue(placed);
   const motion: typeof placed.value = placed.value;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<"travel" | "start" | "end">, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<"travel" | "start" | "end">, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
       phases: [
         { name: "travel", length: motion.end, fixed: true, event: false },
       ],
-    });
+    },
+  );
   if (!timing.success) return withContactWarnings({
     ...timing, errors: placed.success ? timing.errors : [...placed.errors, ...timing.errors],
   }, placed);

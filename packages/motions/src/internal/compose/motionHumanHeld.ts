@@ -82,13 +82,20 @@ export function readMotionHumanHeld(
     subject: context.subject ?? "",
     ...(context.handover === undefined ? {} : { handover: context.handover }),
   };
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding({
-    prop: (name: string): IAutoMovieMotionHumanPropReader => context.prop(name),
-    offset: context.entry.time,
-  }, prop);
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    {
+      prop: (name: string): IAutoMovieMotionHumanPropReader =>
+        context.prop(name),
+      offset: context.entry.time,
+    },
+    prop,
+  );
   if (!binding.success) return binding;
   const read: IAutoMovieMotionHumanPropReader = binding.value;
-  const frame: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(at, (): IAutoMovieRigidTransform => read.frame(context.entry.time));
+  const frame: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(
+    at,
+    (): IAutoMovieRigidTransform => read.frame(context.entry.time),
+  );
   if (!frame.success) return frame;
   const world: IAutoMovieRigidTransform = frame.value;
   const bones: IAutoMovieResolvedBones = preparePoseBones(

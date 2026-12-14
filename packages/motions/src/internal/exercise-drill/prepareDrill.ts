@@ -28,9 +28,15 @@ export function prepareDrill(
   row: IDrillRow,
   options: IDrillOptions,
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!entry.success) return entry;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context, row.feet);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+    row.feet,
+  );
   if (!planted.success) return planted;
   const repeated: ReturnType<typeof AutoMovieMotionHumanPhases.repeat<IAutoMovieMotionHumanExerciseKey.IKey>> =
     AutoMovieMotionHumanPhases.repeat<IAutoMovieMotionHumanExerciseKey.IKey>(context, {
@@ -71,15 +77,18 @@ export function prepareDrill(
       balance: "free",
       ends: "standing",
     }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [],
-      interrupts: STANDING_WORKOUT_CUTS,
-    }),
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: [],
+        interrupts: STANDING_WORKOUT_CUTS,
+      }),
   );
-  return repeated.warnings === undefined ? prepared : {
-    ...prepared,
-    warnings: [...repeated.warnings, ...(prepared.warnings ?? [])],
-  };
+  return repeated.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...repeated.warnings, ...(prepared.warnings ?? [])],
+      };
 }

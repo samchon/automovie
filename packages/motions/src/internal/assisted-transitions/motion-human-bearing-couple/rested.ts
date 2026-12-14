@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanBearing, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { seated } from "./seated";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { seated } from "./seated";
 
 /**
  * Refuse a key that rests the body on no bearer region and on no locked hand.

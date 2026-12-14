@@ -20,17 +20,17 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { defaulted } from "../grip/defaulted";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepare as prepareInstrumentDigitFitsPrepare } from "../instrument-performance/prepare-instrument-digit-fits/prepare";
 import type { IChordAudit } from "./IChordAudit";
 import type { IDigitKey } from "./IDigitKey";
-import type { IPressedKey } from "./IPressedKey";
 import type { IPressStop } from "./IPressStop";
+import type { IPressedKey } from "./IPressedKey";
 import { digitTracks } from "./digitTracks";
 import { entryHand } from "./entryHand";
 import { prepareWristAt } from "./prepareWristAt";
 import { pressDrive } from "./pressDrive";
 import { surfaceOf } from "./surfaceOf";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * One hand's press (`press`, `chord`): every key's digit on its key's point
@@ -124,17 +124,19 @@ export function pressing<Instant extends string>(
     AutoMovieEngineRigidTransform.prepareDirection(rest);
   const wristAt: ReturnType<typeof prepareWristAt> =
     prepareWristAt(context, props.side);
-  const pressed: readonly IPressedKey[] = keys.map((key: IAutoMovieMotionHumanHand.IChordKey): IPressedKey => {
-    const { digit, surface } = surfaceOf(key.digit);
-    return {
-      goal: `${props.side}${digit}`,
-      surface,
-      travel: key.travel,
-      frame: AutoMovieMotionHumanFrame.prepareAt(context, {
-        target: key.target,
-      }),
-    };
-  });
+  const pressed: readonly IPressedKey[] = keys.map(
+    (key: IAutoMovieMotionHumanHand.IChordKey): IPressedKey => {
+      const { digit, surface } = surfaceOf(key.digit);
+      return {
+        goal: `${props.side}${digit}`,
+        surface,
+        travel: key.travel,
+        frame: AutoMovieMotionHumanFrame.prepareAt(context, {
+          target: key.target,
+        }),
+      };
+    },
+  );
   const audit: ReturnType<typeof prepareInstrumentDigitFitsPrepare> | undefined = chord === undefined
     ? undefined
     : prepareInstrumentDigitFitsPrepare(context, props.side, chord.digits);
@@ -143,33 +145,33 @@ export function pressing<Instant extends string>(
   const errors: IAutoMovieMotionError[] = [];
   const targets: IDigitKey[] = [];
   for (const stop of stops) {
-        const observed: ReturnType<typeof wristAt> = wristAt(stop.time);
-        warnings.push(...(observed.warnings ?? []));
-        if (!observed.success) {
-          errors.push(...observed.errors);
-          continue;
-        }
-        const wrist: IAutoMovieMotionHumanHand.IWrist = observed.value;
-        const held: IAutoMovieRigidTransform = {
-          position: wrist.point,
-          rotation: wrist.rotation,
-        };
-        const digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
-        for (const key of pressed) {
-          const placed: ReturnType<typeof key.frame> = key.frame(stop.time);
-          warnings.push(...(placed.warnings ?? []));
-          if (!placed.success) {
-            errors.push(...placed.errors);
-            continue;
-          }
-          const frame: IAutoMovieRigidTransform = placed.value;
-          const normal: IAutoMovieVector3 =
+    const observed: ReturnType<typeof wristAt> = wristAt(stop.time);
+    warnings.push(...(observed.warnings ?? []));
+    if (!observed.success) {
+      errors.push(...observed.errors);
+      continue;
+    }
+    const wrist: IAutoMovieMotionHumanHand.IWrist = observed.value;
+    const held: IAutoMovieRigidTransform = {
+      position: wrist.point,
+      rotation: wrist.rotation,
+    };
+    const digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
+    for (const key of pressed) {
+      const placed: ReturnType<typeof key.frame> = key.frame(stop.time);
+      warnings.push(...(placed.warnings ?? []));
+      if (!placed.success) {
+        errors.push(...placed.errors);
+        continue;
+      }
+      const frame: IAutoMovieRigidTransform = placed.value;
+      const normal: IAutoMovieVector3 =
             AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
               x: 0,
               y: 1,
               z: 0,
             });
-          digits[key.goal] = {
+      digits[key.goal] = {
             point: placeAt(
               AutoMovieEngineRigidTransform.prepareLocalPoint(held)(
                 AutoMovieEngineVector3.addScaled(
@@ -187,31 +189,45 @@ export function pressing<Instant extends string>(
             surface: key.surface,
             contact: true,
           };
-        }
-        targets.push({ time: stop.time, digits });
+    }
+    targets.push({ time: stop.time, digits });
   }
   if (errors.length !== 0)
     return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   const tracks: IAutoMovieMotionHumanPreparedJoint[] = digitTracks(
-      context,
-      targets,
-      command,
-      audit === undefined ? undefined : (key: IDigitKey, pose: IAutoMoviePose): void => {
-        const verified: ReturnType<typeof audit.verify> = audit.verify(pose, key.time, key.digits, chord!.axis);
-        warnings.push(...(verified.warnings ?? []));
-        if (!verified.success) errors.push(...verified.errors);
-        poses.push(pose);
-      },
-    );
+    context,
+    targets,
+    command,
+    audit === undefined
+      ? undefined
+      : (key: IDigitKey, pose: IAutoMoviePose): void => {
+          const verified: ReturnType<typeof audit.verify> = audit.verify(
+            pose,
+            key.time,
+            key.digits,
+            chord!.axis,
+          );
+          warnings.push(...(verified.warnings ?? []));
+          if (!verified.success) errors.push(...verified.errors);
+          poses.push(pose);
+        },
+  );
   if (errors.length !== 0) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
-  const certified: ReturnType<NonNullable<typeof audit>["certify"]> | undefined = audit?.certify(tracks, poses, start, stops.at(-1)!.time);
+  const certified: ReturnType<NonNullable<typeof audit>["certify"]> | undefined = audit?.certify(
+    tracks,
+    poses,
+    start,
+    stops.at(-1)!.time,
+  );
   warnings.push(...(certified?.warnings ?? []));
   if (certified?.success === false) return { ...certified, ...(warnings.length === 0 ? {} : { warnings }) };
   const driven: ReturnType<typeof pressDrive> | undefined = drive === undefined
     ? undefined
     : pressDrive(context, keys[0]!.target, drive, stops);
   warnings.push(...(driven?.warnings ?? []));
-  const metadata: Pick<ReturnType<typeof pressing>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const metadata: Pick<ReturnType<typeof pressing>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (driven?.success === false) return { ...driven, ...metadata };
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks,
@@ -220,7 +236,10 @@ export function pressing<Instant extends string>(
       { name: "pressed", time: down },
       { name: "lifted", time: lifts },
     ],
-    defaults: [...(hold === undefined ? [] : [hold.use]), ...(audit?.defaults ?? [])],
+    defaults: [
+      ...(hold === undefined ? [] : [hold.use]),
+      ...(audit?.defaults ?? []),
+    ],
   });
   return { success: true, value, ...metadata };
 }

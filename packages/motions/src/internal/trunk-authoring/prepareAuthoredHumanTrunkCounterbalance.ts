@@ -3,25 +3,24 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
-
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
-import { prepareHumanTrunkStanceKeys } from "./prepareHumanTrunkStanceKeys";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareHumanTrunkPoseBalanced } from "../trunk-pose/prepareHumanTrunkPoseBalanced";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareHumanTrunkInfluence } from "./prepareHumanTrunkInfluence";
+import { prepareHumanTrunkStanceKeys } from "./prepareHumanTrunkStanceKeys";
+import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
 
 /**
  * Moves the hips back along the facing under a limb held out ahead (a kick's
@@ -51,7 +50,10 @@ export function prepareAuthoredHumanTrunkCounterbalance<Instant extends string>(
   const extended: ReturnType<typeof stance> = stance(time);
   if (!extended.success) return withContactWarnings(extended, timed, instant);
   const shifted: ReturnType<ReturnType<typeof prepareHumanTrunkPoseBalanced>> =
-    prepareHumanTrunkPoseBalanced(context.body)(extended.value, context.offset + time);
+    prepareHumanTrunkPoseBalanced(context.body)(
+      extended.value,
+      context.offset + time,
+    );
   if (!shifted.success) return withContactWarnings(shifted, timed, instant, extended);
   const back: number = shifted.value;
   if (
@@ -74,8 +76,20 @@ export function prepareAuthoredHumanTrunkCounterbalance<Instant extends string>(
     );
   if (!keys.success) return withContactWarnings(keys, timed, instant, extended, shifted);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-    tracks: prepareHumanChange(context, keys.value, influence.start, influence.end),
+    tracks: prepareHumanChange(
+      context,
+      keys.value,
+      influence.start,
+      influence.end,
+    ),
     variations,
   });
-  return withContactWarnings({ success: true, value }, timed, instant, extended, shifted, keys);
+  return withContactWarnings(
+    { success: true, value },
+    timed,
+    instant,
+    extended,
+    shifted,
+    keys,
+  );
 }

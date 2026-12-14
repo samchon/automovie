@@ -4,11 +4,11 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieRigidTransform,
   IAutoMovieSecondaryChain,
   IAutoMovieSkeletonPoseResolution,
-  IAutoMovieMotionError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

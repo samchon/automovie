@@ -8,12 +8,12 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -32,6 +32,7 @@ import { prepareHumanArmTrajectoryEvaluate } from "../../arm-trajectory/solver/p
 import type { IOptimised as IHumanArmOptimiserOptimised } from "../../arm-trajectory/timing/human-arm-optimiser/IOptimised";
 import { prepareOptimise } from "../../arm-trajectory/timing/human-arm-optimiser/prepareOptimise";
 import { clearHumanLimbGoal } from "../../limb-chain-placement/clearHumanLimbGoal";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_BONES_ARMS } from "../HUMAN_BONES_ARMS";
 import { prepareAdmitHumanLimbPose } from "../prepareAdmitHumanLimbPose";
@@ -39,7 +40,6 @@ import { preparePoseBones } from "../preparePoseBones";
 import type { Assessment as HumanLimbPairAssessment } from "./Assessment";
 import type { IFitted as IHumanLimbPairFitted } from "./IFitted";
 import type { IPairArm } from "./IPairArm";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { ISolved } from "./ISolved";
 import { preparePairArm } from "./preparePairArm";
 

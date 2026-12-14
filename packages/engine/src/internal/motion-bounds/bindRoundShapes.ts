@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionInterval,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
+import { invalidContinuousContactTime } from "../continuous-contact/invalidContinuousContactTime";
 import {
   MOTION_KEY_ONE,
   addMotionKeyFractions,
@@ -38,7 +39,6 @@ import { dot } from "./dot";
 import { encloseContact } from "./encloseContact";
 import { firstEndingAfter } from "./firstEndingAfter";
 import { gap } from "./gap";
-import { invalidContinuousContactTime } from "../continuous-contact/invalidContinuousContactTime";
 import { pathRefusal } from "./pathRefusal";
 import { prepareAffineEntry } from "./prepareAffineEntry";
 import { prepareAxis } from "./prepareAxis";

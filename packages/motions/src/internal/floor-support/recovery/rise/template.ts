@@ -20,7 +20,10 @@ export function template(
   const rise: ReturnType<typeof risePlan> = risePlan(context);
   if (!rise.success) return rise;
   const planned: IAutoMovieMotionHumanActionPlan = rise.value;
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(rise, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    rise,
+    context,
+  );
   if (!placed.success && placed.value === null) return { ...placed, value: null };
   const motion: NonNullable<typeof placed.value> = placed.value!;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"rise">> =
@@ -33,7 +36,14 @@ export function template(
   const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: { ...clock.value, events: (): [] => [] },
-      base: withContactWarnings({ ...placed, warnings: clock.warnings ?? [], value: prepareHumanPlan(motion) }, placed),
+      base: withContactWarnings(
+        {
+          ...placed,
+          warnings: clock.warnings ?? [],
+          value: prepareHumanPlan(motion),
+        },
+        placed,
+      ),
       parts: [],
       interrupts: riseInterrupts,
       balance: riseBalance,

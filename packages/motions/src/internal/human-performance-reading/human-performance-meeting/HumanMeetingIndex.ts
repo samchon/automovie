@@ -69,7 +69,9 @@ export class HumanMeetingIndex {
 
   /** The partner's planned departure for an anchored meeting, in film seconds. */
   public departure(anchor: string, subject: string): number | undefined {
-    const record: IMeetingRecord | undefined = this.anchored.get(anchor)?.at(-1);
+    const record: IMeetingRecord | undefined = this.anchored.get(anchor)?.at(
+      -1,
+    );
     if (record === undefined || record.subject === subject) return undefined;
     const start: number | undefined = record.meeting.starts?.[subject];
     return typeof start === "number" ? start : undefined;

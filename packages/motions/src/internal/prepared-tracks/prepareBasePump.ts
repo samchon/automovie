@@ -8,12 +8,8 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResult,
   IAutoMovieMotionEntityReader,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
@@ -22,8 +18,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -33,6 +33,9 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { EXTENDED as HUMAN_SWING_PUMP_DATA_EXTENDED } from "../carrier-swing/human-swing-pump-data/EXTENDED";
 import { TUCKED as HUMAN_SWING_PUMP_DATA_TUCKED } from "../carrier-swing/human-swing-pump-data/TUCKED";
 import { TURN as HUMAN_SWING_PUMP_DATA_TURN } from "../carrier-swing/human-swing-pump-data/TURN";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
@@ -42,9 +45,6 @@ import type { PumpBone } from "./prepare-base-pump/PumpBone";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Key the seated pump from its carrier's published turning instants.
@@ -67,9 +67,16 @@ export function prepareBasePump<Instant extends string>(
       reason: "the pump needs an ordered window inside the action",
       fix: "place the end after the start within the phases",
     }]);
-  const range: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("lean", props.lean ?? 30, {
-    kind: "range", minimum: 0, maximum: 45, unit: "deg",
-  });
+  const range: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "lean",
+    props.lean ?? 30,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: 45,
+      unit: "deg",
+    },
+  );
   if (!range.success) return humanValidationFailure(context, range.errors);
   const lean: number = range.value;
   const { entry, offset }: IAutoMovieMotionHumanActionContext = context;
@@ -115,7 +122,9 @@ export function prepareBasePump<Instant extends string>(
     { x: 0, y: 0, z: 1 },
   );
   const warnings: IAutoMovieMotionError[] = [...(initial.warnings ?? [])];
-  const from: ReturnType<typeof target.at> = start === 0 ? initial : target.at(start);
+  const from: ReturnType<typeof target.at> = start === 0
+    ? initial
+    : target.at(start);
   if (!from.success) return withContactWarnings(from, { warnings });
   if (start !== 0) warnings.push(...(from.warnings ?? []));
   const turn: ReturnType<typeof target.at> = target.at(first);
@@ -164,7 +173,11 @@ export function prepareBasePump<Instant extends string>(
     if (start !== 0) poseKeys.push(poseKey({ time: 0 }, opening));
     for (const key of poses) {
       const frame: ReturnType<typeof target.at> =
-        key.time === start ? from : key.time === first ? turn : target.at(key.time);
+        key.time === start
+          ? from
+          : key.time === first
+            ? turn
+            : target.at(key.time);
       if (!frame.success) return withContactWarnings(frame, { warnings });
       if (key.time !== start && key.time !== first) warnings.push(...(frame.warnings ?? []));
       poseKeys.push(poseKey(key, frame.value));
@@ -209,15 +222,26 @@ export function prepareBasePump<Instant extends string>(
     gripInputs.push({ name: input, target: site });
     const keys: IHumanLimbKey[] = [];
     for (const { time, pose } of poseKeys) {
-      const placed: ReturnType<typeof frame.at> = time === 0 ? grip : frame.at(time);
+      const placed: ReturnType<typeof frame.at> = time === 0
+        ? grip
+        : frame.at(time);
       if (!placed.success) return withContactWarnings(placed, { warnings });
       if (time !== 0) warnings.push(...(placed.warnings ?? []));
       keys.push({
-        type: "stop", time, pose, frame: placed.value,
-        goal: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" },
+        type: "stop",
+        time,
+        pose,
+        frame: placed.value,
+        goal: {
+          point: wrist.position,
+          rotation: wrist.rotation,
+          bend,
+          reach: "exact",
+        },
       });
     }
-    const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
+    const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+      {
         start: 0,
         end: phases.end,
         input,
@@ -226,7 +250,8 @@ export function prepareBasePump<Instant extends string>(
         command: "AutoMovieMotionHumanBase.pump",
         ...(context.work === undefined ? {} : { work: context.work }),
         keys,
-    });
+      },
+    );
     if (!fitted.success) return withContactWarnings(fitted, { warnings });
     warnings.push(...(fitted.warnings ?? []));
     gripTracks.push(fitted.value);
@@ -267,7 +292,11 @@ export function prepareBasePump<Instant extends string>(
     ],
     ends: entry.base,
   });
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 
   function add(time: number, extend: boolean): void {
     if (poses.at(-1)!.time < time) poses.push({ time, extend });

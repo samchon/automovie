@@ -21,7 +21,9 @@ export function prepareAuthoredBalanceWalk(
 ): ReturnType<typeof prepareHumanSupportedAction> {
   const params: AutoMovieMotionHumanBalanceWalk.Params = context.params;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, { phases: params.phases });
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: params.phases,
+    });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const on: IAutoMovieMotionFrameTargetRoot = {

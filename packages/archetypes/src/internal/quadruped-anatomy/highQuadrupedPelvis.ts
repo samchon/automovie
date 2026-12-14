@@ -26,5 +26,8 @@ export function highQuadrupedPelvis(
   );
   if (edge >= limit) return limit;
   const best: number = searchQuadrupedPelvis(hips, 0);
-  return Math.min(limit, Math.max(neutral, edge, lowestQuadrupedPelvis(hips, best, 0, false)));
+  return Math.min(
+    limit,
+    Math.max(neutral, edge, lowestQuadrupedPelvis(hips, best, 0, false)),
+  );
 }

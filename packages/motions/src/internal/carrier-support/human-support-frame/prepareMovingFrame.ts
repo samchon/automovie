@@ -9,20 +9,14 @@ import type {
   IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { isHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { personContactSupport } from "../../law/personContactSupport";
 import type { IAtContext as IHumanSupportFrameAtContext } from "./IAtContext";
-
-type MovingSupport =
-  | IAutoMovieMotionHumanContactWindowPropSupport
-  | IAutoMovieMotionHumanContactWindowPersonSupport;
-
-type Frame = IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null>;
 
 /** Bind the support once and locate any missing subject at the requested second. */
 export function prepareMovingFrame(
@@ -37,6 +31,12 @@ export function prepareMovingFrame(
     return (t: number): Frame => refuseHumanMotion(error, t);
   }
 }
+
+type MovingSupport =
+  | IAutoMovieMotionHumanContactWindowPropSupport
+  | IAutoMovieMotionHumanContactWindowPersonSupport;
+
+type Frame = IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null>;
 
 /** Place a prop or person support at its film second. */
 function bind(

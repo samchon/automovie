@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -15,6 +14,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * A held object moved within or with the hand that holds it, without being put
@@ -64,8 +64,12 @@ export function regrasp(
       reason: `the ${p.hand} hand does not hold ${p.prop} at the act's start`,
       fix: "take the object up in that hand first",
     }, context.offset);
-  const destination: IAutoMovieResult<string, IAutoMovieMotionError, null> = p.kind === "regrip" ? need(p.to, "to", context.offset) : need(p.axis, "axis", context.offset);
-  const amount: IAutoMovieResult<number, IAutoMovieMotionError, null> | undefined = p.kind === "twist" ? need(p.angle, "angle", context.offset) : undefined;
+  const destination: IAutoMovieResult<string, IAutoMovieMotionError, null> = p.kind === "regrip"
+    ? need(p.to, "to", context.offset)
+    : need(p.axis, "axis", context.offset);
+  const amount: IAutoMovieResult<number, IAutoMovieMotionError, null> | undefined = p.kind === "twist"
+    ? need(p.angle, "angle", context.offset)
+    : undefined;
   if (!destination.success || amount?.success === false) return {
     success: false,
     value: null,
@@ -87,20 +91,23 @@ export function regrasp(
   const timed: ReturnType<typeof clock> = clock(context, duration);
   if (!timed.success) return timed;
   const phases: typeof timed.value = timed.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.regrip(context, {
-        phases,
-        prop: p.prop,
-        side: p.hand,
-        move,
-        start: "start",
-        end: "end",
-      }),
-    ],
-  }), timed);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanCustody.regrip(context, {
+          phases,
+          prop: p.prop,
+          side: p.hand,
+          move,
+          start: "start",
+          end: "end",
+        }),
+      ],
+    }),
+    timed,
+  );
 }
 
 function clock(

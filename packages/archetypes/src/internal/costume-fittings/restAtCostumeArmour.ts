@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
 import { missingCostumeArmour } from "./missingCostumeArmour";
 
 /**

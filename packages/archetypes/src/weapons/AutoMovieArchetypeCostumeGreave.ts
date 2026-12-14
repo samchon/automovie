@@ -1,5 +1,3 @@
-
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createCostumeGreaveArchetype } from "../internal/costume-fittings/createCostumeGreaveArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";

@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -20,10 +19,11 @@ import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanPostureRawTranslated } from "../body-kinematics/prepareHumanPostureRawTranslated";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareDisplacement } from "./prepareDisplacement";
 import { waterEntrySupport } from "./waterEntrySupport";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Prepare a hands-first crossing of a horizontal water plane.
@@ -59,7 +59,11 @@ export function flightPrepareWaterEntry(
     }, entry.time, entry.posture.root), surface);
   const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
   const downward = admitHumanNumericRange("gravity", gravity, {
-    kind: "range", minimum: 0, maximum: null, unit: "m/s²", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "m/s²",
+    open: "minimum",
   });
   if (!downward.success) return withContactWarnings(downward, surface);
   if (release < 0)
@@ -131,7 +135,8 @@ export function flightPrepareWaterEntry(
     }), surface);
   const drop: number = launchHips.y + (wrist.y - shapeHips.y) - water;
   const apex = admitHumanNumericRange(
-    "launch apex above entry plane", drop + (velocity.y * velocity.y) / (2 * gravity),
+    "launch apex above entry plane",
+    drop + (velocity.y * velocity.y) / (2 * gravity),
     { kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum" },
   );
   if (!apex.success) return withContactWarnings(apex, surface);
@@ -183,14 +188,17 @@ export function flightPrepareWaterEntry(
     contacts,
     hipsAt,
   };
-  return { ...surface, value: {
-    ...measured,
-    prepareImmersion: prepareHumanFlightWaterImmersionPrepare(
-      release,
-      measured,
-      markers,
-      wrist.y,
-      context.offset,
-    ),
-  } };
+  return {
+    ...surface,
+    value: {
+      ...measured,
+      prepareImmersion: prepareHumanFlightWaterImmersionPrepare(
+        release,
+        measured,
+        markers,
+        wrist.y,
+        context.offset,
+      ),
+    },
+  };
 }

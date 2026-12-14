@@ -18,9 +18,6 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CROSSBOW_POSES } from "./CROSSBOW_POSES";
 import { crossbowEyeFrame } from "./crossbowEyeFrame";
 
-const AIM_RAISE_SECONDS: number = 0.7;
-const AIM_DEFAULT_HOLD_SECONDS: number = 1.0;
-
 /**
  * Bring a held crossbow to the shooting shoulder and hold the `butt` to `rail`
  * line on target (or at a lowered ready carriage).
@@ -111,3 +108,6 @@ export function crossbowAim(
     yields: ["head", `${supportSide}Arm`, `${supportSide}Hand`],
   });
 }
+const AIM_RAISE_SECONDS: number = 0.7;
+
+const AIM_DEFAULT_HOLD_SECONDS: number = 1.0;

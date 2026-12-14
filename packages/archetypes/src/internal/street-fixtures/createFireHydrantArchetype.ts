@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeFireHydrant } from "../../architecture/AutoMovie
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
 import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
 
 /**

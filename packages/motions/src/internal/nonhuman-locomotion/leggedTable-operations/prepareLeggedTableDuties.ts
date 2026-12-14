@@ -2,11 +2,11 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
 
-import type { LeggedTableDuties } from "./LeggedTableDuties";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import type { ILeggedTableDutyPoint } from "./ILeggedTableDutyPoint";
 import type { ILeggedTableReading } from "./ILeggedTableReading";
+import type { LeggedTableDuties } from "./LeggedTableDuties";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 
 /**
@@ -31,7 +31,9 @@ export function prepareLeggedTableDuties<Gait extends string, Effector extends s
         row.stances !== undefined && Object.hasOwn(row.stances, pair)
           ? row.stances[pair]
           : undefined;
-      const hind: number | undefined = pair === "hind" ? row.hindStance : undefined;
+      const hind: number | undefined = pair === "hind"
+        ? row.hindStance
+        : undefined;
       const stance: number = named ?? hind ?? row.stance;
       if (!(stance > 0 && stance < row.stride))
         return {

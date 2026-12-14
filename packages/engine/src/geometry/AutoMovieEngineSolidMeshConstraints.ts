@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
-  IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
 import { solidMeshConstraintsContains } from "../internal/solid-mesh/solidMeshConstraintsContains";

@@ -1,8 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanStep, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
 
 /**
  * Refuse steps that move nothing, repeat a part of a time, or ask a pivot foot

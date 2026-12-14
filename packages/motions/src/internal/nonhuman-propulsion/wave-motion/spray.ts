@@ -5,12 +5,12 @@ import {
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
 import type {
+  IAutoMovieConstraintError,
+  IAutoMovieConstraintValidation,
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
-  IAutoMovieConstraintError,
-  IAutoMovieConstraintValidation,
   IAutoMovieResult,
 } from "@automovie/interface";
 

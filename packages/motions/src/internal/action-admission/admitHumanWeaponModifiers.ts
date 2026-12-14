@@ -19,7 +19,9 @@ export function admitHumanWeaponModifiers(
   let conflict: number | undefined;
   for (const [i, part] of parts.entries())
     for (const [j, weapon] of part.weapons.entries()) {
-      const missing = (weapon.rides ?? []).find((name) => !names.includes(name));
+      const missing = (weapon.rides ?? []).find(
+        (name) => !names.includes(name),
+      );
       if (missing !== undefined)
         return { part: i, finding: toHumanMotionError({
           kind: "parameter",
@@ -33,11 +35,14 @@ export function admitHumanWeaponModifiers(
       if (weapon.record !== undefined && ++strikes === 2) conflict = i;
     }
   if (conflict === undefined) return undefined;
-  return { part: conflict, finding: toHumanMotionError({
-    kind: "affordance",
-    axis: "weapons",
-    value: count,
-    reason: "two weapons of the act each carry a strike record",
-    fix: "record the strike on one weapon of the act",
-  }) };
+  return {
+    part: conflict,
+    finding: toHumanMotionError({
+      kind: "affordance",
+      axis: "weapons",
+      value: count,
+      reason: "two weapons of the act each carry a strike record",
+      fix: "record the strike on one weapon of the act",
+    }),
+  };
 }

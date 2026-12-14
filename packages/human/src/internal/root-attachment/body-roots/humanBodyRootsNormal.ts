@@ -21,19 +21,39 @@ export function humanBodyRootsNormal(
   t: number,
 ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
   const warnings: IAutoMovieGeometryError[] = [];
-  const above: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s + HumanBodyRootsH, t);
+  const above: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+    chain,
+    s + HumanBodyRootsH,
+    t,
+  );
   if (above.warnings !== undefined) warnings.push(...above.warnings);
   if (!above.success) return { ...above, warnings };
-  const below: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s - HumanBodyRootsH, t);
+  const below: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+    chain,
+    s - HumanBodyRootsH,
+    t,
+  );
   if (below.warnings !== undefined) warnings.push(...below.warnings);
   if (!below.success) return { ...below, warnings };
-  const after: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s, t + 1e-3);
+  const after: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+    chain,
+    s,
+    t + 1e-3,
+  );
   if (after.warnings !== undefined) warnings.push(...after.warnings);
   if (!after.success) return { ...after, warnings };
-  const before: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s, t - 1e-3);
+  const before: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+    chain,
+    s,
+    t - 1e-3,
+  );
   if (before.warnings !== undefined) warnings.push(...before.warnings);
   if (!before.success) return { ...before, warnings };
-  const sampled: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(chain, s, t);
+  const sampled: ReturnType<typeof humanBodyStripSurface> = humanBodyStripSurface(
+    chain,
+    s,
+    t,
+  );
   if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
   if (!sampled.success) return { ...sampled, warnings };
   const ds: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(

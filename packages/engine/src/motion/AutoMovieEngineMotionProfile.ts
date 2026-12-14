@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionProfile,
   IAutoMovieMotionProfilePendulum,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareMotionProfile } from "../internal/motion-profile/closed-form/prepareMotionProfile";

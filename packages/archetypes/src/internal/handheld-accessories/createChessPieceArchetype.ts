@@ -93,7 +93,10 @@ export function createChessPieceArchetype(
     ),
     extent: null,
   });
-  return { success: true, value: builder.build(CHESS_PIECE_MASS_PER_HEIGHT * height) };
+  return {
+    success: true,
+    value: builder.build(CHESS_PIECE_MASS_PER_HEIGHT * height),
+  };
 }
 
 /** The contrasting finishes for the two sides. */

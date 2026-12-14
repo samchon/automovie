@@ -855,7 +855,10 @@ export namespace IAutoMovieMotionHumanCustody {
   }
 
   /** A stationary prop, its open-palm sites and the applied force (`press`). */
-  export interface IPress extends Omit<IMeasurePush, "direction" | "resistance"> {
+  export interface IPress extends Omit<
+    IMeasurePush,
+    "direction" | "resistance"
+  > {
     /** Forward pressure for a push, backward pressure for a pull. */
     direction: "push" | "pull";
 

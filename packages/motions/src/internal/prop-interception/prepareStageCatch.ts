@@ -15,21 +15,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import type { IPlaced as IHumanBallPlaced } from "../ballStrike/human-ball/IPlaced";
 import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import type { IStagedCatchRead } from "./IStagedCatchRead";
 import type { IStagedCatchTime } from "./IStagedCatchTime";
 import { planCatchObject } from "./catch-object/planCatchObject";
 import { stageCatchHands } from "./stageCatchHands";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** The staged plan and the source prop and launch it admitted. */
 export function prepareStageCatch(
@@ -94,7 +93,9 @@ export function prepareStageCatch(
   let approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
   let pinned: number | undefined;
   if (specified !== undefined) {
-    const at: number = staged === undefined ? released + specified : context.offset + staged.time;
+    const at: number = staged === undefined
+      ? released + specified
+      : context.offset + staged.time;
     if (specified <= 0 || at <= context.offset)
       return withContactWarnings(refuseHumanMotion({
         kind: "reach",
@@ -165,7 +166,13 @@ export function prepareStageCatch(
     readHumanValidation(
       context,
       (): ReturnType<typeof planCatchObject> =>
-        planCatchObject(context, source, preparedBall, entered.value, interception),
+        planCatchObject(
+          context,
+          source,
+          preparedBall,
+          entered.value,
+          interception,
+        ),
       interception?.contact ?? 0,
     );
   if (!fitted.success) return withContactWarnings(fitted, anchor, shape, entered);
@@ -190,14 +197,21 @@ export function prepareStageCatch(
 
   const placedAt: number = pinned ?? context.offset + contact;
   const published: ReturnType<NonNullable<typeof reader.flightApproach>> | undefined =
-    pinned === undefined ? reader.flightApproach?.(placedAt, placedAt) : undefined;
+    pinned === undefined
+      ? reader.flightApproach?.(placedAt, placedAt)
+      : undefined;
   if (published?.success === false) return withContactWarnings(published, anchor, planned);
   const approached: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
     pinned === undefined ? published?.value : approach;
   const owner: ReturnType<typeof readHumanValidation<IAutoMovieMotionPropLaunch | undefined>> =
-    readHumanValidation(context, (): IAutoMovieMotionPropLaunch | undefined =>
-      reader.flightApproach === undefined ? reader.launchAt?.(placedAt) : approached?.launch,
-    placedAt - context.offset);
+    readHumanValidation(
+      context,
+      (): IAutoMovieMotionPropLaunch | undefined =>
+        reader.flightApproach === undefined
+          ? reader.launchAt?.(placedAt)
+          : approached?.launch,
+      placedAt - context.offset,
+    );
   if (!owner.success) return withContactWarnings(owner, anchor, planned, published);
   const active: IAutoMovieMotionPropLaunch | undefined = owner.value;
   if (active !== launch)
@@ -213,7 +227,11 @@ export function prepareStageCatch(
   // The projectile campaign's parity contract bounds this difference in metres.
   const flightParity: number = 1e-6;
   const expected: ReturnType<typeof readHumanValidation<IAutoMovieVector3>> =
-    readHumanValidation(context, (): IAutoMovieVector3 => plan.object(contact), contact);
+    readHumanValidation(
+      context,
+      (): IAutoMovieVector3 => plan.object(contact),
+      contact,
+    );
   if (!expected.success) return withContactWarnings(expected, anchor, planned, published);
   const prepare: number | undefined =
     specified !== undefined &&
@@ -242,7 +260,11 @@ export function prepareStageCatch(
       ) <= flightParity,
   };
   const displayed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
-    readHumanValidation(context, (): IAutoMovieRigidTransform => approached?.frame ?? reader.frame(placedAt), placedAt - context.offset);
+    readHumanValidation(
+      context,
+      (): IAutoMovieRigidTransform => approached?.frame ?? reader.frame(placedAt),
+      placedAt - context.offset,
+    );
   if (!displayed.success) return withContactWarnings(displayed, anchor, planned, published);
   if (!capture.matches(displayed.value))
     return withContactWarnings(refuseHumanMotion({
@@ -276,5 +298,10 @@ export function prepareStageCatch(
       ],
     },
   };
-  return withContactWarnings({ success: true, value }, anchor, planned, published);
+  return withContactWarnings(
+    { success: true, value },
+    anchor,
+    planned,
+    published,
+  );
 }

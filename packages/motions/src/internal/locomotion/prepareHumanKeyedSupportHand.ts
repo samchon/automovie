@@ -29,7 +29,9 @@ export function prepareHumanKeyedSupportHand(
   pose: (key: IKey) => IAutoMoviePose,
   bones: (pose: IAutoMoviePose) => IAutoMovieResolvedBones,
 ): ReturnType<typeof prepareHumanLimbTrackResult> {
-  const side: AutoMovieHumanSide = contact.window.part === "leftHand" ? "left" : "right";
+  const side: AutoMovieHumanSide = contact.window.part === "leftHand"
+    ? "left"
+    : "right";
   // A grip socket anchors a point, while a planted palm holds its frame.
   // As with a heel pivot, subtract the rotated local offset at playback,
   // not just at the keys where the arm is fitted. When a planted palm's
@@ -58,7 +60,9 @@ export function prepareHumanKeyedSupportHand(
   // A second independent arm fit can choose the opposite elbow swivel
   // on adjacent keys. Keep the arm that the body fit put on this contact.
   const seed: ReturnType<typeof prepareReadHumanLimbSeed> | undefined =
-    pivotPalm ? prepareReadHumanLimbSeed(context.body, `${side}Arm`) : undefined;
+    pivotPalm
+      ? prepareReadHumanLimbSeed(context.body, `${side}Arm`)
+      : undefined;
   const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
     body: context.body,
     limb: `${side}Arm`,
@@ -90,5 +94,7 @@ export function prepareHumanKeyedSupportHand(
       };
     }),
   });
-  return pivotPalm && track.success ? { ...track, value: { ...track.value, pivot: local } } : track;
+  return pivotPalm && track.success
+    ? { ...track, value: { ...track.value, pivot: local } }
+    : track;
 }

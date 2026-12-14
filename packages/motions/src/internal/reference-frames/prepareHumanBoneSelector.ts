@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -15,11 +18,6 @@ import { findHumanBodySurfaceFrame } from "./findHumanBodySurfaceFrame";
 import { prepareHumanBoneSurfaceFrame } from "./prepareHumanBoneSurfaceFrame";
 import { preparePointHumanLink } from "./preparePointHumanLink";
 
-interface ISelector {
-  bone: AutoMovieHumanoidBone;
-  place: (bone: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
-}
-
 /** Bind the body feature independently of how many features share its pose. */
 export function prepareHumanBoneSelector(
   entity: string,
@@ -32,11 +30,17 @@ export function prepareHumanBoneSelector(
     if (!site.success) return site;
     const surface: ReturnType<typeof prepareHumanBoneSurfaceFrame> =
       prepareHumanBoneSurfaceFrame(site.value);
-    return { success: true, value: {
-      bone: site.value.bone,
-      place: (bone: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
-        surface({ worldPosition: bone.position, worldRotation: bone.rotation }),
-    } };
+    return {
+      success: true,
+      value: {
+        bone: site.value.bone,
+        place: (bone: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
+          surface({
+            worldPosition: bone.position,
+            worldRotation: bone.rotation,
+          }),
+      },
+    };
   }
   const link: AutoMovieHumanoidBone = target.link as AutoMovieHumanoidBone;
   if (body === undefined || (target.type === "link" &&
@@ -54,9 +58,19 @@ export function prepareHumanBoneSelector(
       ? preparePointHumanLink(body, link)(target.share, target.face)
       : undefined;
   if (point?.success === false) return point;
-  return { success: true, value: {
-    bone: link,
-    place: (bone: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
-      point === undefined ? bone : AutoMovieEngineRigidTransform.prepareCompose(bone)(point.value),
-  } };
+  return {
+    success: true,
+    value: {
+      bone: link,
+      place: (bone: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
+        point === undefined
+          ? bone
+          : AutoMovieEngineRigidTransform.prepareCompose(bone)(point.value),
+    },
+  };
+}
+
+interface ISelector {
+  bone: AutoMovieHumanoidBone;
+  place: (bone: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
 }

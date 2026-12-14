@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /** Continuous raw postures and their measured swing clearances. */

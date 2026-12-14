@@ -21,30 +21,48 @@ export function humanVariationProfileRow(
 ): IAutoMovieResult<IHumanVariationProfileRow, IAutoMovieMotionError, null> {
   function admitAge(age: number, minimum: number, maximum: number): ReturnType<typeof admitHumanNumericRange> {
     return admitHumanNumericRange("age", age, {
-      kind: "range", minimum, maximum, unit: "years", open: "maximum",
+      kind: "range",
+      minimum,
+      maximum,
+      unit: "years",
+      open: "maximum",
     });
   }
   switch (props.kind) {
     case "toddler": {
       const age: ReturnType<typeof admitAge> = admitAge(props.age ?? 2.5, 2, 3);
-      return age.success ? { success: true, value: HUMAN_VARIATION_TODDLER } : age;
+      return age.success
+        ? { success: true, value: HUMAN_VARIATION_TODDLER }
+        : age;
     }
     case "child": {
       const age: ReturnType<typeof admitAge> = admitAge(props.age ?? 8, 3, 13);
       return age.success
-        ? { success: true, value: HUMAN_VARIATION_CHILD[Math.floor(age.value) - 3]! }
+        ? {
+            success: true,
+            value: HUMAN_VARIATION_CHILD[Math.floor(age.value) - 3]!,
+          }
         : age;
     }
     case "elderly": {
-      const age: ReturnType<typeof admitAge> = admitAge(props.age ?? 75, 60, 90);
+      const age: ReturnType<typeof admitAge> = admitAge(
+        props.age ?? 75,
+        60,
+        90,
+      );
       return age.success
-        ? { success: true, value: HUMAN_VARIATION_ELDERLY[Math.floor(age.value / 10) - 6]! }
+        ? {
+            success: true,
+            value: HUMAN_VARIATION_ELDERLY[Math.floor(age.value / 10) - 6]!,
+          }
         : age;
     }
     case "prosthetic":
       return {
         success: true,
-        value: props.level === "aboveKnee" ? HUMAN_VARIATION_ABOVE_KNEE : HUMAN_VARIATION_BELOW_KNEE,
+        value: props.level === "aboveKnee"
+          ? HUMAN_VARIATION_ABOVE_KNEE
+          : HUMAN_VARIATION_BELOW_KNEE,
       };
     case "pregnant": {
       const week: number = props.week ?? 36;
@@ -66,11 +84,21 @@ export function humanVariationProfileRow(
       });
     }
     case "obese": {
-      const bmi: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("bmi", props.bmi ?? 35, {
-        kind: "range", minimum: 30, maximum: null, unit: "kg/m²",
-      });
+      const bmi: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+        "bmi",
+        props.bmi ?? 35,
+        {
+          kind: "range",
+          minimum: 30,
+          maximum: null,
+          unit: "kg/m²",
+        },
+      );
       return bmi.success
-        ? { success: true, value: HUMAN_VARIATION_OBESE[bmi.value < 35 ? 0 : bmi.value < 40 ? 1 : 2]! }
+        ? {
+            success: true,
+            value: HUMAN_VARIATION_OBESE[bmi.value < 35 ? 0 : bmi.value < 40 ? 1 : 2]!,
+          }
         : bmi;
     }
   }

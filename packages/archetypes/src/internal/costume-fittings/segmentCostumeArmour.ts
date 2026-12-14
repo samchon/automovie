@@ -27,23 +27,29 @@ export function segmentCostumeArmour(
   const joint: IAutoMovieVector3 = start.value;
   if (slot === "head") {
     const reach: number = body.measure.stature - joint.y;
-    return { success: true, value: frameAtCostumeArmour(
-      AutoMovieEngineVector3.add(
-        joint,
-        AutoMovieEngineVector3.scale(UP, reach / 2),
+    return {
+      success: true,
+      value: frameAtCostumeArmour(
+        AutoMovieEngineVector3.add(
+          joint,
+          AutoMovieEngineVector3.scale(UP, reach / 2),
+        ),
+        UP,
       ),
-      UP,
-    ) };
+    };
   }
   if (slot === "chest") {
-    return { success: true, value: frameAtCostumeArmour(
-      {
-        x: joint.x,
-        y: body.measure.shoulderHeight - record.height / 2,
-        z: joint.z,
-      },
-      UP,
-    ) };
+    return {
+      success: true,
+      value: frameAtCostumeArmour(
+        {
+          x: joint.x,
+          y: body.measure.shoulderHeight - record.height / 2,
+          z: joint.z,
+        },
+        UP,
+      ),
+    };
   }
   const side: AutoMovieHumanSide = slot.startsWith("left") ? "left" : "right";
   if (slot === "leftHand" || slot === "rightHand") {
@@ -51,26 +57,32 @@ export function segmentCostumeArmour(
     const finger = restAtCostumeArmour(body, `${side}MiddleProximal`);
     if (!finger.success) return finger;
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        finger.value,
-        wrist,
-      ),
+      AutoMovieEngineVector3.subtract(finger.value, wrist),
     );
-    return { success: true, value: frameAtCostumeArmour(
-      AutoMovieEngineVector3.add(
-        wrist,
-        AutoMovieEngineVector3.scale(along, body.measure.hand / 2),
+    return {
+      success: true,
+      value: frameAtCostumeArmour(
+        AutoMovieEngineVector3.add(
+          wrist,
+          AutoMovieEngineVector3.scale(along, body.measure.hand / 2),
+        ),
+        AutoMovieEngineVector3.scale(along, -1),
       ),
-      AutoMovieEngineVector3.scale(along, -1),
-    ) };
+    };
   }
   const foot = restAtCostumeArmour(
     body,
     slot.endsWith("Arm") ? `${side}Hand` : `${side}Foot`,
   );
   if (!foot.success) return foot;
-  return { success: true, value: frameAtCostumeArmour(
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(joint, foot.value), 0.5),
-    AutoMovieEngineVector3.subtract(joint, foot.value),
-  ) };
+  return {
+    success: true,
+    value: frameAtCostumeArmour(
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(joint, foot.value),
+        0.5,
+      ),
+      AutoMovieEngineVector3.subtract(joint, foot.value),
+    ),
+  };
 }

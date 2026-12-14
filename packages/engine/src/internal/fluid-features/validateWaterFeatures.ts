@@ -2,9 +2,9 @@ import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintValidation,
   IAutoMovieFluidDomain,
   IAutoMovieValidateWaterFeatures,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
   IAutoMovieWaterFeature,
@@ -13,9 +13,8 @@ import type {
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { validateFluidDomain } from "../fluid-validation/validateFluidDomain";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { strayCell } from "./strayCell";
-
 import { appendNested } from "../validation-shared/appendNested";
+import { strayCell } from "./strayCell";
 
 /**
  * Validate every supplied fluid domain, re-pathed, and each water feature's

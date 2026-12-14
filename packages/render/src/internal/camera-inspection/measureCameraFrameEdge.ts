@@ -1,4 +1,7 @@
-import type { IAutoMovieFrameEdgeError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieFrameEdgeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import { Box3, Frustum, Matrix4, Plane, Vector3 } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
@@ -107,7 +110,10 @@ export function measureCameraFrameEdge(
       crossings,
       surface: meshes === undefined
         ? refuseCameraMeasurement(
-            "frame-edge", "unmeasured", "$input.meshes", null,
+            "frame-edge",
+            "unmeasured",
+            "$input.meshes",
+            null,
             "A drawable of the subject has vertices the CPU cannot reproduce.",
             "Supply meshes whose displayed vertices can be read.",
           )

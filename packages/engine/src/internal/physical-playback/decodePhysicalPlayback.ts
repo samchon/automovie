@@ -63,7 +63,12 @@ export async function decodePhysicalPlayback(
     parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(8, 8 + length)));
   } catch (error) {
     if (!(error instanceof SyntaxError || error instanceof TypeError)) throw error;
-    return refuse("metadata", "header", undefined, "Malformed UTF-8 or JSON in physical playback metadata");
+    return refuse(
+      "metadata",
+      "header",
+      undefined,
+      "Malformed UTF-8 or JSON in physical playback metadata",
+    );
   }
   if (parsed === null || typeof parsed !== "object" || !("format" in parsed) || parsed.format !== 3)
     return refuse("format", "header.format", undefined, "Unsupported physical playback format");
@@ -157,7 +162,12 @@ export async function decodePhysicalPlayback(
     admitted = admitPhysicalPlaybackMetadata(header);
   } catch (error) {
     if (!(error instanceof TypeError)) throw error;
-    return refuse("metadata", "header", undefined, "Malformed physical playback causal metadata");
+    return refuse(
+      "metadata",
+      "header",
+      undefined,
+      "Malformed physical playback causal metadata",
+    );
   }
   if (!admitted.success) return admitted;
   header.recovery = Object.assign(Object.create(null), header.recovery);
@@ -174,7 +184,11 @@ function refuse(
   reason: string,
 ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalPlaybackError> {
   return refusePhysicalPlayback(
-    kind, path, value, "An intact archive matching the requested performance", reason,
+    kind,
+    path,
+    value,
+    "An intact archive matching the requested performance",
+    reason,
     "Regenerate the physical archive from the current sampled inputs.",
   );
 }

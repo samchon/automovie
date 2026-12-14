@@ -78,14 +78,22 @@ export function prepareHighHandContest(
     });
   const crouched: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, crouch.value]);
-  const watch: ReturnType<typeof AutoMovieMotionHumanLook.at> | undefined = at === undefined ? undefined : AutoMovieMotionHumanLook.at(crouched, {
-    phases,
-    start: "start",
-    end: "end",
-    target: { type: "world", transform: { position: at, rotation: AutoMovieEngineQuaternion.identity() } },
-    recruit: "head",
-    track: "frozen",
-  });
+  const watch: ReturnType<typeof AutoMovieMotionHumanLook.at> | undefined = at === undefined
+    ? undefined
+    : AutoMovieMotionHumanLook.at(crouched, {
+        phases,
+        start: "start",
+        end: "end",
+        target: {
+          type: "world",
+          transform: {
+            position: at,
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+        },
+        recruit: "head",
+        track: "frozen",
+      });
   if (watch?.success === false) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases, base: { ...clock, value: base }, parts: [crouch, watch],
   });
@@ -136,8 +144,10 @@ export function prepareHighHandContest(
       ],
     },
   });
-  return clock.warnings === undefined ? prepared : {
-    ...prepared,
-    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-  };
+  return clock.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

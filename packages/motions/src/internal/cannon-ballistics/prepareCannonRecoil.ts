@@ -86,7 +86,12 @@ export function prepareCannonRecoil<Link extends string>(
         {
           axis: "runUp.start",
           value: runUp.start,
-          feasible: { kind: "range", minimum: recoilEnd, maximum: null, unit: "s" },
+          feasible: {
+            kind: "range",
+            minimum: recoilEnd,
+            maximum: null,
+            unit: "s",
+          },
           reason: `run-up begins at ${runUp.start} s before recoil finishes at ${recoilEnd} s`,
           fix: "start the run-up at or after recoilEnd",
         },

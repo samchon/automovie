@@ -95,7 +95,10 @@ export function createTrackedPath(
     return refuse("points[0]", points[0], "Closed track reverses at the seam", "Arrange the first and last spans to travel through the closure without reversing.");
   let lateral: IAutoMovieVector3 | undefined = input.lateral;
   if (lateral === undefined) {
-    const transverse: IAutoMovieVector3 = AutoMovieEngineVector3.cross(UP, direction);
+    const transverse: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      UP,
+      direction,
+    );
     lateral = AutoMovieEngineVector3.length(transverse) > 1e-9 ? transverse : { x: 1, y: 0, z: 0 };
   }
   const prepared = AutoMovieEngineSweep.frameSweepSpine({
@@ -185,7 +188,14 @@ export function createTrackedPath(
   return { ...prepared, value };
 
   function refuse(axis: string, value: unknown, reason: string, fix: string): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
-    return refuseArchetypeOperation({ kind: "parameter", archetype: "trackedPath", axis, value, reason, fix });
+    return refuseArchetypeOperation({
+      kind: "parameter",
+      archetype: "trackedPath",
+      axis,
+      value,
+      reason,
+      fix,
+    });
   }
 }
 

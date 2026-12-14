@@ -1,12 +1,12 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionPortLoop,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import type { ICurveConstructionPortCurveAtResult } from "./ICurveConstructionPortCurveAtResult";
 import type { ICurveConstructionPortCurveColumns } from "./ICurveConstructionPortCurveColumns";
@@ -39,10 +39,7 @@ export function curveConstructionPortCurve(
 
   /** Normalize a chart point, its phase on the branch nearest the centre. */
   function normal(u: number, v: number): [number, number] {
-    return [
-      (u - y0) / a,
-      (solidCycleShift(v, p0, period) - p0) / (s * b),
-    ];
+    return [(u - y0) / a, (solidCycleShift(v, p0, period) - p0) / (s * b)];
   }
   const value: IAutoMovieConstructionPortCurve.ICurve = {
     ...columns,

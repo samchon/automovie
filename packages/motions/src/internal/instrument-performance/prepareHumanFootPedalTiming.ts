@@ -1,15 +1,15 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanFootPedalStroke } from "./IHumanFootPedalStroke";
 import type { IHumanFootPedalTiming } from "./IHumanFootPedalTiming";
 import { refuseHumanFootPedalPress } from "./refuseHumanFootPedalPress";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Resolve each ramp and transfer boundary on the action clock before reading the prop. */
 export function prepareHumanFootPedalTiming(
@@ -63,7 +63,13 @@ export function prepareHumanFootPedalTiming(
       { name: `up${index + 1}`, time: press.end },
     );
     if (press.released !== undefined) events.push({ name: `released${index + 1}`, time: release });
-    strokes.push({ start, peak: press.start, release: press.end, end: release, share: shares[index]! });
+    strokes.push({
+      start,
+      peak: press.start,
+      release: press.end,
+      end: release,
+      share: shares[index]!,
+    });
   }
   const contactStart: number = staging === undefined ? 0 : strokes[0]!.start;
   const contactEnd: number = staging === undefined ? end : strokes.at(-1)!.end;
@@ -81,5 +87,8 @@ export function prepareHumanFootPedalTiming(
     events.unshift({ name: "pedalApproach", time: staging.start });
     events.push({ name: "pedalReturn", time: staging.end });
   }
-  return { success: true, value: { strokes, contactStart, contactEnd, events } };
+  return {
+    success: true,
+    value: { strokes, contactStart, contactEnd, events },
+  };
 }

@@ -22,12 +22,12 @@ import type {
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { prepareSwungArms } from "../carrier-support/prepareSwungArms";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { admitSnowGlide } from "../snow/admitSnowGlide";
@@ -35,9 +35,6 @@ import type { IPivots } from "./planSnowGlide-operations/IPivots";
 import { byShare } from "./planSnowGlide-operations/byShare";
 import { prepareHumanSurfaceGlide } from "./prepareHumanSurfaceGlide";
 import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
-
-type ISnowPlan = IAutoMovieMotionHumanAuthoring.IPrepareResult;
-type ISnowResult = IAutoMovieResult<ISnowPlan, IAutoMovieMotionError, ISnowPlan | null>;
 
 /**
  * Turn on the selected ski edges or use a Nordic pole and opposite ski on the
@@ -57,11 +54,16 @@ export function planSnowGlide(
 ): ISnowResult {
   const params: IAutoMovieMotionHumanSurfaceSnowGlide = context.params;
   if (params.type === "alpine") {
-    const transfer: ReturnType<typeof admitSnowGlide> = admitSnowGlide(params.duration, params.edgeTransfer);
+    const transfer: ReturnType<typeof admitSnowGlide> = admitSnowGlide(
+      params.duration,
+      params.edgeTransfer,
+    );
     if (!transfer.success) return transfer;
   }
 
-  const glide: ReturnType<typeof prepareHumanSurfaceGlide> = prepareHumanSurfaceGlide(context);
+  const glide: ReturnType<typeof prepareHumanSurfaceGlide> = prepareHumanSurfaceGlide(
+    context,
+  );
   if (!glide.success) return glide;
   const base: IAutoMovieMotionHumanActionPlan = glide.value;
   if (params.type === "plain") return unaccompanied(base);
@@ -122,19 +124,46 @@ export function planSnowGlide(
   }
   const stroke: IAutoMovieMotionHumanSurface.INordicStroke = params.nordic;
   const { start, end }: typeof stroke.window = stroke.window;
-  const catches: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("nordic.window.start", start, {
-    kind: "range", minimum: 0, maximum: base.end, unit: "s", open: "both",
-  });
+  const catches: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "nordic.window.start",
+    start,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: base.end,
+      unit: "s",
+      open: "both",
+    },
+  );
   if (!catches.success) return withoutPole(catches);
-  const releases: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("nordic.window.end", end, {
-    kind: "range", minimum: start, maximum: base.end, unit: "s", open: "both",
-  });
+  const releases: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "nordic.window.end",
+    end,
+    {
+      kind: "range",
+      minimum: start,
+      maximum: base.end,
+      unit: "s",
+      open: "both",
+    },
+  );
   if (!releases.success) return withoutPole(releases);
-  const kickedDistance: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("nordic.kick", stroke.kick, {
-    kind: "range", minimum: 0, maximum: context.body.measure.shank, unit: "m", open: "minimum",
-  });
+  const kickedDistance: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "nordic.kick",
+    stroke.kick,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: context.body.measure.shank,
+      unit: "m",
+      open: "minimum",
+    },
+  );
   if (!kickedDistance.success) return withoutPole(kickedDistance);
-  const pole: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, stroke.on);
+  const pole: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    stroke.on,
+  );
   if (pole === undefined)
     return withoutPole(refuseHumanMotion({
       kind: "affordance",
@@ -263,20 +292,31 @@ export function planSnowGlide(
     if (!clock.success) return withContactWarnings(clock, glide);
     const placed: ReturnType<typeof prepareBase> = prepareBase(plan);
     if (!placed.success) return withContactWarnings(placed, glide, clock);
-    return withContactWarnings({
-      success: true, value: { phases: clock.value, base: placed.value, parts: [] },
-    }, glide, clock, placed);
+    return withContactWarnings(
+      {
+        success: true,
+        value: { phases: clock.value, base: placed.value, parts: [] },
+      },
+      glide,
+      clock,
+      placed,
+    );
   }
 
   function withoutPole(
     failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
   ): ISnowResult {
     const retained: ISnowResult = unaccompanied(base);
-    const warnings: IAutoMovieMotionError[] = [...(failure.warnings ?? []), ...(retained.warnings ?? [])];
+    const warnings: IAutoMovieMotionError[] = [
+      ...(failure.warnings ?? []),
+      ...(retained.warnings ?? []),
+    ];
     return {
       ...failure,
       value: retained.value,
-      errors: retained.success ? failure.errors : [...failure.errors, ...retained.errors],
+      errors: retained.success
+        ? failure.errors
+        : [...failure.errors, ...retained.errors],
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
@@ -286,16 +326,25 @@ export function planSnowGlide(
     sides?: readonly AutoMovieHumanSide[],
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, ISnowPlan | null> {
     const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
-      prepareSwungArms(plan, context.body, sides), context,
+      prepareSwungArms(plan, context.body, sides),
+      context,
     );
     if (!placed.success) {
       const prefix: typeof placed.value = placed.value;
-      return { ...placed, value: prefix === null ? null : {
-        phases: { end: prefix.end, events: (): [] => [] },
-        base: prepareHumanPlan(prefix),
-        parts: [],
-      } };
+      return {
+        ...placed,
+        value: prefix === null
+          ? null
+          : {
+              phases: { end: prefix.end, events: (): [] => [] },
+              base: prepareHumanPlan(prefix),
+              parts: [],
+            },
+      };
     }
     return { ...placed, value: prepareHumanPlan(placed.value) };
   }
 }
+type ISnowPlan = IAutoMovieMotionHumanAuthoring.IPrepareResult;
+
+type ISnowResult = IAutoMovieResult<ISnowPlan, IAutoMovieMotionError, ISnowPlan | null>;

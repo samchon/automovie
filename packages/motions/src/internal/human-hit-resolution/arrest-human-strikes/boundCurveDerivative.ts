@@ -64,9 +64,30 @@ export function boundCurveDerivative(
       const offset: number = lo - segStart;
       const span: number = hi - lo;
       const b0: number = s * stride;
-      const bx: number = boundAxisDerivative(coeffs, b0, degree, m, offset, span);
-      const by: number = boundAxisDerivative(coeffs, b0 + terms, degree, m, offset, span);
-      const bz: number = boundAxisDerivative(coeffs, b0 + 2 * terms, degree, m, offset, span);
+      const bx: number = boundAxisDerivative(
+        coeffs,
+        b0,
+        degree,
+        m,
+        offset,
+        span,
+      );
+      const by: number = boundAxisDerivative(
+        coeffs,
+        b0 + terms,
+        degree,
+        m,
+        offset,
+        span,
+      );
+      const bz: number = boundAxisDerivative(
+        coeffs,
+        b0 + 2 * terms,
+        degree,
+        m,
+        offset,
+        span,
+      );
       if (bx > maxX) maxX = bx;
       if (by > maxY) maxY = by;
       if (bz > maxZ) maxZ = bz;

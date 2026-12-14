@@ -39,7 +39,9 @@ export function prepareSample(
   return (t: number): IAutoMovieRigidTransform => {
     const local: number = t - latest.launch;
     if (first === undefined || t < latest.end) {
-      const state: IAutoMovieProjectileState = latest.at(Math.min(local, latest.end - latest.launch));
+      const state: IAutoMovieProjectileState = latest.at(
+        Math.min(local, latest.end - latest.launch),
+      );
       return origin(state.position, state.rotation!);
     }
 
@@ -49,7 +51,9 @@ export function prepareSample(
     for (const leg of legs) {
       if (local < leg.start) break;
       if (local < leg.end || leg.contact === undefined) {
-        const state: IAutoMovieProjectileState = leg.at(Math.min(local, leg.end));
+        const state: IAutoMovieProjectileState = leg.at(
+          Math.min(local, leg.end),
+        );
         return origin(state.position, state.rotation ?? contact.rotation);
       }
       contact = leg.contact;

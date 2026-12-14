@@ -1,5 +1,12 @@
-import type { AutoMovieEngineMotionCatenary, IAutoMovieEngineKernelError } from "@automovie/engine";
-import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  AutoMovieEngineMotionCatenary,
+  IAutoMovieEngineKernelError,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";

@@ -10,8 +10,8 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
   IAutoMovieMotionError,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieVector3,
@@ -22,14 +22,14 @@ import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { IFittedHumanLimbKey } from "./prepare-fit-human-limb-key/IFittedHumanLimbKey";
 import { prepareKeyProjection } from "./prepare-fit-human-limb-key/prepareKeyProjection";
 import { prepareStraightLimbSwivel } from "./prepare-fit-human-limb-key/prepareStraightLimbSwivel";
 import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * One key's fit, its goal carried from the input's frame into the world. A fit
@@ -58,7 +58,9 @@ export function prepareFitHumanLimbKey(
   const { input, limb, body, command }: typeof props = props;
   const side: AutoMovieHumanSide | undefined =
     limb === "leftArm" ? "left" : limb === "rightArm" ? "right" : undefined;
-  const pending: typeof serves = serves.filter((key): boolean => key.fitted === undefined);
+  const pending: typeof serves = serves.filter(
+    (key): boolean => key.fitted === undefined,
+  );
   const fixing: boolean = side !== undefined && pending.some(
     (key): boolean => key.fixedWrist === true,
   );
@@ -72,12 +74,16 @@ export function prepareFitHumanLimbKey(
   // fixed-wrist keys share one rig and projection, while the latter still
   // check the displayed frame against both contact bounds.
   const fit: ReturnType<typeof prepareFitHumanLimb> | undefined =
-    pending.length === 0 ? undefined : prepareFitHumanLimb(
-      body, limb, "ordinary",
-      pending.length === 1
-        ? prepareProjectHumanLimb(body, limb)
-        : prepareKeyProjection(prepareProjectHumanLimb(body, limb)),
-    );
+    pending.length === 0
+      ? undefined
+      : prepareFitHumanLimb(
+          body,
+          limb,
+          "ordinary",
+          pending.length === 1
+            ? prepareProjectHumanLimb(body, limb)
+            : prepareKeyProjection(prepareProjectHumanLimb(body, limb)),
+        );
   const fixed: ReturnType<typeof prepareFitHumanFixedWrist> | undefined =
     side !== undefined && fixing
       ? prepareFitHumanFixedWrist(body, side, fit!)
@@ -111,20 +117,27 @@ export function prepareFitHumanLimbKey(
     // free ankle can move a prescribed knee off its target. Keep the end
     // frame actually reached by the free fit for playback instead.
     const goal: IAutoMovieHumanLimbGoal = key.freeAnkle === true
-      ? { ...requested, rotation: undefined } : requested;
+      ? { ...requested, rotation: undefined }
+      : requested;
     props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
     function declined(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
       return {
         ...failure,
-        errors: failure.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
-          ...error,
-          axis: "keys[" + index + "]." + error.axis,
-          path: "keys[" + index + "]." + error.path,
-        })),
+        errors: failure.errors.map(
+          (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+            ...error,
+            axis: "keys[" + index + "]." + error.axis,
+            path: "keys[" + index + "]." + error.path,
+          }),
+        ),
       };
     }
     if (key.fixedWrist === true && side !== undefined) {
-      const checked: ReturnType<NonNullable<typeof fixed>> = fixed!(key.pose, goal, key.placed ?? []);
+      const checked: ReturnType<NonNullable<typeof fixed>> = fixed!(
+        key.pose,
+        goal,
+        key.placed ?? [],
+      );
       if (!checked.success) return declined(checked);
       const shown: typeof checked.value = checked.value;
       if (!shown.held) {
@@ -168,8 +181,8 @@ export function prepareFitHumanLimbKey(
         ...checked,
         value: props.wristAngles === true
           ? {
-            ...shown.fitted.seed!,
-            wristAngles: readWristAngles(shown.fitted),
+              ...shown.fitted.seed!,
+              wristAngles: readWristAngles(shown.fitted),
             }
           : shown.fitted.seed!,
       };
@@ -184,7 +197,10 @@ export function prepareFitHumanLimbKey(
     if (fitted.seed !== null) {
       if (key.retainFittedWrist !== true && key.freeAnkle !== true) {
         const seed: IFittedHumanLimbKey = readSeed(fitted);
-        const continued: ReturnType<NonNullable<typeof straight>> = straight?.(fitted, goal);
+        const continued: ReturnType<NonNullable<typeof straight>> = straight?.(
+          fitted,
+          goal,
+        );
         if (continued === undefined) return { ...tested, value: seed };
         return {
           ...tested,
@@ -195,12 +211,18 @@ export function prepareFitHumanLimbKey(
               if (near === undefined) return { success: true, value: seed };
               props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
               const candidate: ReturnType<NonNullable<typeof fit>> = fit!(
-                key.pose, goal, key.placed ?? [], undefined, near,
+                key.pose,
+                goal,
+                key.placed ?? [],
+                undefined,
+                near,
               );
               if (!candidate.success) return declined(candidate);
               return {
                 ...candidate,
-                value: straight!(candidate.value, goal) === undefined ? seed : readSeed(candidate.value),
+                value: straight!(candidate.value, goal) === undefined
+                  ? seed
+                  : readSeed(candidate.value),
               };
             },
           },

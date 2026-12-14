@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The id of a carrier's one `seat` affordance, which a seat naming no point

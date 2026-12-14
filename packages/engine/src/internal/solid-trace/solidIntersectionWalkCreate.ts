@@ -1,19 +1,19 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieSolidChartVector4,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidIntersectionWalk,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTraceLaw,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISolidIntersectionWalkAdaptiveWalk } from "./ISolidIntersectionWalkAdaptiveWalk";
 import { SOLID_INTERSECTION_WALK_CLOSING } from "./SOLID_INTERSECTION_WALK_CLOSING";
 import { SOLID_TRACE_SOLVE_HALVINGS } from "./SOLID_TRACE_SOLVE_HALVINGS";
@@ -165,8 +165,7 @@ export function solidIntersectionWalkCreate(
     face0,
     tolerance,
   );
-  if (seed === null)
-    return refuseGeometry("mesh", "no meeting near the seed");
+  if (seed === null) return refuseGeometry("mesh", "no meeting near the seed");
   // Bound after the refusal, so the hoisted walks below see a present start.
   const start: IAutoMovieSolidIntersection.IPoint = seed;
 
@@ -372,7 +371,10 @@ export function solidIntersectionWalkCreate(
       }
       if (next === null) {
         retain(attempt?.failure?.reason ?? "walk-step-failed");
-        return refuseGeometry("mesh", `lost after ${length} mm of the walk, at [${p.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${p.face}`);
+        return refuseGeometry(
+          "mesh",
+          `lost after ${length} mm of the walk, at [${p.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${p.face}`,
+        );
       }
       length += AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(next.point, p.point));
       points.push(next.point);
@@ -394,12 +396,18 @@ export function solidIntersectionWalkCreate(
       );
       if (t === null) {
         retain(attempt?.failure?.reason ?? "singular-tangent");
-        return refuseGeometry("mesh", `the surfaces touch ${length} mm along the walk`);
+        return refuseGeometry(
+          "mesh",
+          `the surfaces touch ${length} mm along the walk`,
+        );
       }
       T = t;
     }
     retain("walk-step-limit");
-    return refuseGeometry("mesh", `the walk does not return to its start in ${walkSteps * count} steps`);
+    return refuseGeometry(
+      "mesh",
+      `the walk does not return to its start in ${walkSteps * count} steps`,
+    );
   }
 
   /*
@@ -407,7 +415,9 @@ export function solidIntersectionWalkCreate(
    * walk along it was lost and the other way round closes.
    */
   let sense: 1 | -1 = 1;
-  const forth: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError, null> = around(1);
+  const forth: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError, null> = around(
+    1,
+  );
   let adaptive: ISolidIntersectionWalkAdaptiveWalk;
   if (!forth.success) {
     const back: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError, null> = around(

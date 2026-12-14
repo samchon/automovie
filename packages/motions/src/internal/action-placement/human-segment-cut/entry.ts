@@ -1,13 +1,13 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { matches } from "./matches";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { matches } from "./matches";
 
 /** The target's entry in local seconds, at its earliest matching phase event. */
 export function entry(

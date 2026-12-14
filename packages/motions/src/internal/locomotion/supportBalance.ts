@@ -15,9 +15,9 @@ import { prepareSupportCorrection } from "../body-kinematics/prepareSupportCorre
 import { prepareBearingTrunkBalance } from "../floor-support/bracing/prepareBearingTrunkBalance";
 import type { IBalanced as IHumanPhysicsBalanced } from "../law/human-physics/IBalanced";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
+import { prepareIntersects } from "../law/human-physics/prepareIntersects";
 import { readBalanceWindow } from "../law/human-physics/readBalanceWindow";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareIntersects } from "../law/human-physics/prepareIntersects";
 import { prepareHumanPostureCorrection } from "../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 import { supportBalanceUpper as upper } from "./supportBalanceUpper";
 
@@ -63,7 +63,9 @@ export function supportBalance<P extends IHumanPhysicsBalanced>(
       : undefined;
   if (trunk?.success === false) return withContactWarnings({ ...trunk, value: plan }, requested);
   const fit: ReturnType<typeof prepareSupportCorrection> | undefined =
-    trunk === undefined ? prepareSupportCorrection(context.body, window, plan, context.offset) : undefined;
+    trunk === undefined
+      ? prepareSupportCorrection(context.body, window, plan, context.offset)
+      : undefined;
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   function adjust(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieMotionHumanPosture {
@@ -115,5 +117,7 @@ export function supportBalance<P extends IHumanPhysicsBalanced>(
       ? {}
       : { preparePosture: (channels) => correct(plan.preparePosture!(channels)) }),
   };
-  return withContactWarnings({ success: true, value }, requested, trunk, { warnings });
+  return withContactWarnings({ success: true, value }, requested, trunk, {
+    warnings,
+  });
 }

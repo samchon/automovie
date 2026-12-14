@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanContactWindow,
@@ -16,6 +16,7 @@ import type {
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { bearingLoad } from "./bearingLoad";
 import { roleOf } from "./roleOf";
@@ -23,7 +24,6 @@ import { siteOf } from "./siteOf";
 import { supportOf } from "./supportOf";
 import { windowKind } from "./windowKind";
 import { windowPart } from "./windowPart";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Put a body part on a surface and let it carry weight there over a window:
@@ -58,7 +58,10 @@ export function bearingBear<Instant extends string>(
   if (props.end !== undefined && props.replaces !== undefined) {
     const released: IAutoMovieMotionHumanContactWindow["part"][] = [];
     for (const effector of props.replaces) {
-      const replaced: ReturnType<typeof windowPart> = windowPart(context, effector);
+      const replaced: ReturnType<typeof windowPart> = windowPart(
+        context,
+        effector,
+      );
       warnings.push(...(replaced.warnings ?? []));
       if (replaced.success) released.push(replaced.value);
       else errors.push(...replaced.errors);
@@ -128,7 +131,9 @@ export function bearingBear<Instant extends string>(
     props.effector.type === "hand"
       ? props.effector.side
       : props.effector.type === "held"
-        ? part === "leftHand" ? "left" : "right"
+        ? part === "leftHand"
+          ? "left"
+          : "right"
         : null;
   const shape: IAutoMovieMotionHumanHand.Shape = props.shape ?? "flat";
   // A pressed hand may turn about its own palm's normal on the surface (the

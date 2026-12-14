@@ -2,13 +2,13 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStageBladeFootwork,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -62,7 +62,13 @@ function plan(
   const feet: typeof context.entry.feet = context.entry.feet;
   const stature: number = body.measure.stature;
   const admitted: ReturnType<typeof stageBladeFootworkSchedule> =
-    stageBladeFootworkSchedule(params, body.measure, entry.yaw, feet, context.offset);
+    stageBladeFootworkSchedule(
+      params,
+      body.measure,
+      entry.yaw,
+      feet,
+      context.offset,
+    );
   if (!admitted.success) return admitted;
   const schedule: IStageBladeFootworkScheduleSchedule = admitted.value;
   const { profile, first, travel, clock } = schedule;
@@ -78,9 +84,19 @@ function plan(
   );
   const lift: number = profile.lift * stature;
   const lowerPosture: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> = prepareLowerHumanPosture(body)();
-  const translatePosture: ReturnType<typeof prepareHumanPostureRawTranslated> = prepareHumanPostureRawTranslated(entry);
-  const leftLeg: ReturnType<typeof prepareLeg> = prepareLeg(body, "left", feet.left);
-  const rightLeg: ReturnType<typeof prepareLeg> = prepareLeg(body, "right", feet.right);
+  const translatePosture: ReturnType<typeof prepareHumanPostureRawTranslated> = prepareHumanPostureRawTranslated(
+    entry,
+  );
+  const leftLeg: ReturnType<typeof prepareLeg> = prepareLeg(
+    body,
+    "left",
+    feet.left,
+  );
+  const rightLeg: ReturnType<typeof prepareLeg> = prepareLeg(
+    body,
+    "right",
+    feet.right,
+  );
   const leftFoot: (
     ratio: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement = preparePlacement(

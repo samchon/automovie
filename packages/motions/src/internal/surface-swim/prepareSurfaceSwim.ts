@@ -24,7 +24,9 @@ import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 export function prepareSurfaceSwim(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const prepared: ReturnType<typeof prepareSurfaceStroke> = prepareSurfaceStroke(context);
+  const prepared: ReturnType<typeof prepareSurfaceStroke> = prepareSurfaceStroke(
+    context,
+  );
   const stroke: IHumanPlan | null = prepared.value;
   if (stroke === null) return noHumanMotionValue(prepared);
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "surface" | "end">, IAutoMovieMotionError, null> =
@@ -34,23 +36,33 @@ export function prepareSurfaceSwim(
       ],
     });
   if (!clock.success) {
-    const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(clock.warnings ?? [])];
+    const warnings: IAutoMovieMotionError[] = [
+      ...(prepared.warnings ?? []),
+      ...(clock.warnings ?? []),
+    ];
     return {
       ...clock,
-      errors: prepared.success ? clock.errors : [...prepared.errors, ...clock.errors],
+      errors: prepared.success
+        ? clock.errors
+        : [...prepared.errors, ...clock.errors],
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
   const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: { ...clock.value, events: (): never[] => [] },
-      base: { ...prepared, value: prepareHumanPlan({ ...stroke, base: { kind: "immersed" } }) },
+      base: {
+        ...prepared,
+        value: prepareHumanPlan({ ...stroke, base: { kind: "immersed" } }),
+      },
       parts: [],
       family: "swim",
       interrupts: SURFACE_SWIM_CUTS,
     });
-  return clock.warnings === undefined ? result : {
-    ...result,
-    warnings: [...clock.warnings, ...(result.warnings ?? [])],
-  };
+  return clock.warnings === undefined
+    ? result
+    : {
+        ...result,
+        warnings: [...clock.warnings, ...(result.warnings ?? [])],
+      };
 }

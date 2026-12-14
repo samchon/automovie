@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionSplitBand,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { chartConstructionPortCurve } from "../internal/construction-port/chartConstructionPortCurve";

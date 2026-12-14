@@ -1,16 +1,15 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanLimits,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
-import { MAT_POSES } from "./MAT_POSES";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-
 import type { IMatSalutationPoses } from "./IMatSalutationPoses";
+import { MAT_POSES } from "./MAT_POSES";
 
 /**
  * The sun salutation's four postures at the ends of the performer's own

@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieInspectionRequest } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieInspectionRequest,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";

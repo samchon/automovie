@@ -2,8 +2,8 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
@@ -37,16 +37,15 @@ import { prepareHumanHandDigit } from "../../hand-kinematics/prepareHumanHandDig
 import { modifiers as humanEffortModifiers } from "../../human-effort/human-effort/modifiers";
 import { prepareChinLiftTrack } from "../../human-expression/prepareChinLiftTrack";
 import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeconds";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { readBalanceWindow } from "../../law/human-physics/readBalanceWindow";
 import { prepareStand } from "../../locomotion/prepareStand";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { readAdmittedHumanPosture } from "../../reference-frames/readAdmittedHumanPosture";
-import type { IGestureBase } from "../IGestureBase";
 import { motionHumanVariation } from "../../seeded-variation/motionHumanVariation";
 import { prepareHumanVariationDuration } from "../../seeded-variation/prepareHumanVariationDuration";
 import { prepareVaryHumanVariationPlace } from "../../seeded-variation/prepareVaryHumanVariationPlace";
@@ -55,6 +54,7 @@ import { GESTURE_AMPLITUDE } from "../GESTURE_AMPLITUDE";
 import { GESTURE_STROKE_RHYTHM } from "../GESTURE_STROKE_RHYTHM";
 import { GESTURE_TEMPO } from "../GESTURE_TEMPO";
 import type { IAdmittedGesture } from "../IAdmittedGesture";
+import type { IGestureBase } from "../IGestureBase";
 import type { IGesturePlanningScope } from "../IGesturePlanningScope";
 import type { IGestureStrokeBend } from "../IGestureStrokeBend";
 import type { IGestureStrokeInput } from "../IGestureStrokeInput";
@@ -273,7 +273,13 @@ export function prepareStroke(
   ): IGestureBase {
     const observe: ReturnType<typeof prepareHumanBeneathObservation> =
       prepareHumanBeneathObservation({ ...context, beneath: parts }, end);
-    return { end, events: [], contacts: [], observe, posture: readAdmittedHumanPosture(observe) };
+    return {
+      end,
+      events: [],
+      contacts: [],
+      observe,
+      posture: readAdmittedHumanPosture(observe),
+    };
   }
   function under(
     end: number,
@@ -285,7 +291,9 @@ export function prepareStroke(
         ? { success: true, value: humanBaseUnder(context, end) }
         : stand(end);
   }
-  const starting: ReturnType<typeof under> | undefined = probe === undefined ? undefined : under(probe.value.end);
+  const starting: ReturnType<typeof under> | undefined = probe === undefined
+    ? undefined
+    : under(probe.value.end);
   if (starting?.success === false) return withContactWarnings(starting, admitted, initial, variation, probe);
   const entry: ReturnType<NonNullable<IGestureBase["observe"]>> | undefined =
     starting?.value.observe?.(0);
@@ -409,7 +417,9 @@ export function prepareStroke(
     prepareHumanVariationDuration(source, "prepare")(timed),
     arcs(0, "begin"),
   );
-  const period: ReturnType<typeof humanTimingSeconds> = humanTimingSeconds(rhythm.period);
+  const period: ReturnType<typeof humanTimingSeconds> = humanTimingSeconds(
+    rhythm.period,
+  );
   if (!period.success) return withContactWarnings(period, admitted, initial, variation, probe, starting, entry);
   const stroke: number = mods.tempo * cycles * period.value;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<IAutoMovieMotionHumanGesture.Instant>> =
@@ -422,10 +432,18 @@ export function prepareStroke(
       ],
     });
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(admitted.warnings ?? []), ...(initial?.warnings ?? []), ...(variation.warnings ?? []),
-    ...(probe?.warnings ?? []), ...(starting?.warnings ?? []), ...(entry?.warnings ?? []), ...(period.warnings ?? []), ...(clock.warnings ?? []),
+    ...(admitted.warnings ?? []),
+    ...(initial?.warnings ?? []),
+    ...(variation.warnings ?? []),
+    ...(probe?.warnings ?? []),
+    ...(starting?.warnings ?? []),
+    ...(entry?.warnings ?? []),
+    ...(period.warnings ?? []),
+    ...(clock.warnings ?? []),
   ];
-  const notices: Pick<ReturnType<typeof prepareStroke>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notices: Pick<ReturnType<typeof prepareStroke>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!clock.success) return { ...clock, ...notices };
   const natural: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant> = clock.value;
   function bind(

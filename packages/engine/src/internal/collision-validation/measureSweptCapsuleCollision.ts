@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCollisionError,
   IAutoMovieClosestSegmentPoints,
+  IAutoMovieCollisionError,
   IAutoMovieSweptCapsuleCollision,
 } from "@automovie/interface";
 

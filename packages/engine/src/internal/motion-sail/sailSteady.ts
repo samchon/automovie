@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";

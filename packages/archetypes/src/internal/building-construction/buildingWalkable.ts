@@ -53,7 +53,10 @@ export function buildingWalkable(
   )
     return refuseBuildingInput(path, setback, `${path} cannot retain a usable floor between its walls`,
       "Reduce the wall thickness or enlarge the room.");
-  const triangulated = AutoMovieEnginePlanarRegion.triangulate({ outer, holes }, `${path} support`);
+  const triangulated = AutoMovieEnginePlanarRegion.triangulate(
+    { outer, holes },
+    `${path} support`,
+  );
   if (!triangulated.success) return triangulated;
   const region: IAutoMovieRegionTriangulation = triangulated.value;
   if (

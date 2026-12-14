@@ -68,7 +68,16 @@ export function prepareRefitHumanPosture(
       filmTime?: number,
     ): ReturnType<NonNullable<typeof fit>> => {
       fit ??= prepareApplyHumanLimbFit(body, limb, policy);
-      return fit(pose, goal, placed, rival, near, admitted, incumbent, filmTime);
+      return fit(
+        pose,
+        goal,
+        placed,
+        rival,
+        near,
+        admitted,
+        incumbent,
+        filmTime,
+      );
     };
   }
   const single: IHumanPostureRefit["single"] = {
@@ -130,56 +139,56 @@ export function prepareRefitHumanPosture(
     };
     const warnings: IAutoMovieMotionError[] = [];
     for (const limb of order(limbs)) {
-        const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
-        if (goal === undefined) continue;
+      const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
+      if (goal === undefined) continue;
 
         // A goal that carries its law's own planned seed
         // (`IAutoMovieHumanLimbGoal.seed`) places its limb there in closed
         // form, over any seed the reader continues, with no search: the plan
         // is the one model every reader of the goal shares, and it stands by
         // the plan's construction.
-        if (goal.seed !== undefined) {
-          let seedAt: SeededAt | undefined = plannedCache[limb];
-          if (seedAt === undefined) {
-            seedAt = prepareSeededAt(body, limb);
-            plannedCache[limb] = seedAt;
-          }
-          const seeded: IAutoMovieSeededChainFit | null = seedAt(
-            at.pose,
-            goal,
-            goal.seed,
-          );
-          if (seeded === null)
+      if (goal.seed !== undefined) {
+        let seedAt: SeededAt | undefined = plannedCache[limb];
+        if (seedAt === undefined) {
+          seedAt = prepareSeededAt(body, limb);
+          plannedCache[limb] = seedAt;
+        }
+        const seeded: IAutoMovieSeededChainFit | null = seedAt(
+          at.pose,
+          goal,
+          goal.seed,
+        );
+        if (seeded === null)
             throw new Error(
               `the ${limb}'s planned seed places no hinged chain at its goal`,
             );
-          at = advance(at, limb, seeded);
-          continue;
-        }
-        if (paired && (limb === "leftArm" || limb === "rightArm")) {
-          if (at.placed.length !== 0) continue;
-          fittedPair ??= humanLimbPairPrepareFitted(body);
-          const checked: ReturnType<typeof fittedPair> = fittedPair(
-            at.pose,
-            { left: leftArm!, right: rightArm! },
-            {
-              ...(near.leftArm === undefined ? {} : { left: near.leftArm }),
-              ...(near.rightArm === undefined ? {} : { right: near.rightArm }),
-            },
-            live.assess,
-          );
-          if (checked.warnings !== undefined) warnings.push(...checked.warnings);
-          if (!checked.success) return declined(checked.errors);
-          const pair: IHumanLimbPairFitted = checked.value;
-          at = {
+        at = advance(at, limb, seeded);
+        continue;
+      }
+      if (paired && (limb === "leftArm" || limb === "rightArm")) {
+        if (at.placed.length !== 0) continue;
+        fittedPair ??= humanLimbPairPrepareFitted(body);
+        const checked: ReturnType<typeof fittedPair> = fittedPair(
+          at.pose,
+          { left: leftArm!, right: rightArm! },
+          {
+            ...(near.leftArm === undefined ? {} : { left: near.leftArm }),
+            ...(near.rightArm === undefined ? {} : { right: near.rightArm }),
+          },
+          live.assess,
+        );
+        if (checked.warnings !== undefined) warnings.push(...checked.warnings);
+        if (!checked.success) return declined(checked.errors);
+        const pair: IHumanLimbPairFitted = checked.value;
+        at = {
             pose: pair.pose,
             seeds: { ...at.seeds, leftArm: pair.seeds.left, rightArm: pair.seeds.right },
             values: { ...at.values, leftArm: pair.values.left, rightArm: pair.values.right },
             placed: ["left", "right"],
           };
-          continue;
-        }
-        const rival: IAutoMovieVector3 | undefined =
+        continue;
+      }
+      const rival: IAutoMovieVector3 | undefined =
           limb === "leftArm"
             ? rightArm === undefined || at.placed.includes("right")
               ? undefined
@@ -195,18 +204,18 @@ export function prepareRefitHumanPosture(
                     leftArm,
                   )
               : undefined;
-        const fitted: ReturnType<typeof single[typeof limb]> = single[limb](
-            at.pose,
-            goal,
-            at.placed,
-            rival,
-            near[limb],
-            true,
-            live.incumbents?.[limb] ?? undefined,
-        );
-        if (fitted.warnings !== undefined) warnings.push(...fitted.warnings);
-        if (!fitted.success) return declined(fitted.errors);
-        at = advance(at, limb, fitted.value);
+      const fitted: ReturnType<typeof single[typeof limb]> = single[limb](
+        at.pose,
+        goal,
+        at.placed,
+        rival,
+        near[limb],
+        true,
+        live.incumbents?.[limb] ?? undefined,
+      );
+      if (fitted.warnings !== undefined) warnings.push(...fitted.warnings);
+      if (!fitted.success) return declined(fitted.errors);
+      at = advance(at, limb, fitted.value);
     }
     const { placed: _placed, ...fit } = at;
     return warnings.length === 0

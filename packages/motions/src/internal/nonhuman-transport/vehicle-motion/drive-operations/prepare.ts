@@ -2,13 +2,12 @@ import type {
   IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "../../refuseVehicleDrive";
-
 import { driveAckermann } from "../../driveAckermann";
 import { driveDifferential } from "../../driveDifferential";
 import { driveHull } from "../../driveHull";
 import { driveTracked } from "../../driveTracked";
 import { driveTwoWheel } from "../../driveTwoWheel";
+import type { VehicleDriveRefusal } from "../../refuseVehicleDrive";
 import { admitVehicleLinks } from "../../vehicleAdmission";
 import { type IVehicleRide } from "../../vehicleRide";
 import { vehicleRoles } from "../../vehicleRoles";

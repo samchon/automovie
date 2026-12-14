@@ -8,8 +8,8 @@ import type {
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
-import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
+import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 
 /** Draw a deterministic displacement within the admitted extent. */
 export function varyHumanOffset(

@@ -60,10 +60,15 @@ export function selectRecoveryFeasibleTrial<State>(
         ? amount * value
         : amount * value + amount * amount * correction[at]!,
     );
-    const retracted: ReturnType<typeof problem.retract> = problem.retract(state, increment);
+    const retracted: ReturnType<typeof problem.retract> = problem.retract(
+      state,
+      increment,
+    );
     if (!retracted.success) return retracted;
     const trial: State = retracted.value;
-    const trialCost: ReturnType<typeof problem.evaluate> = problem.evaluate(trial);
+    const trialCost: ReturnType<typeof problem.evaluate> = problem.evaluate(
+      trial,
+    );
     if (trialCost !== null && typeof trialCost === "object") return trialCost;
     const candidate: IAutoMovieRecoveryFeasibleCandidate<State> = {
       state: trial,
@@ -90,7 +95,13 @@ export function selectRecoveryFeasibleTrial<State>(
     }
     return { success: true, value: candidate };
   }
-  const first: ReturnType<typeof evaluate> = evaluate(baseline, 1, null, baselineSlope, "baseline");
+  const first: ReturnType<typeof evaluate> = evaluate(
+    baseline,
+    1,
+    null,
+    baselineSlope,
+    "baseline",
+  );
   if (!first.success) return first;
   if (used < remaining && arc !== null && arc.step !== null) {
     const measured: ReturnType<typeof evaluate> = evaluate(
@@ -126,7 +137,13 @@ export function selectRecoveryFeasibleTrial<State>(
       }
     }
     if (acceleratedQualified && used < remaining) {
-      const half: ReturnType<typeof evaluate> = evaluate(arc.step, 0.5, correction, mixedSlope, "half");
+      const half: ReturnType<typeof evaluate> = evaluate(
+        arc.step,
+        0.5,
+        correction,
+        mixedSlope,
+        "half",
+      );
       if (!half.success) return half;
     }
   }
@@ -140,7 +157,13 @@ export function selectRecoveryFeasibleTrial<State>(
       stalled = true;
       break;
     }
-    const trial: ReturnType<typeof evaluate> = evaluate(baseline, amount, null, baselineSlope, "baseline");
+    const trial: ReturnType<typeof evaluate> = evaluate(
+      baseline,
+      amount,
+      null,
+      baselineSlope,
+      "baseline",
+    );
     if (!trial.success) return trial;
     amount *= 0.5;
   }

@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieEngineLoftFrame } from "../../geometry/AutoMovieEngineLoftFrame";
 import { AutoMovieEngineLoftJet } from "../../geometry/AutoMovieEngineLoftJet";
@@ -29,13 +33,16 @@ export function solidChainFramed(
         ),
       },
     };
-  return continueSeamStations({
-    ...chain,
-    layers: chain.layers.map(
-      (l: IAutoMovieLoftChain.ILayer): IAutoMovieLoftChain.ILayer => ({
-        ...l,
-        frame: l.frame ?? AutoMovieEngineLoftFrame.horizontal(l.y),
-      }),
-    ),
-  }, []);
+  return continueSeamStations(
+    {
+      ...chain,
+      layers: chain.layers.map(
+        (l: IAutoMovieLoftChain.ILayer): IAutoMovieLoftChain.ILayer => ({
+          ...l,
+          frame: l.frame ?? AutoMovieEngineLoftFrame.horizontal(l.y),
+        }),
+      ),
+    },
+    [],
+  );
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
@@ -332,7 +335,13 @@ export namespace AutoMovieArchetypeEquine {
   ): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
     const errors: IAutoMovieArchetypeError[] = [];
     const draw: AutoMovieArchetypeDrawSession<Dimension> =
-      new AutoMovieArchetypeDrawSession(profile.archetype, UNITS, seed, params, errors);
+      new AutoMovieArchetypeDrawSession(
+        profile.archetype,
+        UNITS,
+        seed,
+        params,
+        errors,
+      );
     return equidEquineArchetype(profile, params, draw, errors);
   }
 

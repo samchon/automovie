@@ -2,16 +2,16 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanRangeConstraintAxes } from "./humanRangeConstraintAxes";
 import { humanRangeConstraintOf } from "./humanRangeConstraintOf";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Admit a timed narrowing within the registered joint ranges. */
 export function prepareHumanLimitsNarrowing<Instant extends string>(
@@ -80,7 +80,10 @@ export function prepareHumanLimitsNarrowing<Instant extends string>(
     }
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
-  return { success: true, value: prepareHumanPart({
-    limits: [{ joints: props.joints, start: start, end: end }],
-  }) };
+  return {
+    success: true,
+    value: prepareHumanPart({
+      limits: [{ joints: props.joints, start: start, end: end }],
+    }),
+  };
 }

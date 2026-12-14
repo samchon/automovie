@@ -1,13 +1,13 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import type {
-  IAutoMovieViewOutline,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewOutline,
 } from "@automovie/interface";
 
-import { rootsViewSinPolynomial } from "../../exact-polynomials/rootsViewSinPolynomial";
 import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
+import { rootsViewSinPolynomial } from "../../exact-polynomials/rootsViewSinPolynomial";
+import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
 

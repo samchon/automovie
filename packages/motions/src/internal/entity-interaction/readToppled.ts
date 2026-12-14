@@ -39,13 +39,18 @@ export function readToppled(
     const root: IAutoMovieRigidTransform | undefined = last.bodies[pin.id]?.root;
     const axis: string = `pins[${index}]`;
     if (root === undefined) {
-      errors.push(toHumanMotionError({
-        kind: "participant",
-        axis,
-        value: pin.id,
-        reason: `Bowling pin ${pin.id} is not in the deck cache`,
-        fix: "Bake the pin with the deck or select a baked pin.",
-      }, props.result.release + props.result.cache.end));
+      errors.push(
+        toHumanMotionError(
+          {
+            kind: "participant",
+            axis,
+            value: pin.id,
+            reason: `Bowling pin ${pin.id} is not in the deck cache`,
+            fix: "Bake the pin with the deck or select a baked pin.",
+          },
+          props.result.release + props.result.cache.end,
+        ),
+      );
       continue;
     }
     const tilt = tipOver(pin, axis);

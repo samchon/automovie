@@ -1,8 +1,8 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionWing } from "../../motion/AutoMovieEngineMotionWing";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { positive } from "./positive";

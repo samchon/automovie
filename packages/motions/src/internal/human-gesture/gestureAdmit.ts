@@ -5,16 +5,16 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { GESTURE_STROKE_HANDS } from "./GESTURE_STROKE_HANDS";
 import type { GestureHands } from "./GestureHands";
 import type { IAdmittedGesture } from "./IAdmittedGesture";
 import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
 import { BOW } from "./gesture-admit/BOW";
 import { DEEPEST_BOW } from "./gesture-admit/DEEPEST_BOW";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * A gesture's admitted counts and the hands it moves: its stroke count (the
@@ -46,15 +46,30 @@ export function gestureAdmit(
     }, toHumanMotionError)],
   };
   const hold: number = p.hold ?? 0;
-  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", hold, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    hold,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!held.success) return held;
   const depth: number = p.depth ?? BOW;
   if (p.kind === "bow") {
-    const bowed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("depth", depth, {
-      kind: "range", minimum: 0, maximum: DEEPEST_BOW, unit: "degrees", open: "minimum",
-    });
+    const bowed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "depth",
+      depth,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: DEEPEST_BOW,
+        unit: "degrees",
+        open: "minimum",
+      },
+    );
     if (!bowed.success) return bowed;
   }
   if (p.kind === "point" && p.target === undefined)
@@ -82,9 +97,17 @@ export function gestureAdmit(
         reason: "A fist pump has no measured place or drop of its own",
         fix: "give the fistPump gesture a pump with its place and drop",
       });
-    const drop: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("pump.drop", p.pump.drop, {
-      kind: "range", minimum: 0, maximum: null, unit: "arm lengths", open: "minimum",
-    });
+    const drop: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "pump.drop",
+      p.pump.drop,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "arm lengths",
+        open: "minimum",
+      },
+    );
     if (!drop.success) return drop;
   }
   if (p.aim !== undefined && p.shape === undefined)

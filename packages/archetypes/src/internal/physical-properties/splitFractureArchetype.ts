@@ -1,18 +1,18 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
   IAutoMovieBodyContact,
   IAutoMovieModelPart,
-  IAutoMovieVector3,
-  IAutoMovieArchetypeError,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IFractureEnergyInsufficient } from "./IFractureEnergyInsufficient";
 import type { IFractureEnergySufficient } from "./IFractureEnergySufficient";
 import { fractureEnergyArchetype } from "./fractureEnergyArchetype";
@@ -145,7 +145,9 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
   const fragments: FragmentRecord[] = [];
   for (const set of rest.fractures) {
     const fragment: ReturnType<typeof record<Id>> = record<Id>(
-      `${rest.id}/${set.id}`, new Set(set.parts), carried(rest, set),
+      `${rest.id}/${set.id}`,
+      new Set(set.parts),
+      carried(rest, set),
     );
     if (!fragment.success) return fragment;
     fragments.push({ id: set.id, props: fragment.value });
@@ -213,7 +215,9 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
     ),
   );
   const remainder: ReturnType<typeof record<Id>> | undefined =
-    kept.size === 0 ? undefined : record<Id>(rest.id, kept, remaining(rest, kept, departed));
+    kept.size === 0
+      ? undefined
+      : record<Id>(rest.id, kept, remaining(rest, kept, departed));
   if (remainder?.success === false) return remainder;
   const value: AutoMovieArchetypeFracture.IBroken<Id, Dimension> = {
     remainder: remainder?.value ?? null,

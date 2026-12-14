@@ -6,8 +6,8 @@ import type { IQuadrupedForeAttachment } from "./IQuadrupedForeAttachment";
 import type { IQuadrupedForeSolution } from "./IQuadrupedForeSolution";
 import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
 import { glenoidQuadrupedScapula } from "./glenoidQuadrupedScapula";
-import { legQuadrupedScapula } from "./legQuadrupedScapula";
 import { leastQuadrupedScapula } from "./leastQuadrupedScapula";
+import { legQuadrupedScapula } from "./legQuadrupedScapula";
 import { turnsQuadrupedForeFlexion } from "./turnsQuadrupedForeFlexion";
 
 /**
@@ -41,7 +41,13 @@ export function solveQuadrupedForeAttachment(
     64 * Number.EPSILON * Math.PI,
     (maximum - minimum) / 4,
   );
-  const nominal: number = leastQuadrupedScapula(joint, target, reach, height, margin);
+  const nominal: number = leastQuadrupedScapula(
+    joint,
+    target,
+    reach,
+    height,
+    margin,
+  );
   const original: IQuadrupedForeSolution | undefined = at(nominal, inset);
   if (original !== undefined) return original;
   const bound: number = QUADRUPED_SCAPULA_RANGE * degree / 2;
@@ -74,15 +80,23 @@ export function solveQuadrupedForeAttachment(
       .filter((turn: number): boolean => turn * direction >= 0)
       .sort((a: number, b: number): number => direction * (a - b)),
   );
-  return search(inset) ?? (inset > 0 ? at(nominal, 0) ?? search(0) : undefined);
+  return search(inset) ?? (inset > 0 ? (at(nominal, 0) ?? search(0)) : undefined);
 
   /** Read both turn directions within one permitted angular interval. */
   function search(padding: number): IQuadrupedForeSolution | undefined {
-    const negative: IQuadrupedForeSolution | undefined = closest(sides[0]!, padding);
-    const positive: IQuadrupedForeSolution | undefined = closest(sides[1]!, padding);
+    const negative: IQuadrupedForeSolution | undefined = closest(
+      sides[0]!,
+      padding,
+    );
+    const positive: IQuadrupedForeSolution | undefined = closest(
+      sides[1]!,
+      padding,
+    );
     if (negative === undefined) return positive;
     if (positive === undefined) return negative;
-    return Math.abs(negative.turn) <= Math.abs(positive.turn) ? negative : positive;
+    return Math.abs(negative.turn) <= Math.abs(positive.turn)
+      ? negative
+      : positive;
   }
 
   /** Read one side of the turn range in order of increasing displacement. */
@@ -102,7 +116,10 @@ export function solveQuadrupedForeAttachment(
       if (feasible === undefined) continue;
       AutoMovieEngineMath.bracketedBisection(
         (turn: number): boolean => {
-          const candidate: IQuadrupedForeSolution | undefined = at(turn, padding);
+          const candidate: IQuadrupedForeSolution | undefined = at(
+            turn,
+            padding,
+          );
           if (candidate === undefined) return false;
           feasible = candidate;
           return true;

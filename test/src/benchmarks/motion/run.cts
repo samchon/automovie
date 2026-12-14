@@ -33,8 +33,8 @@ import type * as Motions from "@automovie/motions";
 import type * as Render from "@automovie/render";
 import type * as THREE from "three";
 
-import type { StagedCrowdScenario } from "./StagedCrowdScenario";
 import type { ICollisionSyncFrame } from "./ICollisionSyncFrame.cts";
+import type { StagedCrowdScenario } from "./StagedCrowdScenario";
 import type { ownerCounters as IOwnerCounters } from "./ownerCounters.cts";
 import type { presentation as IPresentationTools } from "./presentation.cts";
 
@@ -864,7 +864,9 @@ function measureHuman(
   });
   const cold = measure((): IAutoMovieResult<number, IAutoMovieError, null> => {
     const result: ReturnType<typeof prepare> = prepare();
-    return result.success ? { ...result, value: result.value.end } : { ...result, value: null };
+    return result.success
+      ? { ...result, value: result.value.end }
+      : { ...result, value: null };
   });
   if (!cold.value.success) return cold.value;
   const warm = measure(prepare);
@@ -959,13 +961,21 @@ function measureHuman(
     requestedActorReads: times.length * count,
     ...(warnings === undefined ? {} : { warnings }),
   });
-  return { success: true, value: null, ...(warnings === undefined ? {} : { warnings }) };
+  return {
+    success: true,
+    value: null,
+    ...(warnings === undefined ? {} : { warnings }),
+  };
 }
 
 /** Expose preparation findings and mark the workload as refused. */
 function recordMeasurementRefusal(workload: string, result: IAutoMovieResult<null, IAutoMovieError>): void {
   if (result.success) return;
-  print("refusal", { workload, errors: result.errors, warnings: result.warnings });
+  print("refusal", {
+    workload,
+    errors: result.errors,
+    warnings: result.warnings,
+  });
   process.exitCode = 1;
 }
 
@@ -986,14 +996,17 @@ function measureOfficeControl(seed: number, source: IOfficeControlSource): void 
     const phases: typeof clock.value = clock.value;
     const { translation: position, rotation } = context.entry.pose.root!;
     const root = { position, rotation };
-    const base: ReturnType<typeof motions.AutoMovieMotionHumanPose.root> = motions.AutoMovieMotionHumanPose.root(context, {
-      phases,
-      frame: "world",
-      keys: [
-        { time: "start", root },
-        { time: "end", root },
-      ],
-    });
+    const base: ReturnType<typeof motions.AutoMovieMotionHumanPose.root> = motions.AutoMovieMotionHumanPose.root(
+      context,
+      {
+        phases,
+        frame: "world",
+        keys: [
+          { time: "start", root },
+          { time: "end", root },
+        ],
+      },
+    );
     const plan: ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> =
       motions.AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
@@ -1021,7 +1034,10 @@ function measureOfficeControl(seed: number, source: IOfficeControlSource): void 
       composition: chain.node,
     });
   };
-  recordMeasurementRefusal("office-40", measureHuman(input, "office-40", seed, source, prepare));
+  recordMeasurementRefusal(
+    "office-40",
+    measureHuman(input, "office-40", seed, source, prepare),
+  );
 }
 
 function isInstanceMesh(child: THREE.Object3D): child is THREE.InstancedMesh {
@@ -1482,14 +1498,17 @@ function measurePackedDisplay(count: number, seed: number, source: IPackedDispla
     const phases: typeof clock.value = clock.value;
     const { translation: startPos, rotation } = context.entry.pose.root!;
     const endPos = { x: startPos.x + 1.2, y: startPos.y, z: startPos.z + 0.6 };
-    const base: ReturnType<typeof motions.AutoMovieMotionHumanPose.root> = motions.AutoMovieMotionHumanPose.root(context, {
-      phases,
-      frame: "world",
-      keys: [
-        { time: "start", root: { position: startPos, rotation } },
-        { time: "end", root: { position: endPos, rotation } },
-      ],
-    });
+    const base: ReturnType<typeof motions.AutoMovieMotionHumanPose.root> = motions.AutoMovieMotionHumanPose.root(
+      context,
+      {
+        phases,
+        frame: "world",
+        keys: [
+          { time: "start", root: { position: startPos, rotation } },
+          { time: "end", root: { position: endPos, rotation } },
+        ],
+      },
+    );
     const plan: ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> =
       motions.AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
@@ -1509,14 +1528,17 @@ function measurePackedDisplay(count: number, seed: number, source: IPackedDispla
     const phases: typeof clock.value = clock.value;
     const { translation: position, rotation } = context.entry.pose.root!;
     const root = { position, rotation };
-    const base: ReturnType<typeof motions.AutoMovieMotionHumanPose.root> = motions.AutoMovieMotionHumanPose.root(context, {
-      phases,
-      frame: "world",
-      keys: [
-        { time: "start", root },
-        { time: "end", root },
-      ],
-    });
+    const base: ReturnType<typeof motions.AutoMovieMotionHumanPose.root> = motions.AutoMovieMotionHumanPose.root(
+      context,
+      {
+        phases,
+        frame: "world",
+        keys: [
+          { time: "start", root },
+          { time: "end", root },
+        ],
+      },
+    );
     const plan: ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> =
       motions.AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
@@ -1816,17 +1838,35 @@ async function measureCollisionSync(count: number, seed: number, source: ICollis
   const spacing = 2;
   const swing = 0.3;
   const inputHash = hash(
-    JSON.stringify({ workload, count, seed, frameCount, filmFps, spacing, swing, person: source.person }),
+    JSON.stringify({
+      workload,
+      count,
+      seed,
+      frameCount,
+      filmFps,
+      spacing,
+      swing,
+      person: source.person,
+    }),
   );
   print("start", { workload, count, inputHash });
   const { THREE, render, canonical } = source;
-  const body = canonical.prepare(source.person.params, { mass: source.person.mass, id: "m-average" });
+  const body = canonical.prepare(source.person.params, {
+    mass: source.person.mass,
+    id: "m-average",
+  });
   const display = canonical.prepareDisplay(body);
-  const rest = display.bones.map((bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
-    bone: bone.bone,
-    position: { x: bone.position[0], y: bone.position[1], z: bone.position[2] },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  }));
+  const rest = display.bones.map(
+    (bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
+      bone: bone.bone,
+      position: {
+        x: bone.position[0],
+        y: bone.position[1],
+        z: bone.position[2],
+      },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    }),
+  );
   const columns = Math.ceil(Math.sqrt(count));
   const duration = (frameCount - 1) / filmFps;
   // Golden-ratio phases offset by the seed, so neighbours never sway together.
@@ -1845,7 +1885,10 @@ async function measureCollisionSync(count: number, seed: number, source: ICollis
       const drawings: Render.AutoMovieRenderHumanPolygon.IDrawing[] = [];
       const placed: { actor: THREE.Object3D; reflection: THREE.Object3D; x: number; z: number; phase: number }[] = [];
       for (let index = 0; index < count; ++index) {
-        const drawing = render.AutoMovieRenderHumanPolygon.build({ bones: display.bones, posed: rest }, { profile: body.profile });
+        const drawing = render.AutoMovieRenderHumanPolygon.build(
+          { bones: display.bones, posed: rest },
+          { profile: body.profile },
+        );
         drawings.push(drawing);
         const figure = new THREE.Group();
         figure.matrixAutoUpdate = false;
@@ -1905,9 +1948,20 @@ async function measureCollisionSync(count: number, seed: number, source: ICollis
       });
       const inspectMs = performance.now() - before;
       const world = source.collisionFrame();
-      assert.equal(world.observes, 1, `frame ${frame} reads the persistent world once`);
+      assert.equal(
+        world.observes,
+        1,
+        `frame ${frame} reads the persistent world once`,
+      );
       rows.push({ ...world, inspectMs });
-      print("frame", { workload, count, frame, inspectMs, ...world, findings: diagnostics.findings.length });
+      print("frame", {
+        workload,
+        count,
+        frame,
+        inspectMs,
+        ...world,
+        findings: diagnostics.findings.length,
+      });
     }
     // The first frame builds the world cold; the incremental path is the rest.
     const incremental = rows.slice(1);
@@ -1917,7 +1971,11 @@ async function measureCollisionSync(count: number, seed: number, source: ICollis
     };
     const summary = (pick: (row: ICollisionSyncFrame & { inspectMs: number }) => number) => {
       const values = incremental.map(pick);
-      return { p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: Math.max(...values) };
+      return {
+        p50: percentile(values, 0.5),
+        p95: percentile(values, 0.95),
+        max: Math.max(...values),
+      };
     };
     print("result", {
       workload,
@@ -2154,12 +2212,20 @@ function measureOffice(
     result = measureComposition(composition.value, "office", seed, source, inputHash);
   } catch (error: unknown) {
     // Earlier benchmark arms expose the missing binding as this exception.
-    const legacy = "MissingAction" in PlaygroundChain ? PlaygroundChain.MissingAction : undefined;
+    const legacy = "MissingAction" in PlaygroundChain
+      ? PlaygroundChain.MissingAction
+      : undefined;
     if (
       typeof legacy !== "function" || !(error instanceof legacy) ||
       !(error instanceof Error) || !("action" in error) || typeof error.action !== "string"
     ) throw error;
-    print("office-refusal", { job, inputHash, kind: "missing-action", action: error.action, reason: error.message });
+    print("office-refusal", {
+      job,
+      inputHash,
+      kind: "missing-action",
+      action: error.action,
+      reason: error.message,
+    });
     return false;
   }
   if (!result.success) {
@@ -2575,8 +2641,8 @@ async function main(): Promise<void> {
       : workload === "collision-sync"
         ? "10,20"
         : populations
-        ? "12,100,300"
-        : "1,10,50,100,300";
+          ? "12,100,300"
+          : "1,10,50,100,300";
   const counts = (values.actors ?? defaultActors).split(",").map((count) => {
     const value = Number(count);
     assert(

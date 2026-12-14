@@ -1,11 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
   IAutoMovieComputeModelRestExtent,
   IAutoMovieModel,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 

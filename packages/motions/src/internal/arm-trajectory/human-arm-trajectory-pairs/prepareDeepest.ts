@@ -231,7 +231,9 @@ export function prepareDeepest(
         const firstProbe: number = linkProbes[0]!;
         const certifier:
           | ReturnType<typeof prepareHumanLinkCertificateCertify>
-          | undefined = certifies ? certifierLookup.get(link.offset) : undefined;
+          | undefined = certifies
+            ? certifierLookup.get(link.offset)
+            : undefined;
         let probeBox: HumanArmTrajectoryBox | undefined;
         for (let nIdx: number = 0; nIdx < nearCount; ++nIdx) {
           const item: INear = near[nIdx]!;

@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineLoftViewFullSource,
   AutoMovieEngineSolidVector,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanF1RootAffine } from "../f1-native-root-control/IHumanF1RootAffine";
 import { prepareHumanF1RootControls } from "../f1-native-root-control/prepareHumanF1RootControls";
 import { resolveHumanF1NativeRoot } from "../f1-native-root-resolve/resolveHumanF1NativeRoot";
@@ -44,7 +44,9 @@ export function humanF1NativeRootLawPrepare(
         scale,
         reader: placement === undefined
           ? reader
-          : humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(placement.parent)),
+          : humanCalibratedValue(
+              AutoMovieEngineLoftViewFullSource.create(placement.parent),
+            ),
         candidate,
         placement,
       }),

@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanBallet, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBallet,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { BALLET_STEP_TURNOUT } from "./BALLET_STEP_TURNOUT";
 import type { IBalletStepAdmitted } from "./IBalletStepAdmitted";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Admit a ballet step: a turnout within the hips' external rotation

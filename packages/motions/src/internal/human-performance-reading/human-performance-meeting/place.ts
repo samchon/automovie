@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { preparePlaceDemandedHumanPerformer } from "../preparePlaceDemandedHumanPerformer";

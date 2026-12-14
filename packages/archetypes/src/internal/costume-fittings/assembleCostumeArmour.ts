@@ -79,24 +79,24 @@ export function assembleCostumeArmour(
       bone
     ].find((piece: AutoMovieArchetypeArmour.Kind): boolean => piece === model.name);
     if (model.archetype !== "armour" || kind === undefined) {
-      errors.push(refuseCostumeArmour(
-        "slot",
-        bone,
-        "supply a generated costume piece for this bone",
-      ));
+      errors.push(
+        refuseCostumeArmour(
+          "slot",
+          bone,
+          "supply a generated costume piece for this bone",
+        ),
+      );
       continue;
     }
-    const fitted = fittedCostumeArmour(
-      kind,
-      model,
-      params.body.measure,
-    );
+    const fitted = fittedCostumeArmour(kind, model, params.body.measure);
     if (!fitted.success) {
       errors.push(...fitted.errors);
       continue;
     }
     const record: AutoMovieArchetypeArmour.IRecord = fitted.value;
-    const wear: IAutoMovieAffordance | undefined = model.affordances.find((affordance) => affordance.id === "wear");
+    const wear: IAutoMovieAffordance | undefined = model.affordances.find(
+      (affordance) => affordance.id === "wear",
+    );
     const covered = segmentCostumeArmour(bone, params.body, record);
     if (wear === undefined)
       errors.push(refuseCostumeArmour("wear", model.id, "supply a piece with its fitted wear socket"));
@@ -110,11 +110,13 @@ export function assembleCostumeArmour(
     for (const segment of segments) {
       const id: string = segment.model.id;
       if (ids.has(id) || id === params.subject) {
-        errors.push(refuseCostumeArmour(
-          "id",
-          id,
-          "give every piece and its performer a distinct scene id",
-        ));
+        errors.push(
+          refuseCostumeArmour(
+            "id",
+            id,
+            "give every piece and its performer a distinct scene id",
+          ),
+        );
         continue;
       }
       const rides: AutoMovieHumanoidBone =
@@ -132,7 +134,10 @@ export function assembleCostumeArmour(
           bone: rides,
           offset: rigidCostumeArmour(
             AutoMovieArchetypeFrame.compose(
-              AutoMovieArchetypeFrame.compose(invertCostumeArmour(frame.value), covered.value),
+              AutoMovieArchetypeFrame.compose(
+                invertCostumeArmour(frame.value),
+                covered.value,
+              ),
               inverseWear,
             ),
           ),

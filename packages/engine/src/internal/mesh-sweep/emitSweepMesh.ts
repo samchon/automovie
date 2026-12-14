@@ -1,4 +1,8 @@
-import type { IAutoMovieMesh, IAutoMovieMeshTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISweepMeshCap } from "./ISweepMeshCap";
 import type { ISweepMeshRing } from "./ISweepMeshRing";
@@ -11,7 +15,9 @@ export function emitSweepMesh(
   shading: "flat" | "smooth",
   caps: readonly ISweepMeshCap[],
 ): IAutoMovieMesh {
-  const walls: IAutoMovieMesh = shading === "flat" ? flatWalls(rings) : smoothWalls(rings);
+  const walls: IAutoMovieMesh = shading === "flat"
+    ? flatWalls(rings)
+    : smoothWalls(rings);
   if (caps.length === 0) return walls;
   const target: IAutoMovieMeshTarget = {
     positions: walls.positions,

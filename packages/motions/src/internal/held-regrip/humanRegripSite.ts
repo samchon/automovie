@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieResult,
 } from "@automovie/interface";
+
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Read the specified regrip site or its authored alternatives. */

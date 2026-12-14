@@ -4,8 +4,8 @@ import type {
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The half turns: the count, or as many as bring the pelvis nearest the

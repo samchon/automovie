@@ -6,8 +6,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionInterval,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -98,11 +98,19 @@ export function admitHumanGroupPhases(
         { subject: a, time: start, point: pose.value.root },
       );
     }
-    const margin: ReturnType<typeof readGroupContactMargin> = previous === active ? closing! : read(start);
+    const margin: ReturnType<typeof readGroupContactMargin> = previous === active
+      ? closing!
+      : read(start);
     if (!margin.success) return margin;
     closing = read(end);
     if (!closing.success) return closing;
-    const failure: ReturnType<typeof certify> = certify(travel, angular, start, end, margin.value);
+    const failure: ReturnType<typeof certify> = certify(
+      travel,
+      angular,
+      start,
+      end,
+      margin.value,
+    );
     if (failure !== undefined) return failure;
     previous = active;
 

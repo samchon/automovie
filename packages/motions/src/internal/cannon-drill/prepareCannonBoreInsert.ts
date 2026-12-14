@@ -50,6 +50,11 @@ export function prepareCannonBoreInsert(
   if (!result.success) return result;
   return {
     ...result,
-    value: retainCannonHeldTool(context, result.value, params.rammer, params.hand),
+    value: retainCannonHeldTool(
+      context,
+      result.value,
+      params.rammer,
+      params.hand,
+    ),
   };
 }

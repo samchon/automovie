@@ -11,9 +11,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { admitFixturePrismaticJoint } from "../fixtureAdmission-operations/admitFixturePrismaticJoint";
 import { admitFixtureRating } from "../fixtureAdmission-operations/admitFixtureRating";
 import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
@@ -44,7 +44,9 @@ export function conveyor<Link extends string>(
     });
   }
   const clock = AutoMovieEngineMotionCycle.prepareFromTime({
-    name: "tread", start: props.epoch, frequency: props.speed / props.pitch,
+    name: "tread",
+    start: props.epoch,
+    frequency: props.speed / props.pitch,
   });
   if (!clock.success)
     return reject(clock.errors.map((source) => ({

@@ -6,9 +6,8 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -18,6 +17,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,7 +33,6 @@ import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
 import { readMotionHumanHeld } from "../compose/motionHumanHeld";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   prepareMotionClock,
 } from "../floor-support/kneeling/prepareMotionClock";
@@ -46,6 +45,7 @@ import { humanHeldHold } from "../held-prop/humanHeldHold";
 import {
   prepareHumanLimbReference,
 } from "../mobility-aids/crutches/prepareHumanLimbReference";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   prepareStrikingHeldGoal,
 } from "../striking-held/prepareStrikingHeldGoal";

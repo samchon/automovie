@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -14,6 +13,7 @@ import { humanLimbRootStripEdge } from "../../body-anatomy/limb-root-strip/human
 import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
 import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
 import { humanHandVectorMean } from "../../hand/hand-vector/humanHandVectorMean";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { HUMAN_ARM_SCYE_STEP } from "./HUMAN_ARM_SCYE_STEP";
 
 /**

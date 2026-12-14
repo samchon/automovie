@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanBalance, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { HumanPhysicsInvalid } from "../HumanPhysicsInvalid";
 import { HumanPhysicsMissing } from "../HumanPhysicsMissing";
@@ -55,5 +59,8 @@ export function shift(params?: IHumanPhysicsBalanced, law?: IHumanPhysicsLaw): I
     errors.push(HumanPhysicsInvalid("ramp.out", ramp.out, "give a nonnegative duration in seconds"));
   if (by === undefined || from === undefined || to === undefined || errors.length !== 0)
     return { success: false, value: null, errors };
-  return { success: true, value: { by, weight, from: { ...from }, to: { ...to }, ramp: { ...ramp } } };
+  return {
+    success: true,
+    value: { by, weight, from: { ...from }, to: { ...to }, ramp: { ...ramp } },
+  };
 }

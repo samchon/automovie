@@ -16,13 +16,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../../ensemble/HUMAN_ATTRIBUTE_EFFECT_READERS";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { sampleCrowdTrajectories } from "../sampleCrowdTrajectories";
 import type { ICrowdPlacement } from "./ICrowdPlacement";
 import { STEP as HUMAN_CROWD_STEP } from "./STEP";
 import { groupMembers } from "./groupMembers";
 import { prepareCrowdPlacement } from "./prepareCrowdPlacement";
 import { prepareDesired as humanCrowdPrepareDesired } from "./prepareDesired";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /*
  * A crowd that keeps no formation, steered: each member (or each walking group,
@@ -119,18 +119,22 @@ export function steer(
     ...(request.panic === undefined ? {} : { panic: request.panic }),
   });
   const errors = pass.contacts.map((contact) => {
-      const performer: string = leaders[contact.agent]!.subject;
-      const other: string = contact.other.kind === "agent"
-        ? leaders[contact.other.index]!.subject
-        : request.obstacles![contact.other.index]!.subject;
-      return toHumanMotionError({
-          kind: "participant",
-          performer,
-          axis: "crowd",
-          value: other,
-          reason: `${performer} and ${other} overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.time.toFixed(3)} s at consecutive steering knots`,
-          fix: "thin the crowd, widen the way, or start the members apart",
-        }, contact.time, pass.trajectories[contact.agent]!.at(contact.time).position);
+    const performer: string = leaders[contact.agent]!.subject;
+    const other: string = contact.other.kind === "agent"
+      ? leaders[contact.other.index]!.subject
+      : request.obstacles![contact.other.index]!.subject;
+    return toHumanMotionError(
+      {
+        kind: "participant",
+        performer,
+        axis: "crowd",
+        value: other,
+        reason: `${performer} and ${other} overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.time.toFixed(3)} s at consecutive steering knots`,
+        fix: "thin the crowd, widen the way, or start the members apart",
+      },
+      contact.time,
+      pass.trajectories[contact.agent]!.at(contact.time).position,
+    );
   });
   const prefixEnd = pass.overlapPrefixEnd;
   if (errors.length !== 0 && (prefixEnd === null || prefixEnd === undefined || prefixEnd <= request.start))
@@ -175,9 +179,14 @@ export function steer(
             : samples[agent]!,
         };
         const arrival = pass.trajectories[agent]!.arrival;
-        return { frame, arrival: arrival === null || arrival > end ? null : arrival };
+        return {
+          frame,
+          arrival: arrival === null || arrival > end ? null : arrival,
+        };
       },
     ),
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

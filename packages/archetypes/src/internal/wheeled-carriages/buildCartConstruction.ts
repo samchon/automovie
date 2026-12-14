@@ -1,7 +1,8 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { CartBuild } from "./CartBuild";
@@ -82,5 +83,8 @@ export function buildCartConstruction(
     draw,
   });
   build(builder, d);
-  return { success: true, value: builder.build(d.mass!, AutoMovieArchetypeCart.RESTS[kind]) };
+  return {
+    success: true,
+    value: builder.build(d.mass!, AutoMovieArchetypeCart.RESTS[kind]),
+  };
 }

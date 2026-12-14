@@ -15,9 +15,9 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
+import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 import type { IHammerTurnPlan } from "./IHammerTurnPlan";
 import { planHammerTurn } from "./planHammerTurn";
 import { planHammerTurnHeld } from "./planHammerTurnHeld";
@@ -55,9 +55,12 @@ export function prepareHammerTurn(
       });
     },
   );
-  return planned.warnings === undefined ? prepared : {
-    ...prepared, warnings: [...planned.warnings, ...(prepared.warnings ?? [])],
-  };
+  return planned.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...planned.warnings, ...(prepared.warnings ?? [])],
+      };
 }
 
 function prepareHammerCustody(
@@ -66,10 +69,18 @@ function prepareHammerCustody(
   implement: IAutoMovieMotionHumanHammerTurn.IImplement,
   release: boolean,
 ): IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
-  const held: ReturnType<typeof planHammerTurnHeld> = planHammerTurnHeld(context, phases, implement, release);
+  const held: ReturnType<typeof planHammerTurnHeld> = planHammerTurnHeld(
+    context,
+    phases,
+    implement,
+    release,
+  );
   if (!held.success) return [held];
   const { lead, grip, launch }: typeof held.value = held.value;
-  const second: ReturnType<typeof AutoMovieMotionHumanGrip.on> = withContactWarnings(AutoMovieMotionHumanGrip.on(context, grip), held);
+  const second: ReturnType<typeof AutoMovieMotionHumanGrip.on> = withContactWarnings(
+    AutoMovieMotionHumanGrip.on(context, grip),
+    held,
+  );
   if (!second.success) return [second];
   if (launch === undefined)
     return [second, AutoMovieMotionHumanCustody.prepareCarry(context, {
@@ -80,10 +91,20 @@ function prepareHammerCustody(
     launch,
   );
   if (!thrown.success) return [second, thrown];
-  const speed: number = AutoMovieEngineVector3.length(thrown.value.launches[0]!.velocity);
-  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("release.speed", speed, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m/s",
-  });
+  const speed: number = AutoMovieEngineVector3.length(
+    thrown.value.launches[0]!.velocity,
+  );
+  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "release.speed",
+    speed,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "m/s",
+    },
+  );
   if (!admitted.success) return [second, {
     ...admitted,
     ...(thrown.warnings === undefined ? {} : { warnings: thrown.warnings }),

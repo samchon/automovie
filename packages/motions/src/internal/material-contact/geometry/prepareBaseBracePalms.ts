@@ -35,16 +35,16 @@ import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareBasePhaseSupport } from "../../phase-clock/prepareBasePhaseSupport";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import { BRACE_PALM_OPPOSITION } from "./BRACE_PALM_OPPOSITION";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IBracePalm } from "./IBracePalm";
-import { prepareHumanMaterialContactRegions } from "./prepareHumanMaterialContactRegions";
 import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
+import { prepareHumanMaterialContactRegions } from "./prepareHumanMaterialContactRegions";
 
 /** Bind the two stationary pads, then fit the palms on the lowered stance. */
 export function prepareBaseBracePalms<Instant extends string>(
@@ -88,7 +88,10 @@ export function prepareBaseBracePalms<Instant extends string>(
       reason: "the palm bearings need a stationary held stance",
       fix: "brace from stationary foot plants with no active balance correction",
     }], set);
-  const footwork: ReturnType<typeof prepareBasePhaseSupport> = prepareBasePhaseSupport(context, end);
+  const footwork: ReturnType<typeof prepareBasePhaseSupport> = prepareBasePhaseSupport(
+    context,
+    end,
+  );
   if (!footwork.success) return footwork;
   const left: ReturnType<typeof bind> = bind("left");
   const right: ReturnType<typeof bind> = bind("right");
@@ -109,7 +112,12 @@ export function prepareBaseBracePalms<Instant extends string>(
   const balance: ReturnType<typeof AutoMovieMotionHumanBalance.prepareMeasure> =
     AutoMovieMotionHumanBalance.prepareMeasure(context);
 
-  return withContactWarnings({ success: true, value: fit }, footwork, left, right);
+  return withContactWarnings(
+    { success: true, value: fit },
+    footwork,
+    left,
+    right,
+  );
 
   function fit(
     stance: IAutoMovieMotionHumanPreparedPart,
@@ -245,8 +253,12 @@ export function prepareBaseBracePalms<Instant extends string>(
     const regions: ReturnType<typeof prepareHumanMaterialContactRegions> =
       prepareHumanMaterialContactRegions(body, query);
     if (!regions.success) return withContactWarnings(regions, opening);
-    const palmContact: ReturnType<typeof regions.value> = regions.value([handBone]);
-    const fingerContact: ReturnType<typeof regions.value> = regions.value(fingers);
+    const palmContact: ReturnType<typeof regions.value> = regions.value([
+      handBone,
+    ]);
+    const fingerContact: ReturnType<typeof regions.value> = regions.value(
+      fingers,
+    );
     return withContactWarnings({ ...regions, value: {
       side,
       bones: [handBone, ...fingers],

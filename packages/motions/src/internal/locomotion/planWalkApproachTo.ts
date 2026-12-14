@@ -14,6 +14,8 @@ import { prepareHumanStandoff } from "../approach-placement/prepareHumanStandoff
 import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
 import { planWalkResult } from "../gait-admission/planWalkResult";
 import { modifiers as humanEffortModifiers } from "../human-effort/human-effort/modifiers";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import type { IPlanWalkApproachToStop as IToStop } from "./IPlanWalkApproachToStop";
@@ -23,8 +25,6 @@ import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
 import { prepareApproachAbeam } from "./prepareApproachAbeam";
 import { prepareWalkClearBetween } from "./prepareWalkClearBetween";
 import { walkApproachChest } from "./walkApproachChest";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Plan the walk to the stop place of a target given where it is: the stop,
@@ -93,7 +93,10 @@ export function planWalkApproachTo(
   }
 
   if (target.kind === "person") {
-    const clear: ReturnType<ReturnType<typeof prepareWalkClearBetween>> = prepareWalkClearBetween(context)(stop.at, point);
+    const clear: ReturnType<ReturnType<typeof prepareWalkClearBetween>> = prepareWalkClearBetween(context)(
+      stop.at,
+      point,
+    );
     if (!clear.success) return clear;
   }
 
@@ -169,7 +172,10 @@ export function planWalkApproachTo(
   // gap's error once (the walk's arrival posture, with its lean and its
   // closing step, places the chest a few centimetres off the standing
   // estimate).
-  const first: ReturnType<typeof walkTo> = withContactWarnings(walkTo(stop.at), { warnings: observations });
+  const first: ReturnType<typeof walkTo> = withContactWarnings(
+    walkTo(stop.at),
+    { warnings: observations },
+  );
   if (!first.success) return first;
   const initial: IAutoMovieMotionHumanActionPlan = first.value;
   const arrived: IAutoMovieVector3 = prepareHumanTrunkRegion({
@@ -185,13 +191,21 @@ export function planWalkApproachTo(
     y: 0,
     z: stop.at.z + ((point.z - stop.at.z) / length) * error,
   });
-  const warnings: IAutoMovieMotionError[] = [...(first.warnings ?? []), ...(corrected.warnings ?? [])];
-  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: IAutoMovieMotionError[] = [
+    ...(first.warnings ?? []),
+    ...(corrected.warnings ?? []),
+  ];
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (corrected.success) return { ...corrected, ...notes };
   const fallback: IAutoMovieMotionHumanActionPlan = corrected.value ?? initial;
   return {
     ...corrected,
     ...notes,
-    value: { ...fallback, events: fallback.events.filter(({ name }) => name !== "arrive") },
+    value: {
+      ...fallback,
+      events: fallback.events.filter(({ name }) => name !== "arrive"),
+    },
   };
 }

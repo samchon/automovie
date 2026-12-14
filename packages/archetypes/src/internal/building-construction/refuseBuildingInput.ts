@@ -14,5 +14,13 @@ export function refuseBuildingInput(
   fix: string,
   feasible: IAutoMovieErrorFeasible | null = null,
 ): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
-  return refuseArchetypeOperation({ kind: "parameter", archetype: "building", axis: path, value, reason, fix, feasible });
+  return refuseArchetypeOperation({
+    kind: "parameter",
+    archetype: "building",
+    axis: path,
+    value,
+    reason,
+    fix,
+    feasible,
+  });
 }

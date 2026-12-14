@@ -234,12 +234,7 @@ export function prepareCrossing(
               partOf(owners[i]!),
               i,
             );
-            const rested: boolean = c.rested(
-              a,
-              k,
-              link.probes[0]!,
-              shape.bone,
-            );
+            const rested: boolean = c.rested(a, k, link.probes[0]!, shape.bone);
 
             // The link pair's certificate: every allowance is no more than
             // zero, so a sphere or box bound past the cut leaves every probe beyond it.

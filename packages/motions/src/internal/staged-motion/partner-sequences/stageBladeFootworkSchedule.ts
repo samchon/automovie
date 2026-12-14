@@ -54,7 +54,10 @@ export function stageBladeFootworkSchedule(
     if (value === undefined) continue;
     const admitted: ReturnType<typeof admitHumanNumericRange> =
       admitHumanNumericRange(axis, value, {
-        kind: "range", minimum: 0, maximum, unit,
+        kind: "range",
+        minimum: 0,
+        maximum,
+        unit,
         ...(open === undefined ? {} : { open }),
       });
     if (!admitted.success)
@@ -99,7 +102,11 @@ export function stageBladeFootworkSchedule(
       name: "propCue",
       time: end * params.propCue,
     });
-  const clock: ReturnType<typeof motionClockResult> = motionClockResult(end, instants, filmTime);
+  const clock: ReturnType<typeof motionClockResult> = motionClockResult(
+    end,
+    instants,
+    filmTime,
+  );
   if (!clock.success) return clock;
   const value: IStageBladeFootworkScheduleSchedule = {
     profile,

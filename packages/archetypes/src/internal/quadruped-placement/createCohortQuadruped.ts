@@ -1,14 +1,15 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBandUnit } from "../../core/AutoMovieArchetypeBandUnit";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { rigQuadrupedBodyArchetype } from "../quadruped-anatomy/rigQuadrupedBodyArchetype";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
 import { CREATE_COHORT_QUADRUPED_TEMPO } from "./CREATE_COHORT_QUADRUPED_TEMPO";
+import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
 import type { CreateCohortQuadrupedAffordance } from "./CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedPrepared } from "./ICreateCohortQuadrupedPrepared";
 import type { ICreateCohortQuadrupedProps } from "./ICreateCohortQuadrupedProps";
@@ -103,7 +104,11 @@ export function createCohortQuadruped<Cohort extends string>(
     warnings.push(...(fitted?.warnings ?? []));
     if (fitted?.success === false) equipment.push(...fitted.errors);
     const lead: IQuadrupedLeadPlan | undefined = fitted?.value ?? undefined;
-    const addition: CreateCohortQuadrupedAddition | undefined = props.prepare?.(rig, key, equipment);
+    const addition: CreateCohortQuadrupedAddition | undefined = props.prepare?.(
+      rig,
+      key,
+      equipment,
+    );
     for (const error of equipment)
       if (!errors.some((retained: IAutoMovieArchetypeError): boolean => retained.axis === error.axis))
         errors.push(

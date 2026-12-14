@@ -31,14 +31,17 @@ export function apparatusRopeTraverse(
       start: "start",
       end: "settle",
     });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: !base.success && base.value !== null
-      ? { end: base.value.end, events: (): [] => [] }
-      : clock.value,
-    base,
-    parts: [],
-    family: "ropeTraverse",
-    decisive: "settle",
-    interrupts: ROPE_TRAVERSE_CUTS,
-  }), clock);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: !base.success && base.value !== null
+        ? { end: base.value.end, events: (): [] => [] }
+        : clock.value,
+      base,
+      parts: [],
+      family: "ropeTraverse",
+      decisive: "settle",
+      interrupts: ROPE_TRAVERSE_CUTS,
+    }),
+    clock,
+  );
 }

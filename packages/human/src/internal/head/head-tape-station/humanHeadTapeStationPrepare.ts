@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineLoftSectionNative,
   AutoMovieEngineLoftViewRead,
@@ -11,8 +10,9 @@ import type {
   IAutoMovieLoftSectionNative,
 } from "@automovie/interface";
 
-import { humanHeadTapeStationVector } from "./humanHeadTapeStationVector";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanHeadTapeStationVector } from "./humanHeadTapeStationVector";
 
 /**
  * Own the actual scalar values once; numeric conics remain a lazy explicit

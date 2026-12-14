@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanScene,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { BITE } from "./BITE";
-import { readBoardSite } from "./readBoardSite";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { BITE } from "./BITE";
+import { readBoardSite } from "./readBoardSite";
 
 /** Refuse an edge that does not bite the snow at a film second. */
 export function admitEdge(
@@ -21,8 +21,18 @@ export function admitEdge(
   const t: number = context.offset + edgeAt;
   const other: IAutoMovieMotionHumanScene.ISnowboardRide["edge"] =
     edge === "leftEdge" ? "rightEdge" : "leftEdge";
-  const chosen: ReturnType<typeof readBoardSite> = readBoardSite(context, board, edge, edgeAt);
-  const opposite: ReturnType<typeof readBoardSite> = readBoardSite(context, board, other, edgeAt);
+  const chosen: ReturnType<typeof readBoardSite> = readBoardSite(
+    context,
+    board,
+    edge,
+    edgeAt,
+  );
+  const opposite: ReturnType<typeof readBoardSite> = readBoardSite(
+    context,
+    board,
+    other,
+    edgeAt,
+  );
   if (!chosen.success || !opposite.success)
     return withContactWarnings({
       success: false,
@@ -52,5 +62,9 @@ export function admitEdge(
             )} m from the snow and ${biting.position.y < free.position.y ? "below" : "not below"} its ${other}`,
       fix: "roll the board's authored trajectory onto that edge on the snow plane at that second, or choose the other edge",
     }], edgeAt, biting?.position), chosen, opposite);
-  return withContactWarnings({ success: true, value: undefined }, chosen, opposite);
+  return withContactWarnings(
+    { success: true, value: undefined },
+    chosen,
+    opposite,
+  );
 }

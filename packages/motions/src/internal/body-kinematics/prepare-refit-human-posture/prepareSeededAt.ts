@@ -32,7 +32,9 @@ export function prepareSeededAt(
   const side: AutoMovieHumanSide =
     limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
   const reflected: ReturnType<typeof prepareHumanLimbFit> | undefined =
-    side === "left" ? prepareHumanLimbFit(body, humanLimbChain(limb)) : undefined;
+    side === "left"
+      ? prepareHumanLimbFit(body, humanLimbChain(limb))
+      : undefined;
   const leg: boolean = limb === "leftLeg" || limb === "rightLeg";
   const contact = prepareFitHumanLimbContact(side, leg);
   return (
@@ -42,7 +44,9 @@ export function prepareSeededAt(
   ): IAutoMovieSeededChainFit | null => {
     let source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace | undefined;
     const place: ReturnType<typeof at> = at(
-      pose, goal, (workspace: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace): void => {
+      pose,
+      goal,
+      (workspace: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace): void => {
         source = workspace;
       },
     );

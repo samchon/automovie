@@ -15,7 +15,10 @@ export function prepareObservedHumanFrameSample(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
 ): (before: ReturnType<typeof prepareHumanBeneathObservation>) => IHumanFrameReader["sample"] {
-  const frame: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(context, target);
+  const frame: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
+    context,
+    target,
+  );
   return (before: ReturnType<typeof prepareHumanBeneathObservation>): IHumanFrameReader["sample"] =>
     prepareHumanFrameDifference(context.offset, (
       _film: number,

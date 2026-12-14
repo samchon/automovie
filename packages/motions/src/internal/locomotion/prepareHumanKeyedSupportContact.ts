@@ -4,16 +4,16 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEffectorFoot,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanProp,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBearingPlane } from "../collider-placement/humanBearingPlane";
-import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { isHumanWorldFrameTree } from "../reference-frames/isHumanWorldFrameTree";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportContactSurface as ISurface } from "./IPrepareHumanKeyedSupportContactSurface";
 import { prepareHumanKeyedSupportContactOwner as owner } from "./prepareHumanKeyedSupportContactOwner";
@@ -47,7 +47,12 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     effector.type === "foot" ? effector.point : undefined;
   if (point === "instep")
     return parameter(context, `${axis}.effector.point`, point, "a support bears on the sole, ball, heel or toe, not the instep", "name a sole, ball, heel or toe point", start);
-  const shape: ReturnType<typeof surface> = surface(context, effector, axis, start);
+  const shape: ReturnType<typeof surface> = surface(
+    context,
+    effector,
+    axis,
+    start,
+  );
   if (!shape.success) return shape;
   const shaped: ISurface = shape.value;
   const wholeFoot: boolean = effector.type === "foot" &&
@@ -69,7 +74,9 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     contact.target,
   );
   const bound: ReturnType<typeof readHumanPropBinding> | undefined =
-    support.kind === "prop" ? readHumanPropBinding(context, support.subject, start) : undefined;
+    support.kind === "prop"
+      ? readHumanPropBinding(context, support.subject, start)
+      : undefined;
   if (bound?.success === false) return withContactWarnings(bound, shape);
   const fixed: boolean = isHumanWorldFrameTree(contact.target) ||
     (bound !== undefined && fixedSite(bound.value.prop));

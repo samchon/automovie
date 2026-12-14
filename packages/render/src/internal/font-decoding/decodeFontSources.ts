@@ -1,5 +1,9 @@
 import { AutoMovieIngestFont } from "@automovie/ingest";
-import type { IAutoMovieConstraintError, IAutoMovieFont, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieFont,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderTypographyDecodeFontSourcesProps } from "../../typography/IAutoMovieRenderTypographyDecodeFontSourcesProps";
 import { BASE64_PATTERN } from "./BASE64_PATTERN";
@@ -21,8 +25,15 @@ export async function decodeFontSources(
   for (const [index, source] of props.sources.entries()) {
     const path: string = `$input.sources[${index}]`;
     if (seen.has(source.id)) {
-      errors.push(fontSourceFinding(`${path}.id`, source.id, "One source for each font ID.",
-        `Font source "${source.id}" is listed twice`, "Assign every font a distinct source ID."));
+      errors.push(
+        fontSourceFinding(
+          `${path}.id`,
+          source.id,
+          "One source for each font ID.",
+          `Font source "${source.id}" is listed twice`,
+          "Assign every font a distinct source ID.",
+        ),
+      );
       continue;
     }
     seen.add(source.id);
@@ -30,9 +41,15 @@ export async function decodeFontSources(
     let bytes: Uint8Array;
     if (source.kind === "embedded") {
       if (!BASE64_PATTERN.test(source.data) || source.data.length === 0) {
-        errors.push(fontSourceFinding(`${path}.data`, { id: source.id, length: source.data.length },
-          "A nonempty padded standard base64 font source.", `Embedded font "${source.id}" data is not padded standard base64`,
-          "Re-encode the exact font bytes using padded standard base64."));
+        errors.push(
+          fontSourceFinding(
+            `${path}.data`,
+            { id: source.id, length: source.data.length },
+            "A nonempty padded standard base64 font source.",
+            `Embedded font "${source.id}" data is not padded standard base64`,
+            "Re-encode the exact font bytes using padded standard base64.",
+          ),
+        );
         continue;
       }
       // Decoded into a buffer of its own, which `digest` takes as a source.
@@ -57,17 +74,33 @@ export async function decodeFontSources(
       }
     } else {
       if (props.readAsset === undefined) {
-        errors.push(fontSourceFinding(`${path}.asset`, source.asset, "An asset reader for the project font ledger.",
-          `Font source "${source.id}" names asset "${source.asset}" but no asset reader was supplied`,
-          "Supply the project's verified font asset reader."));
+        errors.push(
+          fontSourceFinding(
+            `${path}.asset`,
+            source.asset,
+            "An asset reader for the project font ledger.",
+            `Font source "${source.id}" names asset "${source.asset}" but no asset reader was supplied`,
+            "Supply the project's verified font asset reader.",
+          ),
+        );
         continue;
       }
       try {
         bytes = await props.readAsset(source.asset);
       } catch (error) {
-        const cause: Error = new Error(`Font source "${source.id}" cannot read asset "${source.asset}": ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-        errors.push(fontSourceFinding(`${path}.asset`, cause, "Readable verified font asset bytes.", cause.message,
-          "Restore the referenced font asset or correct its ledger entry."));
+        const cause: Error = new Error(
+          `Font source "${source.id}" cannot read asset "${source.asset}": ${error instanceof Error ? error.message : String(error)}`,
+          { cause: error },
+        );
+        errors.push(
+          fontSourceFinding(
+            `${path}.asset`,
+            cause,
+            "Readable verified font asset bytes.",
+            cause.message,
+            "Restore the referenced font asset or correct its ledger entry.",
+          ),
+        );
         continue;
       }
     }
@@ -75,9 +108,19 @@ export async function decodeFontSources(
     try {
       fonts.set(source.id, AutoMovieIngestFont.decode(bytes));
     } catch (error) {
-      const cause: Error = new Error(`Font source "${source.id}" cannot be decoded: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-      errors.push(fontSourceFinding(path, cause, "Font bytes supported by the ingestion decoder.", cause.message,
-        "Use a supported font from the verified project source."));
+      const cause: Error = new Error(
+        `Font source "${source.id}" cannot be decoded: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+      errors.push(
+        fontSourceFinding(
+          path,
+          cause,
+          "Font bytes supported by the ingestion decoder.",
+          cause.message,
+          "Use a supported font from the verified project source.",
+        ),
+      );
     }
   }
   return errors.length === 0

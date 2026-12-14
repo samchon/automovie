@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionInterval,
   IAutoMovieMotionLinearSpeedBound,
   IAutoMoviePhysicalShape,
   IAutoMovieResolveContactEvents,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareMotionTravel } from "../internal/motion-bounds/prepareMotionTravel";

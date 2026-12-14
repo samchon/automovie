@@ -2,10 +2,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IGrasp } from "./IGrasp";
@@ -60,22 +60,25 @@ export function preshape(
       window,
     ) };
   const cleared: ReturnType<typeof clearPreshape> = clearPreshape(
-      context,
-      side,
-      grasp.open,
-      grasp.fingers,
-      colliders,
-      prop,
-      { start: top, end },
-      reach,
-    );
+    context,
+    side,
+    grasp.open,
+    grasp.fingers,
+    colliders,
+    prop,
+    { start: top, end },
+    reach,
+  );
   if (!cleared.success) return cleared;
-  return { ...cleared, value: digitTracks(
-    cleared.value,
-    weightKeys([
-      { time: start, value: 0 },
-      { time: top, value: 1 },
-    ]),
-    window,
-  ) };
+  return {
+    ...cleared,
+    value: digitTracks(
+      cleared.value,
+      weightKeys([
+        { time: start, value: 0 },
+        { time: top, value: 1 },
+      ]),
+      window,
+    ),
+  };
 }

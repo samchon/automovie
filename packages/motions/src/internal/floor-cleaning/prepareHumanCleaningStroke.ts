@@ -78,6 +78,9 @@ export function prepareHumanCleaningStroke(
       family,
       interrupts: prepareRepeatGripCut(family),
     });
-  const warnings: readonly IAutoMovieMotionError[] = [...(timed.warnings ?? []), ...(prepared.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(timed.warnings ?? []),
+    ...(prepared.warnings ?? []),
+  ];
   return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

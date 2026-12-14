@@ -6,9 +6,9 @@ import type {
 
 import { prepareFlock } from "../internal/crowd-motion/prepareFlock";
 import { crowdSteer } from "../internal/motion-crowd/crowdSteer";
-import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
+import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 
 /** Public crowd steering operations for Engine Motion. */
 export namespace AutoMovieEngineMotionCrowd {

@@ -129,9 +129,17 @@ export function preparePickUpSearch(
   // candidate of this search (`HumanGraspUse.prepare`).
   const use: typeof context.params.use = context.params.use;
   const request: Parameters<typeof prepareGraspUse>[0] | undefined = use === undefined
-    ? undefined : { context, prop: context.params.prop, handle: context.params.handle, side, use };
+    ? undefined
+    : {
+        context,
+        prop: context.params.prop,
+        handle: context.params.handle,
+        side,
+        use,
+      };
   const geometry: ReturnType<typeof prepareGraspUseGeometry> | undefined = request === undefined
-    ? undefined : prepareGraspUseGeometry(request, closure);
+    ? undefined
+    : prepareGraspUseGeometry(request, closure);
   if (geometry?.success === false) return geometry;
   const material: NonNullable<NonNullable<typeof geometry>["value"]> | undefined = geometry?.value;
   const prepareUse: (() => ReturnType<typeof prepareGraspUse>) | undefined =
@@ -308,5 +316,7 @@ export function preparePickUpSearch(
     const { use: readUse, ...reach } = chosen;
     return { chosen: reach, bend, stance, readUse, expanded };
   }
-  return geometry?.warnings === undefined ? { success: true, value } : { success: true, value, warnings: geometry.warnings };
+  return geometry?.warnings === undefined
+    ? { success: true, value }
+    : { success: true, value, warnings: geometry.warnings };
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -50,10 +53,16 @@ export function prepareManipulateSiteContacts(
       ...(digit === undefined ? {} : { digit }),
       point: AutoMovieEngineVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, affordance.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          affordance.frame.translation,
+        ),
       ),
       normal: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(frame.rotation, affordance.frame.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          frame.rotation,
+          affordance.frame.rotation,
+        ),
         { x: 0, y: 1, z: 0 },
       ),
       depth: contact.depth ?? affordance.travel ?? HUMAN_TYPING_PASSAGE_TRAVEL,

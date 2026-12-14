@@ -14,7 +14,15 @@ export function slide<Link extends string>(
   const slide: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
     AutoMovieEnginePhysicalProp.slide(props.motion);
   const { entity, motion } = props;
-  return bindPropResult(entity, "slide", slide, motion.start, {
-    filmTime: motion.start, point: motion.from.position,
-  }, motion.from);
+  return bindPropResult(
+    entity,
+    "slide",
+    slide,
+    motion.start,
+    {
+      filmTime: motion.start,
+      point: motion.from.position,
+    },
+    motion.from,
+  );
 }

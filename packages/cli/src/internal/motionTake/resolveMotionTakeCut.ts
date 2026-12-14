@@ -35,11 +35,26 @@ export function resolveMotionTakeCut(
   const prepared: ReturnType<
     typeof AutoMovieEnginePlayback.preparePlaybackTimeline
   > = AutoMovieEnginePlayback.preparePlaybackTimeline(sequence, shots);
-  const value: AutoMovieCliMotionTake.ICutTimeline = { sequence, shots, prepared };
+  const value: AutoMovieCliMotionTake.ICutTimeline = {
+    sequence,
+    shots,
+    prepared,
+  };
   const anchored: ReturnType<typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor> =
-    AutoMovieEngineMotionTake.resolveMotionTakeAnchor(sequence, prepared, selection);
-  const warnings: readonly IAutoMovieConstraintError[] = [...(cut.warnings ?? []), ...(anchored.warnings ?? [])];
+    AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
+      sequence,
+      prepared,
+      selection,
+    );
+  const warnings: readonly IAutoMovieConstraintError[] = [
+    ...(cut.warnings ?? []),
+    ...(anchored.warnings ?? []),
+  ];
   return anchored.success
-    ? { success: true, value: { ...value, anchor: anchored.value }, ...(warnings.length !== 0 ? { warnings } : {}) }
+    ? {
+        success: true,
+        value: { ...value, anchor: anchored.value },
+        ...(warnings.length !== 0 ? { warnings } : {}),
+      }
     : { ...anchored, value, ...(warnings.length !== 0 ? { warnings } : {}) };
 }

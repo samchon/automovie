@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieEnvironmentItem,
   IAutoMovieEnvironment,
+  IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModel,
   IAutoMovieEnvironmentModule,
   IAutoMovieEnvironmentRecipe,
@@ -10,9 +10,9 @@ import type {
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDoor } from "../architecture/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetypeElevator } from "../architecture/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createBuilding } from "../internal/building-construction/createBuilding";
 import { createPassage } from "../internal/building-construction/createPassage";
 import { createEnvironment } from "../internal/environment-assembly/createEnvironment";

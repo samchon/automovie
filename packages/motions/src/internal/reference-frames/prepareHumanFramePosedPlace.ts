@@ -4,9 +4,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { EntityStage } from "./EntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { EntityStage } from "./EntityStage";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
 

@@ -1,5 +1,8 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -7,8 +10,8 @@ import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConve
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
 import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
-import type { IQuadrupedScapulaBar } from "./IQuadrupedScapulaBar";
 import { EQUINE_BREATHING_RIBCAGE } from "./EQUINE_BREATHING_RIBCAGE";
+import type { IQuadrupedScapulaBar } from "./IQuadrupedScapulaBar";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { barQuadrupedScapula } from "./barQuadrupedScapula";
 import { barrelQuadrupedBodyArchetype } from "./barrelQuadrupedBodyArchetype";
@@ -76,10 +79,15 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
     volume: number,
   ): void {
     const solid: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(
-      pointsQuadrupedBarrel(generated[id].section, generated[id].length, generated[id].capDepth),
+      pointsQuadrupedBarrel(
+        generated[id].section,
+        generated[id].length,
+        generated[id].capDepth,
+      ),
     );
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(from, to), 0.5,
+      AutoMovieEngineVector3.add(from, to),
+      0.5,
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
       { x: 0, y: 1, z: 0 },
@@ -189,6 +197,12 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
       });
     });
   }
-  layQuadrupedSkin(builder, body, rig, h, breathing ? EQUINE_BREATHING_RIBCAGE : "trunk");
+  layQuadrupedSkin(
+    builder,
+    body,
+    rig,
+    h,
+    breathing ? EQUINE_BREATHING_RIBCAGE : "trunk",
+  );
   return generated;
 }

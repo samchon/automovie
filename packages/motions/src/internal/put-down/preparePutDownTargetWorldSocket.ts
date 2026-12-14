@@ -21,7 +21,10 @@ export function readPutDownTargetWorldSocket(
   id: string,
 ): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const { prop } = reader;
-  const socket: ReturnType<typeof readPutDownTargetSocketFrame> = readPutDownTargetSocketFrame(reader, id);
+  const socket: ReturnType<typeof readPutDownTargetSocketFrame> = readPutDownTargetSocketFrame(
+    reader,
+    id,
+  );
   const point: ReturnType<NonNullable<IAutoMovieMotionHumanProp["point"]>> | undefined =
     prop.point?.(id);
   return (t) => {
@@ -36,11 +39,20 @@ export function readPutDownTargetWorldSocket(
       };
       return admitPutDownRigidFrame(`${prop.subject}.${id}`, moving, t);
     }
-    const world: ReturnType<typeof admitPutDownRigidFrame> = admitPutDownRigidFrame(prop.subject, reader.frame(t), t);
+    const world: ReturnType<typeof admitPutDownRigidFrame> = admitPutDownRigidFrame(
+      prop.subject,
+      reader.frame(t),
+      t,
+    );
     if (!world.success) return world;
     const local: ReturnType<typeof socket> = socket(t);
     return local.success
-      ? { ...local, value: AutoMovieEngineRigidTransform.prepareCompose(world.value)(local.value) }
+      ? {
+          ...local,
+          value: AutoMovieEngineRigidTransform.prepareCompose(world.value)(
+            local.value,
+          ),
+        }
       : local;
   };
 }

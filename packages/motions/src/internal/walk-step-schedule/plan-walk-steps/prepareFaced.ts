@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import type { IWalkStepsFootprintsHeading } from "../../walk-footprints/IWalkStepsFootprintsHeading";
 import { prepareWalkTurn } from "../../walk-footprints/prepareWalkTurn";
 import { unwrap } from "./unwrap";
-import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /**
  * The heading faced at a floor point, nearest the starting heading.
@@ -35,13 +35,17 @@ export function prepareFaced(
       knots.push({ time: key.time, yaw: unwrap(key.yaw, previous.yaw) });
     }
     const read: (t: number) => number = prepareWalkTurn(knots);
-    return { success: true, value: (_point: IAutoMovieVector3, time: number): number => read(time) };
+    return {
+      success: true,
+      value: (_point: IAutoMovieVector3, time: number): number => read(time),
+    };
   }
   const { toward }: typeof facing = facing;
   const turn: number = facing.turn ?? 0;
   return {
     success: true,
-    value: ({ x, z }: IAutoMovieVector3): number => unwrap(
+    value: ({ x, z }: IAutoMovieVector3): number =>
+      unwrap(
         (Math.atan2(toward.x - x, toward.z - z) * 180) / Math.PI + turn,
         yaw,
       ),

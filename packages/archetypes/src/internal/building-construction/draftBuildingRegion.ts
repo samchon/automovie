@@ -3,8 +3,8 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieGeometryError,
   IAutoMovieProfilePoint,
-  IAutoMovieResult,
   IAutoMovieRegionTriangulation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingFootprint";
@@ -45,10 +45,15 @@ export function draftBuildingRegion(
     ];
     center = { x: x + width / 2, y: z + depth / 2 };
   }
-  const triangulated = AutoMovieEnginePlanarRegion.triangulate({
-    outer: outer.map(buildingPlanPoint),
-    holes: holes.map((ring): IAutoMovieProfilePoint[] => ring.map(buildingPlanPoint)),
-  }, path);
+  const triangulated = AutoMovieEnginePlanarRegion.triangulate(
+    {
+      outer: outer.map(buildingPlanPoint),
+      holes: holes.map((ring): IAutoMovieProfilePoint[] =>
+        ring.map(buildingPlanPoint),
+      ),
+    },
+    path,
+  );
   if (!triangulated.success) return triangulated;
   const region: IAutoMovieRegionTriangulation = triangulated.value;
   const rings: IAutoMovieProfilePoint[][] = region.rings.map(
@@ -69,6 +74,11 @@ export function draftBuildingRegion(
   }
   return {
     ...triangulated,
-    value: { region, rings, anchor: center ?? largestBuildingTriangleCenter(region), bounds },
+    value: {
+      region,
+      rings,
+      anchor: center ?? largestBuildingTriangleCenter(region),
+      bounds,
+    },
   };
 }

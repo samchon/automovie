@@ -1,13 +1,12 @@
 import type {
   IAutoMovieCompiledPerformance,
+  IAutoMovieConstraintValidation,
   IAutoMovieMaskedContent,
   IAutoMovieSkeleton,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationAppendItemsSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
-
 import { appendNested } from "../validation-shared/appendNested";
 
 /**

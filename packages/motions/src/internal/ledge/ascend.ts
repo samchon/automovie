@@ -37,15 +37,18 @@ export function ascend(
     finishPose,
   }: AutoMovieMotionHumanLedge.IAscent = context.params;
   const trailing: AutoMovieHumanSide = OTHER_SIDE[lead];
-  const clock: ReturnType<typeof prepareLedgePhases<AscentInstant>> = prepareLedgePhases<AscentInstant>(context, {
-    phases: [
-      { name: "pull", length: pull, event: false, fixed: true },
-      { name: "pressed", length: step, fixed: true },
-      { name: "leadFootDown", length: follow, fixed: true },
-      { name: "bothFeetDown", length: transfer, fixed: true },
-      { name: "handsFree", length: settle, fixed: true },
-    ],
-  });
+  const clock: ReturnType<typeof prepareLedgePhases<AscentInstant>> = prepareLedgePhases<AscentInstant>(
+    context,
+    {
+      phases: [
+        { name: "pull", length: pull, event: false, fixed: true },
+        { name: "pressed", length: step, fixed: true },
+        { name: "leadFootDown", length: follow, fixed: true },
+        { name: "bothFeetDown", length: transfer, fixed: true },
+        { name: "handsFree", length: settle, fixed: true },
+      ],
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<AscentInstant> = clock.value;
   const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
@@ -87,15 +90,19 @@ export function ascend(
       balance: "free",
       ends,
     }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [],
-      family,
-      decisive: "bothFeetDown",
-    }),
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: [],
+        family,
+        decisive: "bothFeetDown",
+      }),
   );
   return clock.warnings === undefined
     ? prepared
-    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

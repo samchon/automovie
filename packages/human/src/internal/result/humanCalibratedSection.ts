@@ -10,6 +10,8 @@ import { humanCalibratedValue } from "./humanCalibratedValue";
 export function humanCalibratedSection<T>(
   section: IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<T>, IAutoMovieGeometryError, null>,
 ): (phase: number) => T {
-  const read: IAutoMovieLoftSectionNative.Reader<T> = humanCalibratedValue(section);
+  const read: IAutoMovieLoftSectionNative.Reader<T> = humanCalibratedValue(
+    section,
+  );
   return (phase: number): T => humanCalibratedValue(read(phase));
 }

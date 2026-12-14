@@ -15,24 +15,31 @@ export function refuseSchedulePlacement(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "schedule",
-      kind,
-      severity: "error",
-      path: `placements[${site.slot}].${kind}`,
-      value,
-      expected: choices === "" ? "an admissible reference or placement value" : choices,
-      reason,
-      fix: choices === ""
-        ? "Correct the named placement input."
-        : `Choose an available value from ${choices}.`,
-      location: { filmTime: site.start, ...(subject === undefined ? {} : { subject }) },
-      ...(subject === undefined ? {} : { subject }),
-      ...(capability === undefined ? {} : { capability }),
-      ...(of === undefined ? {} : { of }),
-      alternatives,
-      site,
-    }],
+    errors: [
+      {
+        domain: "schedule",
+        kind,
+        severity: "error",
+        path: `placements[${site.slot}].${kind}`,
+        value,
+        expected: choices === ""
+          ? "an admissible reference or placement value"
+          : choices,
+        reason,
+        fix: choices === ""
+          ? "Correct the named placement input."
+          : `Choose an available value from ${choices}.`,
+        location: {
+          filmTime: site.start,
+          ...(subject === undefined ? {} : { subject }),
+        },
+        ...(subject === undefined ? {} : { subject }),
+        ...(capability === undefined ? {} : { capability }),
+        ...(of === undefined ? {} : { of }),
+        alternatives,
+        site,
+      },
+    ],
   };
 }
 

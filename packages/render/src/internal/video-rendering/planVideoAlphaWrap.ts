@@ -1,4 +1,8 @@
-import type { IAutoMoviePlanAlphaWrapProps, IAutoMovieResult, IAutoMovieVideoEncodingError } from "@automovie/interface";
+import type {
+  IAutoMoviePlanAlphaWrapProps,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
+} from "@automovie/interface";
 
 import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";

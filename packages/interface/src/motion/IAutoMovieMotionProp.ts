@@ -1,7 +1,7 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
 
@@ -44,7 +44,9 @@ export namespace IAutoMovieMotionProp {
   }
 
   /** A prop motion finding with the originating condition. */
-  export interface IError<Cause extends string = string> extends IAutoMovieMotionError {
+  export interface IError<
+    Cause extends string = string,
+  > extends IAutoMovieMotionError {
     /** Constraint reported by the motion's owner. */
     readonly cause: Cause;
   }

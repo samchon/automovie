@@ -58,7 +58,8 @@ export function prepareHumanFloorReading(
     prepareResolveHumanPosture(body);
   const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const matches: readonly HumanFloorBearing[] = bearing.map(
-    (part: HumanFloorBearing): HumanFloorBearing => part instanceof RegExp ? new RegExp(part) : part,
+    (part: HumanFloorBearing): HumanFloorBearing =>
+      part instanceof RegExp ? new RegExp(part) : part,
   );
   const members: number[][] = matches.map((): number[] => []);
   const owners: AutoMovieHumanoidBone[] = [];
@@ -118,8 +119,9 @@ export function prepareHumanFloorReading(
       if (point.x !== socket.x || point.y !== socket.y || point.z !== socket.z)
         continue;
       const shape: number = owners.indexOf(bone);
-      const groups: number[] = members.flatMap((indices: number[], k: number): number[] =>
-        indices.includes(shape) ? [k] : [],
+      const groups: number[] = members.flatMap(
+        (indices: number[], k: number): number[] =>
+          indices.includes(shape) ? [k] : [],
       );
       if (groups.length === 0) continue;
       const owner: number = owners.push(bone) - 1;

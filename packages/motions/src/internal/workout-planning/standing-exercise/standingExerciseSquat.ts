@@ -85,8 +85,9 @@ export function standingExerciseSquat(
         key: standingWorkoutUpright(standingWorkoutArms([0, 5, 0], 5)),
       },
     ],
-    contacts: STANDING_WORKOUT_BOTH_FEET.map((side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
-      AutoMovieMotionHumanFoot.entryContact<string>(context, side),
+    contacts: STANDING_WORKOUT_BOTH_FEET.map(
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
+        AutoMovieMotionHumanFoot.entryContact<string>(context, side),
     ),
     balance: "free",
   };

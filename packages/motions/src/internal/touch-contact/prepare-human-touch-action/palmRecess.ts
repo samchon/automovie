@@ -24,7 +24,10 @@ export function palmRecess(
 ): number {
   const palm: IAutoMovieMotionHumanHand.IFrame =
     prepareOffset(body, side, "palm", "flat")();
-  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(palm.normal, -1);
+  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    palm.normal,
+    -1,
+  );
   let recess: number | undefined;
   for (const segment of body.colliders.segments) {
     if (segment.bone !== `${side}Hand`) continue;
@@ -37,7 +40,9 @@ export function palmRecess(
         AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose);
       const signed: (back: number) => number = (back: number): number => {
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-          palm.point, palm.normal, -back,
+          palm.point,
+          palm.normal,
+          -back,
         );
         return distance(point, point);
       };

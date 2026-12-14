@@ -18,10 +18,6 @@ import { prepareSplitForkSkinMultiply } from "./prepareSplitForkSkinMultiply";
 import { prepareSplitForkSkinPlaneWindow } from "./prepareSplitForkSkinPlaneWindow";
 import { stationWindow } from "./stationWindow";
 
-interface IPreparedSplitForkSkin {
-  carry(surface: IAutoMovieSolidSurface, length: number, reverse: boolean): IAutoMovieSolidSurface;
-}
-
 /**
  * Carry the actual host skin across the fork in its chart, then change its
  * normal height by the seam's distance from that continuation. Express the
@@ -41,7 +37,15 @@ export function prepareSplitForkSkin(
   const radius: number = seam.length / 32;
   const forks: IPrepareSplitForkSkinFork[] = [];
   for (const [index, phase] of phases.entries()) {
-    const fork = prepareSplitForkSkinFork(host, station, inward, phase, seam, index === 0, radius);
+    const fork = prepareSplitForkSkinFork(
+      host,
+      station,
+      inward,
+      phase,
+      seam,
+      index === 0,
+      radius,
+    );
     if (!fork.success) return fork;
     forks.push(fork.value);
   }
@@ -105,4 +109,8 @@ export function prepareSplitForkSkin(
       };
     },
   } };
+}
+
+interface IPreparedSplitForkSkin {
+  carry(surface: IAutoMovieSolidSurface, length: number, reverse: boolean): IAutoMovieSolidSurface;
 }

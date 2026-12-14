@@ -91,7 +91,9 @@ export namespace AutoMovieMotionCannon {
   export type RecoilCause = "track" | "pose" | "runUp";
 
   /** Prepared carriage recoil-and-run-up plan with film-clock cues. */
-  export interface IRecoilPlan<Link extends string> extends IAutoMovieMotionEntityPlan<Link> {
+  export interface IRecoilPlan<
+    Link extends string,
+  > extends IAutoMovieMotionEntityPlan<Link> {
     /** Film second when the braked recoil settles to rest. */
     readonly recoilEnd: number;
 
@@ -169,7 +171,9 @@ export namespace AutoMovieMotionCannon {
   export type ShotCause = "duration" | "launch" | "ground" | "gravity" | "mass";
 
   /** Prepared bouncing round-shot trajectory with O(1) direct time sampling. */
-  export interface IShotPlan<Link extends string> extends IAutoMovieMotionEntityPlan<Link> {
+  export interface IShotPlan<
+    Link extends string,
+  > extends IAutoMovieMotionEntityPlan<Link> {
     /** Resolved world-space launch origin, unit direction, speed and calibre. */
     readonly launch: ILaunch;
 

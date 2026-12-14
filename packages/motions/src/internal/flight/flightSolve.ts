@@ -7,12 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { positive } from "./positive";
 import { fixedFlightSurface } from "./fixedFlightSurface";
+import { positive } from "./positive";
 
 /**
  * The take-off velocity of a ballistic flight from one point to another,
@@ -67,7 +67,11 @@ export function flightSolve(
     duration = (vy + Math.sqrt(2 * g * (apex - rise))) / g;
   } else {
     duration = props.duration!;
-    const clock: ReturnType<typeof positive> = positive("seconds", duration, "s");
+    const clock: ReturnType<typeof positive> = positive(
+      "seconds",
+      duration,
+      "s",
+    );
     if (!clock.success) return withContactWarnings(clock, origin, destination);
     vy = (rise + (g * duration * duration) / 2) / duration;
   }
@@ -84,7 +88,9 @@ export function flightSolve(
   function departure(): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     if (props.start !== "support") {
       const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: props.start })(0);
+        AutoMovieMotionHumanFrame.prepareAt(context, { target: props.start })(
+          0,
+        );
       return frame.success ? { ...frame, value: frame.value.position } : frame;
     }
     const left: ReturnType<typeof AutoMovieMotionHumanEntry.support> =

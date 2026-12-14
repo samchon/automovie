@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * An action starts within the film and no earlier than the one before it.

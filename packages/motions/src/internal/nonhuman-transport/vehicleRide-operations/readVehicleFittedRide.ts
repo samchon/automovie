@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
-
 import type { ISupport } from "./ISupport";
 import type { VehicleFittedRide } from "./VehicleFittedRide";
 

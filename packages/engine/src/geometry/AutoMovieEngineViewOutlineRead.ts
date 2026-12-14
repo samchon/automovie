@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieViewOutline,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewOutline,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/curve/engineViewOutlineRead";

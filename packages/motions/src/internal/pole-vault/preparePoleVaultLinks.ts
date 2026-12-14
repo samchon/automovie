@@ -6,18 +6,18 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import type { IGrip } from "./prepare-pole-vault-links/IGrip";
-import { readPoleVaultHingeFrame } from "./readPoleVaultHingeFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { locateHumanObjectFinding } from "../object-articulation/locateHumanObjectFinding";
 import { readHumanObjectArticulation } from "../object-articulation/readHumanObjectArticulation";
+import type { IGrip } from "./prepare-pole-vault-links/IGrip";
+import { readPoleVaultHingeFrame } from "./readPoleVaultHingeFrame";
 
 /** Prepare the upper material hinge that carries each shaft grip, including unnamed grip positions. */
 export function preparePoleVaultLinks(
@@ -80,7 +80,9 @@ export function preparePoleVaultLinks(
     function locate(finding: IAutoMovieArchetypeError): IAutoMovieMotionError {
       return locateHumanObjectFinding(finding, filmTime);
     }
-    const warnings: IAutoMovieMotionError[] | undefined = model?.warnings?.map(locate);
+    const warnings: IAutoMovieMotionError[] | undefined = model?.warnings?.map(
+      locate,
+    );
     if (model?.success === false)
       return { success: false, value: null, errors: model.errors.map(locate), warnings };
     const frames: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose>[] = [];
@@ -98,10 +100,15 @@ export function preparePoleVaultLinks(
           reason: prop.subject + " does not expose the posed material frame of " + id,
           fix: "stage a pole with readable articulated links",
         }, filmTime), warnings };
-      frames.push(AutoMovieEngineRigidTransform.prepareCompose(readPoleVaultHingeFrame(found)));
+      frames.push(
+        AutoMovieEngineRigidTransform.prepareCompose(
+          readPoleVaultHingeFrame(found),
+        ),
+      );
     }
-    const value: IAutoMovieRigidTransform[] = prepared.map((grip: IGrip): IAutoMovieRigidTransform =>
-      grip.owner === undefined ? grip.rest : frames[grip.owner]!(grip.at!),
+    const value: IAutoMovieRigidTransform[] = prepared.map(
+      (grip: IGrip): IAutoMovieRigidTransform =>
+        grip.owner === undefined ? grip.rest : frames[grip.owner]!(grip.at!),
     );
     return { success: true, value, warnings };
   };

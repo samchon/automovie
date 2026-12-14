@@ -49,8 +49,20 @@ export function prepareWorldHeightfield(
       )],
     };
   }
-  const xError: IAutoMovieConstraintError | undefined = writeWorldHeightfieldAxis(x, origin.x, spacing.x, "x", id);
-  const zError: IAutoMovieConstraintError | undefined = writeWorldHeightfieldAxis(z, origin.z, spacing.z, "z", id);
+  const xError: IAutoMovieConstraintError | undefined = writeWorldHeightfieldAxis(
+    x,
+    origin.x,
+    spacing.x,
+    "x",
+    id,
+  );
+  const zError: IAutoMovieConstraintError | undefined = writeWorldHeightfieldAxis(
+    z,
+    origin.z,
+    spacing.z,
+    "z",
+    id,
+  );
   if (xError !== undefined) errors.push(xError);
   if (zError !== undefined) errors.push(zError);
   if (errors.length !== 0) return { success: false, value: null, errors };

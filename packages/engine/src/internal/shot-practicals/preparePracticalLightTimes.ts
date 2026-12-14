@@ -79,15 +79,17 @@ function refused(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "constraint",
-      kind,
-      severity: "error",
-      path,
-      value,
-      expected: reason,
-      reason,
-      fix: `Set ${path} to an admitted value`,
-    }],
+    errors: [
+      {
+        domain: "constraint",
+        kind,
+        severity: "error",
+        path,
+        value,
+        expected: reason,
+        reason,
+        fix: `Set ${path} to an admitted value`,
+      },
+    ],
   };
 }

@@ -22,13 +22,24 @@ export function planHammerTurn(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHammerTurn>,
 ): IAutoMovieResult<IHammerTurnPlan, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanHammerTurn = context.params;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
-  const count: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("turns.length", p.turns.length, {
-    kind: "range", minimum: 1, maximum: null, unit: "",
-  });
+  const count: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "turns.length",
+    p.turns.length,
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: null,
+      unit: "",
+    },
+  );
   if (!count.success) return count;
-  const finish: string = p.release === true ? "release" : `turn${p.turns.length}`;
+  const finish: string = p.release === true
+    ? "release"
+    : `turn${p.turns.length}`;
   const pivot: AutoMovieHumanSide = p.pivot;
   const step: AutoMovieHumanSide = pivot === "left" ? "right" : "left";
   let previous: number = p.windup.posture.yaw;
@@ -38,9 +49,16 @@ export function planHammerTurn(
     const heel: string = index === 0 ? "heel" : `turn${index}`;
     const ball: string = `ball${index + 1}`;
     const plant: string = `plant${index + 1}`;
-    const end: string = index < p.turns.length - 1 ? `turn${index + 1}` : finish;
+    const end: string = index < p.turns.length - 1
+      ? `turn${index + 1}`
+      : finish;
     const total: number = turn.plant.posture.yaw - previous;
-    const angles: readonly number[] = [previous, turn.heel.posture.yaw, turn.ball.posture.yaw, turn.plant.posture.yaw];
+    const angles: readonly number[] = [
+      previous,
+      turn.heel.posture.yaw,
+      turn.ball.posture.yaw,
+      turn.plant.posture.yaw,
+    ];
     if (
       total !== 360 * direction || direction === 0 ||
       angles.slice(1).some((yaw: number, i: number): boolean => {
@@ -67,9 +85,17 @@ export function planHammerTurn(
   ];
   const timing: IAutoMovieMotionHumanPhases.IPhase[] = [];
   for (const [name, seconds] of beats) {
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(`${name}.seconds`, seconds, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      `${name}.seconds`,
+      seconds,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!admitted.success) return admitted;
     timing.push({ name, length: admitted.value, fixed: true });
   }

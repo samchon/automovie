@@ -1,9 +1,9 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_BODY_SURFACE_PHASES_WEB_REFINE } from "./HUMAN_BODY_SURFACE_PHASES_WEB_REFINE";
@@ -29,7 +29,10 @@ export function humanBodySurfacePhasesWebPhases(
       event.direction === "down"
         ? target.layers[0]!.y
         : target.layers[target.layers.length - 1]!.y;
-    const section: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> = AutoMovieEngineLoftPoint.sampler(target, s);
+    const section: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> = AutoMovieEngineLoftPoint.sampler(
+      target,
+      s,
+    );
     if (section.warnings !== undefined) warnings.push(...section.warnings);
     if (!section.success) return { ...section, warnings };
     const at: typeof section.value = section.value;

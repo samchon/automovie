@@ -372,5 +372,8 @@ export function cutSequence(
         shots.find((shot: IAutoMovieShot): boolean => shot.id === id)!,
       out,
     );
-  return toValidation(out.items, (): IAutoMovieCut.IData => ({ sequence, runtime }));
+  return toValidation(
+    out.items,
+    (): IAutoMovieCut.IData => ({ sequence, runtime }),
+  );
 }

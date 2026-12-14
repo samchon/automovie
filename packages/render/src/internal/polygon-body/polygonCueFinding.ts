@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMoviePolygonBodyCue } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMoviePolygonBodyCue,
+} from "@automovie/interface";
 
 /** Address a body cue refusal on the actor's shot-local source clock. */
 export function polygonCueFinding(

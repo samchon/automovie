@@ -1,10 +1,10 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -54,6 +54,11 @@ export function prepareCarriedBy<Instant extends string>(
   return (t: number): IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> => {
     const site: ReturnType<typeof point> = point(t);
     if (!site.success) return site;
-    return { ...site, value: compose(AutoMovieEngineRigidTransform.prepareRelative(site.value)(ORIGIN)) };
+    return {
+      ...site,
+      value: compose(
+        AutoMovieEngineRigidTransform.prepareRelative(site.value)(ORIGIN),
+      ),
+    };
   };
 }

@@ -15,5 +15,7 @@ export function readStrikeParams(action: {
   const row: IStrikeRow | undefined = (
     STRIKE_ROWS as Partial<Record<string, IStrikeRow>>
   )[action.name];
-  return row === undefined ? action.params : { ...action.params, ...row.params };
+  return row === undefined
+    ? action.params
+    : { ...action.params, ...row.params };
 }

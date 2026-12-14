@@ -1,4 +1,7 @@
-import type { IAutoMovieResult, IAutoMovieVideoEncodingError } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
+} from "@automovie/interface";
 
 /** Report an inadmissible video input before starting a host operation. */
 export function refuseVideoEncoding(

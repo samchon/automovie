@@ -34,15 +34,28 @@ export function prepareBaseballStance(
       reason: "no measured study places a catcher's target, so the author must",
       fix: "give the glove palm's centre from the standing pelvis along the root frame, metres",
     }, context.entry.time);
-  const throwing: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, undefined);
+  const throwing: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    undefined,
+  );
   const gloved: AutoMovieHumanSide = throwing === "right" ? "left" : "right";
   const depth: IAutoMovieMotionHumanCrouch.Depth = catcher ? "full" : "partial";
   const down: IAutoMovieMotionHumanPhases.Length = {
-    type: "scaled", duration: CROUCH_DESCENT[depth], by: "hipHeight", reference: WALK_ROOT_REFERENCE_HIP,
+    type: "scaled",
+    duration: CROUCH_DESCENT[depth],
+    by: "hipHeight",
+    reference: WALK_ROOT_REFERENCE_HIP,
   };
-  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", params.hold, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    params.hold,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!hold.success) return hold;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"set" | "ready" | "relax">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -76,11 +89,31 @@ export function prepareBaseballStance(
       pitch: CROUCH_INCLINE[depth],
     });
   const warnings: IAutoMovieMotionError[] = [
-    ...(clock.warnings ?? []), ...(standing.warnings ?? []), ...(loweredTrunk.warnings ?? []),
+    ...(clock.warnings ?? []),
+    ...(standing.warnings ?? []),
+    ...(loweredTrunk.warnings ?? []),
   ];
-  const notices: Pick<typeof clock, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notices: Pick<typeof clock, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!loweredTrunk.success) return { ...loweredTrunk, value: { phases, base }, ...notices };
   const crouched: IAutoMovieMotionHumanPreparedPart = loweredTrunk.value;
-  const lowered: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base, crouched]);
-  return { success: true, value: { phases, base, crouched, lowered, decisive: "ready", catcher, throwing, gloved }, ...notices };
+  const lowered: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+    context,
+    [base, crouched],
+  );
+  return {
+    success: true,
+    value: {
+      phases,
+      base,
+      crouched,
+      lowered,
+      decisive: "ready",
+      catcher,
+      throwing,
+      gloved,
+    },
+    ...notices,
+  };
 }

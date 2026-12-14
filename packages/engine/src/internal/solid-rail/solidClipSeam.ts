@@ -60,16 +60,26 @@ export function solidClipSeam(
 
   // The chord between the segment's two vertices, the first face's reading of its middle and the second face's.
   const { a, b, neighbour: n } = best;
-  const from: ReturnType<typeof solidDomainJet> = solidDomainJet(f.surface, a[0], a[1]);
+  const from: ReturnType<typeof solidDomainJet> = solidDomainJet(
+    f.surface,
+    a[0],
+    a[1],
+  );
   if (!from.success) return from;
-  const to: ReturnType<typeof solidDomainJet> = solidDomainJet(f.surface, b[0], b[1]);
+  const to: ReturnType<typeof solidDomainJet> = solidDomainJet(
+    f.surface,
+    b[0],
+    b[1],
+  );
   if (!to.success) return to;
-  const here: ReturnType<typeof solidDomainJet> = solidDomainJet(f.surface,
+  const here: ReturnType<typeof solidDomainJet> = solidDomainJet(
+    f.surface,
     (a[0] + b[0]) / 2,
     (a[1] + b[1]) / 2,
   );
   if (!here.success) return here;
-  const there: ReturnType<typeof solidDomainJet> = solidDomainJet(g.surface,
+  const there: ReturnType<typeof solidDomainJet> = solidDomainJet(
+    g.surface,
     (n.from[0] + n.to[0]) / 2,
     (n.from[1] + n.to[1]) / 2,
   );
@@ -77,7 +87,10 @@ export function solidClipSeam(
   if (from.value === null || to.value === null || here.value === null || there.value === null)
     return { success: true, value: { ends: Infinity, seam: 0 } };
   // Bound after the refusal, so the hoisted reader below sees a present chord.
-  const chord: readonly [readonly number[], readonly number[]] = [from.value.p, to.value.p];
+  const chord: readonly [readonly number[], readonly number[]] = [
+    from.value.p,
+    to.value.p,
+  ];
   /** Measure a point's distance from the chord. */
   function off(x: readonly number[]): number {
     return Math.hypot(

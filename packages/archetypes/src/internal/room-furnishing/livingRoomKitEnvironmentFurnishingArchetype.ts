@@ -1,4 +1,5 @@
 import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
+
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { LIVING_ROOM_TABLE_GAP } from "./LIVING_ROOM_TABLE_GAP";
 import { createLivingRoomKit } from "./createLivingRoomKit";

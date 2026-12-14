@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { prepareAnnularFitting } from "../equine-equipment/prepareAnnularFitting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { admitQuadrupedLeadDimensions } from "./admitQuadrupedLeadDimensions";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { prepareAnnularFitting } from "../equine-equipment/prepareAnnularFitting";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
+import { admitQuadrupedLeadDimensions } from "./admitQuadrupedLeadDimensions";
 
 /**
  * Admit one neck and retain its independent fixed-size assembly plan.
@@ -22,7 +22,10 @@ export function prepareQuadrupedLeadPlan(
   archetype: string,
   maximumWidth?: number,
 ): AutoMovieArchetype.IAdmission<IQuadrupedLeadPlan> {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(rig.poll, rig.neck);
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    rig.poll,
+    rig.neck,
+  );
   const length: number = AutoMovieEngineVector3.length(axis);
   const errors: IAutoMovieArchetypeError[] = [];
   if (length <= 0)
@@ -40,7 +43,11 @@ export function prepareQuadrupedLeadPlan(
       fix: "Supply the measured neck radius in metres",
     }));
   const aperture: ReturnType<typeof admitQuadrupedLeadDimensions> =
-    admitQuadrupedLeadDimensions(tack, archetype, length <= 0 ? undefined : Math.min(length, maximumWidth ?? length));
+    admitQuadrupedLeadDimensions(
+      tack,
+      archetype,
+      length <= 0 ? undefined : Math.min(length, maximumWidth ?? length),
+    );
   if (!aperture.success)
     return { ...aperture, errors: [...errors, ...aperture.errors] };
   if (errors.length !== 0)
@@ -64,11 +71,7 @@ export function prepareQuadrupedLeadPlan(
   const value: IQuadrupedLeadPlan = {
     from: AutoMovieEngineVector3.subtract(centre, half),
     to: AutoMovieEngineVector3.add(centre, half),
-    collar: prepareAnnularFitting(
-      rig.neckRadius,
-      attached.x,
-      tack.width,
-    ),
+    collar: prepareAnnularFitting(rig.neckRadius, attached.x, tack.width),
     attached,
     end,
     radius: tack.leadRadius,

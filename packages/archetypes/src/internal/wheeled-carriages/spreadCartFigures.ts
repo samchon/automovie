@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import type { ICartModels } from "./ICartModels";
 import type { ICartDimensionRange } from "./ICartDimensionRange";
+import type { ICartModels } from "./ICartModels";
 
 /**
  * The least and the greatest read figure of one dimension over a kind's read

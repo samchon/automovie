@@ -1,15 +1,15 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanForce,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseShiftingForces } from "../../performance-playback/prepare-human-playback-state/refuseShiftingForces";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import { readDeliveredForces } from "./readDeliveredForces";
 import { sameForces } from "./sameForces";
-import { refuseShiftingForces } from "../../performance-playback/prepare-human-playback-state/refuseShiftingForces";
 
 /*
  * Delivers the forces the people's actions put on one another (a grip's pull,
@@ -41,7 +41,10 @@ export function resolve(
   ) => IHumanPerformanceState,
 ): IAutoMovieResult<IHumanPerformanceState, IAutoMovieMotionError> {
   const first: IHumanPerformanceState = place([]);
-  const given: IAutoMovieMotionHumanSustainedForce[] = readDeliveredForces(input, first);
+  const given: IAutoMovieMotionHumanSustainedForce[] = readDeliveredForces(
+    input,
+    first,
+  );
   if (given.length === 0) return { success: true, value: first };
   const second: IHumanPerformanceState = place(given);
   return sameForces(readDeliveredForces(input, second), given)

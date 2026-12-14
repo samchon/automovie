@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { standingWorkoutArms } from "../workout-planning/standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
 import { stretchStance } from "./stretchStance";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The standing calf stretch: the weight shifts over the other foot from
@@ -52,7 +52,9 @@ export function stretchCalf(
   const front: AutoMovieHumanSide = rear === "right" ? "left" : "right";
   const { thigh, shank } = context.body.measure;
   const leg: number = thigh + shank;
-  const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(context);
+  const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(
+    context,
+  );
   const range: number | undefined = limits.joints[`${rear}Foot`]?.flexion.maximum;
   if (range === undefined || !Number.isFinite(range) || range <= 0)
     return refuseHumanMotion({
@@ -76,7 +78,10 @@ export function stretchCalf(
   const knee: number =
     (Math.asin((stride - leg * Math.sin(radians)) / thigh) * 180) / Math.PI;
   const straddle: number = (Math.asin(stride / (2 * leg)) * 180) / Math.PI;
-  const arms: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms([0, 5, 0], 5);
+  const arms: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms(
+    [0, 5, 0],
+    5,
+  );
   function stance(
     rearLean: number,
     frontThigh: number,

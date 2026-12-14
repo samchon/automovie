@@ -4,18 +4,19 @@ import {
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanHeadBackProfile,
   IAutoMovieHumanHeadLandmarks,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadMassSource,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 import { humanHeadBackProfileAt } from "../head-back-profile/humanHeadBackProfileAt";
 import { humanHeadFrontSourceOf } from "../head-front-source/humanHeadFrontSourceOf";
@@ -27,7 +28,6 @@ import { humanHeadSectionConstraintsLateral } from "../head-section-constraints/
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
 import { humanHeadVaultBackProfile } from "../head-vault/humanHeadVaultBackProfile";
 import { humanHeadVaultCranialWidth } from "../head-vault/humanHeadVaultCranialWidth";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Prepare the common axis, outlines and two lower named calipers once. Only

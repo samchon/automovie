@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -15,8 +15,14 @@ export function prepareHumanReferenceDistance(
   props: Pick<IAutoMovieMotionHumanFrame.IDistanceProps, "from" | "to">,
 ): (t: number) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
   type IDistance = IAutoMovieResult<number, IAutoMovieMotionError, null>;
-  const from: ReturnType<typeof prepareReferenceFrameAt> = prepareReferenceFrameAt(context, { target: props.from });
-  const to: ReturnType<typeof prepareReferenceFrameAt> = prepareReferenceFrameAt(context, { target: props.to });
+  const from: ReturnType<typeof prepareReferenceFrameAt> = prepareReferenceFrameAt(
+    context,
+    { target: props.from },
+  );
+  const to: ReturnType<typeof prepareReferenceFrameAt> = prepareReferenceFrameAt(
+    context,
+    { target: props.to },
+  );
   return (t: number): IDistance => {
     const first: ReturnType<typeof from> = from(t);
     const last: ReturnType<typeof to> = to(t);
@@ -25,8 +31,15 @@ export function prepareHumanReferenceDistance(
         success: false, value: null,
         errors: [...(first.success ? [] : first.errors), ...(last.success ? [] : last.errors)],
       }, first, last);
-    return withContactWarnings({
-      ...last, value: AutoMovieEngineVector3.distance(first.value.position, last.value.position),
-    }, first);
+    return withContactWarnings(
+      {
+        ...last,
+        value: AutoMovieEngineVector3.distance(
+          first.value.position,
+          last.value.position,
+        ),
+      },
+      first,
+    );
   };
 }

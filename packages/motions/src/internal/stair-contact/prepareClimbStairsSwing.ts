@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanClearance,
   IAutoMovieVector3,
@@ -32,8 +36,14 @@ export function prepareClimbStairsSwing(
   return (a, b) => {
     const from: IAutoMovieVector3 = framed.local(a.ankle);
     const to: IAutoMovieVector3 = framed.local(b.ankle);
-    const lift: number = Math.max(HUMAN_FOOT_BEARING, required(from.z) - a.ankle.y);
-    const lower: number = Math.max(HUMAN_FOOT_BEARING, required(to.z) - b.ankle.y);
+    const lift: number = Math.max(
+      HUMAN_FOOT_BEARING,
+      required(from.z) - a.ankle.y,
+    );
+    const lower: number = Math.max(
+      HUMAN_FOOT_BEARING,
+      required(to.z) - b.ankle.y,
+    );
     const clearFrom: number = a.ankle.y + lift;
     const clearTo: number = b.ankle.y + lower;
     const path: IHumanClearancePath = prepareHumanClearancePath(
@@ -44,7 +54,8 @@ export function prepareClimbStairsSwing(
     const forward: number = to.z - from.z;
     const turn = AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation);
     const traverse: number = AutoMovieEngineVector3.distance(
-      { ...from, y: clearFrom }, { ...to, y: clearTo },
+      { ...from, y: clearFrom },
+      { ...to, y: clearTo },
     );
     const total: number = lift + traverse + lower;
     const lifted: number = lift / total;
@@ -54,24 +65,39 @@ export function prepareClimbStairsSwing(
       if (ratio <= lifted) {
         const share: number = ease(ratio / lifted);
         return {
-          placement: { ankle: framed.point({ ...from, y: a.ankle.y + lift * share }), rotation: turn(share) },
+          placement: {
+            ankle: framed.point({ ...from, y: a.ankle.y + lift * share }),
+            rotation: turn(share),
+          },
           rocker: 1 - share,
         };
       }
       if (ratio >= crossed) {
         const share: number = ease((ratio - crossed) / (1 - crossed));
         return {
-          placement: { ankle: framed.point({ ...to, y: clearTo - lower * share }), rotation: b.rotation },
+          placement: {
+            ankle: framed.point({ ...to, y: clearTo - lower * share }),
+            rotation: b.rotation,
+          },
           rocker: share,
         };
       }
       const progress: number = ease((ratio - lifted) / (crossed - lifted));
       const at: IAutoMovieMotionHumanClearance.IPoint = path(progress);
-      const across: number = forward === 0 ? progress : (at.z - from.z) / forward;
-      return { placement: {
-        ankle: framed.point({ x: from.x + (to.x - from.x) * across, y: at.y, z: at.z }),
-        rotation: b.rotation,
-      }, rocker: 0 };
+      const across: number = forward === 0
+        ? progress
+        : (at.z - from.z) / forward;
+      return {
+        placement: {
+          ankle: framed.point({
+            x: from.x + (to.x - from.x) * across,
+            y: at.y,
+            z: at.z,
+          }),
+          rotation: b.rotation,
+        },
+        rocker: 0,
+      };
     }
     return Object.assign(read, { breaks: [lifted, crossed] });
   };

@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieMaterialAssembly,
   IAutoMovieMaterialLayer,
   IAutoMovieResolvedAssembly,
   IAutoMovieResolvedLayer,
   IAutoMovieValidateMaterialAssembly,
-  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { validateMaterialAssembly } from "./validateMaterialAssembly";

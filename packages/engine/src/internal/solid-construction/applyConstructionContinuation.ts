@@ -1,17 +1,17 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieFamily,
-  IAutoMovieLoftChain,
   IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
-import { controls } from "../loft/engineLoftCoefficientSource/controls";
-import { validate } from "../surface-frame/engineLoftFrameSource/validate";
 import { AutoMovieEngineLoftSection } from "../../geometry/AutoMovieEngineLoftSection";
 import { AutoMovieEngineLoftSectionConnect } from "../../geometry/AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionSource } from "../../geometry/AutoMovieEngineLoftSectionSource";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { controls } from "../loft/engineLoftCoefficientSource/controls";
+import { validate } from "../surface-frame/engineLoftFrameSource/validate";
 import { applyConstructionContinuationTransform } from "./applyConstructionContinuationTransform";
 import { constructionBoundary } from "./constructionBoundary";
 import { signConstructionContinuation } from "./signConstructionContinuation";

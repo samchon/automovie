@@ -1,7 +1,6 @@
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceResponse,
@@ -13,9 +12,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotio
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanForce } from "../../../authoring/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { ResponseInstant } from "./ResponseInstant";
 import { fulcrum as humanForceResponseFulcrum } from "./fulcrum";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * A partner's response to a pull through grips, the outcomes of `perturb` a
@@ -105,11 +105,14 @@ export function prepare(
     });
   if (!timed.success) {
     const warnings: IAutoMovieMotionError[] = [
-      ...(response.warnings ?? []), ...(timed.warnings ?? []),
+      ...(response.warnings ?? []),
+      ...(timed.warnings ?? []),
     ];
     return {
       ...timed,
-      errors: response.success ? timed.errors : [...response.errors, ...timed.errors],
+      errors: response.success
+        ? timed.errors
+        : [...response.errors, ...timed.errors],
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
@@ -133,12 +136,12 @@ export function prepare(
   ];
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.stand(context, { phases }),
-    parts,
+      phases,
+      base: AutoMovieMotionHumanBase.stand(context, { phases }),
+      parts,
     });
   const warnings: IAutoMovieMotionError[] = [
-    ...(response.success ? response.warnings ?? [] : []),
+    ...(response.success ? (response.warnings ?? []) : []),
     ...(timed.warnings ?? []),
     ...(prepared.warnings ?? []),
   ];

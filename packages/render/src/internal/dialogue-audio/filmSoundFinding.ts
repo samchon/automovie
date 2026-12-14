@@ -10,8 +10,14 @@ export function filmSoundFinding(
   filmTime?: number,
 ): IAutoMovieVideoEncodingError {
   return {
-    domain: "video-encoding", kind: "audio", severity: "error",
-    path, value, expected, reason, fix,
+    domain: "video-encoding",
+    kind: "audio",
+    severity: "error",
+    path,
+    value,
+    expected,
+    reason,
+    fix,
     ...(filmTime === undefined ? {} : { location: { filmTime } }),
   };
 }

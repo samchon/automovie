@@ -69,7 +69,10 @@ export function resampleProductionAudio(
     if (index + phases >= length) {
       // A single use needs no row, even for a very wide decimation filter.
       let sum: number = 0;
-      for (let offset: number = Math.max(-reach, -centre); offset <= maximum; ++offset) {
+      for (let offset: number = Math.max(
+        -reach,
+        -centre,
+      ); offset <= maximum; ++offset) {
         const distance: number = Math.abs(fraction - offset) * scale;
         if (distance < RESAMPLE_ZERO_CROSSINGS)
           sum += source[centre + offset]! * kernelWeight(distance);

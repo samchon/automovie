@@ -7,7 +7,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
@@ -15,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,16 +26,16 @@ import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadin
 import { walkCarriage } from "../locomotion/walkCarriage";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
-import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "../walk-foot-contacts/WALK_FOOT_LEAVING_PITCH";
-import { WALK_FOOT_RISING_PITCH as RISING } from "../walk-foot-contacts/WALK_FOOT_RISING_PITCH";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 import type { IHumanWalkFootKey } from "../walk-foot-contacts/IHumanWalkFootKey";
+import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "../walk-foot-contacts/WALK_FOOT_LEAVING_PITCH";
+import { WALK_FOOT_RISING_PITCH as RISING } from "../walk-foot-contacts/WALK_FOOT_RISING_PITCH";
 import { prepareKeyHumanWalkFoot } from "../walk-foot-contacts/prepareKeyHumanWalkFoot";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
@@ -76,14 +76,17 @@ export function prepareHumanWalk(
   const rate: number = (LEAVING - RISING) / (1 - middle);
   const pitch: ReturnType<typeof prepareHumanKeyReader> | undefined =
     plan.steps.some((step: IHumanWalkStep): boolean => step.lifts > 0)
-      ? prepareHumanKeyReader({
-          type: "scalar",
-          keys: [
-            { type: "stop", time: 0, value: 0 },
-            { type: "pass", time: middle, value: RISING },
-            { type: "velocity", time: 1, value: LEAVING, velocity: rate },
-          ],
-        }, context)
+      ? prepareHumanKeyReader(
+          {
+            type: "scalar",
+            keys: [
+              { type: "stop", time: 0, value: 0 },
+              { type: "pass", time: middle, value: RISING },
+              { type: "velocity", time: 1, value: LEAVING, velocity: rate },
+            ],
+          },
+          context,
+        )
       : undefined;
   if (pitch?.success === false) return pitch;
   const roll: ((t: number) => readonly number[]) | undefined = pitch?.value;
@@ -257,7 +260,8 @@ export function prepareHumanWalk(
     context.body,
     events,
     start + plan.end,
-    (t: number): IAutoMovieMotionHumanPosture => read(t, [], undefined, context.entry.posture),
+    (t: number): IAutoMovieMotionHumanPosture =>
+      read(t, [], undefined, context.entry.posture),
     clearance,
     start,
     (t: number): number => context.offset + t,
@@ -292,14 +296,20 @@ export function prepareHumanWalk(
         driven: false,
       });
   }
-  return withContactWarnings({ ...carried, value: prepareHumanPart({
-    tracks,
-    events,
-    defaults: clearance.use.overridden ? [clearance.use] : [],
-    contacts: [
-      ...plants(context, plan, "left", leftFoot.bearing, start, duration),
-      ...plants(context, plan, "right", rightFoot.bearing, start, duration),
-    ],
-    ends: { kind: "standing" },
-  }) }, pitch);
+  return withContactWarnings(
+    {
+      ...carried,
+      value: prepareHumanPart({
+        tracks,
+        events,
+        defaults: clearance.use.overridden ? [clearance.use] : [],
+        contacts: [
+          ...plants(context, plan, "left", leftFoot.bearing, start, duration),
+          ...plants(context, plan, "right", rightFoot.bearing, start, duration),
+        ],
+        ends: { kind: "standing" },
+      }),
+    },
+    pitch,
+  );
 }

@@ -9,8 +9,8 @@ import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedIns
 import type { IReduction as IAirborneShapeReductionReduction } from "../airborne-motion/airborne-shape-reduction/IReduction";
 import { prepareAirborneShapeReduction } from "../airborne-motion/airborne-shape-reduction/prepareAirborneShapeReduction";
 import { declareConstantAirborneFactor } from "../airborne-motion/constant-airborne-factor/declareConstantAirborneFactor";
-import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "../airborne-motion/tabulate-airborne-shape-knots/IKnots";
 import { prepareAirborneOwnedInstant } from "../airborne-motion/prepareAirborneOwnedInstant";
+import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "../airborne-motion/tabulate-airborne-shape-knots/IKnots";
 import { tabulateAirborneShapeKnots } from "../airborne-motion/tabulateAirborneShapeKnots";
 import type { IPosedBody } from "../body-momentum/IPosedBody";
 import { preparePhysicalInertiaFactor } from "../physical-inertia/preparePhysicalInertiaFactor";
@@ -109,7 +109,9 @@ export function airborneRotationPrepareTabulated(
   const timeAt: (index: number) => number = (index: number): number => times[index]!;
   const firstHeld: number = held === undefined || hold === undefined
     ? Infinity
-    : AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(times.length, timeAt)(hold.start);
+    : AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(times.length, timeAt)(
+        hold.start,
+      );
   let lastHeld: number = held === undefined || hold === undefined
     ? -Infinity
     : AutoMovieEngineKeyframeSearch.prepareFirstAfter(times.length, timeAt)(hold.end) - 1;
@@ -254,11 +256,7 @@ export function airborneRotationPrepareTabulated(
         : prepareTableSegment(times, values, slopes, k),
     );
   const segmentOf: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
-      times.length,
-      timeAt,
-      "next",
-    );
+    AutoMovieEngineKeyframeSearch.prepareSegment(times.length, timeAt, "next");
   return Object.assign(
     (t: number): IAirborneOwnedInstant => {
       const held: number = Math.min(end, Math.max(start, t));

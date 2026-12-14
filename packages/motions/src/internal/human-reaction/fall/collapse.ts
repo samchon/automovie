@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -13,7 +12,6 @@ import {
 import {
   AutoMovieMotionHumanBase,
 } from "../../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../../authoring/AutoMovieMotionHumanPhases";
@@ -23,7 +21,10 @@ import {
 import {
   AutoMovieMotionHumanVariation,
 } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { CollapseInstant } from "./collapse/CollapseInstant";
 import { HANDS } from "./collapse/HANDS";
 import { LANDED } from "./collapse/LANDED";
@@ -34,7 +35,6 @@ import { away } from "./collapse/away";
 import { braced } from "./collapse/braced";
 import { folded } from "./collapse/folded";
 import { route } from "./collapse/route";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * A collapse's act: the sag, the fall along the direction's route, the hold.
@@ -53,10 +53,20 @@ export function collapse(
     p.direction ?? "forward";
   const sag: number = p.sag ?? 0;
   const hold: number = p.hold ?? 1;
-  for (const [axis, duration] of [["sag", sag], ["hold", hold]] as const) {
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, duration, {
-      kind: "range", minimum: 0, maximum: null, unit: "s",
-    });
+  for (const [axis, duration] of [
+    ["sag", sag],
+    ["hold", hold],
+  ] as const) {
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      axis,
+      duration,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+      },
+    );
     if (!admitted.success) return admitted;
   }
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<CollapseInstant, "stroke">> =
@@ -86,7 +96,8 @@ export function collapse(
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<CollapseInstant> = clock.value;
   const directed: ReturnType<typeof away> = p.side === undefined
-    ? away(context) : { success: true, value: p.side };
+    ? away(context)
+    : { success: true, value: p.side };
   if (!directed.success) return withContactWarnings(directed, clock);
   const side: AutoMovieHumanSide = directed.value;
   const size: IAutoMovieMotionHumanVariation.IQuantified =

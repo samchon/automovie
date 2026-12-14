@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieSoftFurnishing,
   IAutoMovieConstraintValidation,
+  IAutoMovieSoftFurnishing,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

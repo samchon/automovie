@@ -1,4 +1,3 @@
-import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -19,11 +18,12 @@ import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
-import { HANDSHAKE_FREQUENCY } from "./HANDSHAKE_FREQUENCY";
-import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
+import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { HANDSHAKE_FREQUENCY } from "./HANDSHAKE_FREQUENCY";
+import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
 
 /**
  * Prepare one partner's shake: the palm reaches the shared clasp, the digits
@@ -57,10 +57,13 @@ export function prepareShakenHandshake(
   // Both partners shake one hand: the named one, else the initiator's
   // dominant hand, which both read alike.
   const initiating: ReturnType<typeof readHumanPerformerBinding> | undefined =
-    initiator === context.subject ? undefined : readHumanPerformerBinding(context, initiator);
+    initiator === context.subject
+      ? undefined
+      : readHumanPerformerBinding(context, initiator);
   if (initiating?.success === false) return initiating;
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
-    initiating?.value ?? context, context.params.hand,
+    initiating?.value ?? context,
+    context.params.hand,
   );
   const roles: IAutoMovieMotionHumanMeeting.IShareRole[] = [
     { name: "initiator", subject: initiator, side },
@@ -73,11 +76,14 @@ export function prepareShakenHandshake(
   const result: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
     AutoMovieMotionHumanMeeting.dwell(natural.value) >= pump
       ? natural
-      : withContactWarnings(AutoMovieMotionHumanMeeting.share(context, {
-          kind: "handshake",
-          roles,
-          hold: pump,
-        }), natural);
+      : withContactWarnings(
+          AutoMovieMotionHumanMeeting.share(context, {
+            kind: "handshake",
+            roles,
+            hold: pump,
+          }),
+          natural,
+        );
   if (!result.success) return result;
   const meeting: IAutoMovieMotionHumanMeeting.IShared = result.value;
   const dwell: number = AutoMovieMotionHumanMeeting.dwell(meeting);
@@ -121,7 +127,9 @@ export function prepareShakenHandshake(
   if (!observed.success) return withContactWarnings(observed, result, clock);
   const reader: IAutoMovieMotionHumanPerformerReader = observed.value;
   const enteredPartner: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPosture | undefined>> =
-    readHumanValidation(context, (): IAutoMovieMotionHumanPosture | undefined => reader.posture?.(context.offset));
+    readHumanValidation(context, (): IAutoMovieMotionHumanPosture | undefined =>
+      reader.posture?.(context.offset),
+    );
   if (!enteredPartner.success) return withContactWarnings(enteredPartner, result, clock);
   const posture: IAutoMovieMotionHumanPosture | undefined = enteredPartner.value;
   if (posture === undefined)

@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineLoftViewFullSource,
   AutoMovieEngineSolidVector,
@@ -11,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanJoinLoopCreate } from "../../attachment/join-loop/humanJoinLoopCreate";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanArmscyeContact } from "./IHumanArmscyeContact";
 import type { IHumanArmscyeParams } from "./IHumanArmscyeParams";
 import type { IHumanArmscyeRule } from "./IHumanArmscyeRule";
@@ -227,10 +227,9 @@ export function createHumanArmscyeContact(
   let gap: number = 0;
   const points: [number, number][] = stations.map(
     (station: number, j: number): [number, number] => {
-      const p: AutoMovieVector3Tuple = humanCalibratedValue(part.point(
-        station,
-        (2 * Math.PI * j) / phases,
-      ));
+      const p: AutoMovieVector3Tuple = humanCalibratedValue(
+        part.point(station, (2 * Math.PI * j) / phases),
+      );
       const [s, t]: [number, number, number] = chart(p);
       const q: AutoMovieVector3Tuple = humanCalibratedValue(host.point(s, t));
       gap = Math.max(gap, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));

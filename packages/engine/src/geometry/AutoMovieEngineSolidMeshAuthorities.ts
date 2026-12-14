@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { solidMeshAuthoritiesCollect } from "../internal/solid-mesh/solidMeshAuthoritiesCollect";

@@ -24,9 +24,9 @@ import { prepareHumanArmTrajectoryMaterialSweep } from "../clearance/prepareHuma
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { IStepLimit } from "../human-arm-trajectory-model/IStepLimit";
 import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
-import type { IStepLimit } from "../human-arm-trajectory-model/IStepLimit";
 import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
 import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "../human-arm-trajectory-overlap/IEmbedded";
 import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
@@ -127,8 +127,9 @@ export function prepareHumanArmTrajectoryEvaluate(
     if (reads[k] === true && inner(k)) readInnerIndices.push(k);
   const stepLimit: ReturnType<typeof prepareStepLimit> =
     prepareStepLimit(c);
-  const steps: readonly IStepLimit[] = c.still ? [] :
-    Array.from({ length: n - 1 }, (_, k: number): IStepLimit => stepLimit(k));
+  const steps: readonly IStepLimit[] = c.still
+    ? []
+    : Array.from({ length: n - 1 }, (_, k: number): IStepLimit => stepLimit(k));
   const probes: readonly ISpeedProbe[] = c.still ? [] : PROBES;
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
     prepareNameArmTrajectoryPair(c);
@@ -149,15 +150,21 @@ export function prepareHumanArmTrajectoryEvaluate(
     const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       c.frames[arm]![frame]!.shapes[witness.shape];
     const { lower, clear, start, to, near }: IHumanArmTrajectorySweepSwept = witness;
-    const witnessKind: string = material ? "material" : shape?.shape.kind ?? "unknown";
+    const witnessKind: string = material
+      ? "material"
+      : (shape?.shape.kind ?? "unknown");
     const raw: IAutoMovieVector3 | undefined = endpoint?.probes[witness.probe]?.[0];
     const pose: IAutoMovieMotionHumanArmGeometry.IShape["pose"] | undefined =
-      material ? undefined : c.frames[arm]![witness.other]?.shapes[witness.shape]?.pose;
+      material
+        ? undefined
+        : c.frames[arm]![witness.other]?.shapes[witness.shape]?.pose;
     const input: string = material ? "" :
       `, terminal second ${times[witness.other]!.toFixed(6)}, coordinates [${coordinates?.join(", ") ?? ""}], probe ${point(raw)}, obstacle poses ${point(shape?.pose.position)} to ${point(pose?.position)}, relative rotation [${Object.values(witness.turn).join(", ")}]`;
     return `${name} has a nonfinite ${witnessKind} sweep after ${after} s (limit ${lower} m, clearance ${clear} m, shape distance ${near.distance} m, chord ${point(start)} to ${point(to)}${input})`;
     function point(value: IAutoMovieVector3 | undefined): string {
-      return value === undefined ? "unavailable" : `[${value.x}, ${value.y}, ${value.z}]`;
+      return value === undefined
+        ? "unavailable"
+        : `[${value.x}, ${value.y}, ${value.z}]`;
     }
   }
   const arms: readonly IArm[] = c.setups.map(

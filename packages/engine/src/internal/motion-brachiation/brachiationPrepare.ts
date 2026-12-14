@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionFrameSample,
-  IAutoMovieResult,
   IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import type { AutoMovieEngineMotionBrachiation } from "../../motion/AutoMovieEngineMotionBrachiation";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { ICoursePhase } from "./ICoursePhase";

@@ -541,7 +541,16 @@ export namespace AutoMovieEngineCompositionContact {
   >;
 
   function markRange(path: string, value: number, reason: string, fix: string): IAutoMovieConstraintError {
-    return { domain: "constraint", kind: "range", severity: "error", path, value, expected: fix, reason, fix };
+    return {
+      domain: "constraint",
+      kind: "range",
+      severity: "error",
+      path,
+      value,
+      expected: fix,
+      reason,
+      fix,
+    };
   }
 
   /*

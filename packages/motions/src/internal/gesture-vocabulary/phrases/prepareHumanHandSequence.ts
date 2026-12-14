@@ -1,5 +1,3 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -15,13 +13,13 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedJoint,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,11 +31,14 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { HUMAN_DIGIT_NAMES } from "../../hand-kinematics/HUMAN_DIGIT_NAMES";
 import { readHumanDigitBones } from "../../hand-kinematics/readHumanDigitBones";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
 import { UP } from "../../reference-frames/UP";
 import { ZERO } from "../../reference-frames/ZERO";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
+import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import type { Angles } from "./human-hand-sequence/Angles";
 import type { HeldWristWindow } from "./human-hand-sequence/HeldWristWindow";
 import type { IBoundContact } from "./human-hand-sequence/IBoundContact";
@@ -54,7 +55,6 @@ import { keepHeldAngles } from "./human-hand-sequence/keepHeldAngles";
 import { sameAngles } from "./human-hand-sequence/sameAngles";
 import { sequenceRefusal } from "./human-hand-sequence/sequenceRefusal";
 import { writeAngles } from "./human-hand-sequence/writeAngles";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Fit digit goals at their own key postures (Handrix §5.2.1) and publish joint curves. */
 export function prepareHumanHandSequence<Instant extends string>(
@@ -132,8 +132,11 @@ export function prepareHumanHandSequence<Instant extends string>(
     const goals: Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> = {};
     const bound: IBoundContact[] = [];
     const observed: ReturnType<typeof beneath> | undefined =
-      key.digits.some((one: ISequenceDigit): boolean => one.authored.type === "contact")
-        ? beneath(key.time) : undefined;
+      key.digits.some(
+        (one: ISequenceDigit): boolean => one.authored.type === "contact",
+      )
+        ? beneath(key.time)
+        : undefined;
     if (observed?.success === false) return withContactWarnings(observed, { warnings });
     warnings.push(...(observed?.warnings ?? []));
     const posture: IAutoMovieMotionHumanPosture | undefined = observed?.value;
@@ -155,11 +158,16 @@ export function prepareHumanHandSequence<Instant extends string>(
         continue;
       }
       const placed: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
-        prepareHumanFrame(context, authored.target)((): IAutoMovieMotionHumanPosture => posture!).at(key.time);
+        prepareHumanFrame(context, authored.target)((): IAutoMovieMotionHumanPosture => posture!).at(
+          key.time,
+        );
       if (!placed.success) return withContactWarnings(placed, { warnings });
       warnings.push(...(placed.warnings ?? []));
       const frame: IAutoMovieRigidTransform = placed.value;
-      const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP);
+      const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        UP,
+      );
       goals[digit.goal] = {
         point: frame.position,
         normal: outward,
@@ -215,7 +223,12 @@ export function prepareHumanHandSequence<Instant extends string>(
         }
       }
     }
-    const continuity: ReturnType<typeof keepHeldAngles> = keepHeldAngles(holding, previous, angles, context.offset + key.time);
+    const continuity: ReturnType<typeof keepHeldAngles> = keepHeldAngles(
+      holding,
+      previous,
+      angles,
+      context.offset + key.time,
+    );
     if (!continuity.success) return withContactWarnings(continuity, { warnings });
     warnings.push(...(continuity.warnings ?? []));
     if (key.time === start) staged.pop();
@@ -224,14 +237,28 @@ export function prepareHumanHandSequence<Instant extends string>(
     for (const contact of holding) {
       const end: number = keys[index + 1]?.time ?? back ?? phases.end;
       if (end <= key.time) continue;
-      const window: ReturnType<typeof contactWindow> = contactWindow(context, side, contact, key.time, end, phases.end, posture!, riding);
+      const window: ReturnType<typeof contactWindow> = contactWindow(
+        context,
+        side,
+        contact,
+        key.time,
+        end,
+        phases.end,
+        posture!,
+        riding,
+      );
       if (!window.success) return withContactWarnings(window, { warnings });
       warnings.push(...(window.warnings ?? []));
       contacts.push(window.value);
     }
   }
   if (back !== undefined) {
-    const continuity: ReturnType<typeof keepHeldAngles> = keepHeldAngles(holding, staged.at(-1)!.angles, entered, context.offset + back);
+    const continuity: ReturnType<typeof keepHeldAngles> = keepHeldAngles(
+      holding,
+      staged.at(-1)!.angles,
+      entered,
+      context.offset + back,
+    );
     if (!continuity.success) return withContactWarnings(continuity, { warnings });
     warnings.push(...(continuity.warnings ?? []));
     staged.push({ time: back, stop: true, angles: entered });
@@ -261,9 +288,13 @@ export function prepareHumanHandSequence<Instant extends string>(
   if (tracks.length !== 0) {
     const clearance: ReturnType<typeof certifyHumanHandSequence> = certifyHumanHandSequence(
       context,
-      digits.map((digit: IDigit): readonly AutoMovieHumanoidBone[] => digit.bones),
+      digits.map(
+        (digit: IDigit): readonly AutoMovieHumanoidBone[] => digit.bones,
+      ),
       tracks,
-      staged.map((key: IStagedKey): IAutoMoviePose => writeAngles(entry.pose, digits, key.angles)),
+      staged.map((key: IStagedKey): IAutoMoviePose =>
+        writeAngles(entry.pose, digits, key.angles),
+      ),
       start,
       staged.at(-1)!.time,
       tolerance,
@@ -271,5 +302,16 @@ export function prepareHumanHandSequence<Instant extends string>(
     if (!clearance.success) return withContactWarnings(clearance, { warnings });
     warnings.push(...(clearance.warnings ?? []));
   }
-  return withContactWarnings({ success: true, value: prepareHumanPart({ tracks, events, contacts, defaults: [touch.use] }) }, { warnings });
+  return withContactWarnings(
+    {
+      success: true,
+      value: prepareHumanPart({
+        tracks,
+        events,
+        contacts,
+        defaults: [touch.use],
+      }),
+    },
+    { warnings },
+  );
 }

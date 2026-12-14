@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import {
   prepareHumanObstacleBlocking,
 } from "../object-obstacles/prepareHumanObstacleBlocking";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Refuses a place to stand by a person when something solid lies between the

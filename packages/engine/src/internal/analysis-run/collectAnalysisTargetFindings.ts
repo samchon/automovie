@@ -1,4 +1,7 @@
-import type { IAutoMovieAnalysisTarget, IAutoMovieConstraintError } from "@automovie/interface";
+import type {
+  IAutoMovieAnalysisTarget,
+  IAutoMovieConstraintError,
+} from "@automovie/interface";
 
 /** Locate malformed authored target fields in declaration order. */
 export function collectAnalysisTargetFindings(
@@ -16,8 +19,14 @@ export function collectAnalysisTargetFindings(
     fix: string,
   ): void {
     errors.push({
-      domain: "constraint", kind: "type", severity: "error",
-      path: `${path}[${index}].${field}`, value, expected, reason, fix,
+      domain: "constraint",
+      kind: "type",
+      severity: "error",
+      path: `${path}[${index}].${field}`,
+      value,
+      expected,
+      reason,
+      fix,
     });
   }
   for (const [index, target] of targets.entries()) {

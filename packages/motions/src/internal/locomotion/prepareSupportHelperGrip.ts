@@ -11,13 +11,13 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,7 +47,11 @@ export function prepareSupportHelperGrip(
   );
   if (grip === undefined) return { success: true, value: undefined };
   const start: number = grip.start * duration;
-  const bound: ReturnType<typeof readHumanPerformerBinding> = readHumanPerformerBinding(context, assist.partner, start);
+  const bound: ReturnType<typeof readHumanPerformerBinding> = readHumanPerformerBinding(
+    context,
+    assist.partner,
+    start,
+  );
   if (!bound.success) return bound;
   const partner: IAutoMovieMotionHumanPerformerReader = bound.value;
   const region: AutoMovieHumanoidRegion =

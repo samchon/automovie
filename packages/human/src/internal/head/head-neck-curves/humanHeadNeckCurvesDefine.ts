@@ -170,7 +170,9 @@ function section(
   const started: number = performance.now();
   const value: IAutoMovieViewSection.ISection =
     AutoMovieEngineViewSection.bare(
-      { extents: [supports.front, supports.left, supports.back, supports.right] },
+      {
+        extents: [supports.front, supports.left, supports.back, supports.right],
+      },
       [
         AutoMovieEngineViewSection.ELLIPSE,
         AutoMovieEngineViewSection.ELLIPSE,
@@ -187,7 +189,13 @@ function section(
   }
   return fault === null
     ? { success: true, value }
-    : humanResultFailure(fault, "neck.extents", supports, "an admitted original conic section", "construction");
+    : humanResultFailure(
+        fault,
+        "neck.extents",
+        supports,
+        "an admitted original conic section",
+        "construction",
+      );
 }
 
 interface IDefineTrialsEntry {

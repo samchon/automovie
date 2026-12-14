@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { admitHumanRepeatCount } from "./admitHumanRepeatCount";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { admitHumanRepeatCount } from "./admitHumanRepeatCount";
 
 /** Admit the cycles and open window shared by the two stroke clocks. */
 export function admitHumanStrokeClockWindow(
@@ -10,7 +14,11 @@ export function admitHumanStrokeClockWindow(
   end: number,
   context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
 ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
-  const cycles: ReturnType<typeof admitHumanRepeatCount> = admitHumanRepeatCount(count, context, start);
+  const cycles: ReturnType<typeof admitHumanRepeatCount> = admitHumanRepeatCount(
+    count,
+    context,
+    start,
+  );
   if (!cycles.success) return cycles;
   if (end <= start)
     return refuseHumanMotion({

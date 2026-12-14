@@ -19,14 +19,23 @@ export function readCarriedTargetBone(
   context: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset" | "prop">,
   subject: string,
 ): IAutoMovieResult<AutoMovieHumanoidBone | undefined, IAutoMovieMotionError, null> {
-  const target: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const target: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!target.success) return target;
   const prop: IAutoMovieMotionHumanProp = target.value.prop;
   let worn: IAutoMovieMotionHumanProp["worn"] = prop.worn;
   if (worn === undefined && prop.mounted !== undefined) {
-    const parent: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, prop.mounted.prop);
+    const parent: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      prop.mounted.prop,
+    );
     if (!parent.success) return parent;
     worn = parent.value.prop.worn;
   }
-  return { success: true, value: worn?.subject === context.subject ? worn.bone : undefined };
+  return {
+    success: true,
+    value: worn?.subject === context.subject ? worn.bone : undefined,
+  };
 }

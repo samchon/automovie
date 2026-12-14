@@ -38,5 +38,8 @@ export function solidCycleHeld(
       (solidCycleShift(b[1], a[1], period) - a[1]) * (u - a[0]));
   const exact = beside.exact.kept(u, v);
   if (!exact.success) return exact;
-  return { ...exact, value: side > 0 === exact.value ? !chords.value : chords.value };
+  return {
+    ...exact,
+    value: side > 0 === exact.value ? !chords.value : chords.value,
+  };
 }

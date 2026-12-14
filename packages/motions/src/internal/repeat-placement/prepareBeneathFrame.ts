@@ -16,10 +16,16 @@ export function prepareBeneathFrame(
   target: IAutoMovieMotionFrameTarget,
 ): BeneathFrame {
   if (target.type === "world") {
-    const fixed: ReturnType<BeneathFrame> = { success: true, value: target.transform };
+    const fixed: ReturnType<BeneathFrame> = {
+      success: true,
+      value: target.transform,
+    };
     return (): ReturnType<BeneathFrame> => fixed;
   }
-  const frame: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(context, target);
+  const frame: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
+    context,
+    target,
+  );
   return (posture: IAutoMovieMotionHumanPosture, t: number): ReturnType<BeneathFrame> =>
     frame.at((): IAutoMovieMotionHumanPosture => posture, t);
 }

@@ -21,10 +21,10 @@ import type {
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
 import type { IHeld } from "../human-contact-windows/prepare-initial-prop-holds/IHeld";
-import { bindHumanGripFrame } from "../object-grips/bindHumanGripFrame";
-import { placeHumanHeldProp } from "../object-grips/placeHumanHeldProp";
 import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { bindHumanGripFrame } from "../object-grips/bindHumanGripFrame";
+import { placeHumanHeldProp } from "../object-grips/placeHumanHeldProp";
 import { DOWN } from "../reference-frames/DOWN";
 import { CLEAR } from "./prepare-initial-holding-arm/CLEAR";
 import type { IPair } from "./prepare-initial-holding-arm/IPair";

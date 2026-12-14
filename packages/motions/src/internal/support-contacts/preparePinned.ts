@@ -69,7 +69,14 @@ export function preparePinned(
   const pinFloor: (
     posture: IAutoMovieMotionHumanPosture,
     projection: IAutoMovieMotionHumanPosture.Projection,
-  ) => ISupportPinFloor = prepareSupportPinFloor(body, pin, aimed, form, minima, posedByBone);
+  ) => ISupportPinFloor = prepareSupportPinFloor(
+    body,
+    pin,
+    aimed,
+    form,
+    minima,
+    posedByBone,
+  );
   const pinKey: string = `${pin.identity}|${aimed === null ? "" : `${aimed.x},${aimed.y},${aimed.z}`}`;
   function readPinFloor(posture: IAutoMovieMotionHumanPosture): ISupportPinFloor {
     if (pinFloorCache === undefined) return pinFloor(posture, project);
@@ -142,8 +149,16 @@ export function preparePinned(
     material || elevated
       ? undefined
       : [
-          [a.posture.root.x, Math.max(a.posture.root.y, pinFloorA.floor), a.posture.root.z],
-          [b.posture.root.x, Math.max(b.posture.root.y, pinFloorB.floor), b.posture.root.z],
+          [
+            a.posture.root.x,
+            Math.max(a.posture.root.y, pinFloorA.floor),
+            a.posture.root.z,
+          ],
+          [
+            b.posture.root.x,
+            Math.max(b.posture.root.y, pinFloorB.floor),
+            b.posture.root.z,
+          ],
         ];
   const sample: IPinned["sample"] = material
     ? undefined
@@ -215,7 +230,11 @@ export function preparePinned(
     };
   const heldLegSides: readonly ("left" | "right")[] = frames.flatMap(
     ({ limb }: IPrepareSupportHeldFramesHeldFrames): ("left" | "right")[] =>
-      limb.limb === "leftLeg" ? ["left"] : limb.limb === "rightLeg" ? ["right"] : [],
+      limb.limb === "leftLeg"
+        ? ["left"]
+        : limb.limb === "rightLeg"
+          ? ["right"]
+          : [],
   );
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
@@ -318,8 +337,14 @@ export function preparePinned(
   function getLazyBounds() {
     if (lazyBounds !== undefined) return lazyBounds;
     const reachFrom: number = readLowest(a.posture);
-    const reachTo: number = a.posture === b.posture ? reachFrom : readLowest(b.posture);
-    const from: IAutoMovieMotionHumanResolveHumanPosture.INear = readSeeds(a.posture, 0, a.time);
+    const reachTo: number = a.posture === b.posture
+      ? reachFrom
+      : readLowest(b.posture);
+    const from: IAutoMovieMotionHumanResolveHumanPosture.INear = readSeeds(
+      a.posture,
+      0,
+      a.time,
+    );
     const between: (w: number) => IAutoMovieMotionHumanResolveHumanPosture.INear =
       a.posture === b.posture && !material
         ? (): IAutoMovieMotionHumanResolveHumanPosture.INear => from

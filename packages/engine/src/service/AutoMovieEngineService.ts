@@ -1,9 +1,10 @@
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieAppendServiceInsideSpace,
   IAutoMovieAppendServiceNetworkNodes,
   IAutoMovieAppendServiceNetworkSegments,
   IAutoMovieBuiltEnvironment,
+  IAutoMovieConstraintError,
+  IAutoMovieConstraintValidation,
   IAutoMovieLowerServiceNetwork,
   IAutoMovieLowerWetZoneDrainage,
   IAutoMoviePropBox,
@@ -22,7 +23,6 @@ import type {
   IAutoMovieServiceSystemReach,
   IAutoMovieValidateServiceNetwork,
   IAutoMovieValidateWetZones,
-  IAutoMovieConstraintValidation,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";

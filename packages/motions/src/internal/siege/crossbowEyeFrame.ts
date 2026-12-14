@@ -28,7 +28,9 @@ export function crossbowEyeFrame(
   target: IAutoMovieMotionTarget | undefined,
 ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
   const aimed: ReturnType<ReturnType<typeof context.prepareAim>> | undefined =
-    target === undefined ? undefined : context.prepareAim(target)(context.offset);
+    target === undefined
+      ? undefined
+      : context.prepareAim(target)(context.offset);
   if (aimed?.success === false) return aimed;
   const value: IAutoMovieMotionFrameTarget = {
     type: "aimed",

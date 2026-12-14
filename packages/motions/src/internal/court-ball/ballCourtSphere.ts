@@ -8,10 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IBallCourtSphere } from "./IBallCourtSphere";
 import { holdsCourtBall } from "./holdsCourtBall";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit the held sphere and preserve the collider centre when it is launched. */
 export function ballCourtSphere(

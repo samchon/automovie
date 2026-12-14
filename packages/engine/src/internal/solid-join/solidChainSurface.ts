@@ -51,7 +51,10 @@ export function solidChainSurface(
   } else {
     const centre = axis(chain, middle);
     if (!centre.success) return centre;
-    const out: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, centre.value);
+    const out: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      j.p,
+      centre.value,
+    );
     const facing: number = AutoMovieEngineSolidVector.dot(normal, out);
     if (Math.abs(facing) <= 0)
       return refuseGeometry("surface", "The middle station's radial direction cannot identify the outward normal.");

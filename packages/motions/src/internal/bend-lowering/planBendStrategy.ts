@@ -45,14 +45,18 @@ import { prepareStandKeys } from "../foot-support/prepareStandKeys";
 import { prepareHumanGazeAim } from "../gaze/prepareHumanGazeAim";
 import { humanHandShape } from "../hand-kinematics/humanHandShape";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 import { planStand } from "../locomotion/planStand";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { motionClock } from "../phase-clock/motionClock";
+import { locateHumanFrameFailure } from "../reference-frames/locateHumanFrameFailure";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 import type { BendLowerWristAt } from "./BendLowerWristAt";
@@ -65,10 +69,6 @@ import { prepareBendFloorHand } from "./prepareBendFloorHand";
 import { prepareBendLowerLateralTilt } from "./prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "./prepareBendLowerLower";
 import { prepareBendSquat } from "./prepareBendSquat";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { locateHumanFrameFailure } from "../reference-frames/locateHumanFrameFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,
@@ -91,12 +91,22 @@ export function planBendStrategy(
     context.params.hand,
   );
   const hold: number = context.params.hold ?? BEND_HOLD;
-  const heldDuration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", hold, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const heldDuration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    hold,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!heldDuration.success) return humanValidationFailure(context, heldDuration.errors);
   const sway: number | undefined = authored === undefined ? undefined : 0;
-  const planted: ReturnType<typeof prepareStandKeys> = prepareStandKeys(context, 1);
+  const planted: ReturnType<typeof prepareStandKeys> = prepareStandKeys(
+    context,
+    1,
+  );
   if (!planted.success) return planted;
   const stand: typeof planted.value = planted.value;
   const upright: IAutoMovieMotionHumanPosture = stand.entry();
@@ -356,7 +366,9 @@ export function planBendStrategy(
     prepareResolveHumanPosture(body, lowerLegs);
   // The minimum-jerk reach peaks halfway. Keep that measured law on
   // a fixed clock so shortening an authored cue cannot raise its own cap.
-  const pace: number | undefined = authored === undefined ? undefined : D * profile(0.5).ds / aimed;
+  const pace: number | undefined = authored === undefined
+    ? undefined
+    : D * profile(0.5).ds / aimed;
   const reach: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side,
@@ -457,14 +469,22 @@ export function planBendStrategy(
   const braced: ReturnType<ReturnType<typeof prepareAdmitBendBrace>> | undefined =
     region === undefined || brace.length === 0
       ? undefined
-      : prepareAdmitBendBrace(body, trajectory, free)(down, context.offset + down);
+      : prepareAdmitBendBrace(body, trajectory, free)(
+          down,
+          context.offset + down,
+        );
   if (braced?.success === false) return braced;
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(planted.warnings ?? []), ...(stood.warnings ?? []), ...(solved.warnings ?? []),
-    ...(reached.warnings ?? []), ...(completed === reached ? [] : completed.warnings ?? []),
+    ...(planted.warnings ?? []),
+    ...(stood.warnings ?? []),
+    ...(solved.warnings ?? []),
+    ...(reached.warnings ?? []),
+    ...(completed === reached ? [] : (completed.warnings ?? [])),
     ...(braced?.warnings ?? []),
   ];
-  const notices: Pick<ReturnType<typeof planBendStrategy>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notices: Pick<ReturnType<typeof planBendStrategy>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (hold === 0 || window !== null)
     return { success: true, value: { ...trajectory, ...humanPhysicsDeclared(context.params, window) }, ...notices };
 

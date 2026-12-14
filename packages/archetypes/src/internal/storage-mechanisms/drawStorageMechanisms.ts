@@ -1,16 +1,17 @@
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IStorageMechanismsDrawn } from "./IStorageMechanismsDrawn";
 import { STORAGE_BANDS } from "./STORAGE_BANDS";
 import { STORAGE_MECHANISMS_NAMES } from "./STORAGE_MECHANISMS_NAMES";
 import { STORAGE_MODELS } from "./STORAGE_MODELS";
 import { STORAGE_UNITS } from "./STORAGE_UNITS";
 import type { StorageMechanismsBuilder } from "./StorageMechanismsBuilder";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Pick the recorded hinge or slide model and use its figures in the saved

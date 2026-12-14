@@ -1,7 +1,7 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
@@ -9,9 +9,9 @@ import type {
   IAutoMovieSolidRail,
   IAutoMovieSolidRailPartWidth,
   IAutoMovieSolidRailStation,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidJoinCrossing } from "../solid-construction/solidJoinCrossing";
 import { solidJoinNormalCheck } from "../solid-construction/solidJoinNormalCheck";
 import { solidRailExplain } from "../solid-rail/solidRailExplain";
@@ -50,7 +50,12 @@ export function solidJoinCompose(
     errors?: readonly IAutoMovieGeometryError[],
   ): IAutoMovieSolidJoin.IResult {
     diagnostics.push({ producer, level: 6, contract, detail });
-    return { join: null, diagnostics, faults, ...(errors === undefined ? {} : { errors }) };
+    return {
+      join: null,
+      diagnostics,
+      faults,
+      ...(errors === undefined ? {} : { errors }),
+    };
   }
   if (traced.curve === null) return { join: null, diagnostics };
   if (diagnostics.length !== 0) return { join: null, diagnostics };
@@ -144,7 +149,9 @@ export function solidJoinCompose(
   };
   const rail: IAutoMovieSolidJoin.IJoin["rail"] = (t: number) => {
     const solved = solve(t);
-    const warnings = solved?.warnings === undefined ? {} : { warnings: solved.warnings };
+    const warnings = solved?.warnings === undefined
+      ? {}
+      : { warnings: solved.warnings };
     return solved?.errors === undefined
       ? { success: true, value: solved?.rail ?? null, ...warnings }
       : { success: false, value: null, errors: solved.errors, ...warnings };
@@ -181,7 +188,10 @@ export function solidJoinCompose(
     const ribbons = solidJoinRibbons(input.part, host.faces[r.hostFace]!, r);
     return sampled.warnings === undefined
       ? ribbons
-      : { ...ribbons, warnings: [...sampled.warnings, ...(ribbons.warnings ?? [])] };
+      : {
+          ...ribbons,
+          warnings: [...sampled.warnings, ...(ribbons.warnings ?? [])],
+        };
   };
 
   /** Read the host rail loop at uniform curve parameters from the seed. */

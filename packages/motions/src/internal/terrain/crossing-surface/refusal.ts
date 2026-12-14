@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
@@ -14,11 +19,13 @@ export function refusal(
   value: string,
   reason: string,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return humanValidationFailure(context, [{
-    kind: "affordance",
-    axis,
-    value,
-    reason,
-    fix: "align the approach and select a reachable fixed crossing geometry",
-  }]);
+  return humanValidationFailure(context, [
+    {
+      kind: "affordance",
+      axis,
+      value,
+      reason,
+      fix: "align the approach and select a reachable fixed crossing geometry",
+    },
+  ]);
 }

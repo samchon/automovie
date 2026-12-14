@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieConstructionCurve,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -97,7 +97,11 @@ export function sampleConstructionCurvesSampleChain(
     );
   }
   for (let s: number = 0; s < stations.length; ++s) {
-    const sampled = sampleConstructionCurvesSampleRing(surface, stations[s]!, ring);
+    const sampled = sampleConstructionCurvesSampleRing(
+      surface,
+      stations[s]!,
+      ring,
+    );
     if (!sampled.success) return { ...sampled, value: available() };
 
     // A principal layer station publishes its whole ring as a section.

@@ -27,18 +27,25 @@ export function seatedTransitionsRise(
     seatPhases(context, seatOff, "standing", standing, seconds);
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<SeatCue<"standing">> = clock.value;
-  const rising: ReturnType<typeof AutoMovieMotionHumanBase.standUp> = AutoMovieMotionHumanBase.standUp(context, {
-    phases,
-    times: { seatOff: "seatOff", standing: "standing" },
-    ...(push === undefined ? {} : { push }),
-  });
+  const rising: ReturnType<typeof AutoMovieMotionHumanBase.standUp> = AutoMovieMotionHumanBase.standUp(
+    context,
+    {
+      phases,
+      times: { seatOff: "seatOff", standing: "standing" },
+      ...(push === undefined ? {} : { push }),
+    },
+  );
   if (!rising.success) return withContactWarnings(rising, clock);
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: rising.value,
-    parts: [],
-    family: "rise",
-    decisive: "standing",
-    interrupts: RISE_CUTS,
-  }), clock, rising);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: rising.value,
+      parts: [],
+      family: "rise",
+      decisive: "standing",
+      interrupts: RISE_CUTS,
+    }),
+    clock,
+    rising,
+  );
 }

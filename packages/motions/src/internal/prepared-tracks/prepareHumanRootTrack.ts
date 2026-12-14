@@ -20,6 +20,10 @@ export function prepareHumanRootTrack(
       keys.input === undefined && keys.blend !== "add",
       position,
     ),
-    rotation: prepareHumanCurve({ type: "rotation", keys: keys.rotation }, false, rotation),
+    rotation: prepareHumanCurve(
+      { type: "rotation", keys: keys.rotation },
+      false,
+      rotation,
+    ),
   };
 }

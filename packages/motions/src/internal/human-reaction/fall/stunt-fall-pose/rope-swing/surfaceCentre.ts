@@ -1,16 +1,16 @@
-import { readHumanPropBinding } from "../../../../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../../../authoring/AutoMovieMotionHumanFrame";
+import { readHumanPropBinding } from "../../../../human-performance-reading/readHumanPropBinding";
 import { refusal as ropeLineRefusal } from "../../../../rope/rope-line/refusal";
 
 /**
@@ -21,7 +21,10 @@ export function surfaceCentre(
   subject: string,
   id: string,
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
-  const placed: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, subject);
+  const placed: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!placed.success) return placed;
   const reader: IAutoMovieMotionHumanPropReader = placed.value;
   const surface: IAutoMovieAffordance | undefined =

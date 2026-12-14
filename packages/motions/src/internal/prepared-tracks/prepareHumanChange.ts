@@ -22,7 +22,11 @@ export function prepareHumanChange(
   keys: readonly IHumanChangeKey[],
   start: number,
   end: number,
-  trunk: readonly IAutoMovieMotionHumanPreparedTrack[] = prepareHumanTrunkChange(keys, start, end),
+  trunk: readonly IAutoMovieMotionHumanPreparedTrack[] = prepareHumanTrunkChange(
+    keys,
+    start,
+    end,
+  ),
 ): IAutoMovieMotionHumanPreparedTrack[] {
   return [
     ...trunk,

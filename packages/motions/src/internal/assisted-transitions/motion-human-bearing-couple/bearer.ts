@@ -32,8 +32,8 @@ import type {
 import {
   prepareHumanChannelMerge,
 } from "../../action-channels/prepareHumanChannelMerge";
-import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
+import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import {
   prepareHumanArmAnglesAngles,
 } from "../../arm-placement/prepareHumanArmAnglesAngles";
@@ -53,6 +53,8 @@ import { humanHandShape } from "../../hand-kinematics/humanHandShape";
 import {
   prepareHumanHandGoal,
 } from "../../hand-kinematics/prepareHumanHandGoal";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   composeMotionHumanAction,
 } from "../../phase-clock/composeMotionHumanAction";
@@ -75,8 +77,6 @@ import { prepareCarriedHoldGeometry } from "../prepareCarriedHoldGeometry";
 import {
   prepareHumanCarriedLeanTipped,
 } from "../prepareHumanCarriedLeanTipped";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { ICoupled } from "./ICoupled";
 import type { IHand } from "./IHand";
 import type { ILocal } from "./ILocal";
@@ -397,23 +397,30 @@ export function bearer(
       primitive: IAutoMovieMotionHumanPrimitive,
     ): readonly AutoMovieMotionHumanChannel[] => primitive.channels,
   );
-  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-    base: {
-      end,
-      events: [],
-      contacts: [],
-      posture: prepareReadHumanStance(context),
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base: {
+        end,
+        events: [],
+        contacts: [],
+        posture: prepareReadHumanStance(context),
+      },
+      clock: props.phases.clock,
+      primitives,
     },
-    clock: props.phases.clock,
-    primitives,
-  });
+  );
   if (composed.value === null) return noHumanMotionValue(composed);
   const settled: ReturnType<typeof readPreparedHumanPlan> = withContactWarnings(
-    readPreparedHumanPlan(composed.value), composed,
+    readPreparedHumanPlan(composed.value),
+    composed,
   );
-  const result: ReturnType<typeof readPreparedHumanPlan> = composed.success ? settled : {
-    ...settled, success: false, errors: [...composed.errors, ...(settled.success ? [] : settled.errors)],
-  };
+  const result: ReturnType<typeof readPreparedHumanPlan> = composed.success
+    ? settled
+    : {
+        ...settled,
+        success: false,
+        errors: [...composed.errors, ...(settled.success ? [] : settled.errors)],
+      };
   if (result.value === null) return noHumanMotionValue(result);
   const prepared: IAutoMovieMotionHumanActionPlan = result.value;
   const plan: IHumanPlan = {

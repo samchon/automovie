@@ -1,4 +1,7 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmLaw,

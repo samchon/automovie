@@ -7,8 +7,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
-
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
@@ -20,6 +18,7 @@ import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
 import { prepareHumanTrunkAnkleMidpoint } from "./prepareHumanTrunkAnkleMidpoint";
 import { prepareHumanTrunkLeanedPose } from "./prepareHumanTrunkLeanedPose";
+import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
 
 /**
  * A stated lean's primitive: the direction and angle shared as the share says,
@@ -45,7 +44,10 @@ export function prepareHumanTrunkStatedLean(
     );
   if (!oriented.success) return withContactWarnings(oriented, initial);
   const direction: IAuthoredHumanTrunkDirection = oriented.value;
-  const first: ReturnType<typeof direction.azimuth> = direction.azimuth(opening, influence.start);
+  const first: ReturnType<typeof direction.azimuth> = direction.azimuth(
+    opening,
+    influence.start,
+  );
   if (!first.success) return withContactWarnings(first, initial, oriented);
   const admission: ReturnType<typeof admitHumanTrunkLean> = admitHumanTrunkLean(
     context.body,
@@ -95,7 +97,10 @@ export function prepareHumanTrunkStatedLean(
     });
   }
   const value: IAutoMovieMotionHumanPreparedTrack[] = prepareHumanChange(
-    context, keys, influence.start, influence.end,
+    context,
+    keys,
+    influence.start,
+    influence.end,
   );
   return withContactWarnings({ success: true, value }, { warnings });
 }

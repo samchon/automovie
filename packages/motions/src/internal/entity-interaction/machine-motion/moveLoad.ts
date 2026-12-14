@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
-import { articulate } from "../prop-motion/articulate";
 import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
+import { articulate } from "../prop-motion/articulate";
 
 /** Place the authored drives and bind the load to the displayed holder. */
 export function moveLoad<Machine extends string, Load extends string>(

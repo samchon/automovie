@@ -150,7 +150,9 @@ export namespace AutoMovieEngineConvexFracture {
         errors.push(...clipped.errors);
         continue;
       }
-      const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.buildConvexHull(clipped.value);
+      const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.buildConvexHull(
+        clipped.value,
+      );
       const report = AutoMovieEngineGeometry.inspectMeshTopology(mesh);
       if (!report.watertight || report.degenerate !== 0 || !(report.volume > 0)) {
         errors.push(...refuseGeometry("mesh", "A convex fracture cell did not produce a closed shard.", {
@@ -192,7 +194,8 @@ function supportPlane(
       });
     return { success: true, value: plane };
   }
-  return refuseGeometry("mesh",
+  return refuseGeometry(
+    "mesh",
     "Convex fracture requires supporting faces of positive area.",
     { path: "$input.corners", value: face.loop },
   );

@@ -21,8 +21,8 @@ import { UNIT_AXES } from "./UNIT_AXES";
 import { boundTriangleAttachmentContact } from "./boundTriangleAttachmentContact";
 import { buildSeparationHierarchy } from "./buildSeparationHierarchy";
 import { finiteVertex } from "./finiteVertex";
-import { measureProjectionInterval } from "./measureProjectionInterval";
 import { measureConvexSeparation } from "./measureConvexSeparation";
+import { measureProjectionInterval } from "./measureProjectionInterval";
 import { prepareSeparationProjection } from "./prepareSeparationProjection";
 import { projectionSeparationGap } from "./projectionSeparationGap";
 
@@ -119,10 +119,14 @@ export function buildMeshSeparationQuery(
       return true;
     }
     function exhausted(): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
-      return refuseGeometry("mesh", "Mesh separation exhausted its shared geometry budget.", {
-        path: "$input.options.budget.remaining",
-        value: { remaining: options.budget.remaining, examined },
-      });
+      return refuseGeometry(
+        "mesh",
+        "Mesh separation exhausted its shared geometry budget.",
+        {
+          path: "$input.options.budget.remaining",
+          value: { remaining: options.budget.remaining, examined },
+        },
+      );
     }
     const allowed: Set<number> = new Set();
     const attachmentCaps: IAutoMovieMeshAttachmentCap[] = [];

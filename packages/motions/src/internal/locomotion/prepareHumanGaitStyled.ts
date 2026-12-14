@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanGait,
 } from "@automovie/interface";
 
-import type { IHumanStyledGait } from "./IHumanStyledGait";
 import { GAIT_YIELDS } from "./GAIT_YIELDS";
+import type { IHumanStyledGait } from "./IHumanStyledGait";
 import { walkCuts } from "./walkCuts";
 
 /**

@@ -14,10 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import { mapPreparedHumanPlan } from "../action-preparation/mapPreparedHumanPlan";
-import { prepareScalarProgress } from "../phase-clock/prepareScalarProgress";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 import { exerciseKeyShown } from "../exercise-keys/exerciseKeyShown";
+import { prepareScalarProgress } from "../phase-clock/prepareScalarProgress";
 import {
   prepareMixHumanPostureShapeFrom,
 } from "../pose-shape-blend/prepareMixHumanPostureShapeFrom";

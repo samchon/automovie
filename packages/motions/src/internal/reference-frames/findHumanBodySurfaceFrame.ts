@@ -17,7 +17,9 @@ export function findHumanBodySurfaceFrame(
   const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined =
     Object.hasOwn(regions, site)
       ? (regions as Sites)[site]
-      : Object.hasOwn(sockets, site) ? (sockets as Sites)[site] : undefined;
+      : Object.hasOwn(sockets, site)
+        ? (sockets as Sites)[site]
+        : undefined;
   return frame === undefined
     ? refuseHumanMotion({
         kind: "affordance",

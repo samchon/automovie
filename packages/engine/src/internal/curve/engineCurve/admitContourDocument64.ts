@@ -9,8 +9,8 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { clone as clone64 } from "../engineCurveMath64/clone";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { clone as clone64 } from "../engineCurveMath64/clone";
 import { admitContourBrackets64 } from "./admitContourBrackets64";
 import { admitContourEventsResult64 } from "./admitContourEventsResult64";
 
@@ -95,7 +95,11 @@ export function admitContourDocument64(
     ),
   };
   if (input.intervals !== undefined) {
-    const brackets: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(document.slices, input.intervals, input.events);
+    const brackets: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(
+      document.slices,
+      input.intervals,
+      input.events,
+    );
     if (brackets.value !== null) document.intervalSlabs = brackets.value;
     if (!brackets.success)
       return { ...brackets, value: brackets.value === null ? null : document };

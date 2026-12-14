@@ -1,8 +1,15 @@
-import type { IAutoMovieActingRhythmError, IAutoMovieMotionError, IAutoMovieMotionHumanVerdicts } from "@automovie/interface";
+import type {
+  IAutoMovieActingRhythmError,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanVerdicts,
+} from "@automovie/interface";
 
 import type { IHumanVerdictInspectionPacket as Packet } from "../internal/verdict-inspection/IHumanVerdictInspectionPacket";
 import { inspectHumanVerdictReport } from "../internal/verdict-inspection/inspectHumanVerdictReport";
-import { readHumanVerdictInspection, readPreparedHumanMotion } from "../internal/verdict-inspection/readHumanVerdictInspection";
+import {
+  readHumanVerdictInspection,
+  readPreparedHumanMotion,
+} from "../internal/verdict-inspection/readHumanVerdictInspection";
 
 /**
  * The verdict report of a performance as the shared inspection findings and

@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { routeLength } from "../service-geometry/routeLength";
-import { portOwners } from "../service-network/portOwners";
 import { findServiceSystem } from "../service-network/findServiceSystem";
+import { portOwners } from "../service-network/portOwners";
 import { serviceSystemLoad } from "../service-network/serviceSystemLoad";
 import { walkServiceSystem } from "../service-network/walkServiceSystem";
 import type {

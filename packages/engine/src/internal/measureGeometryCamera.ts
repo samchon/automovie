@@ -1,20 +1,20 @@
 import {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryResult,
-  type IAutoMovieGeometryError,
-  type IAutoMovieResult,
   IAutoMovieVector3,
   type IAutoMovieGeometryActorReader,
+  type IAutoMovieGeometryError,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryCamera,
   type IAutoMovieProjectToNdc,
   type IAutoMovieResolvedCamera,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineProjection } from "../film/AutoMovieEngineProjection";
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { refuseGeometry } from "./geometry-result/refuseGeometry";
 
 /**
  * Project unique requested actor root points through the sampled camera and

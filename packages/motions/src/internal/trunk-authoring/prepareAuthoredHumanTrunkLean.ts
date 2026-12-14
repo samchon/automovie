@@ -15,14 +15,14 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
 import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal";
-import { prepareHumanTrunkInfluence } from "./prepareHumanTrunkInfluence";
 import { prepareHumanTrunkHeldPlants } from "./prepareHumanTrunkHeldPlants";
+import { prepareHumanTrunkInfluence } from "./prepareHumanTrunkInfluence";
 import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Lean by an angle or by the least amount that keeps goals within reach.
@@ -167,7 +167,10 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
           track.type === "limb" && track.limb === `${side}Leg`,
       ),
   );
-  const reachable: ReturnType<typeof prepareHumanTrunkWithinReach> = prepareHumanTrunkWithinReach(context, { leans });
+  const reachable: ReturnType<typeof prepareHumanTrunkWithinReach> = prepareHumanTrunkWithinReach(
+    context,
+    { leans },
+  );
   if (!reachable.success) return withContactWarnings(reachable, timed, stated);
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     prepareHumanPart({
@@ -185,5 +188,10 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
     }),
     reachable.value,
   ]);
-  return withContactWarnings({ success: true, value }, timed, stated, reachable);
+  return withContactWarnings(
+    { success: true, value },
+    timed,
+    stated,
+    reachable,
+  );
 }

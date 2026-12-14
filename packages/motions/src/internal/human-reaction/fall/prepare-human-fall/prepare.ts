@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineAir,
   AutoMovieEngineFilmTolerance,
@@ -7,8 +6,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieResult,
   IAutoMovieTrajectoryIntegrationError,
@@ -16,6 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotionHumanFrame";
+import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import { ZERO } from "../../../reference-frames/ZERO";
 import type { IDescent } from "./IDescent";
 import type { IHumanFallPath } from "./IHumanFallPath";
@@ -24,9 +27,6 @@ import { crossingLimit } from "./crossingLimit";
 import { prepareDescent } from "./prepareDescent";
 import { prepareDragInterval } from "./prepareDragInterval";
 import { prepareVertical } from "./prepareVertical";
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Bind the air, exit and landing geometry, then prepare each drag interval. */
 export function prepare(
@@ -46,12 +46,18 @@ export function prepare(
   ];
   for (const [axis, value, unit] of values) {
     const bound = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum: 0, maximum: null, unit, open: "minimum",
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit,
+      open: "minimum",
     });
     if (!bound.success) return bound;
   }
   const landing: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> | undefined =
-    land === undefined ? undefined : AutoMovieMotionHumanFrame.prepareAt(context, { target: land })(start);
+    land === undefined
+      ? undefined
+      : AutoMovieMotionHumanFrame.prepareAt(context, { target: land })(start);
   if (landing?.success === false) return landing;
   const target: IAutoMovieVector3 | undefined = landing?.value.position;
   const ground: number = target?.y ?? 0;
@@ -114,7 +120,13 @@ export function prepare(
     );
     const filling: ReturnType<typeof prepareDragInterval> =
       k === openK && opening.velocity.x === 0 && opening.velocity.z === 0
-        ? { success: true, value: { end: fillEnd, at: prepareVertical(opening, k, canopy.height).at } }
+        ? {
+            success: true,
+            value: {
+              end: fillEnd,
+              at: prepareVertical(opening, k, canopy.height).at,
+            },
+          }
         : prepareDragInterval(
             opening,
             fillEnd,
@@ -129,7 +141,9 @@ export function prepare(
     if (through < canopy.inflation || full.position.y <= ground) {
       const last = full.position.y < ground
         ? AutoMovieEngineMath.bracketedRoot(
-            (time: number): number => fill(time).position.y - ground, 0, through,
+            (time: number): number => fill(time).position.y - ground,
+            0,
+            through,
             AutoMovieEngineFilmTolerance.REFINEMENT / (10 * Math.max(1, -full.velocity.y)),
           )
         : through;
@@ -145,7 +159,12 @@ export function prepare(
       return {
         ...refused,
         value: {
-          measure: { open, land: until, terminal, speed: AutoMovieEngineVector3.length(witness.velocity) },
+          measure: {
+            open,
+            land: until,
+            terminal,
+            speed: AutoMovieEngineVector3.length(witness.velocity),
+          },
           opened: open,
           landed: false,
           at: duringFill,
@@ -176,7 +195,12 @@ export function prepare(
 
   const arrived: IState = at(end);
   const value: IHumanFallPath = {
-    measure: { open, land: end, terminal, speed: AutoMovieEngineVector3.length(arrived.velocity) },
+    measure: {
+      open,
+      land: end,
+      terminal,
+      speed: AutoMovieEngineVector3.length(arrived.velocity),
+    },
     ...(inflated === undefined ? {} : { inflated }),
     at,
   };
@@ -216,10 +240,19 @@ export function prepare(
     stage: number,
     point: IAutoMovieVector3,
   ): IAutoMovieMotionError {
-    return toHumanMotionError({
-      kind: "reach", axis: "fall", value: source.time,
-      reason: source.reason, fix: source.fix, source,
-    }, context.offset + start + stage + source.time, point, source.severity);
+    return toHumanMotionError(
+      {
+        kind: "reach",
+        axis: "fall",
+        value: source.time,
+        reason: source.reason,
+        fix: source.fix,
+        source,
+      },
+      context.offset + start + stage + source.time,
+      point,
+      source.severity,
+    );
   }
 
   function stopped(
@@ -233,20 +266,23 @@ export function prepare(
     const witness: IState = read(end);
     return {
       success: false,
-      value: end === 0 ? null : {
-        measure: {
-          open: opened ?? end,
-          land: end,
-          terminal,
-          speed: AutoMovieEngineVector3.length(witness.velocity),
-        },
-        ...(opened === undefined ? {} : { opened }),
-        ...(inflated === undefined ? {} : { inflated }),
-        landed: false,
-        at: read,
-      },
-      errors: failure.errors.map((finding: IAutoMovieTrajectoryIntegrationError): IAutoMovieMotionError =>
-        report(finding, stage, read(stage + finding.time).position),
+      value: end === 0
+        ? null
+        : {
+            measure: {
+              open: opened ?? end,
+              land: end,
+              terminal,
+              speed: AutoMovieEngineVector3.length(witness.velocity),
+            },
+            ...(opened === undefined ? {} : { opened }),
+            ...(inflated === undefined ? {} : { inflated }),
+            landed: false,
+            at: read,
+          },
+      errors: failure.errors.map(
+        (finding: IAutoMovieTrajectoryIntegrationError): IAutoMovieMotionError =>
+          report(finding, stage, read(stage + finding.time).position),
       ),
       ...notices(),
     };

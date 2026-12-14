@@ -119,7 +119,9 @@ export function createRecoveryFeasibleSqpArc(
     options.retainedEntries + initialExtra > options.maxResidentEntries
   )
     return fail("auxiliary-capacity-unavailable");
-  const initialized: ReturnType<typeof spend> = spend(16 * (Z + physicalZ + n + m));
+  const initialized: ReturnType<typeof spend> = spend(
+    16 * (Z + physicalZ + n + m),
+  );
   if (initialized === null) return fail("auxiliary-work-unavailable");
   if (!initialized.success) return initialized;
   const map: Int32Array = new Int32Array(n).fill(-1);

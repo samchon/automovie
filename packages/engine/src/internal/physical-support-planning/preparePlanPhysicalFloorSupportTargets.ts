@@ -178,10 +178,10 @@ export function preparePlanPhysicalFloorSupportTargets(
       for (const { entry, height, plane, fit } of stances) {
         const { limb } = entry;
         const solved = fit.solve({
-        targets,
-        goal: goals[limb.bone]!,
-        endpointHeight: height,
-        floor: plane,
+          targets,
+          goal: goals[limb.bone]!,
+          endpointHeight: height,
+          floor: plane,
         });
         if (!solved.success)
           return {
@@ -222,6 +222,9 @@ export function preparePlanPhysicalFloorSupportTargets(
       }
       if (settled) break;
     }
-    return { success: true, value: { targets, goals, residuals, floorErrors, rootDrop } };
+    return {
+      success: true,
+      value: { targets, goals, residuals, floorErrors, rootDrop },
+    };
   };
 }

@@ -1,16 +1,16 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionSkinCut,
-  IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import { carrySurfaceConstructionSplitEdge } from "./carrySurfaceConstructionSplitEdge";
 
@@ -60,14 +60,17 @@ export function carriedConstructionSplitEdge(
       [1, j.vv],
       [r2, j.u],
     ]);
-    return { ...sampled, value: {
-      p: j.p,
-      d1: AutoMovieEngineSolidVector.combine([[chi1, along]]),
-      d2: AutoMovieEngineSolidVector.combine([
-        [chi1 * chi1, bend],
-        [chi2, along],
-      ]),
-    } };
+    return {
+      ...sampled,
+      value: {
+        p: j.p,
+        d1: AutoMovieEngineSolidVector.combine([[chi1, along]]),
+        d2: AutoMovieEngineSolidVector.combine([
+          [chi1 * chi1, bend],
+          [chi2, along],
+        ]),
+      },
+    };
   }
   function phaseValue(c: number): number {
     return sense * c + delta.at(c)[0];
@@ -77,7 +80,9 @@ export function carriedConstructionSplitEdge(
     rail(c: number): ReturnType<IAutoMovieConstructionBandEdge["rail"]> {
       const chi: number = phaseValue(c);
       const root = rail(chi);
-      return root.success ? { ...root, value: { u: root.value.station, v: chi } } : root;
+      return root.success
+        ? { ...root, value: { u: root.value.station, v: chi } }
+        : root;
     },
     clock: (target: number): number =>
       invertConstructionRailPhase(phaseValue, sense, turn, target),

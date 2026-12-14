@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { IHumanClearanceFramed } from "./IHumanClearanceFramed";
 import {
   type IHumanClearanceSubjectReader,

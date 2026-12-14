@@ -15,11 +15,11 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderRollHelper } from "../../scene/IAutoMovieRenderRollHelper";
-import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
@@ -62,8 +62,13 @@ export function prepareSceneModel(
   const geometryFindings: Map<string, readonly IAutoMovieGeometryError[]> = new Map();
   try {
     for (const part of model.parts) {
-      const built: ReturnType<typeof buildGeometry> = buildGeometry(part.geometry);
-      const findings: readonly IAutoMovieGeometryError[] = [...(built.success ? [] : built.errors), ...(built.warnings ?? [])];
+      const built: ReturnType<typeof buildGeometry> = buildGeometry(
+        part.geometry,
+      );
+      const findings: readonly IAutoMovieGeometryError[] = [
+        ...(built.success ? [] : built.errors),
+        ...(built.warnings ?? []),
+      ];
       if (findings.length !== 0) geometryFindings.set(part.id, findings);
       if (built.value === null) {
         templates.push({ part, geometry: null });

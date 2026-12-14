@@ -1,5 +1,4 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -21,12 +20,14 @@ import {
   prepareCarryHumanArmSwing,
 } from "../arm-trajectory/swing/prepareCarryHumanArmSwing";
 import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
-import { type IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import type { IPreparedWalkStation } from "../locomotion/IPreparedWalkStation";
 import type { IWalkDrill } from "../locomotion/IWalkDrill";
+import { type IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
 import { type IWalkPoleCarriageHold } from "../locomotion/IWalkPoleCarriageHold";
 import { WALK_ARM_SWING_RANGE } from "../locomotion/WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "../locomotion/WALK_ELBOWS_RANGE";
+import { finishWalkStation } from "../locomotion/finishWalkStation";
 import { prepareWalkFacingShare } from "../locomotion/prepareWalkFacingShare";
 import { prepareWalkHorizontalRoot } from "../locomotion/prepareWalkHorizontalRoot";
 import { prepareWalkPoleCarriage } from "../locomotion/prepareWalkPoleCarriage";
@@ -41,8 +42,8 @@ import { walkPoleCarriageGrips } from "../locomotion/walkPoleCarriageGrips";
 import { walkPoleCarriageKept } from "../locomotion/walkPoleCarriageKept";
 import { walkStationCadenced } from "../locomotion/walkStationCadenced";
 import { walkStationResolve } from "../locomotion/walkStationResolve";
-import { finishWalkStation } from "../locomotion/finishWalkStation";
 import { walkWindows } from "../locomotion/walkWindows";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { readMotionManner } from "../phase-clock/readMotionManner";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
@@ -59,14 +60,13 @@ import { prepareWalkLocomoteGround } from "./prepareWalkLocomoteGround";
 import { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
 import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
 import { prepareClosing } from "./walk-locomote/prepareClosing";
-import { prepareEntryTilt } from "./walk-locomote/prepareEntryTilt";
 import { prepareEntryProgress } from "./walk-locomote/prepareEntryProgress";
+import { prepareEntryTilt } from "./walk-locomote/prepareEntryTilt";
 import { preparePelvis } from "./walk-locomote/preparePelvis";
 import { preparePeriod } from "./walk-locomote/preparePeriod";
 import { preparePosture } from "./walk-locomote/preparePosture";
 import { prepareStepped } from "./walk-locomote/prepareStepped";
 import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -91,7 +91,9 @@ export function walkLocomote(
     : { success: true, value: { context: given, station: drill.station } };
   if (!stationed.success && stationed.value === null) return { ...stationed, value: null };
   const { context: resolved, station }: NonNullable<typeof stationed.value> = stationed.value!;
-  const span: number | undefined = station === undefined ? undefined : station.end - given.offset;
+  const span: number | undefined = station === undefined
+    ? undefined
+    : station.end - given.offset;
   const body: IAutoMovieMotionHumanBody = resolved.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
@@ -99,13 +101,18 @@ export function walkLocomote(
   // The manner's gait factors: its step and swing scale the authored step
   // and arm swing, and its tempo divides the speed at that step, so a weary
   // walk is slower in cadence as well as shorter in step.
-  const timingManner: ReturnType<typeof readMotionManner> = readMotionManner(resolved, resolved.params.manner);
+  const timingManner: ReturnType<typeof readMotionManner> = readMotionManner(
+    resolved,
+    resolved.params.manner,
+  );
   if (!timingManner.success) return finishWalkStation(stationed, span, timingManner);
   const manner: IAutoMovieMotionManner.IModifiers = timingManner.value;
   const speed: number =
     Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * l) / manner.tempo;
   const avoidance: ReturnType<typeof prepareHumanTravelAvoidance<typeof resolved.params>> | undefined =
-    resolved.params.avoid === undefined ? undefined : prepareHumanTravelAvoidance(resolved, speed);
+    resolved.params.avoid === undefined
+      ? undefined
+      : prepareHumanTravelAvoidance(resolved, speed);
   if (avoidance?.success === false) return finishWalkStation(stationed, span, avoidance);
   const prepare: (context: typeof resolved) => IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> = (context: typeof resolved): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> =>
     planWalk(context, gait, lead, manner, speed, station, drill);
@@ -144,15 +151,21 @@ function planWalk(
   };
   const elbows: number = p.elbows ?? 0;
   const stepLength = admitHumanNumericRange("stride", authored.stride, {
-    ...WALK_STRIDE_RANGE, kind: "range", unit: "",
+    ...WALK_STRIDE_RANGE,
+    kind: "range",
+    unit: "",
   });
   if (!stepLength.success) return stepLength;
   const swingArms = admitHumanNumericRange("armSwing", authored.arms, {
-    ...WALK_ARM_SWING_RANGE, kind: "range", unit: "",
+    ...WALK_ARM_SWING_RANGE,
+    kind: "range",
+    unit: "",
   });
   if (!swingArms.success) return swingArms;
   const flexElbows = admitHumanNumericRange("elbows", elbows, {
-    ...WALK_ELBOWS_RANGE, kind: "range", unit: "degrees",
+    ...WALK_ELBOWS_RANGE,
+    kind: "range",
+    unit: "degrees",
   });
   if (!flexElbows.success) return flexElbows;
   const stride: number = authored.stride * manner.step;
@@ -172,24 +185,24 @@ function planWalk(
   // A tired member walks slower; a cadenced gait keeps its count (`walkClock.weary`).
   const weary: number = walkClockWeary(context, gait);
   const scheduled: ReturnType<typeof walkClockSteps> = walkClockSteps(
-      context,
-      {
-        body,
-        entry: context.entry,
-        to: p.to,
-        ...(p.via === undefined ? {} : { via: p.via }),
-        ...(p.face === undefined ? {} : { face: p.face }),
-        ...(facing === undefined ? {} : { facing }),
-        speed: speed * share * weary,
-        longest,
-        period: preparePeriod(context, gait),
-        swing: gait.swing,
-        gait,
-        ...walkStationCadenced(context, gait, speed * share * weary, station),
-      },
-      lead,
-      drill,
-    );
+    context,
+    {
+      body,
+      entry: context.entry,
+      to: p.to,
+      ...(p.via === undefined ? {} : { via: p.via }),
+      ...(p.face === undefined ? {} : { face: p.face }),
+      ...(facing === undefined ? {} : { facing }),
+      speed: speed * share * weary,
+      longest,
+      period: preparePeriod(context, gait),
+      swing: gait.swing,
+      gait,
+      ...walkStationCadenced(context, gait, speed * share * weary, station),
+    },
+    lead,
+    drill,
+  );
   if (!scheduled.success && scheduled.value === null)
     return { ...scheduled, value: null, warnings: [...(clear.warnings ?? []), ...(scheduled.warnings ?? [])] };
   const { plan: steps, clock } = scheduled.value!;
@@ -201,8 +214,13 @@ function planWalk(
     context.entry.posture.joints.hips;
   const progress: ReturnType<typeof prepareEntryProgress> | undefined =
     entered?.some((angle: number): boolean => angle !== 0)
-    ? prepareEntryProgress(steps) : undefined;
-  const pelvis: ReturnType<typeof preparePelvis> = preparePelvis(steps, entered, progress);
+      ? prepareEntryProgress(steps)
+      : undefined;
+  const pelvis: ReturnType<typeof preparePelvis> = preparePelvis(
+    steps,
+    entered,
+    progress,
+  );
   const { events, contacts }: ReturnType<typeof walkWindows> =
     walkWindows(steps);
   const tilt: ReturnType<typeof prepareEntryTilt> = prepareEntryTilt(
@@ -384,7 +402,14 @@ function planWalk(
   };
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
-  const timed: ReturnType<typeof walkClock> = walkClock(context, planned, gait, clock, station, drill);
+  const timed: ReturnType<typeof walkClock> = walkClock(
+    context,
+    planned,
+    gait,
+    clock,
+    station,
+    drill,
+  );
   const warnings: IAutoMovieMotionError[] = [
     ...(clear.warnings ?? []),
     ...(scheduled.warnings ?? []),
@@ -392,7 +417,9 @@ function planWalk(
     ...(grips.warnings ?? []),
     ...(timed.warnings ?? []),
   ];
-  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (scheduled.success && timed.success) return { ...timed, ...notes };
   return {
     success: false,
@@ -400,7 +427,10 @@ function planWalk(
       ...timed.value,
       events: timed.value.events.filter(({ name }) => name !== "arrive"),
     },
-    errors: [...(scheduled.success ? [] : scheduled.errors), ...(timed.success ? [] : timed.errors)],
+    errors: [
+      ...(scheduled.success ? [] : scheduled.errors),
+      ...(timed.success ? [] : timed.errors),
+    ],
     ...notes,
   };
 }

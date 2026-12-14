@@ -1,5 +1,7 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -19,16 +21,14 @@ import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFo
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
-import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
-import { standingWorkoutArms } from "./standing-workout/standingWorkoutArms";
-import { standingWorkoutUpright } from "./standing-workout/standingWorkoutUpright";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-
-/** The wall sit's instants. */
-type WallSitInstant = "start" | "enter" | "seated" | "release" | "end" | "relax";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
+import { standingWorkoutArms } from "./standing-workout/standingWorkoutArms";
+import { standingWorkoutUpright } from "./standing-workout/standingWorkoutUpright";
 
 /**
  * Plan a wall sit: from standing on planted feet with an upright wall behind,
@@ -53,24 +53,48 @@ type WallSitInstant = "start" | "enter" | "seated" | "release" | "end" | "relax"
 export function prepareWallSit(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IWallSit>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!entered.success) return entered;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return withContactWarnings(planted, entered);
   const { on, manner } = context.params;
-  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? HOLD, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
+  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "hold",
+    context.params.hold ?? HOLD,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!hold.success) return withContactWarnings(hold, entered, planted);
-  const targetFrame: ReturnType<typeof AutoMovieMotionHumanFrame.of> = AutoMovieMotionHumanFrame.of(context, { target: on });
+  const targetFrame: ReturnType<typeof AutoMovieMotionHumanFrame.of> = AutoMovieMotionHumanFrame.of(
+    context,
+    { target: on },
+  );
   if (!targetFrame.success) return withContactWarnings(targetFrame, entered, planted, hold);
   const wall: IAutoMovieMotionFrameTarget = targetFrame.value;
-  const faceFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, { target: wall })(0);
+  const faceFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, { target: wall })(
+    0,
+  );
   if (!faceFrame.success) return withContactWarnings(faceFrame, entered, planted, hold, targetFrame);
   const face: IAutoMovieRigidTransform = faceFrame.value;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(face.rotation, UP);
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    face.rotation,
+    UP,
+  );
   const yaw: number = (context.entry.posture.yaw * Math.PI) / 180;
-  const forward: IAutoMovieVector3 = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+  const forward: IAutoMovieVector3 = {
+    x: Math.sin(yaw),
+    y: 0,
+    z: Math.cos(yaw),
+  };
   if (Math.abs(normal.y) > UPRIGHT || AutoMovieEngineVector3.dot(normal, forward) < FACING)
     return withContactWarnings(refuseHumanMotion({
       kind: "affordance",
@@ -86,7 +110,10 @@ export function prepareWallSit(
   })(0);
   if (!backFrame.success) return withContactWarnings(backFrame, entered, planted, hold, targetFrame, faceFrame);
   const back: IAutoMovieVector3 = backFrame.value.position;
-  const seat: IAutoMovieVector3 = { ...back, y: back.y - context.body.measure.thigh };
+  const seat: IAutoMovieVector3 = {
+    ...back,
+    y: back.y - context.body.measure.thigh,
+  };
   const patch: ReturnType<typeof AutoMovieMotionHumanFrame.surfacePatch> = AutoMovieMotionHumanFrame.surfacePatch(context, {
     of: wall,
     placement: {
@@ -146,6 +173,9 @@ export function prepareWallSit(
   }), entered, planted, hold, targetFrame, faceFrame, backFrame, patch, clock);
 }
 
+/** The wall sit's instants. */
+type WallSitInstant = "start" | "enter" | "seated" | "release" | "end" | "relax";
+
 /** Seconds held seated when no hold is given. */
 const HOLD: number = 30;
 
@@ -163,7 +193,10 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** The arms hanging a little open with soft elbows. */
-const ARMS: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms([0, 5, 0], 5);
+const ARMS: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms(
+  [0, 5, 0],
+  5,
+);
 
 /** One leg seated: the thigh level ahead of the hip over an upright shank. */
 function legs(side: AutoMovieHumanSide): IAutoMovieMotionHumanJoints.Angles {

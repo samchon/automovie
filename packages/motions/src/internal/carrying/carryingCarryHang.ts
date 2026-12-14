@@ -16,8 +16,8 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * `AutoMovieMotionHumanCarrying.carryHang`: each named hand's grip socket goes to
@@ -66,16 +66,25 @@ export function carryingCarryHang(
   }
   if (errors.length !== 0)
     return { success: false, value: null, errors, ...(warnings.length ? { warnings } : {}) };
-  const travel: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(context, {
-    distance,
-    target: 0,
-  });
+  const travel: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(
+    context,
+    {
+      distance,
+      target: 0,
+    },
+  );
   if (!travel.success) return withContactWarnings(travel, { warnings });
   const settle: number = travel.value.duration;
   const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "duration",
     params.duration,
-    { kind: "range", minimum: settle, maximum: null, open: "minimum", unit: "s" },
+    {
+      kind: "range",
+      minimum: settle,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
+    },
   );
   if (!duration.success) return withContactWarnings(duration, { warnings }, travel);
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"settle" | "settled">> =

@@ -1,10 +1,9 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
@@ -14,6 +13,7 @@ import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBo
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
@@ -45,7 +45,9 @@ export function prepareFitHumanBeneathKey(
     input === undefined ? undefined : prepareCarried(context, input);
   return (key: IHumanBeneathLimbKey): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> => {
     const observed: ReturnType<typeof beneath> = beneath(key.time);
-    const placed: ReturnType<NonNullable<typeof carried>> | undefined = carried?.(key.time);
+    const placed: ReturnType<NonNullable<typeof carried>> | undefined = carried?.(
+      key.time,
+    );
     if (!observed.success || (placed !== undefined && !placed.success))
       return withContactWarnings({
         success: false,
@@ -58,8 +60,12 @@ export function prepareFitHumanBeneathKey(
     const pose: IAutoMoviePose = assemble(observed.value).pose;
     const frame: IAutoMovieRigidTransform | undefined = placed?.value;
     function pole(): IAutoMovieVector3 {
-      const middle: IAutoMovieVector3 = lower(body.poseResolution.read(pose)).position;
-      return frame === undefined ? middle : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(middle);
+      const middle: IAutoMovieVector3 = lower(
+        body.poseResolution.read(pose),
+      ).position;
+      return frame === undefined
+        ? middle
+        : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(middle);
     }
     const fitted: IHumanLimbKey = {
       type: key.type,
@@ -74,6 +80,10 @@ export function prepareFitHumanBeneathKey(
       ...(key.after === undefined ? {} : { after: key.after }),
       ...(frame === undefined ? {} : { frame }),
     };
-    return withContactWarnings({ success: true, value: fitted }, observed, placed);
+    return withContactWarnings(
+      { success: true, value: fitted },
+      observed,
+      placed,
+    );
   };
 }

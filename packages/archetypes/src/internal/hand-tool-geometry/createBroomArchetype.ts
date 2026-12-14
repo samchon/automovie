@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBroom } from "../../props/AutoMovieArchetypeBroom";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-
 import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
 import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";

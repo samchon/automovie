@@ -1,8 +1,8 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanFootPath,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /**
@@ -39,7 +39,10 @@ export function humanFootPathMinimum(
     const read: ReturnType<typeof sample> = sample(phase);
     if (read.warnings !== undefined) warnings.push(...read.warnings);
     if (!read.success) return { ...read, warnings, value: best };
-    return { success: true, value: { phase, point: read.value, score: score(read.value) } };
+    return {
+      success: true,
+      value: { phase, point: read.value, score: score(read.value) },
+    };
   }
   const pitch: number = (2 * Math.PI) / 64;
   const first: ReturnType<typeof at> = at(0, null);
@@ -53,10 +56,16 @@ export function humanFootPathMinimum(
   let low: number = best.phase - pitch;
   let high: number = best.phase + pitch;
   for (let step: number = 0; step < 40; step++) {
-    const a: ReturnType<typeof at> = at(low + ((high - low) * (3 - Math.sqrt(5))) / 2, best);
+    const a: ReturnType<typeof at> = at(
+      low + ((high - low) * (3 - Math.sqrt(5))) / 2,
+      best,
+    );
     if (!a.success) return a;
     if (a.value.score < best.score) best = a.value;
-    const b: ReturnType<typeof at> = at(low + ((high - low) * (Math.sqrt(5) - 1)) / 2, best);
+    const b: ReturnType<typeof at> = at(
+      low + ((high - low) * (Math.sqrt(5) - 1)) / 2,
+      best,
+    );
     if (!b.success) return b;
     if (b.value.score < best.score) best = b.value;
     if (a.value.score < b.value.score) high = b.value.phase;

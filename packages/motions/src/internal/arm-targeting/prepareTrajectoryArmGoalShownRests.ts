@@ -1,15 +1,15 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
@@ -123,14 +123,16 @@ export function prepareTrajectoryArmGoalShownRests(
       if (limb === "leftArm") entry.leftArm = seed;
       else entry.rightArm = seed;
     }
-    const path: ReturnType<typeof trajectoryLimbSwivelsSwivels> = trajectoryLimbSwivelsSwivels({
-      body,
-      posture: shown,
-      limbs: written.map(({ limb }: IArm): TrajectoryArmGoalLimb => limb),
-      span: { start: 0, end: last },
-      instants,
-      entry,
-    });
+    const path: ReturnType<typeof trajectoryLimbSwivelsSwivels> = trajectoryLimbSwivelsSwivels(
+      {
+        body,
+        posture: shown,
+        limbs: written.map(({ limb }: IArm): TrajectoryArmGoalLimb => limb),
+        span: { start: 0, end: last },
+        instants,
+        entry,
+      },
+    );
     if (!path.success) return path;
     const seeds: ReturnType<typeof path.value> = path.value(last);
     const left: IAutoMovieSwivelSeed | undefined = written.some(

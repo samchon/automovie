@@ -57,16 +57,19 @@ export function floorLieOnSurface(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const fitted: ReturnType<typeof AutoMovieMotionHumanBase.lieOn<string>> = AutoMovieMotionHumanBase.lieOn(context, {
-    phases,
-    start: from,
-    times: viaSide ? ["lateral", end] : [end],
-    prop: p.prop,
-    edge: p.edge,
-    ...(p.surface === undefined ? {} : { surface: p.surface }),
-    ...(p.position === undefined ? {} : { position: p.position }),
-    ...(p.rise === undefined ? {} : { rise: p.rise }),
-  });
+  const fitted: ReturnType<typeof AutoMovieMotionHumanBase.lieOn<string>> = AutoMovieMotionHumanBase.lieOn(
+    context,
+    {
+      phases,
+      start: from,
+      times: viaSide ? ["lateral", end] : [end],
+      prop: p.prop,
+      edge: p.edge,
+      ...(p.surface === undefined ? {} : { surface: p.surface }),
+      ...(p.position === undefined ? {} : { position: p.position }),
+      ...(p.rise === undefined ? {} : { rise: p.rise }),
+    },
+  );
   const base: typeof fitted = clock.warnings === undefined
     ? fitted
     : { ...fitted, warnings: [...clock.warnings, ...(fitted.warnings ?? [])] };
@@ -74,7 +77,10 @@ export function floorLieOnSurface(
     if (base.value === null) return noHumanMotionValue(base);
     const end: number = base.value.end;
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { end, events: () => phases.events().filter(({ time }): boolean => time <= end) },
+      phases: {
+        end,
+        events: () => phases.events().filter(({ time }): boolean => time <= end),
+      },
       base,
       parts: [],
     });

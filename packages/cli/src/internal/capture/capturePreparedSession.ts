@@ -61,7 +61,8 @@ export async function capturePreparedSession(
           sound,
           frameRate,
           totalFrames: Math.round(durationSeconds * fps),
-          read: (file: string): Promise<Uint8Array> => fs.readFile(path.resolve(host.root, file)),
+          read: (file: string): Promise<Uint8Array> =>
+            fs.readFile(path.resolve(host.root, file)),
         });
       warnings.push(...(dialogue.warnings ?? []));
       if (!dialogue.success)
@@ -74,11 +75,13 @@ export async function capturePreparedSession(
         }),
       );
     }
-    const planned: ReturnType<typeof render.AutoMovieRenderCapture.plan> = render.AutoMovieRenderCapture.plan({
-      request: props.request,
-      subject: session.subject,
-      cuts: [],
-    });
+    const planned: ReturnType<typeof render.AutoMovieRenderCapture.plan> = render.AutoMovieRenderCapture.plan(
+      {
+        request: props.request,
+        subject: session.subject,
+        cuts: [],
+      },
+    );
     warnings.push(...(planned.warnings ?? []));
     if (!planned.success)
       return { ...planned, ...(warnings.length === 0 ? {} : { warnings }) };

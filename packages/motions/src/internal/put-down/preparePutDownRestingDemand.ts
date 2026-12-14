@@ -42,7 +42,10 @@ export function preparePutDownRestingDemand(
     return undefined;
 
   // A contact supplies the prop frame in the candidate grip.
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, params.prop);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    params.prop,
+  );
   if (!bound.success) return undefined;
   const prop: typeof bound.value = bound.value;
   const contacts: readonly IAutoMovieAffordance[] = prop.prop.affordances ?? [];

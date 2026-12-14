@@ -1,8 +1,8 @@
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
-  IAutoMovieResult,
   IAutoMoviePlanarPoint,
+  IAutoMovieResult,
   IAutoMovieTerrainRecipe,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -35,9 +35,17 @@ export function prepareTerrainGradePath(
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
   function refuse(axis: string, value: unknown, reason: string, fix: string): void {
-    errors.push(createArchetypeError({
-      archetype: context.id, kind: "site", axis, path: `$input.paths[${JSON.stringify(name)}].${axis}`, value, reason, fix,
-    }));
+    errors.push(
+      createArchetypeError({
+        archetype: context.id,
+        kind: "site",
+        axis,
+        path: `$input.paths[${JSON.stringify(name)}].${axis}`,
+        value,
+        reason,
+        fix,
+      }),
+    );
   }
   const radius: number = recipe.width / 2;
   const shoulder: number = recipe.shoulder ?? radius;
@@ -48,32 +56,45 @@ export function prepareTerrainGradePath(
     shoulder <= 0 ||
     (maxSlope !== undefined && maxSlope < 0)
   ) {
-    const axis: keyof IAutoMovieTerrainRecipe.IPath = recipe.points.length < 2 ? "points" : radius <= 0 ? "width" : shoulder <= 0 ? "shoulder" : "maxSlope";
-    refuse(axis, recipe[axis], `Terrain path "${id}" requires at least two waypoints, positive widths and any slope limit to be nonnegative.`, "Use two or more waypoints, positive widths and a nonnegative limit.");
+    const axis: keyof IAutoMovieTerrainRecipe.IPath = recipe.points.length < 2
+      ? "points"
+      : radius <= 0
+        ? "width"
+        : shoulder <= 0
+          ? "shoulder"
+          : "maxSlope";
+    refuse(
+      axis,
+      recipe[axis],
+      `Terrain path "${id}" requires at least two waypoints, positive widths and any slope limit to be nonnegative.`,
+      "Use two or more waypoints, positive widths and a nonnegative limit.",
+    );
     return { success: false, value: null, errors, warnings };
   }
   const fixed: boolean[] = [];
   const points: IAutoMovieVector3[] = [];
   for (const [index, point] of recipe.points.entries()) {
-      const origin: IAutoMovieVector3 = context.frame.translation;
+    const origin: IAutoMovieVector3 = context.frame.translation;
       // A tagged or saved untagged anchor waypoint names its anchor, which a local point never has.
-      const resolved: ReturnType<typeof context.anchor> | undefined = point.anchor === undefined ? undefined : context.anchor(point.anchor);
-      warnings.push(...(resolved?.warnings ?? []));
-      if (resolved?.success === false) {
-        errors.push(...resolved.errors);
-        continue;
-      }
-      const anchored: IAutoMovieVector3 | undefined = resolved?.value.translation;
-      const x: number =
+    const resolved: ReturnType<typeof context.anchor> | undefined = point.anchor === undefined
+      ? undefined
+      : context.anchor(point.anchor);
+    warnings.push(...(resolved?.warnings ?? []));
+    if (resolved?.success === false) {
+      errors.push(...resolved.errors);
+      continue;
+    }
+    const anchored: IAutoMovieVector3 | undefined = resolved?.value.translation;
+    const x: number =
         point.anchor !== undefined ? anchored!.x : origin.x + point.x;
-      const z: number =
+    const z: number =
         point.anchor !== undefined ? anchored!.z : origin.z + point.z;
-      const pad: ITerrainGradePad | undefined = padAt({ x, y: z });
-      const y: number = anchored?.y ?? pad?.height ?? base({ x, z });
-      if (pad !== undefined && anchored !== undefined && y !== pad.height)
+    const pad: ITerrainGradePad | undefined = padAt({ x, y: z });
+    const y: number = anchored?.y ?? pad?.height ?? base({ x, z });
+    if (pad !== undefined && anchored !== undefined && y !== pad.height)
         refuse(`points[${index}].anchor`, point.anchor, `Terrain path "${id}" waypoint ${index} conflicts with the level of "${pad.id}".`, "Place the anchor at the pad height.");
-      fixed.push(anchored !== undefined || pad !== undefined);
-      points.push({ x, y, z });
+    fixed.push(anchored !== undefined || pad !== undefined);
+    points.push({ x, y, z });
   }
   if (errors.length !== 0) return { success: false, value: null, errors, warnings };
   const segments: ITerrainGradeSegment[] = [];
@@ -82,7 +103,12 @@ export function prepareTerrainGradePath(
     if (to === undefined) break;
     const length: number = Math.hypot(to.x - from.x, to.z - from.z);
     if (length <= 0) {
-      refuse(`points[${index + 1}]`, recipe.points[index + 1], `Terrain path "${id}" segment ${index} has no horizontal run.`, "Separate adjacent waypoints horizontally.");
+      refuse(
+        `points[${index + 1}]`,
+        recipe.points[index + 1],
+        `Terrain path "${id}" segment ${index} has no horizontal run.`,
+        "Separate adjacent waypoints horizontally.",
+      );
       continue;
     }
     const landing: number = Math.min(radius, length / 4);
@@ -95,5 +121,9 @@ export function prepareTerrainGradePath(
     segments.push({ from, to, length, fromLanding, toLanding });
   }
   if (errors.length !== 0) return { success: false, value: null, errors, warnings };
-  return { success: true, value: { id, name, points, fixed, segments, radius, shoulder, maxSlope }, warnings };
+  return {
+    success: true,
+    value: { id, name, points, fixed, segments, radius, shoulder, maxSlope },
+    warnings,
+  };
 }

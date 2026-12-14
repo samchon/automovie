@@ -30,8 +30,12 @@ export function prepareBaseSeatedRide(
     (props.feet?.right !== undefined && context.entry.posture.limbs.rightLeg === undefined)
   )) {
     const { entry } = context;
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...entry.posture.limbs };
-    const poses: IAutoMovieResolvedBones = context.body.poseResolution.resolveMap(entry.pose);
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+      ...entry.posture.limbs,
+    };
+    const poses: IAutoMovieResolvedBones = context.body.poseResolution.resolveMap(
+      entry.pose,
+    );
     for (const side of ["left", "right"] as const) {
       if (props.feet?.[side] === undefined) continue;
       const foot: typeof entry.feet[typeof side] = entry.feet[side];
@@ -43,30 +47,42 @@ export function prepareBaseSeatedRide(
     }
     context = { ...context, entry: { ...entry, posture: { ...entry.posture, limbs } } };
   }
-  const planned: ReturnType<typeof humanRideRide.plan> = humanRideRide.plan({ ...context, params: props });
+  const planned: ReturnType<typeof humanRideRide.plan> = humanRideRide.plan({
+    ...context,
+    params: props,
+  });
   let ride: NonNullable<typeof planned.value>;
   if (planned.success) ride = planned.value;
   else {
     if (planned.value === null) return { ...planned, value: null };
     ride = planned.value;
   }
-  const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(ride, context);
+  const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+    ride,
+    context,
+  );
   const errors: IAutoMovieMotionError[] = [
     ...(planned.success ? [] : planned.errors),
     ...(placed.success ? [] : placed.errors),
   ];
-  const warnings: IAutoMovieMotionError[] = [...(planned.warnings ?? []), ...(placed.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(planned.warnings ?? []),
+    ...(placed.warnings ?? []),
+  ];
   const motion: IHumanPlan | null = placed.value;
   if (motion === null) return { success: false, value: null, errors, warnings };
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"riding">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      {
-        name: "riding",
-        length: { type: "at", time: motion.end },
-        event: false,
-      },
-    ],
-  });
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"riding">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        {
+          name: "riding",
+          length: { type: "at", time: motion.end },
+          event: false,
+        },
+      ],
+    },
+  );
   warnings.push(...(timed.warnings ?? []));
   const findings: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };

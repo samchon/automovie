@@ -126,7 +126,10 @@ export function humanSwungLegWindow(
   const pins: ((joints: IHumanSwungLegJoints) => boolean)[] = [];
   for (const leg of HUMAN_SWUNG_LEG_LEGS[side]) {
     if (!leg.pinned) continue;
-    const limits: ReturnType<typeof humanSwungLegBounds> = humanSwungLegBounds(body, leg.bone);
+    const limits: ReturnType<typeof humanSwungLegBounds> = humanSwungLegBounds(
+      body,
+      leg.bone,
+    );
     pins.push((joints: IHumanSwungLegJoints): boolean => {
       const angles: readonly [number, number, number] | undefined = joints[leg.bone];
       if (angles === undefined) return false;

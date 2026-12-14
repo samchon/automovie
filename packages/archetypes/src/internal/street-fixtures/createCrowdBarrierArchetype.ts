@@ -3,7 +3,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import { beginObstacleDraw } from "../mounted-fixtures/beginObstacleDraw";
 import { CROWD_BARRIER_ESTIMATES } from "./CROWD_BARRIER_ESTIMATES";
 
@@ -15,7 +14,13 @@ export function createCrowdBarrierArchetype(
   AutoMovieArchetypeCrowdBarrier.Affordance,
   AutoMovieArchetypeCrowdBarrier.Dimension
 > {
-  const admitted = beginObstacleDraw<AutoMovieArchetypeCrowdBarrier.Affordance>("crowdBarrier", "crowd barrier", "steel", params, seed);
+  const admitted = beginObstacleDraw<AutoMovieArchetypeCrowdBarrier.Affordance>(
+    "crowdBarrier",
+    "crowd barrier",
+    "steel",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   const length: number = d.length!;

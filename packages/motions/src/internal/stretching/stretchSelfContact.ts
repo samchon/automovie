@@ -1,29 +1,26 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
-import { prepareStretchSelfContactPose } from "./prepareStretchSelfContactPose";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-
-/** Shared instants; only the single-leg poses have the transfer events. */
-type Instant = "start" | "enter" | "lift" | "reachEnd" | "release" | "returned" | "settled" | "end";
+import { prepareStretchSelfContactPose } from "./prepareStretchSelfContactPose";
+import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
 
 /** Hold own-body material points in the same solve as the bearing soles. */
 export function stretchSelfContact(
@@ -50,23 +47,26 @@ export function stretchSelfContact(
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const single: boolean = kind !== "crossBody";
   const step: number = props.enter / 3;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Instant>> = AutoMovieMotionHumanPhases.sequenceResult<Instant>(context, {
-    ...(context.params.manner === undefined ? {} : { manner: context.params.manner }),
-    phases: single
-      ? [
-          { name: "enter", length: step },
-          { name: "lift", length: 2 * step },
-          { name: "reachEnd", length: props.hold, still: true },
-          { name: "release", length: 2 * step },
-          { name: "returned", length: step },
-          { name: "settled", length: 0.3, still: true },
-        ]
-      : [
-          { name: "enter", length: props.enter },
-          { name: "reachEnd", length: props.hold, still: true },
-          { name: "release", length: props.enter },
-        ],
-  });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Instant>> = AutoMovieMotionHumanPhases.sequenceResult<Instant>(
+    context,
+    {
+      ...(context.params.manner === undefined ? {} : { manner: context.params.manner }),
+      phases: single
+        ? [
+            { name: "enter", length: step },
+            { name: "lift", length: 2 * step },
+            { name: "reachEnd", length: props.hold, still: true },
+            { name: "release", length: 2 * step },
+            { name: "returned", length: step },
+            { name: "settled", length: 0.3, still: true },
+          ]
+        : [
+            { name: "enter", length: props.enter },
+            { name: "reachEnd", length: props.hold, still: true },
+            { name: "release", length: props.enter },
+          ],
+    },
+  );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   const standing: IAutoMovieMotionHumanExerciseKey.IKey = {
@@ -79,11 +79,21 @@ export function stretchSelfContact(
   const shifted: IAutoMovieMotionHumanExerciseKey.IKey = single
     ? prepareStretchStandingShift(context, standing, other)
     : standing;
-  const placed: ReturnType<typeof prepareStretchSelfContactPose> = prepareStretchSelfContactPose(context, { kind, side, other, share: props.share, shifted });
+  const placed: ReturnType<typeof prepareStretchSelfContactPose> = prepareStretchSelfContactPose(
+    context,
+    { kind, side, other, share: props.share, shifted },
+  );
   if (!placed.success) return withContactWarnings(placed, clock);
   const pose: typeof placed.value = placed.value;
-  const lifted: IAutoMovieMotionHumanBase.ISupportContact<Instant> = AutoMovieMotionHumanFoot.entryContact<Instant>(context, side);
-  const holdKey: Omit<IAutoMovieMotionHumanBase.ISupportKey<Instant>, "time"> = { posture: pose.key, stop: true, ...(pose.angles === undefined ? {} : { angles: pose.angles }) };
+  const lifted: IAutoMovieMotionHumanBase.ISupportContact<Instant> = AutoMovieMotionHumanFoot.entryContact<Instant>(
+    context,
+    side,
+  );
+  const holdKey: Omit<IAutoMovieMotionHumanBase.ISupportKey<Instant>, "time"> = {
+    posture: pose.key,
+    stop: true,
+    ...(pose.angles === undefined ? {} : { angles: pose.angles }),
+  };
   const keys: IAutoMovieMotionHumanBase.ISupportKey<Instant>[] = [
     { time: "reachEnd", ...holdKey },
   ];
@@ -135,3 +145,6 @@ export function stretchSelfContact(
     },
   );
 }
+
+/** Shared instants; only the single-leg poses have the transfer events. */
+type Instant = "start" | "enter" | "lift" | "reachEnd" | "release" | "returned" | "settled" | "end";

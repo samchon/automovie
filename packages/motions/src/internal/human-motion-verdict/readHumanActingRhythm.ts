@@ -5,8 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieActingRhythmError,
   AutoMovieHumanSide,
+  IAutoMovieActingRhythmError,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieResolvedBone,
@@ -16,12 +16,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 import { prepareHumanAuditLattice } from "../motion-audit-timing/prepareHumanAuditLattice";
 import { FORWARD } from "../reference-frames/FORWARD";
 import type { IMeasuredFocusSpan } from "./IMeasuredFocusSpan";
 import type { IMeasuredRhythmSpan } from "./IMeasuredRhythmSpan";
 import { prepareHumanRhythmBearing } from "./prepareHumanRhythmBearing";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Sample authored beats and pose continuity once in film order. */
 export function readHumanActingRhythm(
@@ -33,7 +33,10 @@ export function readHumanActingRhythm(
   IAutoMovieActingRhythmError
 > {
   const rate: number = HumanMotionBound.above(
-    "rate", options.rate ?? 24, 0, "frames/s",
+    "rate",
+    options.rate ?? 24,
+    0,
+    "frames/s",
   );
   const lattice = prepareHumanAuditLattice(0, performance.end - start, rate);
   // Review limits specified by the staging campaign, in metres and seconds.
@@ -97,7 +100,9 @@ export function readHumanActingRhythm(
       const held: boolean = (holds[holdIndex]?.start ?? Infinity) <= middle;
       const root: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex.hips]!;
       const oldRoot: IAutoMovieResolvedBone = previous[AutoMovieEngineBoneIndex.hips]!;
-      const carrier: IAutoMovieMotionHumanVerdicts.ISegment | undefined = at(middle);
+      const carrier: IAutoMovieMotionHumanVerdicts.ISegment | undefined = at(
+        middle,
+      );
       const speed: number = carrier === undefined || carrier.end <= middle || !travels.has(carrier)
         ? 0
         : Math.hypot(root.worldPosition.x - oldRoot.worldPosition.x, root.worldPosition.z - oldRoot.worldPosition.z) / elapsed;
@@ -133,15 +138,25 @@ export function readHumanActingRhythm(
         chest === undefined
           ? undefined
           : AutoMovieEngineQuaternion.rotateVector(chest.worldRotation, FORWARD);
-      const active: IAutoMovieMotionHumanPerformance.IRhythmBearing = bearing(middle);
+      const active: IAutoMovieMotionHumanPerformance.IRhythmBearing = bearing(
+        middle,
+      );
       const angularStep: number = elapsed * freezeSpeed;
       const leaned: boolean =
         forward !== undefined && oldChest !== undefined && chest !== undefined &&
         Math.abs(forward.y) > pitch &&
         AutoMovieEngineQuaternion.angle(chest.worldRotation, oldChest.worldRotation) < angularStep;
       for (const [region, still, bone] of [
-        ["leftArm", raisedStill(shown, previous, "left", angularStep), shown[AutoMovieEngineBoneIndex.leftHand]],
-        ["rightArm", raisedStill(shown, previous, "right", angularStep), shown[AutoMovieEngineBoneIndex.rightHand]],
+        [
+          "leftArm",
+          raisedStill(shown, previous, "left", angularStep),
+          shown[AutoMovieEngineBoneIndex.leftHand],
+        ],
+        [
+          "rightArm",
+          raisedStill(shown, previous, "right", angularStep),
+          shown[AutoMovieEngineBoneIndex.rightHand],
+        ],
         ["trunk", leaned, chest],
       ] as const) {
         if (held || active[region] || !still) closeHold(region);
@@ -164,7 +179,9 @@ export function readHumanActingRhythm(
           const sample: number = end === watch.end
             ? AutoMovieEngineMath.adjacentFloat64(end, false)
             : time;
-          const frame: IAutoMovieResolvedBones = sample === time ? shown : bones(sample);
+          const frame: IAutoMovieResolvedBones = sample === time
+            ? shown
+            : bones(sample);
           readFocus(watch, begin, end, sample, frame);
         }
         if (watch.end > time) break;
@@ -266,7 +283,9 @@ export function readHumanActingRhythm(
 /** The angle from a displayed forward axis to a noncoincident focus. */
 function facing(forward: IAutoMovieVector3, delta: IAutoMovieVector3): number {
   const distance: number = Math.hypot(delta.x, delta.y, delta.z);
-  return distance === 0 ? 1 : AutoMovieEngineVector3.dot(forward, delta) / distance;
+  return distance === 0
+    ? 1
+    : AutoMovieEngineVector3.dot(forward, delta) / distance;
 }
 
 /** Compare an elevated arm's displayed joint attitudes across the interval. */

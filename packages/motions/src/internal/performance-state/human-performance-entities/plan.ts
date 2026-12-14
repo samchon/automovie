@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
-import type { track } from "./track";
 import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import type { track } from "./track";
 
 /**
  * Plan entities in order, each on its cue track with the readers of what it

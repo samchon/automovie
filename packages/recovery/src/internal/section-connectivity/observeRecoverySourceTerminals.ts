@@ -2,8 +2,8 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieMeshCriticalVertex,
-  IAutoMovieRecoveryError,
   IAutoMovieRecoveryCriticalBracketsPreparation,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySourceTerminal,
@@ -14,9 +14,9 @@ import type {
 import {
   findRecoveryCriticalVertices,
 } from "../mesh-measurement/findRecoveryCriticalVertices";
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
-import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
  * Observe distal extrema and critical brackets from the original faces

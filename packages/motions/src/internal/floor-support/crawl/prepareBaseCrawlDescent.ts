@@ -23,12 +23,12 @@ import { prepareStandKeys } from "../../foot-support/prepareStandKeys";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { STAND_SETTLE } from "../../locomotion/STAND_SETTLE";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareBasePhaseSupport } from "../../phase-clock/prepareBasePhaseSupport";
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { KNEEL_PHASE_SECONDS } from "../kneeling/KNEEL_PHASE_SECONDS";
 import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { CRAWL_ARM } from "./CRAWL_ARM";
 import type {
   ICrawlDescentInput,
@@ -60,9 +60,15 @@ export function prepareBaseCrawlDescent<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ICrawlDown<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "standing");
+  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
+    context,
+    "standing",
+  );
   if (!admitted.success) return admitted;
-  const opening: ReturnType<typeof prepareStandKeys> = prepareStandKeys(context, STAND_SETTLE);
+  const opening: ReturnType<typeof prepareStandKeys> = prepareStandKeys(
+    context,
+    STAND_SETTLE,
+  );
   if (!opening.success) return opening;
   const standing: IAutoMovieMotionHumanPosture = opening.value.entry();
   const { body, entry } = context;
@@ -78,7 +84,10 @@ export function prepareBaseCrawlDescent<Instant extends string>(
       reason: "the palm landing must be between the start and end of the descent",
       fix: "order start, palms and end within the phases",
     }], start);
-  const supported: ReturnType<typeof prepareBasePhaseSupport> = prepareBasePhaseSupport(context, phases.end);
+  const supported: ReturnType<typeof prepareBasePhaseSupport> = prepareBasePhaseSupport(
+    context,
+    phases.end,
+  );
   if (!supported.success) return supported;
   const support: typeof supported.value = supported.value;
   if (
@@ -181,20 +190,26 @@ export function prepareBaseCrawlDescent<Instant extends string>(
   });
   const settled: IAutoMovieMotionHumanPosture =
     descent.write(standing, descent.end);
-  const plan: ReturnType<typeof prepareDryKneeSupport> = prepareDryKneeSupport(context, {
-    end: descent.end,
-    posture: (time) =>
-      time <= 0
-        ? standing
-        : time >= descent.end
-          ? settled
-          : descent.write(standing, time),
-    contacts,
-    events: [],
-    base: { kind: "crouched" },
-  });
+  const plan: ReturnType<typeof prepareDryKneeSupport> = prepareDryKneeSupport(
+    context,
+    {
+      end: descent.end,
+      posture: (time) =>
+        time <= 0
+          ? standing
+          : time >= descent.end
+            ? settled
+            : descent.write(standing, time),
+      contacts,
+      events: [],
+      base: { kind: "crouched" },
+    },
+  );
   if (!plan.success) return withContactWarnings(plan, opening);
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(plan, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    plan,
+    context,
+  );
   if (!placed.success) return withContactWarnings({ ...placed, value: null }, opening);
   const retimed: ReturnType<typeof prepareBasePhasePlan> = prepareBasePhasePlan(
     placed.value,

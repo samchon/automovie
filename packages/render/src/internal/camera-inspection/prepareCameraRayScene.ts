@@ -1,4 +1,11 @@
-import { Box3, type Camera, Frustum, Matrix4, type Object3D, type Scene } from "three";
+import {
+  Box3,
+  Frustum,
+  Matrix4,
+  type Camera,
+  type Object3D,
+  type Scene,
+} from "three";
 
 import { isLine } from "../three-kinds/isLine";
 import { isMesh } from "../three-kinds/isMesh";
@@ -30,9 +37,14 @@ export function prepareCameraRayScene(
   camera: Camera,
   runtimes: readonly ICameraThreeRuntime[],
 ): ICameraRayScene {
-  const projection: Matrix4 = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const projection: Matrix4 = new Matrix4().multiplyMatrices(
+    camera.projectionMatrix,
+    camera.matrixWorldInverse,
+  );
   const frustum: Frustum = new Frustum().setFromProjectionMatrix(
-    projection, camera.coordinateSystem, camera.reversedDepth,
+    projection,
+    camera.coordinateSystem,
+    camera.reversedDepth,
   );
   const candidates: ICameraRayCandidate[] = [];
   let inverse: Matrix4 | undefined;
@@ -68,7 +80,9 @@ export function prepareCameraRayScene(
     if (!frustum.intersectsBox(bounds)) return;
     const count: number = object.geometry.index?.count ?? object.geometry.getAttribute("position").count;
     candidates.push({
-      object, bounds, triangles: Math.ceil(count / 3),
+      object,
+      bounds,
+      triangles: Math.ceil(count / 3),
       projected: projectedRectangle(bounds, projection),
       ...(raycast && { mesh: object }),
     });

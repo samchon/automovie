@@ -9,8 +9,8 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { placeEnvironmentSpace } from "./placeEnvironmentSpace";
 import { environmentFrameError } from "./environmentFrameError";
+import { placeEnvironmentSpace } from "./placeEnvironmentSpace";
 
 /**
  * Offer a supplied model as a reusable environment module.
@@ -23,10 +23,15 @@ import { environmentFrameError } from "./environmentFrameError";
 export function environmentModel(
   input: IAutoMovieEnvironmentModel,
 ): IAutoMovieEnvironmentItem["use"] {
-  const localAnchors: [string, IAutoMovieTransform][] = Object.entries(input.anchors ?? {});
+  const localAnchors: [string, IAutoMovieTransform][] = Object.entries(
+    input.anchors ?? {},
+  );
   const invalidAnchors: Map<string, string> = new Map();
   for (const [name, local] of localAnchors) {
-    const error: string | undefined = environmentFrameError(local, `.anchors[${JSON.stringify(name)}]`);
+    const error: string | undefined = environmentFrameError(
+      local,
+      `.anchors[${JSON.stringify(name)}]`,
+    );
     if (error !== undefined) invalidAnchors.set(name, error);
   }
   return ({
@@ -48,7 +53,9 @@ export function environmentModel(
         fix: "Give the anchor a rigid, unit-scale frame.",
       }));
     }
-    const placed = input.space === undefined ? undefined : placeEnvironmentSpace(id, input.space, frame);
+    const placed = input.space === undefined
+      ? undefined
+      : placeEnvironmentSpace(id, input.space, frame);
     if (placed?.success === false) errors.push(...placed.errors);
     const space = placed?.value;
     const value = {

@@ -3,8 +3,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -38,7 +38,13 @@ export function createKayakArchetype(
 > {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKayak.Dimension> =
-    new AutoMovieArchetypeDrawSession("kayak", KAYAK_UNITS, seed, params, errors);
+    new AutoMovieArchetypeDrawSession(
+      "kayak",
+      KAYAK_UNITS,
+      seed,
+      params,
+      errors,
+    );
   const dimensions: Record<AutoMovieArchetypeKayak.Dimension, number> =
     draw.dimensions(KAYAK_BANDS);
   if (errors.length > 0) return refusedArchetypeConstruction(errors);

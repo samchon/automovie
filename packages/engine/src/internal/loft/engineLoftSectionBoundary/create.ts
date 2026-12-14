@@ -1,11 +1,11 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftSectionBoundaryControls,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { CHAIN } from "./CHAIN";
 import { chained } from "./chained";
 import { control } from "./control";

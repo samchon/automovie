@@ -22,7 +22,10 @@ export function playHumanWheelService(
   };
   const restWrench: ReturnType<typeof AutoMovieMotionHumanHandling.putDownPlaying> =
     AutoMovieMotionHumanHandling.putDownPlaying({
-      type: "world", ...wrench.rest, prop: wrench.site.entity, hand,
+      type: "world",
+      ...wrench.rest,
+      prop: wrench.site.entity,
+      hand,
     });
   const loosened: AutoMovieMotionHumanChain = chain
     .play({

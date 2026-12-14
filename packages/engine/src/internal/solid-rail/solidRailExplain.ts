@@ -254,11 +254,7 @@ export function solidRailExplain(
   quantities.hostTheta = hostChart[1];
   const partJet = readJet(part, s, phi);
   if (partJet === null) return refuse("the part has no jet at its rail");
-  const hostJet = readJet(
-    host.faces[face]!,
-    hostChart[0],
-    hostChart[1],
-  );
+  const hostJet = readJet(host.faces[face]!, hostChart[0], hostChart[1]);
   if (hostJet === null) return refuse("the host face has no jet at its rail");
   if (mode === "lean" && projectLeanAtRail) {
     // The lean is chosen on the contact chart. Carry the same direction in

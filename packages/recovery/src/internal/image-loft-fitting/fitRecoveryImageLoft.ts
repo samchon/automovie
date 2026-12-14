@@ -12,9 +12,6 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { recoveryFinding } from "../operation-results/recoveryFinding";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import {
   createRecoveryImageDirectionSolver,
 } from "../camera-calibration/createRecoveryImageDirectionSolver";
@@ -23,6 +20,9 @@ import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellati
 import {
   prepareRecoveryImageSupports,
 } from "../image-observations/prepareRecoveryImageSupports";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { recoveryFinding } from "../operation-results/recoveryFinding";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { fitRecoveryImageProfiles } from "../profile-fitting/fitRecoveryImageProfiles";
 
 /**
@@ -75,7 +75,10 @@ export function fitRecoveryImageLoft(
       throw new Error(
         "invalid-image-fit: a named frame, three to maxViews observations, residual/rank thresholds and positive budgets required",
       );
-    const prepared: ReturnType<typeof prepareRecoveryImageSupports> = prepareRecoveryImageSupports(observation, policy);
+    const prepared: ReturnType<typeof prepareRecoveryImageSupports> = prepareRecoveryImageSupports(
+      observation,
+      policy,
+    );
     if (!prepared.success) return { ...prepared, operator, type: "refused" };
     const {
       lower,
@@ -337,9 +340,7 @@ export function fitRecoveryImageLoft(
         : cancellation.callback || callback
           ? "failed"
           : "refused",
-      [
-        failure instanceof Error ? failure.message : String(failure),
-      ],
+      [failure instanceof Error ? failure.message : String(failure)],
     );
   }
 }

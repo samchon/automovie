@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { ICandidate } from "./ICandidate";
 import { STEP } from "./STEP";
@@ -46,7 +49,15 @@ export function first(
       if (sampled.value === undefined) lower = middle;
       else upper = sampled.value;
     }
-    return { success: true, value: upper, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value: upper,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
-  return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: undefined,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

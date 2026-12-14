@@ -88,8 +88,12 @@ export function stagePropCueCase(
   const restore: number = FamilyCaseKit.event(performance, "restore", "a");
   const answer: number = performance.segments("b")[0]!.offset;
   const end: number = performance.segments("a")[0]!.motion.end;
-  const marker: (t: number) => IAutoMovieRigidTransform = performance.prop(MARKER.subject);
-  const posture: (t: number) => IAutoMovieMotionHumanPosture = performance.posture("a");
+  const marker: (t: number) => IAutoMovieRigidTransform = performance.prop(
+    MARKER.subject,
+  );
+  const posture: (t: number) => IAutoMovieMotionHumanPosture = performance.posture(
+    "a",
+  );
   const local = (time: number): IAutoMovieVector3 =>
     AutoMovieEngineRigidTransform.prepareRelative(
       readHumanPostureRootFrame(posture(time)),
@@ -98,7 +102,10 @@ export function stagePropCueCase(
     raised,
     local((accent + restore) / 2),
   );
-  const returnGap: number = AutoMovieEngineVector3.distance(resting, local(end));
+  const returnGap: number = AutoMovieEngineVector3.distance(
+    resting,
+    local(end),
+  );
   out.push({
     name,
     times: FamilyCaseKit.times(performance, 0.1, [

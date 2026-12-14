@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalCoupledTargetError, IAutoMoviePhysicalCoupledTargetFit } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalCoupledTargetFit,
+} from "@automovie/interface";
 
 /** Locate one failed coupled fit without discarding its named witnesses. */
 export function reportPhysicalCoupledTargetError(
@@ -17,6 +20,9 @@ export function reportPhysicalCoupledTargetError(
     expected: "a declared group whose members fit their coupled targets within the requested tolerance",
     reason: `Physical coupled target fit at step ${fit.step} for "${fit.group}" ${fit.kind} (${fit.reason}). ${cause}`,
     fix: "Adjust the named group's members or their authored target relationships.",
-    location: { filmTime, ...(fit.members.length === 1 ? { subject: fit.members[0]! } : {}) },
+    location: {
+      filmTime,
+      ...(fit.members.length === 1 ? { subject: fit.members[0]! } : {}),
+    },
   };
 }

@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieValidateSoftBodyDomain,
   IAutoMovieConstraintValidation,
+  IAutoMovieValidateSoftBodyDomain,
 } from "@automovie/interface";
 
 import { shortestIndexedSoftClothRest } from "../soft-body-topology/shortestIndexedSoftClothRest";

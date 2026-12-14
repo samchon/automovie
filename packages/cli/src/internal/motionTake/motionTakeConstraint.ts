@@ -8,5 +8,14 @@ export function motionTakeConstraint(
   reason: string,
   fix: string,
 ): IAutoMovieConstraintError {
-  return { domain: "constraint", kind: "temporal", severity: "error", path, value, expected, reason, fix };
+  return {
+    domain: "constraint",
+    kind: "temporal",
+    severity: "error",
+    path,
+    value,
+    expected,
+    reason,
+    fix,
+  };
 }

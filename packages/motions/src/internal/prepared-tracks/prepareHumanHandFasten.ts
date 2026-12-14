@@ -32,11 +32,11 @@ import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeom
 import { prepare as prepareHumanFastenGeometryPrepare } from "../fastening/prepare-human-fasten-geometry/prepare";
 import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
 import { prepare as prepareHumanHandTurningButtonPrepare } from "../fastening/prepare-human-hand-turning-button/prepare";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";
-import { ZERO } from "../reference-frames/ZERO";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { COMMAND } from "./prepare-human-hand-fasten/COMMAND";
@@ -157,11 +157,19 @@ export function prepareHumanHandFasten<Instant extends string>(
     command: COMMAND,
   });
   const grasped: ReturnType<ReturnType<typeof prepareSolveHumanPinch>> = reachable(
-    prepareSolveHumanPinch(context.body, side)({ type: "width", width }, context.offset + at),
+    prepareSolveHumanPinch(context.body, side)(
+      { type: "width", width },
+      context.offset + at,
+    ),
   );
   if (!grasped.success) return withContactWarnings(grasped, opened, rotated, bound);
   const pinch: IAutoMovieMotionHumanHand.IPinched = grasped.value;
-  const warnings: IAutoMovieMotionError[] = [...(opened.warnings ?? []), ...(rotated.warnings ?? []), ...(bound.warnings ?? []), ...(grasped.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(opened.warnings ?? []),
+    ...(rotated.warnings ?? []),
+    ...(bound.warnings ?? []),
+    ...(grasped.warnings ?? []),
+  ];
   function decline(
     failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
@@ -261,14 +269,41 @@ export function prepareHumanHandFasten<Instant extends string>(
   if (midpoint?.success === false) return decline(midpoint);
   warnings.push(...(midpoint?.warnings ?? []));
   const midBase: IAutoMovieMotionHumanPosture | undefined = midpoint?.value;
-  const closing: ReturnType<typeof beneath> | undefined = back === undefined ? undefined : beneath(back);
-  const backPose: IAutoMoviePose | undefined = closing?.success === true ? pose(closing.value) : undefined;
+  const closing: ReturnType<typeof beneath> | undefined = back === undefined
+    ? undefined
+    : beneath(back);
+  const backPose: IAutoMoviePose | undefined = closing?.success === true
+    ? pose(closing.value)
+    : undefined;
   if (closing?.success === true) warnings.push(...(closing.warnings ?? []));
-  const initial: ReturnType<typeof key> = key(at, pose(atBase), pinched, turning?.first, wristInFace);
-  const final: ReturnType<typeof key> = key(until, pose(untilBase), fastened, turning?.last, wristInFace);
+  const initial: ReturnType<typeof key> = key(
+    at,
+    pose(atBase),
+    pinched,
+    turning?.first,
+    wristInFace,
+  );
+  const final: ReturnType<typeof key> = key(
+    until,
+    pose(untilBase),
+    fastened,
+    turning?.last,
+    wristInFace,
+  );
   const grip: ReturnType<typeof preparePinchStroke> | undefined =
     turning === undefined && initial.success && final.success
-      ? preparePinchStroke(context, side, pinch, wrist, gap, axis, width, reach, initial.value, final.value)
+      ? preparePinchStroke(
+          context,
+          side,
+          pinch,
+          wrist,
+          gap,
+          axis,
+          width,
+          reach,
+          initial.value,
+          final.value,
+        )
       : undefined;
   if (grip?.success === false) return decline(grip);
   warnings.push(...(grip?.warnings ?? []));
@@ -292,11 +327,16 @@ export function prepareHumanHandFasten<Instant extends string>(
   const returned: ReturnType<typeof fit> | undefined = closing?.success === false
     ? closing
     : turning === undefined || back === undefined
-    ? undefined
-    : fit(until, back, [key(until, pose(untilBase), fastened), key(back, backPose!)]);
+      ? undefined
+      : fit(until, back, [
+          key(until, pose(untilBase), fastened),
+          key(back, backPose!),
+        ]);
   warnings.push(...(returned?.warnings ?? []));
   if (returned?.success === true) limbs.push(returned.value);
-  const completion: number | undefined = returned?.success === false ? undefined : back;
+  const completion: number | undefined = returned?.success === false
+    ? undefined
+    : back;
   function fit(
     from: number,
     to: number,
@@ -310,16 +350,18 @@ export function prepareHumanHandFasten<Instant extends string>(
       else errors.push(...checked.errors);
     }
     if (errors.length !== 0) return { success: false, value: null, errors };
-    return reachable(prepareHumanLimbTrackResult({
-      body: context.body,
-      limb: `${side}Arm`,
-      start: from,
-      end: to,
-      ...(frame === undefined ? {} : { input: frame }),
-      keys,
-      command: COMMAND,
-      ...(context.work === undefined ? {} : { work: context.work }),
-    }));
+    return reachable(
+      prepareHumanLimbTrackResult({
+        body: context.body,
+        limb: `${side}Arm`,
+        start: from,
+        end: to,
+        ...(frame === undefined ? {} : { input: frame }),
+        keys,
+        command: COMMAND,
+        ...(context.work === undefined ? {} : { work: context.work }),
+      }),
+    );
   }
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
   const part: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
@@ -427,7 +469,9 @@ export function prepareHumanHandFasten<Instant extends string>(
     : steady(context, props, props.steady, at, contactEnd);
   if (stabilized?.success === false) return decline(stabilized);
   warnings.push(...(stabilized?.warnings ?? []));
-  const value: IAutoMovieMotionHumanPreparedPart = stabilized === undefined ? part : joinHumanParts([part, stabilized.value]);
+  const value: IAutoMovieMotionHumanPreparedPart = stabilized === undefined
+    ? part
+    : joinHumanParts([part, stabilized.value]);
   return returned?.success === false
     ? { ...returned, value, warnings }
     : { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };

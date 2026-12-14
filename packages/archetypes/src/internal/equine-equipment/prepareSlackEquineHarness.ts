@@ -2,9 +2,9 @@ import {
   AutoMovieEngineMotionCatenary,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieArchetypeEquineDraftPlan } from "../../animals/AutoMovieArchetypeEquineDraftPlan";
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeEquineDraftPlan } from "../../animals/AutoMovieArchetypeEquineDraftPlan";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /**
@@ -49,10 +49,16 @@ export function prepareSlackEquineHarness(
         AutoMovieEngineVector3.prepareLerp(from, to);
       return {
         success: true,
-        value: Array.from({ length: count }, (_: unknown, k: number) => line(k / (count - 1))),
+        value: Array.from({ length: count }, (_: unknown, k: number) =>
+          line(k / (count - 1)),
+        ),
       };
     }
-    const prepared = AutoMovieEngineMotionCatenary.prepare({ from, to, length });
+    const prepared = AutoMovieEngineMotionCatenary.prepare({
+      from,
+      to,
+      length,
+    });
     if (!prepared.success) return prepared;
     const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
     const equal: IAutoMovieVector3[] = Array.from(

@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -11,6 +10,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Crawl along the entry heading for a whole number of cycles.
@@ -18,14 +18,20 @@ import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionVa
 export function floorCrawl(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const crawling: ReturnType<typeof AutoMovieMotionHumanBase.crawl> = AutoMovieMotionHumanBase.crawl(context, context.params);
+  const crawling: ReturnType<typeof AutoMovieMotionHumanBase.crawl> = AutoMovieMotionHumanBase.crawl(
+    context,
+    context.params,
+  );
   if (crawling.value === null) return noHumanMotionValue(crawling);
   const base: typeof crawling.value = crawling.value;
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"crawling">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"crawling">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
       phases: [
         { name: "crawling", length: base.end, fixed: true, event: false },
       ],
-    });
+    },
+  );
   if (!timing.success) return withContactWarnings({
     ...timing, errors: crawling.success ? timing.errors : [...crawling.errors, ...timing.errors],
   }, crawling);

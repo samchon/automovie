@@ -1,4 +1,8 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -22,32 +26,43 @@ export function prepareHumanKeyedSupportPivot(
   pose: (key: IKey) => IAutoMoviePose,
   bones: (pose: IAutoMoviePose) => IAutoMovieResolvedBones,
 ): ReturnType<typeof prepareHumanLimbTrackResult> {
-  const side: AutoMovieHumanSide = contact.window.part === "leftFoot" ? "left" : "right";
+  const side: AutoMovieHumanSide = contact.window.part === "leftFoot"
+    ? "left"
+    : "right";
   const index: number = AutoMovieEngineBoneIndex[`${side}Foot`];
   const socket = contact.frame.point;
   const fixed: IAutoMovieVector3 = contact.fixed!.position;
   const goal = prepareHumanLegGoalAt(context.body, side);
-  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
+  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
       body: context.body,
       limb: `${side}Leg`,
       start: contact.start,
       end: contact.end,
       command: "AutoMovieMotionHumanBase.support",
       ...(context.work === undefined ? {} : { work: context.work }),
-      position: () => prepareHumanCurve({
-        type: "vector", keys: [{ type: "stop", time: contact.start, value: fixed }],
-      }),
+      position: () =>
+        prepareHumanCurve({
+          type: "vector",
+          keys: [{ type: "stop", time: contact.start, value: fixed }],
+        }),
       keys: keys.map((key): IHumanLimbKey => {
         const posed = pose(key);
         const rotation = bones(posed)[index]!.worldRotation;
         const ankle = AutoMovieEngineVector3.subtract(
-          fixed, AutoMovieEngineQuaternion.rotateVector(rotation, socket),
+          fixed,
+          AutoMovieEngineQuaternion.rotateVector(rotation, socket),
         );
         return {
-          time: key.time, type: key.type, pose: posed,
+          time: key.time,
+          type: key.type,
+          pose: posed,
           goal: { ...goal(key.posture, ankle, rotation, true), rotation },
         };
       }),
-  });
-  return track.success ? { ...track, value: { ...track.value, pivot: socket } } : track;
+    },
+  );
+  return track.success
+    ? { ...track, value: { ...track.value, pivot: socket } }
+    : track;
 }

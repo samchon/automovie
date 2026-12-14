@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -17,6 +16,7 @@ import type {
   AutoMovieMotionHumanHousehold,
 } from "../../daily/AutoMovieMotionHumanHousehold";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Stage the mouthpiece and timed actuator touch on the held prop.
@@ -32,19 +32,24 @@ export function prepareHumanInhalerAction(
   }: AutoMovieMotionHumanHousehold.IUseInhaler = context.params;
   const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     "start" | "raise" | "sealed" | "actuated" | "lower" | "end"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "raise", length: raiseSeconds, fixed: true, event: false },
-      { name: "sealed", length: pressSeconds, fixed: true },
-      { name: "actuated", length: releaseSeconds, fixed: true },
-      { name: "lower", length: lowerSeconds, fixed: true },
-    ],
-  });
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "raise", length: raiseSeconds, fixed: true, event: false },
+        { name: "sealed", length: pressSeconds, fixed: true },
+        { name: "actuated", length: releaseSeconds, fixed: true },
+        { name: "lower", length: lowerSeconds, fixed: true },
+      ],
+    },
+  );
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "raise" | "sealed" | "actuated" | "lower" | "end"
   > = timing.value;
-  const moved: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(context, {
+  const moved: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(
+    context,
+    {
       phases,
       prop: inhaler,
       lead: side,
@@ -54,7 +59,8 @@ export function prepareHumanInhalerAction(
         { time: "lower", pose: sealed },
         { time: "end", pose: lowered },
       ],
-  });
+    },
+  );
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

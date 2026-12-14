@@ -109,7 +109,11 @@ export function admitPhysicalBody(
     const policy: NonNullable<
       IAutoMoviePhysicalSimulationInput.IBody["supportTracking"]
     > = body.supportTracking;
-    const pattern = admitPhysicalSupportPattern(body.profile, policy.pattern, false);
+    const pattern = admitPhysicalSupportPattern(
+      body.profile,
+      policy.pattern,
+      false,
+    );
     if (!pattern.success) return supportPattern(pattern, "supportTracking");
     if (
       ![policy.stiffness, policy.damping, policy.maximumForce].every(
@@ -126,7 +130,11 @@ export function admitPhysicalBody(
     const policy: NonNullable<
       IAutoMoviePhysicalSimulationInput.IBody["balance"]
     > = body.balance;
-    const pattern = admitPhysicalSupportPattern(body.profile, policy.pattern, true);
+    const pattern = admitPhysicalSupportPattern(
+      body.profile,
+      policy.pattern,
+      true,
+    );
     if (!pattern.success) return supportPattern(pattern, "balance");
     if (
       Math.abs(input.gravity.y * gravity) <= 0 ||
@@ -194,7 +202,10 @@ export function admitPhysicalBody(
     kind: IAutoMoviePhysicalSimulationError["kind"] = "settings",
   ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
     return refusePhysicalSimulation({
-      kind, path: `$input.bodies[${JSON.stringify(body.id)}].${field}`, value, expected,
+      kind,
+      path: `$input.bodies[${JSON.stringify(body.id)}].${field}`,
+      value,
+      expected,
       reason: `${body.id} has an invalid ${field} setting.`,
       fix: `Set ${field} to satisfy ${expected}.`,
       location: { subject: body.id },

@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { PHASE_CYCLE_NEWTON } from "./PHASE_CYCLE_NEWTON";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { PHASE_CYCLE_NEWTON } from "./PHASE_CYCLE_NEWTON";
 
 /**
  * A cycle span's seconds from a film second: until the cycle, having reached

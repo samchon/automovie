@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResolvedCamera } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResolvedCamera,
+} from "@automovie/interface";
 
 import type { IClearanceClockSample } from "./IClearanceClockSample";
 import type { ITake } from "./ITake";

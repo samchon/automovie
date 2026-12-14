@@ -1,17 +1,16 @@
-import assert from "node:assert/strict";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanTemplate,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStand,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -29,6 +28,7 @@ import {
   AutoMovieMotionHumanReach,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+import assert from "node:assert/strict";
 
 import { sdkAssertTake } from "./internal/sdkAssertTake";
 import { sdkBody } from "./internal/sdkBody";
@@ -107,13 +107,16 @@ export function test_sdk_motion_author(): void {
     ];
     if (!clock.success) return { ...clock, warnings };
     const phases: typeof clock.value = clock.value;
-    const gaze: ReturnType<typeof AutoMovieMotionHumanLook.at> = AutoMovieMotionHumanLook.at(context, {
-      phases,
-      start: "start",
-      end: "end",
-      target,
-      recruit: "head",
-    });
+    const gaze: ReturnType<typeof AutoMovieMotionHumanLook.at> = AutoMovieMotionHumanLook.at(
+      context,
+      {
+        phases,
+        start: "start",
+        end: "end",
+        target,
+        recruit: "head",
+      },
+    );
     const plan: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -149,7 +152,9 @@ export function test_sdk_motion_author(): void {
       ],
       decisive: "press",
     });
-    return warnings.length === 0 ? plan : { ...plan, warnings: [...warnings, ...(plan.warnings ?? [])] };
+    return warnings.length === 0
+      ? plan
+      : { ...plan, warnings: [...warnings, ...(plan.warnings ?? [])] };
   }
 
   function quiet(
@@ -221,7 +226,10 @@ export function test_sdk_motion_author(): void {
   const started: number = performance.now();
   const played: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
     AutoMovieMotionHumanPerformance.prepare(input());
-  assert.ok(played.success, JSON.stringify(played.success ? [] : played.errors));
+  assert.ok(
+    played.success,
+    JSON.stringify(played.success ? [] : played.errors),
+  );
   const take: AutoMovieMotionHumanPerformance = played.value;
   const prepared: number = performance.now() - started;
 
@@ -238,8 +246,14 @@ export function test_sdk_motion_author(): void {
     segments[1]?.motion.decisive,
     "press",
   );
-  const pressed: ReturnType<typeof take.time> = take.time({ of: "ring", event: "press" });
-  assert.ok(pressed.success, JSON.stringify(pressed.success ? [] : pressed.errors));
+  const pressed: ReturnType<typeof take.time> = take.time({
+    of: "ring",
+    event: "press",
+  });
+  assert.ok(
+    pressed.success,
+    JSON.stringify(pressed.success ? [] : pressed.errors),
+  );
   const press: number = pressed.value;
   const fingertip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareAt(
     take,
@@ -257,7 +271,9 @@ export function test_sdk_motion_author(): void {
   const repeated: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> = AutoMovieMotionHumanPerformance.prepare(
     input({ bell: target }, "settle"),
   );
-  const collision: IAutoMovieMotionError | undefined = repeated.success ? undefined : repeated.errors[0];
+  const collision: IAutoMovieMotionError | undefined = repeated.success
+    ? undefined
+    : repeated.errors[0];
   TestValidator.predicate(
     "a repeated playing anchor is refused",
     collision !== undefined &&
@@ -269,7 +285,9 @@ export function test_sdk_motion_author(): void {
   const outside: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> = AutoMovieMotionHumanPerformance.prepare(
     input({ bell: target, hold: 5 }),
   );
-  const bounded: IAutoMovieMotionError | undefined = outside.success ? undefined : outside.errors[0];
+  const bounded: IAutoMovieMotionError | undefined = outside.success
+    ? undefined
+    : outside.errors[0];
   TestValidator.predicate(
     "an authored law refuses its parameter as a shipped one does",
     bounded !== undefined &&
@@ -286,7 +304,9 @@ export function test_sdk_motion_author(): void {
   );
   TestValidator.equals(
     "the refused press does not add a motion before the subsequent stand",
-    outside.value.segments("a").map(({ name }: IAutoMovieMotionHumanSegment): string => name),
+    outside.value.segments("a").map(
+      ({ name }: IAutoMovieMotionHumanSegment): string => name,
+    ),
     ["quiet", "quiet"],
   );
 }

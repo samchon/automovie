@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
@@ -10,6 +10,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IStairsOccupancyModel } from "./IStairsOccupancyModel";
 import { STAIRS_BANDS } from "./STAIRS_BANDS";
 import { STAIRS_CLEARANCE } from "./STAIRS_CLEARANCE";
@@ -18,7 +19,6 @@ import { STAIRS_LANDING } from "./STAIRS_LANDING";
 import { STAIRS_OCCUPANCIES } from "./STAIRS_OCCUPANCIES";
 import { STAIRS_STEPS } from "./STAIRS_STEPS";
 import { STAIRS_UNITS } from "./STAIRS_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Creates a straight flight rising along `+Z`, with a level landing at its top. */
 export function createStairsArchetype(
@@ -54,7 +54,12 @@ export function createStairsArchetype(
       fix: "give a whole number of risers, and join flights with landings for a taller rise",
     }));
   const rail: AutoMovieArchetypeStairs.Rail = params.rail ?? "both";
-  const railChoices: readonly AutoMovieArchetypeStairs.Rail[] = ["left", "right", "both", "none"];
+  const railChoices: readonly AutoMovieArchetypeStairs.Rail[] = [
+    "left",
+    "right",
+    "both",
+    "none",
+  ];
   if (!railChoices.includes(rail))
     errors.push(createArchetypeError({
       kind: "parameter",

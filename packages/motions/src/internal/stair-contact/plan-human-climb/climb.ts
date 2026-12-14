@@ -26,10 +26,10 @@ import { prepareSwungArms } from "../../carrier-support/prepareSwungArms";
 import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
 import type { IStandFootprints } from "../../foot-support/IStandFootprints";
 import { standFootprints } from "../../foot-support/standFootprints";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { WALK_LEAN } from "../../locomotion/WALK_LEAN";
 import { prepareStandRoot } from "../../locomotion/prepareStandRoot";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { motionClock } from "../../phase-clock/motionClock";
@@ -90,7 +90,12 @@ export function climb<Instant extends string>(
     stood.settled;
   const yaw: number = standing.yaw;
   const flight: ReturnType<ReturnType<typeof prepareClimbStairsFlightFlight>> =
-    prepareClimbStairsFlightFlight(body)(standing, p, values.start, values.count);
+    prepareClimbStairsFlightFlight(body)(
+      standing,
+      p,
+      values.start,
+      values.count,
+    );
   if (!flight.success) return withContactWarnings(humanValidationFailure(context, flight.errors), opening, flight);
   const stairs: IAutoMovieMotionHumanClimbStairsFlight.IFlight = flight.value;
   const framed: IHumanFramePrepared = prepareHumanFrame(stairs.frame);
@@ -323,11 +328,13 @@ export function climb<Instant extends string>(
   // The steps over the standing entry: the plants are the part's own, so
   // the legs' claim leaves them whole, and the steps' instants are its
   // events.
-  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-    base: humanBaseStill(duration, standing),
-    clock: p.phases.clock,
-    primitives: [legs],
-  });
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base: humanBaseStill(duration, standing),
+      clock: p.phases.clock,
+      primitives: [legs],
+    },
+  );
   if (!composed.success) return withContactWarnings(composed, opening, flight);
   const planned: IAutoMovieMotionHumanActionPlan = {
     ...composed.value,
@@ -339,7 +346,9 @@ export function climb<Instant extends string>(
   if (binding?.success === false) return withContactWarnings(binding, opening, flight, composed);
   const prop: IAutoMovieMotionHumanPropReader | undefined = binding?.value;
   const held: ReturnType<typeof prepareClimbStairsRail> | undefined =
-    p.rail === undefined ? undefined : prepareClimbStairsRail(context, planned, p.rail, p.on, prop);
+    p.rail === undefined
+      ? undefined
+      : prepareClimbStairsRail(context, planned, p.rail, p.on, prop);
   if (held?.success === false) return withContactWarnings(held, opening, flight, composed, binding);
   const railed: IAutoMovieMotionHumanActionPlan = held?.value ?? planned;
 
@@ -353,7 +362,12 @@ export function climb<Instant extends string>(
     p.on === undefined || prop?.prop.motion === undefined
       ? railed
       : climbStairsCarryBoarded(context)
-        ? humanSupportCarryOn(context.offset, railed, prop, prop.frame(context.offset))
+        ? humanSupportCarryOn(
+            context.offset,
+            railed,
+            prop,
+            prop.frame(context.offset),
+          )
         : prepareClimbStairsCarry(context.offset, railed, p.on, prop);
   // The arms the climb leaves hanging are let out of the thighs the steps
   // raise and spread under them (`prepareSwungArms`); a hand on the rail is
@@ -365,5 +379,12 @@ export function climb<Instant extends string>(
       (side: AutoMovieHumanSide): boolean => p.rail?.hand !== side,
     ),
   );
-  return withContactWarnings({ success: true, value: arms }, opening, flight, composed, binding, held);
+  return withContactWarnings(
+    { success: true, value: arms },
+    opening,
+    flight,
+    composed,
+    binding,
+    held,
+  );
 }

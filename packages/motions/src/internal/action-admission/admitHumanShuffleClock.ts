@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanStep, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
 import { admitHumanWindow } from "./admitHumanWindow";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse steps whose windows are reversed, overlap where a step must land first,
@@ -18,7 +22,12 @@ export function admitHumanShuffleClock<Instant extends string>(
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const rounding: number =
     2 * (shuffle.count + 1) * Number.EPSILON * shuffle.end;
-  const first: ReturnType<typeof admitHumanWindow> = admitHumanWindow("to", props.end, shuffle.lift, shuffle.land);
+  const first: ReturnType<typeof admitHumanWindow> = admitHumanWindow(
+    "to",
+    props.end,
+    shuffle.lift,
+    shuffle.land,
+  );
   if (!first.success) return first;
   if (props.follow !== undefined && shuffle.trail !== undefined) {
     const follow: ReturnType<typeof admitHumanWindow> = admitHumanWindow(

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { admitHumanStrokeClockWindow } from "./admitHumanStrokeClockWindow";

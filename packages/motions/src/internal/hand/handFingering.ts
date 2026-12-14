@@ -1,19 +1,19 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanTypingFinger } from "../device-touch/IHumanTypingFinger";
 import { humanTypingFinger } from "../device-touch/humanTypingFinger";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IFingered as IHumanFingeringFingered } from "../piano-playing/human-fingering/IFingered";
 import { fingered as humanFingeringFingered } from "../piano-playing/human-fingering/fingered";
 import { spans as humanFingeringSpans } from "../piano-playing/human-fingering/spans";
 import { TIPS } from "./TIPS";
 import { fingerContacts } from "./fingerContacts";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Choose the digit for each piano note, keystroke or press on a prop.
@@ -28,9 +28,9 @@ export function handFingering<Instant extends string>(
     const errors: IAutoMovieMotionError[] = [];
     for (const [note, stroke] of props.keystrokes.entries()) {
       const finger: IHumanTypingFinger | undefined = humanTypingFinger(
-          stroke.key,
-        );
-        if (finger === undefined)
+        stroke.key,
+      );
+      if (finger === undefined)
           errors.push(toHumanMotionError({
           performer: context.subject,
             kind: "parameter",

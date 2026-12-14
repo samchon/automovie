@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanHeadLayout,
   IAutoMovieViewOutline,
 } from "@automovie/interface";
+
 import { humanResultReason } from "../../result/humanResultReason";
 
 /** The back profile's owners for a person. */

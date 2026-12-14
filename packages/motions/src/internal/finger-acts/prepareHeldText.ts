@@ -19,13 +19,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import type { AutoMovieMotionHumanFingerActs } from "../../handling/AutoMovieMotionHumanFingerActs";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { prepareHumanHandSequence } from "../gesture-vocabulary/phrases/prepareHumanHandSequence";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../reference-frames/UP";
@@ -74,10 +73,15 @@ export function prepareHeldText(
   const screenFrame: IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetHeld> = {
     type: "offset",
     of: { type: "held", prop },
-    transform: { position: site.frame.translation, rotation: site.frame.rotation },
+    transform: {
+      position: site.frame.translation,
+      rotation: site.frame.rotation,
+    },
   };
   function bind(target: IAutoMovieMotionFrameTarget, axis: string, hover: boolean, time: number): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-    const base: IAutoMovieMotionFrameTarget = target.type === "offset" ? target.of : target;
+    const base: IAutoMovieMotionFrameTarget = target.type === "offset"
+      ? target.of
+      : target;
     if (base.type !== "site" || base.entity !== prop || base.site !== screen ||
         (target.type === "offset" && target.axes === "world"))
       return refuseHumanMotion({
@@ -100,10 +104,19 @@ export function prepareHeldText(
         reason: hover ? "the lifted pad must clear the screen face" : "the tap must lie on the finite screen face and use its outward normal",
         fix: hover ? "raise the hover along the screen's +Y" : "place the tap inside the screen's width and depth, on its XZ plane",
       }, context.offset + time);
-    return { success: true, value: local === undefined ? screenFrame : { type: "offset", of: screenFrame, transform: local } };
+    return {
+      success: true,
+      value: local === undefined
+        ? screenFrame
+        : { type: "offset", of: screenFrame, transform: local },
+    };
   }
   const positive: IAutoMovieErrorRange = {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
   };
   const bound: IStroke[] = [];
   const wrists: [number, IAutoMovieRigidTransform][] = [];
@@ -121,10 +134,20 @@ export function prepareHeldText(
         reason: "the phone's holder must keep its grip through the typing sequence",
         fix: `tap with the free ${typing} thumb`,
       }, context.offset + time)];
-    const key: ReturnType<typeof bind> = bind(tap.key, `${prefix}.key`, false, time);
+    const key: ReturnType<typeof bind> = bind(
+      tap.key,
+      `${prefix}.key`,
+      false,
+      time,
+    );
     if (!key.success) return [key];
     const lifted: number = phases.time(tap.lifted);
-    const hover: ReturnType<typeof bind> = bind(tap.hover, `${prefix}.hover`, true, lifted);
+    const hover: ReturnType<typeof bind> = bind(
+      tap.hover,
+      `${prefix}.hover`,
+      true,
+      lifted,
+    );
     if (!hover.success) return [hover];
     // A lift carries the wrist in the pad frame. The thumb can keep its
     // contact angles while the wrist follows the authored lift, even at
@@ -146,16 +169,28 @@ export function prepareHeldText(
   const carry: ReturnType<typeof AutoMovieMotionHumanCustody.move> | undefined = move === undefined
     ? undefined
     : AutoMovieMotionHumanCustody.move(context, {
-        phases, prop, lead: holding, frame: move.frame, path: [{ time: last.landed, pose: move.pose }],
+        phases,
+        prop,
+        lead: holding,
+        frame: move.frame,
+        path: [{ time: last.landed, pose: move.pose }],
         recourse: [],
       });
   if (carry?.success === false) return [carry];
   const under: IAutoMovieMotionHumanActionContext = carry === undefined
     ? context
     : AutoMovieMotionHumanAuthoring.over(context, [carry.value]);
-  const arm: ReturnType<typeof prepareHeldTextWrist> = prepareHeldTextWrist(under, {
-    holding, typing, prop, phases, screen: screenFrame.transform, wrists,
-  });
+  const arm: ReturnType<typeof prepareHeldTextWrist> = prepareHeldTextWrist(
+    under,
+    {
+      holding,
+      typing,
+      prop,
+      phases,
+      screen: screenFrame.transform,
+      wrists,
+    },
+  );
   if (!arm.success) return carry === undefined ? [arm] : [carry, arm];
   const keys: ReturnType<typeof prepareHumanHandSequence> = prepareHumanHandSequence(
     AutoMovieMotionHumanAuthoring.over(under, [arm.value]),

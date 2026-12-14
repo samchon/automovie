@@ -1,4 +1,8 @@
-import type { IAutoMovieArchetypeError, IAutoMoviePropBox, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMoviePropBox,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";

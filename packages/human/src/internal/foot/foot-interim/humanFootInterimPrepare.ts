@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanFootBreadth,
   IAutoMovieHumanFootConnection,
@@ -13,13 +14,13 @@ import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanToePart,
   IAutoMovieLoftContract,
-  IAutoMovieGeometryError,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
 import { humanFootToeSourcesCreate } from "../../digit/foot-toe-sources/humanFootToeSourcesCreate";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanFootArchDorsum } from "../foot-arch/humanFootArchDorsum";
 import { humanFootBreadthMeasure } from "../foot-breadth/humanFootBreadthMeasure";
 import { humanFootConnectionAnkle } from "../foot-connection/humanFootConnectionAnkle";
@@ -30,7 +31,6 @@ import { humanFootHostPlace } from "../foot-host/humanFootHostPlace";
 import { humanFootHostSourcePlan } from "../foot-host/humanFootHostSourcePlan";
 import { humanFootPartControls } from "../foot-part/humanFootPartControls";
 import { humanFootSourcePrepare } from "../foot-source/humanFootSourcePrepare";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /** Admit the ankle at its retained leg station before completing the foot. */
 export function humanFootInterimPrepare(

@@ -104,10 +104,12 @@ export async function prepare(
   }
 
   try {
-    const decoded: Awaited<ReturnType<typeof decodeFontSources>> = await decodeFontSources({
-      sources: props.shot.fonts ?? [],
-      ...(props.readFontAsset === undefined ? {} : { readAsset: props.readFontAsset }),
-    });
+    const decoded: Awaited<ReturnType<typeof decodeFontSources>> = await decodeFontSources(
+      {
+        sources: props.shot.fonts ?? [],
+        ...(props.readFontAsset === undefined ? {} : { readAsset: props.readFontAsset }),
+      },
+    );
     if (!decoded.success) errors.push(...decoded.errors);
     const fonts: Map<string, IAutoMovieFont> = decoded.value ?? new Map();
     for (const [trackIndex, track] of tracks.entries()) {
@@ -130,8 +132,11 @@ export async function prepare(
       );
       if (model === undefined) {
         errors.push({
-          domain: "constraint", kind: "type", severity: "error",
-          path: `${path}.node`, value: track.node,
+          domain: "constraint",
+          kind: "type",
+          severity: "error",
+          path: `${path}.node`,
+          value: track.node,
           expected: "A scene node naming a declared model",
           reason: `Surface graphic "${label}" has no declared prop model`,
           fix: "Name a staged model that carries the graphic's reading surface.",
@@ -146,8 +151,11 @@ export async function prepare(
         surface.depth! <= 0
       ) {
         errors.push({
-          domain: "constraint", kind: "type", severity: "error",
-          path: `${path}.surface`, value: track.surface,
+          domain: "constraint",
+          kind: "type",
+          severity: "error",
+          path: `${path}.surface`,
+          value: track.surface,
           expected: "A model surface with a positive width and depth.",
           reason: `Surface graphic "${label}" names no sized "surface" affordance of model "${model.id}"`,
           fix: "Name a sized surface on the intended prop model.",
@@ -182,7 +190,12 @@ export async function prepare(
           if (!textures.has(id) && !images.has(id)) images.set(id, layer);
         }
       for (const [id, layer] of images) {
-        const texture: THREE.Texture = await loadSurfaceGraphicImage(model, layer, label, props);
+        const texture: THREE.Texture = await loadSurfaceGraphicImage(
+          model,
+          layer,
+          label,
+          props,
+        );
         textures.set(id, texture);
         // Surface images are sRGB with their first row at v = 0.
         texture.colorSpace = THREE.SRGBColorSpace;

@@ -62,7 +62,9 @@ export function assessRenderBudget(
       }),
       ...(props.film === undefined ? {} : { film: props.film }),
     };
-    const derived = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject);
+    const derived = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(
+      subject,
+    );
     if (!derived.success)
       return {
         ...derived,
@@ -70,7 +72,7 @@ export function assessRenderBudget(
           shot: props.shot,
           status: "not-run",
           reason: derived.errors.map((error: IAutoMovieSemanticMaskError): string =>
-            error.reason
+            error.reason,
           ).join("\n"),
           report: null,
           inventory: null,
@@ -86,7 +88,10 @@ export function assessRenderBudget(
       mask,
       settings: props.settings,
     });
-    const warnings = [...(derived.warnings ?? []), ...(measured.warnings ?? [])];
+    const warnings = [
+      ...(derived.warnings ?? []),
+      ...(measured.warnings ?? []),
+    ];
     if (!measured.success)
       return {
         ...measured,

@@ -35,12 +35,7 @@ export function measureMeshCrossings(
   const crossings: IAutoMovieMeshCrossing[] = [];
   for (const triangle of ours) {
     const candidates: IMeshCrossingTriangle[] =
-      collectSpatialQueryCandidates(
-        hierarchy,
-        triangle,
-        cell,
-        "overlap",
-      );
+      collectSpatialQueryCandidates(hierarchy, triangle, cell, "overlap");
     let pierced: IMeshCrossingTriangle | undefined;
     let flat: IMeshCrossingTriangle | undefined;
     for (const candidate of candidates) {

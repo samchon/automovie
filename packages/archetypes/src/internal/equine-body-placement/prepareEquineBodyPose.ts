@@ -20,13 +20,13 @@ import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimb
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { curlQuadrupedTail } from "../quadruped-anatomy/curlQuadrupedTail";
 import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
-import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import { prepareQuadrupedLimb as quadrupedLimbPrepare } from "../quadruped-anatomy/prepareQuadrupedLimb";
+import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
-import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
 import { admitQuadrupedCarriage } from "../quadruped-placement/admitQuadrupedCarriage";
 import { admitQuadrupedRecord } from "../quadruped-placement/admitQuadrupedRecord";
+import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type { EquineBodyPoseLimb } from "./EquineBodyPoseLimb";
@@ -122,7 +122,8 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
 
   function limb(id: AutoMovieArchetypeQuadrupedBody.Limb): AutoMovieArchetype.IAdmission<IQuadrupedLimbPrepared> {
     return quadrupedLimbPrepare(chains[id], id.endsWith("Fore"), undefined, {
-      archetype: animal.archetype, path: `$input.animal.limbs.${id}`,
+      archetype: animal.archetype,
+      path: `$input.animal.limbs.${id}`,
     });
   }
 

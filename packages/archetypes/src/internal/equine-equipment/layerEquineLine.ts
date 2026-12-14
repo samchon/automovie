@@ -85,12 +85,20 @@ export function layerEquineLine<Id extends string, D extends string>(
       (contact: IAutoMovieAffordance): IAutoMovieAffordance => ({
         ...contact,
         frame: contact.id === lead
-          ? { ...AutoMovieArchetypeFrame.copy(contact.frame), translation: point }
+          ? {
+              ...AutoMovieArchetypeFrame.copy(contact.frame),
+              translation: point,
+            }
           : AutoMovieArchetypeFrame.copy(contact.frame),
       }),
     );
     const laid: AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IState> =
-      AutoMovieArchetypeSpan.state(resting.archetype, span, resting.parts, contacts);
+      AutoMovieArchetypeSpan.state(
+        resting.archetype,
+        span,
+        resting.parts,
+        contacts,
+      );
     if (!laid.success)
       return reportArchetypeRideArticulation(base, resting, laid.errors.map((finding) => ({
         ...finding,
@@ -125,7 +133,9 @@ export function layerEquineLine<Id extends string, D extends string>(
     if (limits.length !== 0) return reportArchetypeRideArticulation(base, resting, limits);
     const posed: AutoMovieArchetype<Id, D> = resting.reposed(
       resting.parts,
-      contacts.map((contact: IAutoMovieAffordance): IAutoMovieTransform => contact.frame),
+      contacts.map(
+        (contact: IAutoMovieAffordance): IAutoMovieTransform => contact.frame,
+      ),
     );
     return reportArchetypeRideArticulation(base, posed);
   }

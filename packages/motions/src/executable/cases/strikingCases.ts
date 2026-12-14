@@ -10,8 +10,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { isHumanMotionAbort } from "../../internal/human-refusal-diagnostics/humanMotionAbort";
 import { humanWeaponDefenceClassify } from "../../internal/weapon-defence/humanWeaponDefenceClassify";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -19,8 +19,8 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdicts } from "./StrikingVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { strikingScenarios } from "./strikingScenarios";
-import { isHumanMotionAbort } from "../../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Capture cases of the striking laws on the polygon man, for what the numeric

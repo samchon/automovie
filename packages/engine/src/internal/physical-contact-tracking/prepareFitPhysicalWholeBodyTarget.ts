@@ -53,10 +53,7 @@ export function prepareFitPhysicalWholeBodyTarget(
     )
   )
     return () => invalid(pivot, "a free generated support pivot name");
-  const rooted = rerootPhysicalProfile(
-    input.profile,
-    input.support.bone,
-  );
+  const rooted = rerootPhysicalProfile(input.profile, input.support.bone);
   if (!rooted.success) return () => ({ ...rooted, value: null });
   const rerooted: IAutoMoviePhysicalProfile = rooted.value;
   const inverted: string[] = rerooted.joints
@@ -187,7 +184,10 @@ export function prepareFitPhysicalWholeBodyTarget(
 
   function invalid(value: string, expected: string): ReturnType<typeof refusePhysicalSimulation> {
     return refusePhysicalSimulation({
-      kind: "relationship", path: "$input.support", value, expected,
+      kind: "relationship",
+      path: "$input.support",
+      value,
+      expected,
       reason: "The whole-body target cannot be held at its declared support.",
       fix: "Name the support and goal segments and provide their placements.",
     });

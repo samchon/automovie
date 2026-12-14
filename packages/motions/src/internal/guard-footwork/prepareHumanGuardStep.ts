@@ -1,13 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGuard,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,10 +24,10 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanGuardHold } from "../guard-pose/prepareHumanGuardHold";
 import { readHumanGuardForm } from "../guard-pose/readHumanGuardForm";
 import { readHumanGuardStance } from "../guard-pose/readHumanGuardStance";
-import { LONGEST } from "../walk-footprints/plan-human-walk/LONGEST";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { LONGEST } from "../walk-footprints/plan-human-walk/LONGEST";
 
 /** Plan the guarded step and exchange of bearing. */
 export function prepareHumanGuardStep(
@@ -41,15 +41,30 @@ export function prepareHumanGuardStep(
   const requested: number = p.steps ?? 1;
   const count: number = Math.round(requested);
   if (!(count >= 1)) {
-    const valid: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("steps", requested, {
-      kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
-    });
+    const valid: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "steps",
+      requested,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        whole: true,
+        unit: "",
+      },
+    );
     if (!valid.success) return humanValidationFailure(context, valid.errors);
   }
   const turn: number = p.turn ?? 0;
-  const rotation: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("turn", turn, {
-    kind: "range", minimum: -90 * count, maximum: 90 * count, unit: "deg",
-  });
+  const rotation: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "turn",
+    turn,
+    {
+      kind: "range",
+      minimum: -90 * count,
+      maximum: 90 * count,
+      unit: "deg",
+    },
+  );
   if (!rotation.success) return humanValidationFailure(context, rotation.errors);
   const stood: IAutoMovieMotionHumanGuard.IStance = readHumanGuardStance(
     context,
@@ -81,10 +96,20 @@ export function prepareHumanGuardStep(
   // The foot that leads the step moves first, so the stance opens by the
   // step's length before the other foot follows; the open stance stays
   // within the legs' longest step (Perry and Burnfield).
-  const stride: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("length", length, {
-    kind: "range", minimum: 0, maximum: Math.max(0, LONGEST * context.body.measure.hipHeight - stood.length),
-    unit: "m", ...(transition ? {} : { open: "minimum" }),
-  });
+  const stride: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "length",
+    length,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: Math.max(
+        0,
+        LONGEST * context.body.measure.hipHeight - stood.length,
+      ),
+      unit: "m",
+      ...(transition ? {} : { open: "minimum" }),
+    },
+  );
   if (!stride.success) return humanValidationFailure(context, stride.errors);
   const period: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
     context,
@@ -144,18 +169,17 @@ export function prepareHumanGuardStep(
   const held: ReturnType<typeof prepareHumanGuardHold> = prepareHumanGuardHold(
     AutoMovieMotionHumanAuthoring.over(context, [step.value]),
     {
-      phases, start: "start", end: "end", lead,
+      phases,
+      start: "start",
+      end: "end",
+      lead,
       ...(p.guard === undefined ? {} : { style: p.guard }),
     },
   );
   const value: IAutoMovieMotionHumanAuthoring.IPrepare = {
     phases,
     base,
-    parts: [
-      step.value,
-      ...(held.success ? [held.value] : []),
-      defaults,
-    ],
+    parts: [step.value, ...(held.success ? [held.value] : []), defaults],
   };
   return withContactWarnings({ ...held, value }, clock, step);
 }

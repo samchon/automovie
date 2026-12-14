@@ -41,16 +41,25 @@ export function jet(
     );
     if (!controlled.success)
       return mapGeometryFailureReason(controlled, (reason: string): string => `Native split-quarter chain: ${reason}`);
-    const read: IAutoMovieResult<Reader, IAutoMovieGeometryError, null> = reader(controlled.value);
+    const read: IAutoMovieResult<Reader, IAutoMovieGeometryError, null> = reader(
+      controlled.value,
+    );
     if (!read.success)
       return mapGeometryFailureReason(read, (reason: string): string => `Native split-quarter chain: ${reason}`);
     return {
       ...read,
       value(phi: number): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> {
-        const at: IAutoMovieResult<IAutoMovieViewChain.IReading, IAutoMovieGeometryError, null> = met(read.value, phi);
+        const at: IAutoMovieResult<IAutoMovieViewChain.IReading, IAutoMovieGeometryError, null> = met(
+          read.value,
+          phi,
+        );
         if (!at.success) return at;
-        const axis: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> = towards(at.value.point);
-        return axis.success ? { ...axis, value: cartesianJet(axis.value, at.value.radial) } : axis;
+        const axis: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> = towards(
+          at.value.point,
+        );
+        return axis.success
+          ? { ...axis, value: cartesianJet(axis.value, at.value.radial) }
+          : axis;
       },
     };
   }

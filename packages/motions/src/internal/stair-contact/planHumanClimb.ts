@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
   IAutoMovieResult,
@@ -27,8 +27,15 @@ export function planHumanClimb<Instant extends string>(
   props: IAutoMovieMotionHumanStep.IClimb<Instant>,
   values: IClimbStairsStepValues,
 ): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
-  const planned: ReturnType<typeof climb<Instant>> = climb(context, props, values);
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(planned, context);
+  const planned: ReturnType<typeof climb<Instant>> = climb(
+    context,
+    props,
+    values,
+  );
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    planned,
+    context,
+  );
   if (placed.value === null) return noHumanMotionValue(placed);
   const plan: IHumanPlan = placed.value;
   const own: readonly string[] = props.phases

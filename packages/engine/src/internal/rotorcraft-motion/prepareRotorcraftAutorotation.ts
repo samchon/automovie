@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionFrameSample,
-  IAutoMovieResult,
   IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,10 +12,10 @@ import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineEnvelope as Envelope } from "../../motion/AutoMovieEngineEnvelope";
 import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../../motion/AutoMovieEngineMotionRotorcraft";
 import { prepareMinimumJerk } from "../keyframes/motion-sampling/prepareMinimumJerk";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "../motion-path/bake-motion-path/IPreparedCubic";
 import { prepareCubic as bakeMotionPathPrepareCubic } from "../motion-path/bake-motion-path/prepareCubic";
 import type { IPathCubic as ICatmullRomSegmentPathCubic } from "../motion-path/catmull-rom-segment/IPathCubic";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IRotorcraftAutorotationSpan } from "./IRotorcraftAutorotationSpan";
 import { ROTORCRAFT_AUTOROTATION_LABELS } from "./ROTORCRAFT_AUTOROTATION_LABELS";

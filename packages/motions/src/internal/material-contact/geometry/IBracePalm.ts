@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieResolvedBones,
   IAutoMovieResult,

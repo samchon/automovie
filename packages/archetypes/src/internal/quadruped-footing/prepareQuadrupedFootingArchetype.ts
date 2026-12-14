@@ -19,10 +19,10 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
 import { equineBreathingDisplay } from "../quadruped-anatomy/equineBreathingDisplay";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { UP } from "../world-axes/UP";
 import type { IQuadrupedFootingGeometry } from "./IQuadrupedFootingGeometry";
 import type { IQuadrupedFootingPatch } from "./IQuadrupedFootingPatch";
@@ -40,8 +40,8 @@ import { heightQuadrupedFootingPlane } from "./heightQuadrupedFootingPlane";
 import { orderedQuadrupedFootingInterval } from "./orderedQuadrupedFootingInterval";
 import { prepareQuadrupedFootingClip } from "./prepareQuadrupedFootingClip";
 import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap";
-import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
 import { prepareQuadrupedFootingPartFrame } from "./prepareQuadrupedFootingPartFrame";
+import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
 import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
 
 /** Snapshot the route's requested terrain and make its two independent queries. */
@@ -80,11 +80,22 @@ export function prepareQuadrupedFootingArchetype(
         plane.id,
       ));
     if (!ordered || invalidYield) continue;
-    const { normal, frame }: IQuadrupedFootingPlaneFrame = frameQuadrupedFootingPlane(plane);
+    const { normal, frame }: IQuadrupedFootingPlaneFrame = frameQuadrupedFootingPlane(
+      plane,
+    );
     const clearance = prepareQuadrupedFootingClip(plane, frame);
     const axis: string = `footing.planes[${index}]`;
     function describe(source: IAutoMovieGeometryError): IAutoMovieArchetypeError {
-      return { ...source, domain: "archetype", kind: "site", archetype, axis, path: axis, feasible: null, source };
+      return {
+        ...source,
+        domain: "archetype",
+        kind: "site",
+        archetype,
+        axis,
+        path: axis,
+        feasible: null,
+        source,
+      };
     }
     for (const warning of clearance.warnings ?? []) warnings.push(describe(warning));
     if (!clearance.success) {
@@ -115,7 +126,9 @@ export function prepareQuadrupedFootingArchetype(
     ...surfaces.map(({ plane }): number => plane.yield?.depth ?? 0),
   );
   const prepared: AutoMovieArchetype.IAdmission<QuadrupedFootingVerify> =
-    source === undefined ? { success: true, value: verify } : prepareVerify(source);
+    source === undefined
+      ? { success: true, value: verify }
+      : prepareVerify(source);
   warnings.push(...(prepared.warnings ?? []));
   if (!prepared.success) return { ...prepared, warnings };
   const verifyModel: QuadrupedFootingVerify = prepared.value;
@@ -137,7 +150,12 @@ export function prepareQuadrupedFootingArchetype(
       equineBreathingDisplay(animal);
     let findings: IAutoMovieArchetypeError[] | undefined;
     for (const part of animal.parts) {
-      const error: IAutoMovieArchetypeError | undefined = verifyPart(part, animal.convexCells, placement, display);
+      const error: IAutoMovieArchetypeError | undefined = verifyPart(
+        part,
+        animal.convexCells,
+        placement,
+        display,
+      );
       if (error !== undefined) (findings ??= []).push(error);
     }
     return findings === undefined
@@ -159,40 +177,53 @@ export function prepareQuadrupedFootingArchetype(
     );
     const checks: QuadrupedFootingPartCheck[] = [];
     for (const [index, part] of source.parts.entries()) {
-        if (flexible.has(part.id)) {
-          checks.push((animal, placement) =>
-            verifyPart(animal.parts[index]!, animal.convexCells, placement, display));
-          continue;
-        }
+      if (flexible.has(part.id)) {
+        checks.push((animal, placement) =>
+          verifyPart(
+            animal.parts[index]!,
+            animal.convexCells,
+            placement,
+            display,
+          ),
+        );
+        continue;
+      }
         // A part skin's joint parts are its solids.
-        const cells: AutoMovieArchetypeConvexCell.Table = source.convexCells;
-        if (displayQuadrupedFootingPart(part, cells, display?.ribcage)) continue;
-        if (
+      const cells: AutoMovieArchetypeConvexCell.Table = source.convexCells;
+      if (displayQuadrupedFootingPart(part, cells, display?.ribcage)) continue;
+      if (
           part.geometry.type !== "primitive" &&
           cells.get(part.id)?.geometry !== part.geometry
         ) {
-          errors.push(missingSolid(part.id));
-          continue;
-        }
-        if (part.geometry.type === "primitive" && part.geometry.shape.type === "plane") {
-          checks.push((animal) => animal.parts[index]!.transform === null ? missingSolid(part.id) : undefined);
-          continue;
-        }
-        const check: QuadrupedFootingSolidCheck = prepareSolid(part, cells);
-        const rigid: ReturnType<typeof prepareQuadrupedFootingPartFrame> =
-          prepareQuadrupedFootingPartFrame(part, display);
-        checks.push((animal, placement) => {
-          const transform: IAutoMovieTransform | null = animal.parts[index]!.transform;
-          return transform === null
+        errors.push(missingSolid(part.id));
+        continue;
+      }
+      if (part.geometry.type === "primitive" && part.geometry.shape.type === "plane") {
+        checks.push((animal) =>
+          animal.parts[index]!.transform === null
             ? missingSolid(part.id)
-            : check(AutoMovieArchetypeFrame.compose(placement, rigid(transform)));
-        });
+            : undefined,
+        );
+        continue;
+      }
+      const check: QuadrupedFootingSolidCheck = prepareSolid(part, cells);
+      const rigid: ReturnType<typeof prepareQuadrupedFootingPartFrame> =
+          prepareQuadrupedFootingPartFrame(part, display);
+      checks.push((animal, placement) => {
+        const transform: IAutoMovieTransform | null = animal.parts[index]!.transform;
+        return transform === null
+          ? missingSolid(part.id)
+          : check(AutoMovieArchetypeFrame.compose(placement, rigid(transform)));
+      });
     }
     if (errors.length !== 0) return refusedArchetypeConstruction(errors);
     const read: QuadrupedFootingVerify = (animal, placement) => {
       let findings: IAutoMovieArchetypeError[] | undefined;
       for (const check of checks) {
-        const error: IAutoMovieArchetypeError | undefined = check(animal, placement);
+        const error: IAutoMovieArchetypeError | undefined = check(
+          animal,
+          placement,
+        );
         if (error !== undefined) (findings ??= []).push(error);
       }
       return findings === undefined
@@ -302,16 +333,21 @@ export function prepareQuadrupedFootingArchetype(
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedFooting.ILanding> {
     const result: ReturnType<typeof surfaceAt> = surfaceAt(point);
     return result === undefined
-      ? refusedArchetypeConstruction([{
-          ...refusal("No authored surface covers this hoof landing.", point),
-          location: { point },
-        }])
+      ? refusedArchetypeConstruction([
+          {
+            ...refusal("No authored surface covers this hoof landing.", point),
+            location: { point },
+          },
+        ])
       : {
           success: true,
           value: {
             ...result,
             rotation: AutoMovieEngineQuaternion.multiply(
-              rotateBetweenUnitDirections(AutoMovieEngineQuaternion.rotateVector(rotation, UP), result.normal),
+              rotateBetweenUnitDirections(
+                AutoMovieEngineQuaternion.rotateVector(rotation, UP),
+                result.normal,
+              ),
               rotation,
             ),
           },

@@ -1,27 +1,19 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSolidClip } from "../../geometry/AutoMovieEngineSolidClip";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
 import { SOLID_CLIP_BISECTIONS } from "./SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "./SOLID_CLIP_CROSSING";
 import { solidClipSeam } from "./solidClipSeam";
-
-/** Rail information prepared before publishing any vertex into the body. */
-interface IPreparedRailPoint {
-  point: Omit<IAutoMovieSolidClip.IRailPoint, "vertex">;
-  position: AutoMovieVector3Tuple;
-  surface: IAutoMovieSolidSurface;
-  uv: [number, number];
-}
 
 export function solidClipRail(
   body: IAutoMovieSolidBody.IBody,
@@ -76,10 +68,10 @@ export function solidClipRail(
   const prepared: IPreparedRailPoint[] = [];
   for (let k: number = 0; k < count; k++) {
     const column = point(
-        faces[k]!,
-        blend.host.chart[k]!,
-        (2 * Math.PI * k) / count,
-        blend.across[k]!,
+      faces[k]!,
+      blend.host.chart[k]!,
+      (2 * Math.PI * k) / count,
+      blend.across[k]!,
     );
     if (!column.success) return fail(column);
     prepared.push(column.value);
@@ -161,7 +153,12 @@ export function solidClipRail(
         if (off.warnings !== undefined) warnings.push(...off.warnings);
         const { ends, seam } = off.value;
         if (adjacent && ends <= seam + SOLID_CLIP_CROSSING) break;
-        return fail(refuseGeometry("construction", `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${ends} mm off the seam, which stands ${seam} mm off its chord)`));
+        return fail(
+          refuseGeometry(
+            "construction",
+            `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${ends} mm off the seam, which stands ${seam} mm off its chord)`,
+          ),
+        );
       }
       if (index[r.hostFace] === faces[k]) {
         lo = m;
@@ -186,15 +183,27 @@ export function solidClipRail(
     crossing.chart.set(index[high.hostFace]!, [high.host[0], high.host[1]]);
     prepared.push(established.value);
   }
-  const value = prepared.map(({ point, position, surface, uv }): IAutoMovieSolidClip.IRailPoint => ({
-    ...point,
-    vertex: solidMeshWriteVertex(
-      body.mesh,
-      position,
-      solidMeshWriteOwner(body.mesh, surface),
-      uv[0],
-      uv[1],
-    ),
-  }));
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  const value = prepared.map(
+    ({ point, position, surface, uv }): IAutoMovieSolidClip.IRailPoint => ({
+      ...point,
+      vertex: solidMeshWriteVertex(
+        body.mesh,
+        position,
+        solidMeshWriteOwner(body.mesh, surface),
+        uv[0],
+        uv[1],
+      ),
+    }),
+  );
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
+}
+
+/** Rail information prepared before publishing any vertex into the body. */
+interface IPreparedRailPoint {
+  point: Omit<IAutoMovieSolidClip.IRailPoint, "vertex">;
+  position: AutoMovieVector3Tuple;
+  surface: IAutoMovieSolidSurface;
+  uv: [number, number];
 }

@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /**
  * A sway's displacement from its two unit signals, signed side to side in the
@@ -55,14 +55,26 @@ export function prepareSwayStand(
   return {
     success: true,
     value,
-    warnings: [toHumanMotionError({
-      kind: "parameter",
-      performer: context.subject,
-      axis: "sway",
-      value: stand.sway,
-      feasible: { kind: "range", minimum: 0, maximum: quietMaximum, unit: "m" },
-      reason: "the standing sway is large for quiet stance",
-      fix: "use quiet-stance sway or author a deliberate weight shift",
-    }, context.offset, undefined, "warning")],
+    warnings: [
+      toHumanMotionError(
+        {
+          kind: "parameter",
+          performer: context.subject,
+          axis: "sway",
+          value: stand.sway,
+          feasible: {
+            kind: "range",
+            minimum: 0,
+            maximum: quietMaximum,
+            unit: "m",
+          },
+          reason: "the standing sway is large for quiet stance",
+          fix: "use quiet-stance sway or author a deliberate weight shift",
+        },
+        context.offset,
+        undefined,
+        "warning",
+      ),
+    ],
   };
 }

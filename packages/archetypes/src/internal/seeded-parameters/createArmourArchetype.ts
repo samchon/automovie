@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { buildCostumeConstruction } from "../costume-fittings/buildCostumeConstruction";
 import { helmetArmourCells } from "../costume-fittings/helmetArmourCells";
@@ -26,5 +25,10 @@ export function createArmourArchetype(
     vambrace: limbArmourCells,
     greave: limbArmourCells,
   };
-  return buildCostumeConstruction(params.kind, params, seed, variants[params.kind]);
+  return buildCostumeConstruction(
+    params.kind,
+    params,
+    seed,
+    variants[params.kind],
+  );
 }

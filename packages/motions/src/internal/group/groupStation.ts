@@ -38,5 +38,8 @@ export function groupStation(
       reason: "the member has no slot in this group's formation",
       fix: "give a group member and a formation with its slot",
     });
-  return { success: true, value: humanEnsembleStation(ensemble, member, formation, end) };
+  return {
+    success: true,
+    value: humanEnsembleStation(ensemble, member, formation, end),
+  };
 }

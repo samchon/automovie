@@ -32,7 +32,9 @@ export function buildGeometry(
   geometry: IAutoMovieGeometry,
 ): IAutoMovieResult<THREE.BufferGeometry, IAutoMovieGeometryError, THREE.BufferGeometry | null> {
   const atlas: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> | undefined =
-    geometry.type === "bicubic-atlas" ? AutoMovieEngineGeometry.realizeBicubicAtlas64(geometry) : undefined;
+    geometry.type === "bicubic-atlas"
+      ? AutoMovieEngineGeometry.realizeBicubicAtlas64(geometry)
+      : undefined;
   if (atlas !== undefined && !atlas.success && atlas.value === null)
     return { ...atlas, value: null };
   const built: THREE.BufferGeometry = constructOwnedSceneResources(
@@ -145,5 +147,7 @@ export function buildGeometry(
       return geo;
     },
   );
-  return atlas === undefined ? { success: true, value: built } : { ...atlas, value: built };
+  return atlas === undefined
+    ? { success: true, value: built }
+    : { ...atlas, value: built };
 }

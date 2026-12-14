@@ -14,5 +14,8 @@ export function measureBaseClimb(
   const prepared = prepareBaseClimbCourse(context, props, 0);
   if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
   const plan = prepared.value!;
-  return { ...prepared, value: { duration: plan.end, moves: readBaseClimbArrivals(plan).length } };
+  return {
+    ...prepared,
+    value: { duration: plan.end, moves: readBaseClimbArrivals(plan).length },
+  };
 }

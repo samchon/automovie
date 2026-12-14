@@ -2,6 +2,7 @@ import type {
   IAutoMovieCamera,
   IAutoMovieCameraClearanceReport,
   IAutoMovieClip,
+  IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieFontSource,
   IAutoMovieScene,
@@ -9,7 +10,6 @@ import type {
   IAutoMovieShotCoverage,
   IAutoMovieShotPerformance,
   IAutoMovieSkeleton,
-  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { AutoMovieEngineTypography } from "../../typography/AutoMovieEngineTypography";

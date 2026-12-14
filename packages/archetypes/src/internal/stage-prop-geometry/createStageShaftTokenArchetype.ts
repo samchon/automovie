@@ -4,12 +4,12 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeStageShaftToken } from "../../weapons/AutoMovieArchetypeStageShaftToken";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { PROJECTILE_STEEL_OVER_ASH } from "./PROJECTILE_STEEL_OVER_ASH";
+import { STAGE_SHAFT_TOKEN_KINDS } from "./STAGE_SHAFT_TOKEN_KINDS";
 import { STAGE_SHAFT_TOKEN_PINCH } from "./STAGE_SHAFT_TOKEN_PINCH";
 import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
 import { projectileFlight } from "./projectileFlight";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { STAGE_SHAFT_TOKEN_KINDS } from "./STAGE_SHAFT_TOKEN_KINDS";
 
 /** Slender shaft stage token. */
 export function createStageShaftTokenArchetype(

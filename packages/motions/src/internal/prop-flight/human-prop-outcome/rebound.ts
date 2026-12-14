@@ -7,8 +7,8 @@ import type {
   IAutoMovieProjectileContinue,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * What a contact that embeds nothing does, by the body's data.

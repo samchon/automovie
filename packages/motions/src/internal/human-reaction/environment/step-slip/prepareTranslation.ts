@@ -4,14 +4,18 @@ import {
   AutoMovieEnginePhysicalProp,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import { ZERO } from "../../../reference-frames/ZERO";
 import type { ISlideTranslation } from "./ISlideTranslation";
-import { readSlipKernel } from "./readSlipKernel";
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import { prepareParabolas } from "./prepareParabolas";
 import { prepareTransverseCurve } from "./prepareTransverseCurve";
+import { readSlipKernel } from "./readSlipKernel";
 import { velocityRefusal } from "./velocityRefusal";
 
 /** Carry the Engine's moving positions and tangents into a world root curve. */
@@ -30,14 +34,23 @@ export function prepareTranslation(
         duration,
         friction,
         velocity: ZERO,
-      }), offset, root);
-    if (!slide.success) return slide;
-    return { ...slide, value: prepareParabolas(
+      }),
+      offset,
       root,
-      duration,
-      ZERO,
-      AutoMovieEngineVector3.subtract(slide.value(duration), foothold.position),
-    ) };
+    );
+    if (!slide.success) return slide;
+    return {
+      ...slide,
+      value: prepareParabolas(
+        root,
+        duration,
+        ZERO,
+        AutoMovieEngineVector3.subtract(
+          slide.value(duration),
+          foothold.position,
+        ),
+      ),
+    };
   }
 
   const { normal }: AutoMovieEngineMotionFoothold.IFoothold = foothold;
@@ -94,30 +107,47 @@ export function prepareTranslation(
       },
       start: 0,
       end: duration,
-    }), offset, root);
+    }),
+    offset,
+    root,
+  );
   if (!slide.success) return slide;
   const plan: AutoMovieEnginePhysicalProp.ISlidePlan = slide.value;
   if (plan.rest < Infinity)
     return withContactWarnings(velocityRefusal(entered, "the Engine's slide comes to permanent rest on this plane", offset + plan.rest, root), slide);
   if (plan.interval !== undefined) {
     const curve: ReturnType<typeof prepareTransverseCurve> = withContactWarnings(
-      prepareTransverseCurve(plan.interval, root, duration, entered, tangent, world, offset), slide,
+      prepareTransverseCurve(
+        plan.interval,
+        root,
+        duration,
+        entered,
+        tangent,
+        world,
+        offset,
+      ),
+      slide,
     );
-    return curve.success ? { ...curve, value: { position: curve.value } } : curve;
+    return curve.success
+      ? { ...curve, value: { position: curve.value } }
+      : curve;
   }
   const delta: IAutoMovieVector3 = displacement(duration);
-  return { ...slide, value: prepareParabolas(
-    root,
-    duration,
-    world(acrossRate, gradeRate),
-    delta,
-    plan.turn === undefined
-      ? undefined
-      : {
-          time: plan.turn,
-          delta: plan.turn === duration ? delta : displacement(plan.turn),
-        },
-  ) };
+  return {
+    ...slide,
+    value: prepareParabolas(
+      root,
+      duration,
+      world(acrossRate, gradeRate),
+      delta,
+      plan.turn === undefined
+        ? undefined
+        : {
+            time: plan.turn,
+            delta: plan.turn === duration ? delta : displacement(plan.turn),
+          },
+    ),
+  };
 
   function displacement(time: number): IAutoMovieVector3 {
     const point: IAutoMovieVector3 = plan.at(time).transform.position;

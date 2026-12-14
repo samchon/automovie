@@ -107,7 +107,11 @@ export function observeRecoveryOrderedCuts(
   function refuse(
     errors: readonly IAutoMovieRecoveryError[],
   ): IAutoMovieResult.IFailure<IAutoMovieRecoveryOrderedCuts | null, IAutoMovieRecoveryError> {
-    return { success: false, value: value.sections.length === 0 ? null : value, errors };
+    return {
+      success: false,
+      value: value.sections.length === 0 ? null : value,
+      errors,
+    };
   }
   const seen: Set<number> = new Set();
   for (const saved of input.savedSections) {
@@ -142,7 +146,9 @@ export function observeRecoveryOrderedCuts(
       const source: ReturnType<typeof local> = local(row.sourceTriangleIds);
       if (!source.success) return refuse(source.errors);
       const exact: ReturnType<typeof local> | undefined =
-        row.exactSourceTriangleIds === undefined ? undefined : local(row.exactSourceTriangleIds);
+        row.exactSourceTriangleIds === undefined
+          ? undefined
+          : local(row.exactSourceTriangleIds);
       if (exact?.success === false) return refuse(exact.errors);
       sourceLineage.push({
         ...row,

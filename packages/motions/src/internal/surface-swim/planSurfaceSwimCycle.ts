@@ -119,13 +119,20 @@ export function planSurfaceSwimCycle(
       }),
     ),
   ];
-  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-    base: humanBaseStill(phases.end, entry),
-    clock: phases.clock,
-    primitives,
-  });
-  const warnings: IAutoMovieMotionError[] = [...(clock.warnings ?? []), ...(composed.warnings ?? [])];
-  const notices: Pick<typeof composed, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base: humanBaseStill(phases.end, entry),
+      clock: phases.clock,
+      primitives,
+    },
+  );
+  const warnings: IAutoMovieMotionError[] = [
+    ...(clock.warnings ?? []),
+    ...(composed.warnings ?? []),
+  ];
+  const notices: Pick<typeof composed, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (composed.value === null) return { ...composed, ...notices };
   const visible: NonNullable<typeof composed.value> = composed.value;
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [
@@ -138,7 +145,11 @@ export function planSurfaceSwimCycle(
     ...composed,
     value: {
       ...visible,
-      events: composed.success ? events : events.filter((event: IAutoMovieMotionEvent): boolean => event.time <= visible.end),
+      events: composed.success
+        ? events
+        : events.filter(
+            (event: IAutoMovieMotionEvent): boolean => event.time <= visible.end,
+          ),
       ...(variations.length === 0 ? {} : { variations }),
     },
     ...notices,

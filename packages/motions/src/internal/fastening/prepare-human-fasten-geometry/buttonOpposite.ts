@@ -4,11 +4,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeSphere,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

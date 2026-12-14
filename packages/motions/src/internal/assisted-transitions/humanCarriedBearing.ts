@@ -23,15 +23,22 @@ import { humanCarriedActBearing } from "./humanCarriedActBearing";
 export function humanCarriedBearing(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBearing>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const carried: ReturnType<typeof humanCarriedActBearing> = humanCarriedActBearing(context, HUMAN_CARRIED_CARRIES, HUMAN_CARRIED_TAKE);
+  const carried: ReturnType<typeof humanCarriedActBearing> = humanCarriedActBearing(
+    context,
+    HUMAN_CARRIED_CARRIES,
+    HUMAN_CARRIED_TAKE,
+  );
   if (!carried.success) return carried;
-  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    ...carried.value,
-    interrupts: {
-      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      ...carried.value,
+      interrupts: {
+        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+      },
+      overlay: true,
     },
-    overlay: true,
-  });
+  );
   return carried.warnings === undefined
     ? result
     : { ...result, warnings: [...carried.warnings, ...(result.warnings ?? [])] };

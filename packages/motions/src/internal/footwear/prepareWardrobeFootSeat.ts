@@ -17,7 +17,9 @@ export function prepareWardrobeFootSeat(
     context.entry.supports.find(({ kind }): boolean => kind === "seat");
   if (bearing?.support.kind !== "prop") return { success: true, value: undefined };
   const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
-    context, bearing.support.subject, context.entry.time - context.offset,
+    context,
+    bearing.support.subject,
+    context.entry.time - context.offset,
   );
   if (!bound.success) return bound;
   const chair: IAutoMovieMotionHumanPropReader = bound.value;

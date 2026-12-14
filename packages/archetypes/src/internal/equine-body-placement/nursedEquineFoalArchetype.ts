@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
 import { AutoMovieArchetypeEquineExpression } from "../../animals/AutoMovieArchetypeEquineExpression";
+import { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -173,7 +173,12 @@ export function nursedEquineFoalArchetype<Id extends string, D extends string>(
       ease: EQUINE_FOAL_NURSE.ease,
     }),
   ]);
-  const warnings: IAutoMovieArchetypeError[] = [...(planned.warnings ?? []), ...(layered.warnings ?? [])];
+  const warnings: IAutoMovieArchetypeError[] = [
+    ...(planned.warnings ?? []),
+    ...(layered.warnings ?? []),
+  ];
   const advisory = warnings.length === 0 ? {} : { warnings };
-  return layered.success ? { ...layered, ...advisory } : { ...layered, value: walked, ...advisory };
+  return layered.success
+    ? { ...layered, ...advisory }
+    : { ...layered, value: walked, ...advisory };
 }

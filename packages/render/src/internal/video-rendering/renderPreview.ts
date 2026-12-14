@@ -137,9 +137,14 @@ export async function renderPreview(
     try {
       await encoder?.abort();
     } catch (abort: unknown) {
-      errors.push(videoBackendFailure("cleanup", "$input.streamEncode.abort", abort));
+      errors.push(
+        videoBackendFailure("cleanup", "$input.streamEncode.abort", abort),
+      );
     }
     return { success: false, value: null, errors };
   }
-  return { success: true, value: { frames, args: plan.args, frameRate: plan.frameRate } };
+  return {
+    success: true,
+    value: { frames, args: plan.args, frameRate: plan.frameRate },
+  };
 }

@@ -5,23 +5,23 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieErrorRange,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieErrorRange,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import type { BendLowerWristAt } from "./BendLowerWristAt";
 import { DEEPEST } from "./DEEPEST";
 import { SCAN } from "./SCAN";
 import { prepareBendLowerLower } from "./prepareBendLowerLower";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The least trunk pitch that brings the shoulder within reach of the target

@@ -1,10 +1,10 @@
 import type {
   IAutoMovieIntegrateAirborneRotation,
-  IAutoMovieResult,
-  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieSkeleton,
+  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

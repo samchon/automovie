@@ -32,7 +32,10 @@ export function planEquineJump(
   plan: AutoMovieArchetypeTrajectory.IPlan,
   trial: PrepareEquineJumpTrial,
 ): AutoMovieArchetype.IAdmission<IEquineJumpFlight> {
-  const prepared: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial([], undefined);
+  const prepared: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial(
+    [],
+    undefined,
+  );
   if (!prepared.success) return prepared;
   const warnings: IAutoMovieArchetypeError[] = [...(prepared.warnings ?? [])];
   const first: IEquineJumpTrial = prepared.value;
@@ -94,5 +97,9 @@ export function planEquineJump(
     });
     return { ...refusal, warnings };
   }
-  return { success: true, value: best.flight, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: best.flight,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

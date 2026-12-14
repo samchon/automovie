@@ -19,7 +19,9 @@ export function navigationRouteError(
     severity: "error",
     path: `$input.${end}`,
     value: point,
-    expected: offFloor ? "A point on the prepared mesh" : "A connected walking route",
+    expected: offFloor
+      ? "A point on the prepared mesh"
+      : "A connected walking route",
     reason: offFloor
       ? `The ${name} is off the prepared walking mesh`
       : "The prepared walking mesh cannot connect the start and goal",

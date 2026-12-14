@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieSolidSurface,
   IAutoMovieSolidCycle,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 /** A regular parent cut prepared for one realization, with its chart maps. */

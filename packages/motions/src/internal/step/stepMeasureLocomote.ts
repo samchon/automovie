@@ -7,10 +7,10 @@ import type {
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareStepShuffleLocomotion } from "../locomotion-shuffle/prepareStepShuffleLocomotion";
 import { prepare as prepareStepLocomotionPrepare } from "../step-authoring/prepare-step-locomotion/prepare";
+import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
 import { planHumanWalk } from "../walk-footprints/planHumanWalk";
 import { measureStepped } from "./measureStepped";
-import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 
 /**
  * Read a locomotion's seconds and footfalls for this body.

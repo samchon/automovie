@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanMassSource,
   IAutoMovieHumanNamedSource,
   IAutoMovieHumanSourceDefinition,
@@ -6,18 +7,17 @@ import type {
   IAutoMovieHumanTrunkBuild,
   IAutoMovieHumanTrunkMassPlacement,
   IAutoMovieLoftContract,
-  IAutoMovieGeometryError,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanMassDiagnostics } from "../../body-anatomy/mass-part/humanMassDiagnostics";
 import { humanMassPartDefine } from "../../body-anatomy/mass-part/humanMassPartDefine";
 import { humanBreastConnectionCreate } from "../../chest/breast-connection/humanBreastConnectionCreate";
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanGlutealConnectionCreate } from "../gluteal-connection/humanGlutealConnectionCreate";
 import { humanTrunkMassPlacementOf } from "../trunk-mass-placement/humanTrunkMassPlacementOf";
 import { HUMAN_TRUNK_VIEW_PART_GAP } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_GAP";
-import { humanResultFailure } from "../../result/humanResultFailure";
-import { humanMassDiagnostics } from "../../body-anatomy/mass-part/humanMassDiagnostics";
 import type { IHumanTrunkBuildMass } from "./IHumanTrunkBuildMass";
 import { mirrorHumanTrunkMass } from "./mirrorHumanTrunkMass";
 
@@ -66,7 +66,11 @@ export function humanTrunkBuildMasses(
       > =
         humanTrunkMassPlacementOf(part, own.target, kind === "breast" ? 1 : -1);
       const findings: IAutoMovieLoftContract.IDiagnostic[] =
-        humanMassDiagnostics(`mass.${name}`, "source placement", placementResult);
+        humanMassDiagnostics(
+          `mass.${name}`,
+          "source placement",
+          placementResult,
+        );
       if (!placementResult.success) {
         const failed: IAutoMovieHumanSourceRealization = {
           part: null,
@@ -106,10 +110,14 @@ export function humanTrunkBuildMasses(
               })
             : humanResultFailure(
                 "Gluteal contact requires the identical successful same-leg original",
-                "$input.leg", { side, available: leg !== undefined },
-                "the admitted original for the same leg", "construction",
+                "$input.leg",
+                { side, available: leg !== undefined },
+                "the admitted original for the same leg",
+                "construction",
               );
-      findings.push(...humanMassDiagnostics(`mass.${name}`, "parent contact", connectionResult));
+      findings.push(
+        ...humanMassDiagnostics(`mass.${name}`, "parent contact", connectionResult),
+      );
       if (!connectionResult.success) {
         const failed: IAutoMovieHumanSourceRealization = {
           part: null,

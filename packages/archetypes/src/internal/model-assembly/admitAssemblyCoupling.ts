@@ -51,9 +51,11 @@ export function admitAssemblyCoupling<M extends Readonly<Record<string, AutoMovi
     });
   const value: AutoMovieArchetype.IProps<AutoMovieArchetypeAssembly.Ids<M>, never> = {
     ...props,
-    affordances: props.affordances.map((a: (typeof props.affordances)[number]): (typeof props.affordances)[number] => (a.id === follower
-      ? { ...a, follows }
-      : a)),
+    affordances: props.affordances.map(
+      (a: (typeof props.affordances)[number]): (typeof props.affordances)[number] => (a.id === follower
+        ? { ...a, follows }
+        : a),
+    ),
   };
   return { success: true, value };
 }

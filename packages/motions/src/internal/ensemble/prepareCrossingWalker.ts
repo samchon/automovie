@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ICrossingStretch } from "./ICrossingStretch";
 import type { ICrossingWalker } from "./ICrossingWalker";
 import type { IPrepared as IHumanFormationPrepared } from "./human-formation/IPrepared";
@@ -33,7 +33,9 @@ export function prepareCrossingWalker(
 ): IAutoMovieResult<ICrossingWalker, IAutoMovieMotionError, null> {
   const last: IAutoMovieVector3 = part.via[part.via.length - 1]!;
   if (part.station !== undefined) {
-    const admitted: ReturnType<typeof humanFormationPrepare> = humanFormationPrepare(part.station.formation);
+    const admitted: ReturnType<typeof humanFormationPrepare> = humanFormationPrepare(
+      part.station.formation,
+    );
     if (!admitted.success) return { ...admitted, value: null };
     const prepared: IHumanFormationPrepared = admitted.value;
     const slot: ReturnType<IHumanFormationPrepared["slot"]> = prepared.slot(
@@ -41,7 +43,9 @@ export function prepareCrossingWalker(
     );
     if (!slot.success) return withContactWarnings(slot, admitted);
     const read: typeof slot.value = slot.value;
-    const where: (t: number) => IAutoMovieVector3 = (t: number): IAutoMovieVector3 => read(at + t).at;
+    const where: (t: number) => IAutoMovieVector3 = (t: number): IAutoMovieVector3 => read(
+      at + t,
+    ).at;
     const value: ICrossingWalker = {
       member,
       where,

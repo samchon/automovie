@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieDeliveryContentAudit,
   IAutoMovieCaptureClockError,
+  IAutoMovieDeliveryContentAudit,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -43,7 +43,10 @@ export function readRetainedVideoClock(
       return unusable("invalid-frame", `$input.video.presentation.frames[${index}]`, frame);
     times.set(point.frame, { ticks: point.ticks, timeBase });
   }
-  return { success: true, value: { type: "exact", fileSha256, streamIndex, times } };
+  return {
+    success: true,
+    value: { type: "exact", fileSha256, streamIndex, times },
+  };
 
   function unusable(
     reason: AutoMovieEngineCaptureRecord.IUnusableClock["reason"],
@@ -53,17 +56,21 @@ export function readRetainedVideoClock(
     return {
       success: false,
       value: { type: "unusable", reason },
-      errors: [{
-        domain: "inspection",
-        kind: "capture-record",
-        type: "clock",
-        severity: "error",
-        path,
-        value,
-        expected: "Exact presentation ticks and distinct native frame indices for the decoded stream",
-        reason: reason === "missing" ? "The retained video has no usable presentation clock." : "The retained clock has an invalid or repeated frame.",
-        fix: "Retain the decoder's native frame indices and exact presentation timestamps from the same stream.",
-      }],
+      errors: [
+        {
+          domain: "inspection",
+          kind: "capture-record",
+          type: "clock",
+          severity: "error",
+          path,
+          value,
+          expected: "Exact presentation ticks and distinct native frame indices for the decoded stream",
+          reason: reason === "missing"
+            ? "The retained video has no usable presentation clock."
+            : "The retained clock has an invalid or repeated frame.",
+          fix: "Retain the decoder's native frame indices and exact presentation timestamps from the same stream.",
+        },
+      ],
     };
   }
 }

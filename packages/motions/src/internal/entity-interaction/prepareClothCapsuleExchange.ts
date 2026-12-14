@@ -8,15 +8,15 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
+  IAutoMovieConstraintError,
   IAutoMovieEntity,
   IAutoMovieLinkBody,
-  IAutoMovieConstraintError,
   IAutoMoviePhysicalShape,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyObserver,
   IAutoMovieSoftBodyState,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,13 +24,13 @@ import type { AutoMovieMotionCloth } from "../../entity/AutoMovieMotionCloth";
 import type { IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
 import { hasClothCapsuleClearance } from "./hasClothCapsuleClearance";
+import { prefixPreparedDomainFinding } from "./prefixPreparedDomainFinding";
 import { prepareClothCapsuleAxisClearance } from "./prepareClothCapsuleAxisClearance";
 import { prepareClothCapsuleClearance } from "./prepareClothCapsuleClearance";
 import type { IBoundsAt } from "./prepareClothCapsuleExchange-operations/IBoundsAt";
 import type { IExchange } from "./prepareClothCapsuleExchange-operations/IExchange";
 import type { IExchangeFrame } from "./prepareClothCapsuleExchange-operations/IExchangeFrame";
 import { prepareClothCapsuleRotation } from "./prepareClothCapsuleRotation";
-import { prefixPreparedDomainFinding } from "./prefixPreparedDomainFinding";
 import { validateClothExchangePins } from "./validateClothExchangePins";
 
 /** Integrate the admitted exchange once, retaining only its film-readable states. */
@@ -59,8 +59,16 @@ export function prepareClothCapsuleExchange<Link extends string>(
   function refused(): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     const result: ReturnType<typeof findings.toValidation> = findings.toValidation();
     if (result.success) throw new Error("A refused cloth exchange needs a constraint error");
-    const combined: readonly IAutoMovieConstraintError[] = [...warnings, ...(result.warnings ?? [])];
-    return { success: false, value: null, errors: result.errors, ...(combined.length === 0 ? {} : { warnings: combined }) };
+    const combined: readonly IAutoMovieConstraintError[] = [
+      ...warnings,
+      ...(result.warnings ?? []),
+    ];
+    return {
+      success: false,
+      value: null,
+      errors: result.errors,
+      ...(combined.length === 0 ? {} : { warnings: combined }),
+    };
   }
   const clearTranslation: boolean = props.playback === "clear-translation";
   const clearRotation: boolean = props.playback === "clear-fixed-axis";

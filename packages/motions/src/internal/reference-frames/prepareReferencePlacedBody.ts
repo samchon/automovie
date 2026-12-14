@@ -1,16 +1,16 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
-import { prepareReadHumanCarrier } from "./prepareReadHumanCarrier";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import type { IReferencePlacedBody } from "./IReferencePlacedBody";
+import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
+import { prepareReadHumanCarrier } from "./prepareReadHumanCarrier";
 
 /** Bind the acting posture or named performer's posed body at a delayed second. */
 export function prepareReferencePlacedBody(
@@ -34,19 +34,27 @@ export function prepareReferencePlacedBody(
       context.body,
       props.links,
     );
-    return { success: true, value: {
-      body: context.body,
-      bones: (t: number): IAutoMovieResolvedBones => posed(posture(t)),
-    } };
+    return {
+      success: true,
+      value: {
+        body: context.body,
+        bones: (t: number): IAutoMovieResolvedBones => posed(posture(t)),
+      },
+    };
   }
   const reader: ReturnType<typeof readHumanPerformerBinding> =
     readHumanPerformerBinding({ performer: context.performer }, entity);
   if (!reader.success) return reader;
   const offset: number = context.offset;
   const delay: number = props.delay ?? 0;
-  const bones: (t: number) => IAutoMovieResolvedBones = reader.value.prepareBones(props.links);
-  return { ...reader, value: {
-    body: reader.value.body,
-    bones: (t: number): IAutoMovieResolvedBones => bones(offset + t - delay),
-  } };
+  const bones: (t: number) => IAutoMovieResolvedBones = reader.value.prepareBones(
+    props.links,
+  );
+  return {
+    ...reader,
+    value: {
+      body: reader.value.body,
+      bones: (t: number): IAutoMovieResolvedBones => bones(offset + t - delay),
+    },
+  };
 }

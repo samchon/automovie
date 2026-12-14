@@ -91,10 +91,13 @@ export function fairSolidMesh(
     const a: number | undefined = representative.get(mesh.indices[t]!);
     const b: number | undefined = representative.get(mesh.indices[t + 1]!);
     const c: number | undefined = representative.get(mesh.indices[t + 2]!);
-    if (a === undefined || b === undefined || c === undefined)
-      continue;
+    if (a === undefined || b === undefined || c === undefined) continue;
     if (a === b || b === c || c === a) continue;
-    for (const { p, q } of [{ p: a, q: b }, { p: b, q: c }, { p: c, q: a }]) {
+    for (const { p, q } of [
+      { p: a, q: b },
+      { p: b, q: c },
+      { p: c, q: a },
+    ]) {
       if (!neighbours.has(p)) neighbours.set(p, new Set());
       if (!neighbours.has(q)) neighbours.set(q, new Set());
       neighbours.get(p)!.add(q);
@@ -181,7 +184,9 @@ export function fairSolidMesh(
   // Dense local numbering: the regions' vertices first, then the first ring, then the second.
   const order: number[] = [...free, ...first, ...second];
   const index: Map<number, number> = new Map();
-  order.forEach((v: number, i: number): void => { index.set(v, i); });
+  order.forEach((v: number, i: number): void => {
+    index.set(v, i);
+  });
   const [nFree, nRows, nLocal]: number[] = [free.size, rows.size, local.size];
 
   // The umbrella's rows at the regions and their first ring: each vertex's neighbours along the mesh's edges, all weighted one.

@@ -55,7 +55,10 @@ export function prepareEquineBlend<Id extends string, D extends string>(
   const contacts: readonly Track[] = to.affordances.map(
     (contact: IAutoMovieAffordance, index: number): Track =>
       track(
-        AutoMovieArchetypeFrame.compose(fromPlacement, from.affordances[index]?.frame ?? contact.frame),
+        AutoMovieArchetypeFrame.compose(
+          fromPlacement,
+          from.affordances[index]?.frame ?? contact.frame,
+        ),
         AutoMovieArchetypeFrame.compose(toPlacement, contact.frame),
       ),
   );
@@ -90,16 +93,19 @@ export function prepareEquineBlend<Id extends string, D extends string>(
       return {
         rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
         translation: AutoMovieEngineQuaternion.rotateVector(
-          inverse, AutoMovieEngineVector3.subtract(frame.translation, shifted),
+          inverse,
+          AutoMovieEngineVector3.subtract(frame.translation, shifted),
         ),
         scale: frame.scale,
       };
     }
     return to.reposed(
-      to.parts.map((part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
-        const frame: IAutoMovieTransform | undefined = world[index];
-        return frame ? { ...part, transform: local(frame) } : part;
-      }),
+      to.parts.map(
+        (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
+          const frame: IAutoMovieTransform | undefined = world[index];
+          return frame ? { ...part, transform: local(frame) } : part;
+        },
+      ),
       contacts.map((read: Track): IAutoMovieTransform => local(read(u))),
     );
   }

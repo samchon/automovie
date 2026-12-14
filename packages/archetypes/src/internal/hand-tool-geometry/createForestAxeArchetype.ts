@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeForestAxe } from "../../props/AutoMovieArchetypeForestAxe";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-
 import { buildForestAxe } from "./buildForestAxe";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 

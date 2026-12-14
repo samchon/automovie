@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
@@ -43,7 +44,6 @@ import { prepareTrackHumanArmHolds } from "./prepareTrackHumanArmHolds";
 import { prepareUnseededHumanArmTrajectory } from "./prepareUnseededHumanArmTrajectory";
 import { readHumanArmRestInside } from "./readHumanArmRestInside";
 import { repairHumanArmTrajectory } from "./repairHumanArmTrajectory";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Admit, retime or repair a laid path. With no laid path, fit the constrained
@@ -69,10 +69,17 @@ export function planHumanArmTrajectory(
 ): IAutoMovieResult<IHumanArmTrajectorySolved, IAutoMovieMotionError, null> {
   let warnings: readonly IAutoMovieMotionError[] | undefined;
   function solved(value: IHumanArmTrajectorySolved): IAutoMovieResult.ISuccess<IHumanArmTrajectorySolved, IAutoMovieMotionError> {
-    return warnings === undefined ? { success: true, value } : { success: true, value, warnings };
+    return warnings === undefined
+      ? { success: true, value }
+      : { success: true, value, warnings };
   }
   function refused(error: IAutoMovieMotionError): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return { success: false, value: null, errors: [error], ...(warnings === undefined ? {} : { warnings }) };
+    return {
+      success: false,
+      value: null,
+      errors: [error],
+      ...(warnings === undefined ? {} : { warnings }),
+    };
   }
   // Reuse the geometric stations of the laid path. Where a laid path is
   // unavailable, allow a refinement between each pair of authored knots.
@@ -137,7 +144,12 @@ export function planHumanArmTrajectory(
   const fine: IHumanArmTrajectoryModelContext = trajectory.read.context;
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
     trajectory.read.evaluate;
-  const whole: IHumanArmTrajectoryStretchGrid = { reading, contextOf, grid, fine };
+  const whole: IHumanArmTrajectoryStretchGrid = {
+    reading,
+    contextOf,
+    grid,
+    fine,
+  };
   if (trajectory.read.evaluation === undefined)
     trajectory = {
       ...trajectory,
@@ -165,9 +177,17 @@ export function planHumanArmTrajectory(
     const rates: IHumanArmTrajectoryKnotRates =
       prepareBoundedHumanArmKnotRates(knotted.context)(x);
     const played: IHumanArmTrajectoryReading =
-      prepareReadHumanArmTrajectoryAdmission(knotted.context, fine.times, evaluate)(x, rates);
+      prepareReadHumanArmTrajectoryAdmission(knotted.context, fine.times, evaluate)(
+        x,
+        rates,
+      );
     const candidate: IHumanArmTrajectoryStretchSolution = {
-      ...knotted, x, rates, evaluation: played.evaluation, penalty, played,
+      ...knotted,
+      x,
+      rates,
+      evaluation: played.evaluation,
+      penalty,
+      played,
     };
     return isHumanArmTrajectoryStretchAdmitted(candidate)
       ? readHumanArmTrajectoryStretchPlayback(candidate)
@@ -210,7 +230,10 @@ export function planHumanArmTrajectory(
       span * factor,
       prepareHumanArmContinuousDuration(fine, bounded)(x),
     );
-    return paceRefusal(retimed === undefined ? uniform : Math.min(uniform, retimed), x);
+    return paceRefusal(
+      retimed === undefined ? uniform : Math.min(uniform, retimed),
+      x,
+    );
   }
 
   const laidTrajectory: IAdmittedHumanArmTrajectory = trajectory;
@@ -251,10 +274,14 @@ export function planHumanArmTrajectory(
         ))
     ) {
       const smoothed: IHumanArmTrajectoryReading | undefined =
-        repairHumanArmTrajectory(fine, {
-          ...laidTrajectory,
-          read: { ...laidTrajectory.read, ...path },
-        }, true).reading;
+        repairHumanArmTrajectory(
+          fine,
+          {
+            ...laidTrajectory,
+            read: { ...laidTrajectory.read, ...path },
+          },
+          true,
+        ).reading;
       if (smoothed !== undefined) return solved(solvedAt(smoothed.x));
     }
     if (!retimed.success) return slower(path);
@@ -345,7 +372,9 @@ export function planHumanArmTrajectory(
   // Tracking can shift defects outside the initial neighbourhood. Repair
   // only when the current path still fails placement.
   const repaired: ReturnType<typeof repairHumanArmTrajectory> =
-    keyed === undefined ? repairHumanArmTrajectory(fine, trajectory) : { reading: keyed };
+    keyed === undefined
+      ? repairHumanArmTrajectory(fine, trajectory)
+      : { reading: keyed };
   const clear: IHumanArmTrajectoryReading | undefined = repaired.reading;
   if (clear !== undefined) {
     const timed: ReturnType<typeof retime> = retime(clear);

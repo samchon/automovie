@@ -3,15 +3,15 @@ import type { IAutoMovieMotionHumanAthletics } from "./IAutoMovieMotionHumanAthl
 import type { IAutoMovieMotionHumanBallSport } from "./IAutoMovieMotionHumanBallSport";
 import type { IAutoMovieMotionHumanBallet } from "./IAutoMovieMotionHumanBallet";
 import type { IAutoMovieMotionHumanBaseball } from "./IAutoMovieMotionHumanBaseball";
-import type { IAutoMovieMotionHumanChestTrap } from "./IAutoMovieMotionHumanChestTrap";
 import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
+import type { IAutoMovieMotionHumanChestTrap } from "./IAutoMovieMotionHumanChestTrap";
 import type { IAutoMovieMotionHumanCrouch } from "./IAutoMovieMotionHumanCrouch";
 import type { IAutoMovieMotionHumanDance } from "./IAutoMovieMotionHumanDance";
 import type { IAutoMovieMotionHumanExercise } from "./IAutoMovieMotionHumanExercise";
 import type { IAutoMovieMotionHumanGroupDance } from "./IAutoMovieMotionHumanGroupDance";
 import type { IAutoMovieMotionHumanGymnastics } from "./IAutoMovieMotionHumanGymnastics";
-import type { IAutoMovieMotionHumanHeader } from "./IAutoMovieMotionHumanHeader";
 import type { IAutoMovieMotionHumanHammerTurn } from "./IAutoMovieMotionHumanHammerTurn";
+import type { IAutoMovieMotionHumanHeader } from "./IAutoMovieMotionHumanHeader";
 import type { IAutoMovieMotionHumanKneel } from "./IAutoMovieMotionHumanKneel";
 import type { IAutoMovieMotionHumanLexiconSurfaceParams } from "./IAutoMovieMotionHumanLexiconSurfaceParams";
 import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";

@@ -14,26 +14,21 @@ import type {
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieRigidTransform,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanMaterialContactBody } from "../material-contact/geometry/prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
-import { UP } from "../reference-frames/UP";
-import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import type { IWornInstrumentVoice } from "./IWornInstrumentVoice";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-
-interface ISupportedInstrument {
-  mounting: IWornInstrumentVoice;
-  contact: IAutoMovieMotionHumanPreparedContact;
-}
+import { UP } from "../reference-frames/UP";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
+import type { IWornInstrumentVoice } from "./IWornInstrumentVoice";
 
 /** Admit the displayed attachment and its real material contacts before playing. */
 export function prepareSupportedInstrument(
@@ -44,10 +39,16 @@ export function prepareSupportedInstrument(
   const left: boolean = support.side === "left";
   const bone: AutoMovieHumanoidBone = support.type === "strap"
     ? "chest"
-    : left ? "leftUpperLeg" : "rightUpperLeg";
+    : left
+      ? "leftUpperLeg"
+      : "rightUpperLeg";
   const region: AutoMovieHumanoidRegion = support.type === "strap"
-    ? left ? "shoulderLeft" : "shoulderRight"
-    : left ? "thighFrontLeft" : "thighFrontRight";
+    ? left
+      ? "shoulderLeft"
+      : "shoulderRight"
+    : left
+      ? "thighFrontLeft"
+      : "thighFrontRight";
   const film: number = context.offset;
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
   function refuse(
@@ -56,10 +57,22 @@ export function prepareSupportedInstrument(
     reason: string,
     fix: string,
   ): ReturnType<typeof refuseHumanMotion> {
-    return refuseHumanMotion({ performer: context.subject, kind: "affordance", axis, value, reason, fix }, film);
+    return refuseHumanMotion(
+      {
+        performer: context.subject,
+        kind: "affordance",
+        axis,
+        value,
+        reason,
+        fix,
+      },
+      film,
+    );
   }
   function exactWear(reader: IAutoMovieMotionHumanPropReader): ReturnType<typeof refuse> | undefined {
-    const wear: ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["wearerAt"]>> = reader.wearerAt === undefined ? reader.prop.worn : reader.wearerAt(film);
+    const wear: ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["wearerAt"]>> = reader.wearerAt === undefined
+      ? reader.prop.worn
+      : reader.wearerAt(film);
     if (wear?.subject !== context.subject || wear.bone !== bone)
       return refuse("support", reader.prop.subject, `the prop must ride the player's ${bone}`, "attach the model to the declared supporting bone before playing");
     return undefined;
@@ -72,12 +85,19 @@ export function prepareSupportedInstrument(
   const anchor: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
     prepareHumanFrame(context, { type: "link", link: bone })().at(0);
   if (!anchor.success) return anchor;
-  const offset: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(anchor.value)(origin);
+  const offset: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(anchor.value)(
+    origin,
+  );
   let bearing: IAutoMovieMotionHumanPropReader = instrument;
-  const bearingSite: string = support.type === "lap" ? support.site : support.shoulder;
+  const bearingSite: string = support.type === "lap"
+    ? support.site
+    : support.shoulder;
   let bearingFrame: IAutoMovieRigidTransform = origin;
   if (support.type === "strap") {
-    const strap: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, support.strap);
+    const strap: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+      context,
+      support.strap,
+    );
     if (strap === undefined)
       return withContactWarnings(refuse("support.strap", support.strap, "the player has no such strap", "name a strap worn by the player"), anchor);
     bearing = strap;
@@ -90,53 +110,99 @@ export function prepareSupportedInstrument(
     for (const [index, joint] of support.anchors.entries()) {
       const axis: string = `support.anchors[${index}]`;
       function end(reader: IAutoMovieMotionHumanPropReader, frame: IAutoMovieRigidTransform, id: string): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
-        const named: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(({ id: name }: IAutoMovieAffordance): boolean => name === id);
+        const named: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
+          ({ id: name }: IAutoMovieAffordance): boolean => name === id,
+        );
         return named === undefined
-          ? refuse(axis, id, "the connection lacks a modeled attachment point", "name an affordance on the actual strap or instrument")
-          : { success: true, value: AutoMovieEngineRigidTransform.preparePoint(frame)(named.frame.translation) };
+          ? refuse(
+              axis,
+              id,
+              "the connection lacks a modeled attachment point",
+              "name an affordance on the actual strap or instrument",
+            )
+          : {
+              success: true,
+              value: AutoMovieEngineRigidTransform.preparePoint(frame)(
+                named.frame.translation,
+              ),
+            };
       }
-      const from: ReturnType<typeof end> = end(instrument, origin, joint.instrument);
-      const to: ReturnType<typeof end> = end(bearing, bearingFrame, joint.strap);
+      const from: ReturnType<typeof end> = end(
+        instrument,
+        origin,
+        joint.instrument,
+      );
+      const to: ReturnType<typeof end> = end(
+        bearing,
+        bearingFrame,
+        joint.strap,
+      );
       if (!from.success || !to.success)
         return withContactWarnings<ReturnType<typeof prepareSupportedInstrument>>({ success: false, value: null, errors: [
           ...(from.success ? [] : from.errors), ...(to.success ? [] : to.errors),
         ] }, anchor, from, to);
-      const gap: number = AutoMovieEngineVector3.distance(
-        from.value,
-        to.value,
-      );
+      const gap: number = AutoMovieEngineVector3.distance(from.value, to.value);
       if (gap > tolerance)
         return withContactWarnings(refuse(axis, gap, "the actual strap end does not meet the instrument's anchor", "place the modeled ends within the film's site tolerance"), anchor, from, to);
     }
   }
-  const face: ReturnType<ReturnType<typeof prepareHumanMaterialContact>> = prepareHumanMaterialContact(bearing, bearingSite)(film, {
-    frame: bearingFrame, posed: undefined, placed: undefined,
-  });
+  const face: ReturnType<ReturnType<typeof prepareHumanMaterialContact>> = prepareHumanMaterialContact(bearing, bearingSite)(
+    film,
+    {
+      frame: bearingFrame,
+      posed: undefined,
+      placed: undefined,
+    },
+  );
   if (face === undefined)
     return withContactWarnings(refuse("support", bearingSite, "the bearing site has no finite material face", "name a sized face on the guitar rim or shoulder strap"), anchor);
   const resolved: (typeof context.body.surfaces.regions)[typeof region] = context.body.surfaces.regions[region];
   const opening: ReturnType<typeof face.opening> = face.opening();
   if (!opening.success) return withContactWarnings({ ...opening, value: null }, anchor);
   const shown: IAutoMovieRigidTransform = opening.value.frame;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [resolved.bone])(context.entry.pose);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [resolved.bone])(
+    context.entry.pose,
+  );
   const contact: ReturnType<typeof prepareHumanMaterialContactBody> =
-    prepareHumanMaterialContactBody(context.body, [resolved.bone], face.prepareContact());
+    prepareHumanMaterialContactBody(
+      context.body,
+      [resolved.bone],
+      face.prepareContact(),
+    );
   if (!contact.success) return withContactWarnings(contact, anchor, opening);
-  const material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = contact.value(bones, shown);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(shown.rotation, UP);
+  const material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = contact.value(
+    bones,
+    shown,
+  );
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    shown.rotation,
+    UP,
+  );
   if (material === undefined || Math.abs(material.clearance) > tolerance || normal.y >= 0)
     return withContactWarnings(refuse("support", material?.clearance ?? bearingSite, "the bearing face must meet the upper exterior of the player without a gap or penetration", "align the actual rim or strap face against the player's supporting surface"), anchor, opening, contact);
-  return withContactWarnings({ ...contact, value: {
-    mounting: { bone, offset },
-    contact: {
-      part: support.type === "lap" ? `${support.side}UpperLeg` : "chest",
-      region,
-      kind: "bear",
-      support: face.support,
-      start: 0,
-      end: 1,
-      load: 0,
-      material,
+  return withContactWarnings(
+    {
+      ...contact,
+      value: {
+        mounting: { bone, offset },
+        contact: {
+          part: support.type === "lap" ? `${support.side}UpperLeg` : "chest",
+          region,
+          kind: "bear",
+          support: face.support,
+          start: 0,
+          end: 1,
+          load: 0,
+          material,
+        },
+      },
     },
-  } }, anchor, opening);
+    anchor,
+    opening,
+  );
+}
+
+interface ISupportedInstrument {
+  mounting: IWornInstrumentVoice;
+  contact: IAutoMovieMotionHumanPreparedContact;
 }

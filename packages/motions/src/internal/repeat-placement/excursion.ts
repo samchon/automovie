@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanRepeatTrace,
@@ -9,12 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { humanStrokeFramed } from "./humanStrokeFramed";
 import { humanStrokeNeeded } from "./humanStrokeNeeded";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The one-way distance a stroke's effector travels, metres.
@@ -30,7 +30,9 @@ export function excursion(
   function at(target: IAutoMovieMotionFrameTarget): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     const placed: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
       prepareHumanFrame(context, target)().at(0);
-    return placed.success ? { ...placed, value: placed.value.position } : placed;
+    return placed.success
+      ? { ...placed, value: placed.value.position }
+      : placed;
   }
   switch (stroke.type) {
     case "between": {
@@ -38,16 +40,29 @@ export function excursion(
       if (!from.success) return from;
       const to: ReturnType<typeof at> = at(stroke.to.target);
       if (!to.success) return withContactWarnings(to, from);
-      return withContactWarnings({ ...to, value: AutoMovieEngineVector3.distance(from.value, to.value) }, from);
+      return withContactWarnings(
+        { ...to, value: AutoMovieEngineVector3.distance(from.value, to.value) },
+        from,
+      );
     }
     case "slide":
       return { success: true, value: stroke.travel };
     case "pivot": {
-      const needed: ReturnType<typeof humanStrokeNeeded> = humanStrokeNeeded(effector === undefined ? {} : { effector }, stroke, context);
+      const needed: ReturnType<typeof humanStrokeNeeded> = humanStrokeNeeded(
+        effector === undefined ? {} : { effector },
+        stroke,
+        context,
+      );
       if (!needed.success) return needed;
-      const side: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, needed.value);
+      const side: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(
+        context,
+        needed.value,
+      );
       if (!side.success) return withContactWarnings(side, needed);
-      const target: ReturnType<typeof humanStrokeFramed> = humanStrokeFramed(context, needed.value);
+      const target: ReturnType<typeof humanStrokeFramed> = humanStrokeFramed(
+        context,
+        needed.value,
+      );
       if (!target.success) return withContactWarnings(target, needed, side);
       const point: ReturnType<typeof at> = at(target.value);
       if (!point.success) return withContactWarnings(point, needed, side, target);

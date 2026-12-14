@@ -15,11 +15,11 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 
@@ -31,9 +31,12 @@ export function prepareHumanOverHeadBrace(
   lifted: number,
   bearing: IAutoMovieMotionHumanPreparedPart,
 ): ReturnType<typeof AutoMovieMotionHumanReach.arm<string>> {
-  const phases: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [{ name: "approach", length: lifted, fixed: true, event: false }],
-  });
+  const phases: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [{ name: "approach", length: lifted, fixed: true, event: false }],
+    },
+  );
   if (!phases.success) return phases;
   const held: IAutoMovieMotionHumanPreparedLimb = bearing.tracks.find(
     (track: IAutoMovieMotionHumanPreparedTrack): track is IAutoMovieMotionHumanPreparedLimb =>
@@ -49,29 +52,32 @@ export function prepareHumanOverHeadBrace(
       position: prepareReadPreparedVector(held.position)(lifted),
       rotation: prepareReadPreparedRotation(held.rotation)(lifted),
     });
-  return withContactWarnings(AutoMovieMotionHumanReach.arm(context, {
-    phases: phases.value,
-    side,
-    recourse: [],
-    stages: [
-      {
-        type: "goal",
-        start: "end",
-        touch: true,
-        goal: {
-          effector: { type: "hand", side, surface: "wrist" },
-          target: {
-            type: "world",
-            transform: {
-              position: wrist.position,
-              rotation: AutoMovieEngineQuaternion.multiply(
-                wrist.rotation,
-                socket,
-              ),
+  return withContactWarnings(
+    AutoMovieMotionHumanReach.arm(context, {
+      phases: phases.value,
+      side,
+      recourse: [],
+      stages: [
+        {
+          type: "goal",
+          start: "end",
+          touch: true,
+          goal: {
+            effector: { type: "hand", side, surface: "wrist" },
+            target: {
+              type: "world",
+              transform: {
+                position: wrist.position,
+                rotation: AutoMovieEngineQuaternion.multiply(
+                  wrist.rotation,
+                  socket,
+                ),
+              },
             },
           },
         },
-      },
-    ],
-  }), phases);
+      ],
+    }),
+    phases,
+  );
 }

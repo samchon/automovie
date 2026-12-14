@@ -12,8 +12,7 @@ import { refuseEmptyGroundFit } from "./refuseEmptyGroundFit";
 export function groundFitPlane(
   points: readonly IAutoMovieVector3[],
 ): IAutoMovieMotionGroundFit.IResult<IAutoMovieMotionGroundFit.IPlane> {
-  if (points.length === 0)
-    return refuseEmptyGroundFit("$input");
+  if (points.length === 0) return refuseEmptyGroundFit("$input");
   let cx: number = 0;
   let cy: number = 0;
   let cz: number = 0;

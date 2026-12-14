@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readHumanBeatTimes } from "./readHumanBeatTimes";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanBeatTimes } from "./readHumanBeatTimes";
 
 /**
  * Prepare beat, bar and accent times from a tempo or cue track.
@@ -88,7 +88,9 @@ export function prepareHumanBeatClock(
         return {
           ...refused,
           value: { beats: beats.slice(0, k), bars, accents: accented, spans },
-          errors: found.success ? refused.errors : [...found.errors, ...refused.errors],
+          errors: found.success
+            ? refused.errors
+            : [...found.errors, ...refused.errors],
           ...(found.warnings === undefined ? {} : { warnings: found.warnings }),
         };
       }

@@ -15,10 +15,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { meanArchetypeMassArithmetic } from "../physical-properties/meanArchetypeMassArithmetic";
 import { ownArchetypeRecordKeys } from "../seeded-parameters/ownArchetypeRecordKeys";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /** Combine placed member parts, affordances and physical properties into assembly rest data. */
 export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieArchetypeAssembly.IMember>>>(
@@ -94,7 +94,9 @@ export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieA
       );
 
     // The member at rest, every id prefixed and every frame placed.
-    const posed: ReturnType<typeof member.archetype.articulate> = member.archetype.articulate({});
+    const posed: ReturnType<typeof member.archetype.articulate> = member.archetype.articulate(
+      {},
+    );
     if (!posed.success) return { ...posed, value: null };
     const rest: AutoMovieArchetype = posed.value;
     const memberCells: AutoMovieArchetypeConvexCell.Table = rest.convexCells;
@@ -190,7 +192,11 @@ export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieA
       const travel: number | undefined = member.archetype.state[named.id];
       if (travel !== undefined) state[prefix(named.id)] = travel;
     }
-    return { success: true, value: null, ...(posed.warnings === undefined ? {} : { warnings: posed.warnings }) };
+    return {
+      success: true,
+      value: null,
+      ...(posed.warnings === undefined ? {} : { warnings: posed.warnings }),
+    };
   }
   const warnings: IAutoMovieArchetypeError[] = [];
   for (const key of keys) {

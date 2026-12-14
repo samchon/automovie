@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { prepareHumanPathDeviation } from "../action-preparation/prepareHumanPathDeviation";
 import type { HumanFittedKeyProbe } from "./HumanFittedKeyProbe";
-import type { IHumanPathKey } from "./IHumanPathKey";
 import type { IHumanFittedKeys } from "./IHumanFittedKeys";
+import type { IHumanPathKey } from "./IHumanPathKey";
 import { placeHumanFittedKeys } from "./placeHumanFittedKeys";
 
 /**
@@ -26,7 +30,9 @@ export function placeHumanPathSamples<Key>(
           const pose: IAutoMovieRigidTransform = frame(key);
           const time: number = times[i]!;
           return {
-            type: i === 0 || i === times.length - 1 || stopped.has(time) ? "stop" : "pass",
+            type: i === 0 || i === times.length - 1 || stopped.has(time)
+              ? "stop"
+              : "pass",
             time,
             point: pose.position,
             rotation: pose.rotation,
@@ -40,10 +46,15 @@ export function placeHumanPathSamples<Key>(
         const key: Key = observed.value;
         return {
           ...observed,
-          value: error <= 1 ? error : {
-            error,
-            fit: (): IAutoMovieResult.ISuccess<Key, never> => ({ success: true, value: key }),
-          },
+          value: error <= 1
+            ? error
+            : {
+                error,
+                fit: (): IAutoMovieResult.ISuccess<Key, never> => ({
+                  success: true,
+                  value: key,
+                }),
+              },
         };
       };
     },

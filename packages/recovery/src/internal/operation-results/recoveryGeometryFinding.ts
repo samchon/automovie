@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieRecoveryError } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieRecoveryError,
+} from "@automovie/interface";
 
 /** Attach the original geometry finding to the recovery result. */
 export function recoveryGeometryFinding(source: IAutoMovieGeometryError): IAutoMovieRecoveryError.IGeometry {

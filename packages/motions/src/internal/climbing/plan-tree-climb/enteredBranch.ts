@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { ITreeClimbDeparture } from "./ITreeClimbDeparture";

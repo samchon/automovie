@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 import { BIRD_UNITS } from "./BIRD_UNITS";
 
@@ -105,12 +105,22 @@ export function createBird(
     AutoMovieEngineVector3.create(0, centre, reach),
     { color: PLUMAGE },
   );
-  builder.ball("breast", radius, AutoMovieEngineVector3.create(0, centre, reach), {
-    color: PLUMAGE,
-  });
-  builder.ball("rump", radius, AutoMovieEngineVector3.create(0, centre, -reach), {
-    color: PLUMAGE,
-  });
+  builder.ball(
+    "breast",
+    radius,
+    AutoMovieEngineVector3.create(0, centre, reach),
+    {
+      color: PLUMAGE,
+    },
+  );
+  builder.ball(
+    "rump",
+    radius,
+    AutoMovieEngineVector3.create(0, centre, -reach),
+    {
+      color: PLUMAGE,
+    },
+  );
   builder.rod(
     "neck",
     NECK_RADIUS * length,
@@ -128,7 +138,11 @@ export function createBird(
   );
   builder.box(
     "tail",
-    AutoMovieEngineVector3.create(TAIL_WIDTH * length, thickness, tailRoot - tailTip),
+    AutoMovieEngineVector3.create(
+      TAIL_WIDTH * length,
+      thickness,
+      tailRoot - tailTip,
+    ),
     AutoMovieEngineVector3.create(0, centre, (tailRoot + tailTip) / 2),
     { color: PLUMAGE },
   );
@@ -149,20 +163,10 @@ export function createBird(
       y: hock.y + tibiotarsus * Math.cos(TIBIA_SLOPE),
       z: hock.z + tibiotarsus * Math.sin(TIBIA_SLOPE),
     };
-    builder.rod(
-      `${side}-tibiotarsus`,
-      legRadius,
-      knee,
-      hock,
-      { color: SKIN },
-    );
-    builder.rod(
-      `${side}-tarsometatarsus`,
-      legRadius,
-      hock,
-      foot,
-      { color: SKIN },
-    );
+    builder.rod(`${side}-tibiotarsus`, legRadius, knee, hock, { color: SKIN });
+    builder.rod(`${side}-tarsometatarsus`, legRadius, hock, foot, {
+      color: SKIN,
+    });
     builder.box(
       `${side}-toes`,
       { x: 2 * legRadius, y: legRadius, z: toe },

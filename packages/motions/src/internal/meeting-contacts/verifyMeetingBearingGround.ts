@@ -31,7 +31,9 @@ export function verifyMeetingBearingGround(
     const support = plant?.support;
     const sole: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[socket];
     const bone = bones[AutoMovieEngineBoneIndex[sole.bone]];
-    const point = bone === undefined ? undefined : prepareHumanBoneSurfaceFrame(sole)(bone).position;
+    const point = bone === undefined
+      ? undefined
+      : prepareHumanBoneSurfaceFrame(sole)(bone).position;
     if (support?.kind !== "ground" || point === undefined ||
         Math.abs(point.y - (support.height ?? 0)) > AutoMovieEngineFilmTolerance.SLIP)
       return meetingBearingRefusal("base", axis, part, "the displayed sole needs a continuous ground plant", film, point);

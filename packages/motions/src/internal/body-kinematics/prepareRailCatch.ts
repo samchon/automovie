@@ -29,17 +29,11 @@ import {
 } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { humanHandOf } from "./humanHandOf";
 import { preparePoseBones } from "./preparePoseBones";
-
-type IRailResult = IAutoMovieResult<
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionError,
-  (IAutoMovieMotionHumanPreparedPart & Pick<IAutoMovieMotionHumanPrepared, "end">) | null
->;
 
 /**
  * Brake about one stationary rail without moving the displayed grip point.
@@ -165,8 +159,13 @@ export function prepareRailCatch<Instant extends string>(
       rate: Math.abs(rate),
     },
   );
-  const warnings: IAutoMovieMotionError[] = [...(placed.warnings ?? []), ...(braked.warnings ?? []).map(locate)];
-  const notices: Pick<IRailResult, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const warnings: IAutoMovieMotionError[] = [
+    ...(placed.warnings ?? []),
+    ...(braked.warnings ?? []).map(locate),
+  ];
+  const notices: Pick<IRailResult, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (!braked.success)
     return withDrift({ success: false, value: null, errors: braked.errors.map(locate), ...notices });
   const profile: IAutoMovieMotionProfile.IPlan = braked.value;
@@ -176,15 +175,20 @@ export function prepareRailCatch<Instant extends string>(
   const terminal: IAutoMovieMotionHumanPosture = turned(travel);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
     end,
-    events: [{ name: "catch", time: start }, { name: "stopped", time: stop }],
-    contacts: [{
-      part: humanHandOf(effector.side),
-      region,
-      kind: "grip",
-      start: start / end,
-      end: 1,
-      support: { kind: "prop", subject: target.entity, point: target.site },
-    }],
+    events: [
+      { name: "catch", time: start },
+      { name: "stopped", time: stop },
+    ],
+    contacts: [
+      {
+        part: humanHandOf(effector.side),
+        region,
+        kind: "grip",
+        start: start / end,
+        end: 1,
+        support: { kind: "prop", subject: target.entity, point: target.site },
+      },
+    ],
     hands: ["left", "right"],
     base: { kind: "hanging" },
     posture(t): IAutoMovieMotionHumanPosture {
@@ -197,16 +201,21 @@ export function prepareRailCatch<Instant extends string>(
   return { success: true, value, ...notices };
 
   function locate(source: IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>): IAutoMovieMotionError {
-    return toHumanMotionError({
-      kind: "parameter",
-      performer: context.subject,
-      axis: source.cause === "window" ? "catch.end" : "catch.velocity",
-      value: source.value,
-      feasible: source.feasible,
-      reason: source.reason,
-      fix: source.fix,
-      source,
-    }, context.offset + start, root, source.severity);
+    return toHumanMotionError(
+      {
+        kind: "parameter",
+        performer: context.subject,
+        axis: source.cause === "window" ? "catch.end" : "catch.velocity",
+        value: source.value,
+        feasible: source.feasible,
+        reason: source.reason,
+        fix: source.fix,
+        source,
+      },
+      context.offset + start,
+      root,
+      source.severity,
+    );
   }
 
   function turned(degrees: number): IAutoMovieMotionHumanPosture {
@@ -214,13 +223,21 @@ export function prepareRailCatch<Instant extends string>(
   }
 
   function drifting(time: number): IAutoMovieMotionHumanPosture {
-    return { ...pose, root: AutoMovieEngineVector3.addScaled(pose.root, velocity, time) };
+    return {
+      ...pose,
+      root: AutoMovieEngineVector3.addScaled(pose.root, velocity, time),
+    };
   }
 
   function withDrift(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IRailResult {
     if (start === 0) return failure;
     const drift: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
-      end: start, events: [], contacts: [], hands: ["left", "right"], base: entry.base, posture: drifting,
+      end: start,
+      events: [],
+      contacts: [],
+      hands: ["left", "right"],
+      base: entry.base,
+      posture: drifting,
     });
     return { ...failure, value: { ...drift, end: start } };
   }
@@ -235,3 +252,9 @@ export function prepareRailCatch<Instant extends string>(
     }], start, drifting(start).root));
   }
 }
+
+type IRailResult = IAutoMovieResult<
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionError,
+  (IAutoMovieMotionHumanPreparedPart & Pick<IAutoMovieMotionHumanPrepared, "end">) | null
+>;

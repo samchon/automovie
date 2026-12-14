@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,9 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Resolve the chosen bar point in affordance-local metres. */
 export function alongGrip<Instant extends string>(
@@ -38,14 +38,20 @@ export function alongGrip<Instant extends string>(
   if (along !== "nearest") {
     if (along >= 0 && along <= 1)
       return { success: true, value: (along - 0.5) * length };
-    return humanValidationFailure(context, [{
-      kind: "parameter",
-      axis: "along",
-      value: along,
-      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-      reason: "the share along the bar must be between its two ends",
-      fix: "give a share from 0 to 1",
-    }], start);
+    return humanValidationFailure(
+      context,
+      [
+        {
+          kind: "parameter",
+          axis: "along",
+          value: along,
+          feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
+          reason: "the share along the bar must be between its two ends",
+          fix: "give a share from 0 to 1",
+        },
+      ],
+      start,
+    );
   }
   const beneath: IAutoMovieMotionHumanActionContext =
     props.beneath === undefined

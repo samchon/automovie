@@ -14,7 +14,15 @@ export function flutter<Link extends string>(
   const fall: ReturnType<typeof AutoMovieEnginePhysicalProp.flutter> =
     AutoMovieEnginePhysicalProp.flutter(props.motion);
   const { entity, motion } = props;
-  return bindPropResult(entity, "flutter", fall, motion.start, {
-    filmTime: motion.start, point: motion.from.position,
-  }, motion.from);
+  return bindPropResult(
+    entity,
+    "flutter",
+    fall,
+    motion.start,
+    {
+      filmTime: motion.start,
+      point: motion.from.position,
+    },
+    motion.from,
+  );
 }

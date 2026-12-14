@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IWaveClock } from "../motion-chain/IWaveClock";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IPeristalticLink } from "./IPeristalticLink";
 import { axialFrame } from "./axialFrame";

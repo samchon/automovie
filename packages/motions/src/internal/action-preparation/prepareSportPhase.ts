@@ -19,7 +19,9 @@ export function prepareSportPhase(
   family: string,
   decisive?: string,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const name: "crossing" | "act" = family === "parkourVault" ? "crossing" : "act";
+  const name: "crossing" | "act" = family === "parkourVault"
+    ? "crossing"
+    : "act";
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<typeof name>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [{ name, length: end, fixed: true, event: false }],
@@ -31,8 +33,13 @@ export function prepareSportPhase(
       base,
       parts: [clock],
     });
-  const cuts: readonly string[] = base.success && name === "act" ? ["stand", "walk", family] : [];
-  const warnings: IAutoMovieMotionError[] = [...(base.warnings ?? []), ...(clock.warnings ?? [])];
+  const cuts: readonly string[] = base.success && name === "act"
+    ? ["stand", "walk", family]
+    : [];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(base.warnings ?? []),
+    ...(clock.warnings ?? []),
+  ];
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family,
     phases: { ...clock.value, events: (): IAutoMovieMotionEvent[] => [] },

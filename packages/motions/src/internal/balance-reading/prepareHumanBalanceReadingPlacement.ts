@@ -44,7 +44,9 @@ export function prepareHumanBalanceReadingPlacement(
         )
       : mass.place;
   return (posture: IAutoMovieMotionHumanPosture): IHumanBalanceReadingPlaced => {
-    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve(posture);
+    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve(
+      posture,
+    );
     const bones: IAutoMovieResolvedBones = read(solved.pose);
     const feet: ReturnType<ReturnType<typeof prepareReadHumanFoot>> =
       readFoot(bones);

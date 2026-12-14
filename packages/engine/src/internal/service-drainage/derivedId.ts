@@ -14,7 +14,9 @@ export function derivedId(
   kind: "source" | "drain",
 ): IAutoMovieResult<string, IAutoMovieConstraintError, null> {
   const id: string = `${zone}/${port}`;
-  const collection: "sources" | "drains" = kind === "source" ? "sources" : "drains";
+  const collection: "sources" | "drains" = kind === "source"
+    ? "sources"
+    : "drains";
   const conflict: number = domain[collection].findIndex(
     (entry: IAutoMovieFluidSource | IAutoMovieFluidDrain): boolean => entry.id === id,
   );

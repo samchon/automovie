@@ -34,22 +34,40 @@ export function interceptPrepareSingle(
   const { partner, ball, hand, intercept, anticipation, recovery }: IAutoMovieMotionHumanIntercept.ISingle = props;
   const carried: boolean = context.carrier !== undefined;
   if (!carried) {
-    const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+    const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+      context,
+      ["standing"],
+    );
     if (!standing.success) return standing;
-    const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+    const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+      context,
+    );
     if (!planted.success) return planted;
   }
-  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side: hand, axis: "hand" });
+  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side: hand, axis: "hand" },
+  );
   if (!free.success) return free;
-  const positive: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("intercept", intercept, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const positive: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "intercept",
+    intercept,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!positive.success) return positive;
   const anchor: ReturnType<typeof context.action> = context.action(partner);
   if (!anchor.success) return anchor;
   const source: IAutoMovieMotionHumanPlacedAction = anchor.value;
   const launches: readonly IAutoMovieMotionPropLaunch[] =
-    source.motion.launches.filter((launch: IAutoMovieMotionPropLaunch): boolean => launch.prop === ball);
+    source.motion.launches.filter(
+      (launch: IAutoMovieMotionPropLaunch): boolean => launch.prop === ball,
+    );
   const launch: IAutoMovieMotionPropLaunch | undefined = launches[0];
   if (launches.length !== 1 || launch === undefined)
     return withContactWarnings(refuseHumanMotion({
@@ -69,9 +87,16 @@ export function interceptPrepareSingle(
       fix: "keep the release within the source playing's cut",
     }, context.offset), anchor);
   const minimum: number = context.offset - released + anticipation;
-  const placed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("intercept", intercept, {
-    kind: "range", minimum, maximum: null, unit: "s",
-  });
+  const placed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "intercept",
+    intercept,
+    {
+      kind: "range",
+      minimum,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (!placed.success) return withContactWarnings(placed, anchor);
   const prepare: number = intercept - minimum;
   const contact: number = prepare + anticipation;
@@ -97,8 +122,13 @@ export function interceptPrepareSingle(
     ? context
     : AutoMovieMotionHumanAuthoring.over(context, [base]);
   const closure: number = phases.time("contact");
-  const prefix: Omit<IAutoMovieMotionHumanIntercept.IPreparedSingle, "part"> = { phases, base };
-  const meeting: ReturnType<typeof AutoMovieMotionHumanIntercept.solve> = AutoMovieMotionHumanIntercept.solve(supported, {
+  const prefix: Omit<IAutoMovieMotionHumanIntercept.IPreparedSingle, "part"> = {
+    phases,
+    base,
+  };
+  const meeting: ReturnType<typeof AutoMovieMotionHumanIntercept.solve> = AutoMovieMotionHumanIntercept.solve(
+    supported,
+    {
       prop: ball,
       sides: [hand],
       anchor: partner,
@@ -106,17 +136,36 @@ export function interceptPrepareSingle(
       start: Math.max(0, released - context.offset),
       end: closure,
       time: closure,
-    });
+    },
+  );
   if (!meeting.success) return withContactWarnings({ ...meeting, value: prefix }, anchor, clock);
-  const caught: ReturnType<typeof AutoMovieMotionHumanIntercept.take> = AutoMovieMotionHumanIntercept.take(supported, {
+  const caught: ReturnType<typeof AutoMovieMotionHumanIntercept.take> = AutoMovieMotionHumanIntercept.take(
+    supported,
+    {
       phases,
       prop: ball,
       sides: [hand],
       meeting: meeting.value,
       start: "approach",
       time: "contact",
-  });
+    },
+  );
   return caught.success
-    ? withContactWarnings({ ...caught, value: { ...prefix, part: caught.value } }, anchor, clock, meeting)
-    : withContactWarnings({ ...caught, value: caught.value === null ? prefix : { ...prefix, part: caught.value } }, anchor, clock, meeting);
+    ? withContactWarnings(
+        { ...caught, value: { ...prefix, part: caught.value } },
+        anchor,
+        clock,
+        meeting,
+      )
+    : withContactWarnings(
+        {
+          ...caught,
+          value: caught.value === null
+            ? prefix
+            : { ...prefix, part: caught.value },
+        },
+        anchor,
+        clock,
+        meeting,
+      );
 }

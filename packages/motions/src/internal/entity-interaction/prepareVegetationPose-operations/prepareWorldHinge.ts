@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refusePropMotion } from "../prop-motion/refusePropMotion";
 import type { ISelectedHinge } from "./ISelectedHinge";
 import type { IWorldHinge } from "./IWorldHinge";
-import { refusePropMotion } from "../prop-motion/refusePropMotion";
 
 /**
  * Bind a world-space beam and its hinge's transverse bend response.

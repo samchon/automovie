@@ -67,7 +67,10 @@ export function prepareHandstand(
     AutoMovieMotionHumanDefaults.number(context, { key: "handstand.fold" });
   const held: IAutoMovieResult<number, IAutoMovieMotionError, null> =
     admitHumanNumericRange("hold", params.hold, {
-      kind: "range", minimum: 0, maximum: null, unit: "s",
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
     });
   if (!held.success) return held;
   const hold: number = held.value;
@@ -151,7 +154,10 @@ export function prepareHandstand(
   const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
     context,
     phases,
-    AutoMovieMotionHumanBase.support(context, { stances, ends: { kind: "standing" } }),
+    AutoMovieMotionHumanBase.support(context, {
+      stances,
+      ends: { kind: "standing" },
+    }),
     (supported: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanSupportedAction> => {
       return AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
@@ -166,8 +172,10 @@ export function prepareHandstand(
       });
     },
   );
-  return clock.warnings === undefined ? prepared : {
-    ...prepared,
-    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-  };
+  return clock.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

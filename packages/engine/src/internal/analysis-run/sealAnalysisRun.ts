@@ -1,7 +1,7 @@
 import {
   IAutoMovieAnalysisRun,
-  IAutoMovieConstraintViolation,
   IAutoMovieConstraintValidation,
+  IAutoMovieConstraintViolation,
   type IAutoMovieSealAnalysisRun,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";

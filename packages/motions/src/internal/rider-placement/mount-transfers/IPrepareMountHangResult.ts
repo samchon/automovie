@@ -1,4 +1,7 @@
-import type { IAutoMovieResult, IAutoMovieMotionError } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IPrepareMountHangHung } from "./IPrepareMountHangHung";
 

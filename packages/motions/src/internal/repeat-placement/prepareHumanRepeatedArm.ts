@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
@@ -10,24 +11,23 @@ import type {
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanVariation,
   IAutoMoviePose,
-  IAutoMovieRigidTransform,
-  IAutoMovieMotionError,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { placeHumanPathSamples } from "../prepared-tracks/placeHumanPathSamples";
-import { observeStrokeGoal } from "./observeStrokeGoal";
+import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IHumanStrokeStroked } from "./IHumanStrokeStroked";
 import { humanStrokeArm } from "./humanStrokeArm";
 import { humanStrokeSide } from "./humanStrokeSide";
+import { observeStrokeGoal } from "./observeStrokeGoal";
 import { prepareHeld } from "./prepareHeld";
 
 /** Prepare the repeated arm path, preserving its underlying hold and event times. */
@@ -41,7 +41,12 @@ export function prepareHumanRepeatedArm<Instant extends string>(
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedPart | null
 > {
-  const admitted: ReturnType<typeof humanStrokeSide> = humanStrokeSide(context, props.stroke, props.effector, start);
+  const admitted: ReturnType<typeof humanStrokeSide> = humanStrokeSide(
+    context,
+    props.stroke,
+    props.effector,
+    start,
+  );
   if (!admitted.success) return admitted;
   const side: AutoMovieHumanSide = admitted.value;
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
@@ -127,26 +132,30 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     return withContactWarnings({ ...keyed, value: null }, prepared);
   const { times, keys }: NonNullable<typeof keyed.value> = keyed.value!;
   const admittedEnd: number = keyed.success ? end : times.at(-1)!;
-  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-        start,
-        end: admittedEnd,
-        body: context.body,
-        limb,
-        command: "AutoMovieMotionHumanRepeat.of",
-        ...(context.work === undefined ? {} : { work: context.work }),
-        keys: times.map((time: number, index: number): IHumanLimbKey => {
-          const { pose, goal, frame }: ISample = keys[index]!;
-          return {
-            type: index === 0 || index === times.length - 1 || stopped.has(time) ? "stop" : "pass",
-            time,
-            goal: {
-              ...goal,
-              rotation: frame.rotation,
-            },
-            pose: pose(),
-          };
-        }),
-  });
+  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
+      start,
+      end: admittedEnd,
+      body: context.body,
+      limb,
+      command: "AutoMovieMotionHumanRepeat.of",
+      ...(context.work === undefined ? {} : { work: context.work }),
+      keys: times.map((time: number, index: number): IHumanLimbKey => {
+        const { pose, goal, frame }: ISample = keys[index]!;
+        return {
+          type: index === 0 || index === times.length - 1 || stopped.has(time)
+            ? "stop"
+            : "pass",
+          time,
+          goal: {
+            ...goal,
+            rotation: frame.rotation,
+          },
+          pose: pose(),
+        };
+      }),
+    },
+  );
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(prepared.warnings ?? []),
     ...(keyed.warnings ?? []),
@@ -165,7 +174,9 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     tracks: [track.value],
     events: keyed.success
       ? stroked.events
-      : stroked.events.filter(({ time }: IHumanStrokeStroked["events"][number]): boolean => time <= admittedEnd),
+      : stroked.events.filter(
+          ({ time }: IHumanStrokeStroked["events"][number]): boolean => time <= admittedEnd,
+        ),
     defaults: [...stroked.uses, ...uses],
     variations: [...stroked.variations, ...reactions],
   });

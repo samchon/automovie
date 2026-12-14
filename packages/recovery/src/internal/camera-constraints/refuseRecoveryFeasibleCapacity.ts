@@ -1,4 +1,7 @@
-import type { IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Report the resource limit that prevented admission of a feasible camera fit. */
 export function refuseRecoveryFeasibleCapacity(

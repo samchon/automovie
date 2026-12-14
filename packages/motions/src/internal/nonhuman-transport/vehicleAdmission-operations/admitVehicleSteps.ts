@@ -2,7 +2,10 @@ import type {
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError, type VehicleDriveRefusal } from "../refuseVehicleDrive";
+import {
+  refuseVehicleDriveError,
+  type VehicleDriveRefusal,
+} from "../refuseVehicleDrive";
 
 /**
  * A curvature step taken at speed: the steering, fork and lean would jump

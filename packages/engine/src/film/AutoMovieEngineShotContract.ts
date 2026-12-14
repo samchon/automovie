@@ -192,7 +192,9 @@ export namespace AutoMovieEngineShotContract {
           errors: fromViolations("performance", performed.errors),
           ...(warnings.length === 0 ? {} : { warnings }),
         };
-      const motions: IAutoMovieMotion[] = Object.values(performed.value.motions);
+      const motions: IAutoMovieMotion[] = Object.values(
+        performed.value.motions,
+      );
       const source: IAutoMovieShotSourceOutput = {
         eventSamples: structuredClone(program.eventSamples),
         scene: staged.scene,
@@ -240,12 +242,15 @@ export namespace AutoMovieEngineShotContract {
 
       phase = "continuity";
       const replantedNodes: Set<string> = new Set(
-        performed.value.plants.map((entry: IAutoMoviePerformedShot.IPlant) => entry.node),
+        performed.value.plants.map(
+          (entry: IAutoMoviePerformedShot.IPlant) => entry.node,
+        ),
       );
-      const carriedPlants = (props.runtime.plants ?? []).flatMap((entry, index) =>
-        replantedNodes.has(entry.node)
-          ? []
-          : [{ entry, path: `$input.runtime.plants[${index}].node` }],
+      const carriedPlants = (props.runtime.plants ?? []).flatMap(
+        (entry, index) =>
+          replantedNodes.has(entry.node)
+            ? []
+            : [{ entry, path: `$input.runtime.plants[${index}].node` }],
       );
       const continuityProps: IAutoMovieResolveBeatProps = {
         beat: props.shot.contract.beat,
@@ -253,7 +258,10 @@ export namespace AutoMovieEngineShotContract {
         shot: performed.value.shot,
         motions,
         mounts: staged.mounts,
-        plants: [...carriedPlants.map(({ entry }) => entry), ...performed.value.plants],
+        plants: [
+          ...carriedPlants.map(({ entry }) => entry),
+          ...performed.value.plants,
+        ],
       };
       const prepared = prepareBeatSnapshot(continuityProps, "$continuity", [
         ...carriedPlants.map(({ path }) => path),
@@ -263,7 +271,11 @@ export namespace AutoMovieEngineShotContract {
       const sampleContinuity = (
         snapshot: NonNullable<typeof prepared.value>,
       ): IAutoMovieCompiledDefinedShot.IContinuity => ({
-        opening: resumeOpeningSnapshot(snapshot.sample(0), prior, staged.supports),
+        opening: resumeOpeningSnapshot(
+          snapshot.sample(0),
+          prior,
+          staged.supports,
+        ),
         closing: snapshot.sample(continuityProps.shot.duration),
       });
       if (!prepared.success)
@@ -467,9 +479,8 @@ export namespace AutoMovieEngineShotContract {
       cameraMotion: props.compiled.shot.cameraMotion,
       frameFormat: props.frameFormat,
     };
-    const readCamera = prepareRealizeShotCameraOutcome(
-      cameraInput,
-      () => reader.prepareCameraSubjects(cameraInput.requiredSubjects),
+    const readCamera = prepareRealizeShotCameraOutcome(cameraInput, () =>
+      reader.prepareCameraSubjects(cameraInput.requiredSubjects),
     );
     const camera: ICameraOutcome[] = [];
     for (const time of cameraTimes) {
@@ -546,6 +557,11 @@ export namespace AutoMovieEngineShotContract {
     };
     return errors.length === 0
       ? { success: true, value, ...(warnings.length > 0 ? { warnings } : {}) }
-      : { success: false, value, errors, ...(warnings.length > 0 ? { warnings } : {}) };
+      : {
+          success: false,
+          value,
+          errors,
+          ...(warnings.length > 0 ? { warnings } : {}),
+        };
   }
 }

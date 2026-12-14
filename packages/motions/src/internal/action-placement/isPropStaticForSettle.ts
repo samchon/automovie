@@ -67,8 +67,7 @@ function hasPropInteraction(
     const { offset, motion } = segment;
     for (const launch of motion.launches)
       if (launch.prop === subject) return true;
-    for (const drive of motion.drives)
-      if (drive.prop === subject) return true;
+    for (const drive of motion.drives) if (drive.prop === subject) return true;
     for (const contact of motion.contacts) {
       if (
         contact.kind !== "grip" ||

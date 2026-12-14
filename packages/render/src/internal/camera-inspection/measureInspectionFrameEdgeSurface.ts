@@ -1,4 +1,8 @@
-import type { IAutoMovieFrameEdgeError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieFrameEdgeError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 

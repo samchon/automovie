@@ -46,7 +46,10 @@ export function environmentPlacementOverlap(
     leftBasis: left?.bounds.basis ?? null,
     rightBasis: right?.bounds.basis ?? null,
   };
-  const warnings = [...(leftResult.warnings ?? []), ...(rightResult.warnings ?? [])];
+  const warnings = [
+    ...(leftResult.warnings ?? []),
+    ...(rightResult.warnings ?? []),
+  ];
   const findings = warnings.length > 0 ? { warnings } : {};
   return leftResult.success && rightResult.success
     ? { success: true, value, ...findings }

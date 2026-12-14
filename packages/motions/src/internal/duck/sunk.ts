@@ -5,14 +5,14 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
@@ -61,9 +61,7 @@ export function sunk(
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   for (const side of sides) {
     const left: boolean = side === "left";
-    const knee: AutoMovieHumanoidBone = left
-      ? "leftLowerLeg"
-      : "rightLowerLeg";
+    const knee: AutoMovieHumanoidBone = left ? "leftLowerLeg" : "rightLowerLeg";
     const ankle: AutoMovieHumanoidBone = left ? "leftFoot" : "rightFoot";
     const lower: number = left
       ? AutoMovieEngineBoneIndex.leftLowerLeg
@@ -75,14 +73,14 @@ export function sunk(
       context.body,
       [knee, ankle],
     );
-    const leg: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-      ...window,
-      body: context.body,
-      limb: `${side}Leg`,
-      command: "AutoMovieMotionHumanDuck.under",
-      ...(context.work === undefined ? {} : { work: context.work }),
-      keys: keys.map(
-        (key: IKey, i: number): IHumanLimbKey => {
+    const leg: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+      {
+        ...window,
+        body: context.body,
+        limb: `${side}Leg`,
+        command: "AutoMovieMotionHumanDuck.under",
+        ...(context.work === undefined ? {} : { work: context.work }),
+        keys: keys.map((key: IKey, i: number): IHumanLimbKey => {
           const bones: IAutoMovieResolvedBones = posed(poses[i]!);
           const foot: IAutoMovieResolvedBone = bones[end]!;
           return {
@@ -96,14 +94,23 @@ export function sunk(
               reach: "exact",
             },
           };
-        },
-      ),
-    });
+        }),
+      },
+    );
     if (leg.warnings !== undefined) warnings.push(...leg.warnings);
     if (leg.success) tracks.push(leg.value);
     else errors.push(...leg.errors);
   }
   return errors.length === 0
-    ? { success: true, value: tracks, ...(warnings.length === 0 ? {} : { warnings }) }
-    : { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+    ? {
+        success: true,
+        value: tracks,
+        ...(warnings.length === 0 ? {} : { warnings }),
+      }
+    : {
+        success: false,
+        value: null,
+        errors,
+        ...(warnings.length === 0 ? {} : { warnings }),
+      };
 }

@@ -9,18 +9,18 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../../../reference-frames/UP";
 import { ZERO } from "../../../reference-frames/ZERO";
 import { prepareHumanFrame } from "../../../reference-frames/prepareHumanFrame";
-import type { IBoundContact } from "./IBoundContact";
 import type { HeldWristWindow } from "./HeldWristWindow";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import type { IBoundContact } from "./IBoundContact";
 
 /** Record only holds whose relative wrist and target can be kept by a joint curve. */
 export function contactWindow(
@@ -50,7 +50,9 @@ export function contactWindow(
   if (held && target.type === "held") {
     support = { kind: "prop", subject: target.prop, carries: false };
     const placed: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
-      prepareHumanFrame(context, target)((): IAutoMovieMotionHumanPosture => posture).at(start);
+      prepareHumanFrame(context, target)((): IAutoMovieMotionHumanPosture => posture).at(
+        start,
+      );
     if (!placed.success) return placed;
     warnings.push(...(placed.warnings ?? []));
     local = AutoMovieEngineRigidTransform.prepareRelative(placed.value)(contact.frame);
@@ -95,5 +97,7 @@ export function contactWindow(
       clearance: 0,
     },
   };
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

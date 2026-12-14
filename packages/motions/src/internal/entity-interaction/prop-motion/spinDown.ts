@@ -15,6 +15,7 @@ export function spinDown<Link extends string>(
     AutoMovieEnginePhysicalProp.spinDown(props.motion);
   const { entity, motion } = props;
   return bindPropResult(entity, "spinDown", spin, motion.start, {
-    filmTime: motion.start, point: motion.point,
+    filmTime: motion.start,
+    point: motion.point,
   });
 }

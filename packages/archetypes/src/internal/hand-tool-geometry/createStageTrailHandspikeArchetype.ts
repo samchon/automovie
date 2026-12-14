@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageTrailHandspike } from "../../props/AutoMovieArchetypeStageTrailHandspike";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-
 import { buildTrailHandspikeFieldImplement } from "./buildTrailHandspikeFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 

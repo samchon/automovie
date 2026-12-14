@@ -6,32 +6,32 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type { IHumanWindow } from "../action-admission/IHumanWindow";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { carryHumanRootEntryVelocity } from "../prepared-tracks/carryHumanRootEntryVelocity";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { IHumanWindow } from "../action-admission/IHumanWindow";
 
 /**
  * Bring the whole body into a given posture over a window, in a frame that
@@ -42,10 +42,13 @@ export function baseSettle(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISettle<string>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const timing: IAutoMovieResult<IHumanWindow, IAutoMovieMotionError, null> = readHumanValidation(context, () => ({
-    start: props.phases.time(props.start),
-    end: props.phases.time(props.end),
-  }));
+  const timing: IAutoMovieResult<IHumanWindow, IAutoMovieMotionError, null> = readHumanValidation(
+    context,
+    () => ({
+      start: props.phases.time(props.start),
+      end: props.phases.time(props.end),
+    }),
+  );
   if (!timing.success) return timing;
   const { start, end } = timing.value;
   if (end <= start)
@@ -64,13 +67,20 @@ export function baseSettle(
       fix: "name a closing instant later than the opening one",
     }], start, context.entry.posture.root);
   const prepared: IAutoMovieResult<ReturnType<typeof prepare>, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): ReturnType<typeof prepare> => prepare(start, end), start);
+    readHumanValidation(
+      context,
+      (): ReturnType<typeof prepare> => prepare(start, end),
+      start,
+    );
   return prepared.success ? prepared.value : prepared;
 
   function prepare(start: number, end: number): ReturnType<typeof baseSettle> {
     const last: number = props.phases.end;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const frame: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(context, props.frame);
+    const frame: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
+      context,
+      props.frame,
+    );
     const sampled: ReturnType<typeof frame.sample> | undefined =
       start === 0 ? frame.sample(start) : undefined;
     if (sampled?.success === false) return sampled;
@@ -79,7 +89,10 @@ export function baseSettle(
       ? frame.at(start)
       : { success: true, value: opening.transform };
     if (!anchor.success) return anchor;
-    const warnings: IAutoMovieMotionError[] = [...(sampled?.warnings ?? []), ...(anchor.warnings ?? [])];
+    const warnings: IAutoMovieMotionError[] = [
+      ...(sampled?.warnings ?? []),
+      ...(anchor.warnings ?? []),
+    ];
     const reference: IAutoMovieRigidTransform = anchor.value;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       reference.rotation,

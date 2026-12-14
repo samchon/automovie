@@ -48,20 +48,28 @@ export function seatedTransitionsShift(
     seatPhases(context, seatOff, "seatContact", seatContact, seconds);
   if (!clock.success) return withContactWarnings(clock, measured);
   const phases: IAutoMovieMotionHumanPhases<SeatCue<"seatContact">> = clock.value;
-  const shifted: ReturnType<typeof AutoMovieMotionHumanBase.scoot> = AutoMovieMotionHumanBase.scoot(context, {
+  const shifted: ReturnType<typeof AutoMovieMotionHumanBase.scoot> = AutoMovieMotionHumanBase.scoot(
+    context,
+    {
       phases,
       times: { seatOff: "seatOff", seatContact: "seatContact" },
       by,
       ...(side === undefined ? {} : { side }),
-  });
+    },
+  );
   if (!shifted.success) return withContactWarnings(shifted, measured, clock);
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: shifted.value,
-    yields: UPPER_BODY_YIELDS,
-    parts: [],
-    family: "shift",
-    decisive: "seatContact",
-    interrupts: SHIFT_CUTS,
-  }), measured, clock, shifted);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: shifted.value,
+      yields: UPPER_BODY_YIELDS,
+      parts: [],
+      family: "shift",
+      decisive: "seatContact",
+      interrupts: SHIFT_CUTS,
+    }),
+    measured,
+    clock,
+    shifted,
+  );
 }

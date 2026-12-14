@@ -2,11 +2,11 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchEffectorWeights,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -67,7 +67,9 @@ export function prepareHumanTouchEffectorLocal(
       normal: direction("facing", surface.normal),
       forward: direction("along", surface.forward),
     };
-    const notes: Pick<ReturnType<typeof directionOf>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    const notes: Pick<ReturnType<typeof directionOf>, "warnings"> = warnings.length === 0
+      ? {}
+      : { warnings };
     return errors.length === 0
       ? { success: true, value, ...notes }
       : { success: false, value, errors, ...notes };

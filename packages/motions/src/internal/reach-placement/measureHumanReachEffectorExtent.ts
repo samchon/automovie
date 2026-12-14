@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorFoot,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,12 +33,15 @@ export function measureHumanReachEffectorExtent(
       ? effectorAtEntry(context, props)
       : { success: true, value: stood };
     if (!entry.success) return entry;
-    return { ...entry, value: AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        entry.value,
-        handAtEntry(context, props.side).position,
+    return {
+      ...entry,
+      value: AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          entry.value,
+          handAtEntry(context, props.side).position,
+        ),
       ),
-    ) };
+    };
   }
   if (arm)
     return { success: true, value: AutoMovieEngineVector3.length(
@@ -51,7 +54,10 @@ export function measureHumanReachEffectorExtent(
     ) };
   const point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]> =
     effector?.type === "foot" ? (effector.point ?? "sole") : "sole";
-  return { success: true, value: AutoMovieEngineVector3.length(
-    context.body.surfaces.sockets[socketName(point, props.side)].point,
-  ) };
+  return {
+    success: true,
+    value: AutoMovieEngineVector3.length(
+      context.body.surfaces.sockets[socketName(point, props.side)].point,
+    ),
+  };
 }

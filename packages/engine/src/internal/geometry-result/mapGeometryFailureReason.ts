@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Add the containing operation to each finding without losing its evidence. */
 export function mapGeometryFailureReason(
@@ -7,6 +10,9 @@ export function mapGeometryFailureReason(
 ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
   return {
     ...failure,
-    errors: failure.errors.map((error) => ({ ...error, reason: describe(error.reason) })),
+    errors: failure.errors.map((error) => ({
+      ...error,
+      reason: describe(error.reason),
+    })),
   };
 }

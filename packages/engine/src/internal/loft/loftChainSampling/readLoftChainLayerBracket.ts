@@ -13,7 +13,10 @@ export function readLoftChainLayerBracket(
   s: number,
 ): [number, number] {
   const layers: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
-  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, s);
+  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
+    chain,
+    s,
+  );
   if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
 
   // Binary search over the sorted layer stations.

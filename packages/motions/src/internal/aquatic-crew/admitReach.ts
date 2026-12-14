@@ -15,10 +15,10 @@ import { SCULL_CATCH_LEAN as PREPARE_SCULL_STATION_SCULL_CATCH_LEAN } from "../a
 import { SCULL_FINISH_LEAN as PREPARE_SCULL_STATION_SCULL_FINISH_LEAN } from "../aquatic-ensemble/prepare-scull-station/SCULL_FINISH_LEAN";
 import { prepareScullStretcher } from "../aquatic-ensemble/prepare-scull-station/prepareScullStretcher";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { band as sitPlaceBand } from "../vehicle-transfers/sit-place/band";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Check the wrists and sole balls against the seated body's key reach. */
 export function admitReach(

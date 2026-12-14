@@ -3,10 +3,10 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltPopulation,
   IAutoMovieConstraintError,
+  IAutoMovieConstraintValidation,
   IAutoMovieResult,
   IAutoMovieStageSetPiece,
   IAutoMovieSubjectContribution,
-  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";

@@ -7,11 +7,11 @@ import type {
 
 import { STEP as HUMAN_CROWD_STEP } from "../gait-admission/human-crowd/STEP";
 import { half as humanCrowdHalf } from "../gait-admission/human-crowd/half";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { ICrossingWalker } from "./ICrossingWalker";
 import type { IEnsemble as IManoeuvreCrossingsEnsemble } from "./manoeuvre-crossings/IEnsemble";
 import type { IMember as IManoeuvreCrossingsMember } from "./manoeuvre-crossings/IMember";
 import { prepareCrossingWalker } from "./prepareCrossingWalker";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a manoeuvre whose ways cross: each member read on its way at its
@@ -29,7 +29,12 @@ export function manoeuvreCrossings(
   const walkers: ICrossingWalker[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   for (const [i, part] of parts.entries()) {
-    const prepared: ReturnType<typeof prepareCrossingWalker> = prepareCrossingWalker(part, members[i]!, speeds[i]!, at);
+    const prepared: ReturnType<typeof prepareCrossingWalker> = prepareCrossingWalker(
+      part,
+      members[i]!,
+      speeds[i]!,
+      at,
+    );
     warnings.push(...(prepared.warnings ?? []));
     if (!prepared.success) return warnings.length === 0 ? prepared : { ...prepared, warnings };
     walkers.push(prepared.value);
@@ -80,5 +85,9 @@ export function manoeuvreCrossings(
         }
       }
   }
-  return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value: undefined,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

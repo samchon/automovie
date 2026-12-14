@@ -1,6 +1,6 @@
 import {
-  IAutoMovieConstraintViolation,
   IAutoMovieConstraintValidation,
+  IAutoMovieConstraintViolation,
   type IAutoMovieAnalysisSolid,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";

@@ -16,8 +16,14 @@ export function readMotionManner(
   const own: ReturnType<typeof resolveMotionManner> =
     manner === undefined
       ? { success: true, value: MOTION_MANNER_NEUTRAL }
-      : resolveMotionManner(manner, context.random("manner"), context.skill.axes);
+      : resolveMotionManner(
+          manner,
+          context.random("manner"),
+          context.skill.axes,
+        );
   if (!own.success) return own;
   const scale: number = context.tempo ?? 1;
-  return scale === 1 ? own : { ...own, value: { ...own.value, tempo: own.value.tempo * scale } };
+  return scale === 1
+    ? own
+    : { ...own, value: { ...own.value, tempo: own.value.tempo * scale } };
 }

@@ -14,9 +14,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanSiteConstraintsCreate } from "../site-constraints/humanSiteConstraintsCreate";
 import { humanSiteControlsPrepare } from "../site-controls/humanSiteControlsPrepare";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Prepare the named support site through the actual distal cap in the common

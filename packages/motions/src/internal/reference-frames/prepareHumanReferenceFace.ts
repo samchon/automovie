@@ -1,5 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -8,9 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanPreparedMaterialContactSite } from "../material-contact/site/IHumanPreparedMaterialContactSite";
 import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
+import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 
 /** Read a prop's surface in its current frame with a caller-owned outline. */

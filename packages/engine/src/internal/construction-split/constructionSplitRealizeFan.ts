@@ -1,7 +1,4 @@
-import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionNode,
@@ -10,13 +7,14 @@ import type {
   IAutoMovieConstructionSplitCompose,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieConstructionState,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionSplitEdge } from "../../geometry/AutoMovieEngineConstructionSplitEdge";
@@ -26,9 +24,11 @@ import { AutoMovieEngineLoftFrame } from "../../geometry/AutoMovieEngineLoftFram
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
 import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
+import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
 import { readSplitBandCycle } from "../solid-construction/readSplitBandCycle";
 import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle";
 import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
@@ -48,8 +48,11 @@ import { constructionSplitRealizeRailJet } from "./constructionSplitRealizeRailJ
 import { constructionSplitRealizeRailOf } from "./constructionSplitRealizeRailOf";
 import { createConstructionSplitSeam } from "./createConstructionSplitSeam";
 import { fanConstructionSplitBand } from "./fanConstructionSplitBand";
+import {
+  prepareSplitRailVertices,
+  type ISplitRailVertices,
+} from "./prepareSplitRailVertices";
 import { profileKnotFromValley } from "./profileKnotFromValley";
-import { prepareSplitRailVertices, type ISplitRailVertices } from "./prepareSplitRailVertices";
 import { publishChildRail } from "./publishChildRail";
 import { straightConstructionSplitSeam } from "./straightConstructionSplitSeam";
 
@@ -400,8 +403,7 @@ export function constructionSplitRealizeFan(
         n,
       );
       observe(bandResult);
-      if (!bandResult.success)
-        return fail(bandResult, `band ${child.band}: `);
+      if (!bandResult.success) return fail(bandResult, `band ${child.band}: `);
       const band: typeof bandResult.value = bandResult.value;
       // A composed end's band reads its loop from its owners between columns too: the host's ring on an arc, the shared seam on a seam.
       const edgeResult: ReturnType<typeof AutoMovieEngineConstructionSplitEdge.carried> | undefined =
@@ -523,18 +525,35 @@ export function constructionSplitRealizeFan(
       const kept: number | undefined = ring.get(key);
       if (kept !== undefined) return { success: true, value: kept };
       const cached: number | undefined = hostStations.get(phi);
-      const station: ReturnType<typeof hostAt> = cached === undefined ? hostAt(phi) : { success: true, value: cached };
+      const station: ReturnType<typeof hostAt> = cached === undefined
+        ? hostAt(phi)
+        : { success: true, value: cached };
       if (!station.success) return station;
-      const point: ReturnType<typeof nativeHost.jet> = nativeHost.jet(station.value, phi);
+      const point: ReturnType<typeof nativeHost.jet> = nativeHost.jet(
+        station.value,
+        phi,
+      );
       if (!point.success)
         return { ...point, warnings: [...(station.warnings ?? []), ...(point.warnings ?? [])] };
-      const index: number = AutoMovieEngineSolidMeshWrite.vertex(mesh, point.value.p, hostOwner, station.value, phi);
+      const index: number = AutoMovieEngineSolidMeshWrite.vertex(
+        mesh,
+        point.value.p,
+        hostOwner,
+        station.value,
+        phi,
+      );
       ring.set(key, index);
-      return { ...point, value: index, warnings: [...(station.warnings ?? []), ...(point.warnings ?? [])] };
+      return {
+        ...point,
+        value: index,
+        warnings: [...(station.warnings ?? []), ...(point.warnings ?? [])],
+      };
     }
     // The fork an arc ends at is the first column of the arc that starts there.
     const arcs: IArc[] = plan.flatMap((stretches: (IArc | ISeam)[]): IArc[] =>
-      stretches.flatMap((s: IArc | ISeam): IArc[] => s.kind === "arc" ? [s] : []),
+      stretches.flatMap((s: IArc | ISeam): IArc[] =>
+        s.kind === "arc" ? [s] : [],
+      ),
     );
     function forkOf(phi: number): IAutoMovieResult<string, IAutoMovieGeometryError, null> {
       const at: IArc | undefined = arcs.find(
@@ -544,7 +563,10 @@ export function constructionSplitRealizeFan(
           ) < 1e-12,
       );
       return at === undefined
-        ? refuseGeometry("construction", "the fork does not start a fan arc", { path: "seam", value: phi })
+        ? refuseGeometry("construction", "the fork does not start a fan arc", {
+            path: "seam",
+            value: phi,
+          })
         : { success: true, value: at.fork };
     }
     const seamPoints: Map<string, number> = new Map();
@@ -553,7 +575,11 @@ export function constructionSplitRealizeFan(
       const vertices: number[] = [];
       for (const [k, { stretch, j, previous }] of columns[c]!.entries()) {
         if (stretch.kind === "arc") {
-          const point: ReturnType<typeof ringVertex> = ringVertex(stretch.fork, j, child.band.phases[k]!);
+          const point: ReturnType<typeof ringVertex> = ringVertex(
+            stretch.fork,
+            j,
+            child.band.phases[k]!,
+          );
           observe(point);
           if (!point.success) return fail(point, "host skin: ");
           vertices.push(point.value);
@@ -563,7 +589,11 @@ export function constructionSplitRealizeFan(
           const named: ReturnType<typeof forkOf> = forkOf(previous.to);
           observe(named);
           if (!named.success) return fail(named, "fan: ");
-          const point: ReturnType<typeof ringVertex> = ringVertex(named.value, 0, previous.to);
+          const point: ReturnType<typeof ringVertex> = ringVertex(
+            named.value,
+            0,
+            previous.to,
+          );
           observe(point);
           if (!point.success) return fail(point, "host skin: ");
           vertices.push(point.value);
@@ -573,7 +603,9 @@ export function constructionSplitRealizeFan(
         const key: string = stretch.index + ":" + i;
         let vertex: number | undefined = seamPoints.get(key);
         if (vertex === undefined) {
-          const face: IAutoMovieSolidSurface = cut === undefined ? child.band.surface : child.face;
+          const face: IAutoMovieSolidSurface = cut === undefined
+            ? child.band.surface
+            : child.face;
           const phase: number = clock(k);
           const point: ReturnType<typeof face.jet> = face.jet(0, phase);
           observe(point);
@@ -589,7 +621,12 @@ export function constructionSplitRealizeFan(
     }
     const rails: ISplitRailVertices[] = [];
     for (const child of children) {
-      const rail: ReturnType<typeof prepareSplitRailVertices> = prepareSplitRailVertices(mesh, child, child.surface, turn);
+      const rail: ReturnType<typeof prepareSplitRailVertices> = prepareSplitRailVertices(
+        mesh,
+        child,
+        child.surface,
+        turn,
+      );
       observe(rail);
       if (!rail.success) return fail(rail, "child rail: ");
       rails.push(rail.value);

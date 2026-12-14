@@ -10,9 +10,9 @@ import type {
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
 import { phase as sectionPhase } from "../engineLoftSectionNative/phase";
 import { values as viewValues } from "../engineLoftViewRead/values";
+import { withSectionReading } from "../withSectionReading";
 import type { Owner } from "./Owner";
 import type { Weight } from "./Weight";
-import { withSectionReading } from "../withSectionReading";
 import { familyPhase } from "./familyPhase";
 import { nativePhase } from "./nativePhase";
 import { otherPhase } from "./otherPhase";
@@ -53,15 +53,9 @@ export function phase(
   )
     return familyPhase(mixed.basis.field);
   if (w[1] === 0) return nativePhase(mixed, station);
-  const other: ReturnType<typeof otherPhase> = otherPhase(
-    mixed,
-    station,
-  );
+  const other: ReturnType<typeof otherPhase> = otherPhase(mixed, station);
   if (w[0] === 0 || !other.success) return other;
-  const native: ReturnType<typeof nativePhase> = nativePhase(
-    mixed,
-    station,
-  );
+  const native: ReturnType<typeof nativePhase> = nativePhase(mixed, station);
   return withSectionReading(native, (on: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>) =>
     withSectionReading(other, (off: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>) => ({
       success: true,

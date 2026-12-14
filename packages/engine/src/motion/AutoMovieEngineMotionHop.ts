@@ -1,15 +1,15 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { hopPrepare } from "../internal/motion-hop/hopPrepare";
-import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
+import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 
 /** Repeated vertical spring-mass hops with ballistic flight. */
 export namespace AutoMovieEngineMotionHop {

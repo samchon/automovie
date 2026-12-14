@@ -11,8 +11,6 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError, type VehicleDriveRefusal } from "../refuseVehicleDrive";
-
 import type { IVehiclePark } from "../IVehiclePark";
 import type { IVehicleWindow } from "../IVehicleWindow";
 import { findVehicleCrossings } from "../findVehicleCrossings";
@@ -21,6 +19,10 @@ import { mergeVehicleWindows } from "../mergeVehicleWindows";
 import { prepareMonotoneInverse } from "../prepareMonotoneInverse";
 import { prepareVehicleParkOffset } from "../prepareVehicleParkOffset";
 import { readOrderedMonotoneInverses } from "../readOrderedMonotoneInverses";
+import {
+  refuseVehicleDriveError,
+  type VehicleDriveRefusal,
+} from "../refuseVehicleDrive";
 import {
   sampleVehicleRollGrid,
   type IPreparedVehicleRoll,
@@ -228,14 +230,22 @@ export function prepareVehicleChain<Link extends string>(
   // inverse of its speed profile, including authored holds.
   const direct: boolean = rolled.straight && developments.length === 1 && still.length === 0;
   const crankWhen: (value: number) => number = direct
-    ? (value: number): number => value <= atStart ? start : value > whole ? Infinity :
-      trajectory.when((value / 360) * developments[0]!)
+    ? (value: number): number =>
+        value <= atStart
+          ? start
+          : value > whole
+            ? Infinity
+            : trajectory.when((value / 360) * developments[0]!)
     : prepareMonotoneInverse(crank, start, end, atStart, whole);
   const targets: number[] = [];
   for (let k: number = 1; 180 * k <= whole; ++k) targets.push(180 * k);
   const centres: readonly number[] = direct
     ? targets.map(crankWhen)
-    : readOrderedMonotoneInverses(crank, { start, end, atStart, atEnd: whole }, targets);
+    : readOrderedMonotoneInverses(
+        crank,
+        { start, end, atStart, atEnd: whole },
+        targets,
+      );
   centres.forEach((time: number, index: number): void => {
     instants.push({
       name: index % 2 === 1 ? "leftTopDeadCentre" : "rightTopDeadCentre",

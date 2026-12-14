@@ -21,12 +21,12 @@ import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
 import { QUADRUPED_ENTITY_SOLE } from "./QUADRUPED_ENTITY_SOLE";
 import { QuadrupedRecord } from "./QuadrupedRecord";
 import { bodiesQuadrupedEntityArchetype } from "./bodiesQuadrupedEntityArchetype";
-import { rigQuadrupedEntityArchetype } from "./rigQuadrupedEntityArchetype";
 import { haunchesQuadrupedEntityArchetype } from "./haunchesQuadrupedEntityArchetype";
 import { linkQuadrupedEntityBone } from "./linkQuadrupedEntityBone";
 import { localQuadrupedEntityFrame } from "./localQuadrupedEntityFrame";
 import { lowestQuadrupedEntitySole } from "./lowestQuadrupedEntitySole";
 import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
+import { rigQuadrupedEntityArchetype } from "./rigQuadrupedEntityArchetype";
 
 /** Derive an animal's entity. */
 export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension extends string>(

@@ -5,9 +5,9 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
+import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { controls } from "../engineLoftCoefficientSource/controls";
 import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
-import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { readLoftChainLayerBracket } from "../loftChainSampling";
 
 /**
@@ -55,10 +55,7 @@ export function prepare(
               derivative as 0 | 1 | 2,
               quintic,
             )
-          : coefficientWeights(
-              source,
-              derivative as 0 | 1 | 2,
-            ),
+          : coefficientWeights(source, derivative as 0 | 1 | 2),
       ),
   );
   if (!rows.every((row: number[]): boolean => row.length === 2 * chain.order))

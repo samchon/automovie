@@ -73,7 +73,9 @@ export function prepareStepDock<Instant extends string>(
   params: IAutoMovieMotionHumanStep.IDock<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedDock<Instant>, IAutoMovieMotionError, null> {
   const { body, entry, offset }: typeof context = context;
-  const admitted: ReturnType<typeof prepareStepDockAdmit> = prepareStepDockAdmit(params);
+  const admitted: ReturnType<typeof prepareStepDockAdmit> = prepareStepDockAdmit(
+    params,
+  );
   if (!admitted.success) return located(admitted);
   const { cues }: IAutoMovieMotionHumanStep.IDock<Instant> = params;
   const end: number = params.duration;
@@ -381,15 +383,17 @@ export function prepareStepDock<Instant extends string>(
   function located(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {
       ...failure,
-      errors: failure.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
-        ...error,
-        performer: error.performer || context.subject,
-        location: {
-          ...error.location,
-          subject: error.location?.subject ?? context.subject,
-          filmTime: error.location?.filmTime ?? offset,
-        },
-      })),
+      errors: failure.errors.map(
+        (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+          ...error,
+          performer: error.performer || context.subject,
+          location: {
+            ...error.location,
+            subject: error.location?.subject ?? context.subject,
+            filmTime: error.location?.filmTime ?? offset,
+          },
+        }),
+      ),
     };
   }
 

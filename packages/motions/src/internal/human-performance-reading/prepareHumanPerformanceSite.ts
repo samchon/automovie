@@ -12,13 +12,13 @@ import type {
 import {
   findHumanProp,
 } from "../action-placement";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { readStagedHangHold } from "../suspension-exercise/readStagedHangHold";
 import {
   prepareHumanPerformanceProp,
 } from "./prepareHumanPerformanceProp";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A named point of a prop as a world frame at a film second: where the prop

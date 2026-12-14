@@ -30,7 +30,10 @@ export function handShape<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const influence: ReturnType<typeof props.phases.influence> =
     props.end === undefined
-      ? { success: true, value: held(props.phases.time(props.start), props.phases.end) }
+      ? {
+          success: true,
+          value: held(props.phases.time(props.start), props.phases.end),
+        }
       : props.phases.influence({ start: props.start, end: props.end });
   if (!influence.success) return influence;
   const window: IHumanTrackKeys = humanInfluenceKeys(influence.value);

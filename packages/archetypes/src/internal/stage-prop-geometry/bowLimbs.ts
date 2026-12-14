@@ -1,5 +1,5 @@
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { BOW_STRING } from "./BOW_STRING";
 
 /**

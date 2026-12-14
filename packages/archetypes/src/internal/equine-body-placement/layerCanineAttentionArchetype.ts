@@ -36,7 +36,9 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
   ride: AutoMovieArchetypeRide.IRide<Id, D>,
   cues: readonly AutoMovieArchetypeCanineAttention.IAttend[],
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> {
-  const record: ReturnType<typeof admitQuadrupedRecord> = admitQuadrupedRecord(dog);
+  const record: ReturnType<typeof admitQuadrupedRecord> = admitQuadrupedRecord(
+    dog,
+  );
   if (!record.success) return record;
   const species: AutoMovieArchetypeQuadruped.ISpecies = record.value.species;
   if (species.archetype !== "dog")
@@ -76,11 +78,7 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
     prepareQuadrupedFrames(dog, QUADRUPED_SKELETON_BONES);
   const rest: readonly (IAutoMovieTransform | undefined)[] = framesOf(dog);
   const prepared: IEquineExpressionPosePrepared =
-    prepareEquineExpressionPose(
-      dog,
-      species,
-      rest,
-    );
+    prepareEquineExpressionPose(dog, species, rest);
   const pose: ReturnType<typeof preparePoseEquineExpressionPose> =
     preparePoseEquineExpressionPose(prepared);
   const inverseTrunk: IAutoMovieQuaternion =
@@ -118,7 +116,9 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
     t: number,
   ): AutoMovieArchetypeRide.ISample<Id, D> {
     const cue: AutoMovieArchetypeCanineAttention.IAttend = hit.cue;
-    const current: readonly (IAutoMovieTransform | undefined)[] = framesOf(base.archetype);
+    const current: readonly (IAutoMovieTransform | undefined)[] = framesOf(
+      base.archetype,
+    );
     const ratio: number = share(
       Math.min(1, (t - cue.from) / cue.ease, (cue.to - t) / cue.ease),
     );
@@ -184,7 +184,11 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
     frame: (id: Id, t: number): IAutoMovieTransform => {
       const hit: ICanineAttentionWindow | undefined = active(t);
       if (hit === undefined) return ride.frame(id, t);
-      const sample: AutoMovieArchetypeRide.ISample<Id, D> = attend(ride.at(t), hit, t);
+      const sample: AutoMovieArchetypeRide.ISample<Id, D> = attend(
+        ride.at(t),
+        hit,
+        t,
+      );
       return AutoMovieArchetypeFrame.compose(
         sample.placement,
         sample.archetype.affordance(id).frame,

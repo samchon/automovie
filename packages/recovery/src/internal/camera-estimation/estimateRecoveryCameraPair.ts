@@ -9,16 +9,16 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
-import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   extractRecoveryImageFeatures,
 } from "../image-descriptors/extractRecoveryImageFeatures";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 
@@ -54,7 +54,9 @@ export function estimateRecoveryCameraPair(
   try {
     if (pollRecoveryCancellation(polling))
       return interruptedRecovery(operator, recoveryCancellation("camera-observation"));
-    const admission: ReturnType<typeof admitRecoveryCameraPair> = admitRecoveryCameraPair(input);
+    const admission: ReturnType<typeof admitRecoveryCameraPair> = admitRecoveryCameraPair(
+      input,
+    );
     if (!admission.success) return interruptedRecovery(operator, admission);
     const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult = admission.value;
     const stable: IAutoMovieRecoveryCameraPairInput = {
@@ -78,20 +80,34 @@ export function estimateRecoveryCameraPair(
       callback = true;
       options.onProgress?.(phase, completed, total);
       callback = false;
-      return pollRecoveryCancellation(polling) ? recoveryCancellation(phase) : undefined;
+      return pollRecoveryCancellation(polling)
+        ? recoveryCancellation(phase)
+        : undefined;
     }
     const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] = [];
-    const start: ReturnType<typeof checkpoint> = checkpoint("image-features", 0, 2);
+    const start: ReturnType<typeof checkpoint> = checkpoint(
+      "image-features",
+      0,
+      2,
+    );
     if (start?.success === false) return interruptedRecovery(operator, start);
     for (const view of stable.views) {
       const extracted: ReturnType<typeof extractRecoveryImageFeatures> =
         extractRecoveryImageFeatures(view, stable.policy, stable.budget);
       if (!extracted.success) return interruptedRecovery(operator, extracted);
       features.push(extracted.value);
-      const polled: ReturnType<typeof checkpoint> = checkpoint("image-features", features.length, 2);
+      const polled: ReturnType<typeof checkpoint> = checkpoint(
+        "image-features",
+        features.length,
+        2,
+      );
       if (polled?.success === false) return interruptedRecovery(operator, polled);
     }
-    const matching: ReturnType<typeof checkpoint> = checkpoint("descriptor-matching", 0, 1);
+    const matching: ReturnType<typeof checkpoint> = checkpoint(
+      "descriptor-matching",
+      0,
+      1,
+    );
     if (matching?.success === false) return interruptedRecovery(operator, matching);
     const matches: ReturnType<typeof matchRecoveryImageFeatures> =
       matchRecoveryImageFeatures(
@@ -102,7 +118,11 @@ export function estimateRecoveryCameraPair(
         "$input.budget.maxDescriptorPairs",
       );
     if (!matches.success) return interruptedRecovery(operator, matches);
-    const matched: ReturnType<typeof checkpoint> = checkpoint("descriptor-matching", 1, 1);
+    const matched: ReturnType<typeof checkpoint> = checkpoint(
+      "descriptor-matching",
+      1,
+      1,
+    );
     const estimated: ReturnType<typeof createRecoveryCameraEstimate> =
       createRecoveryCameraEstimate(
         stable,
@@ -114,7 +134,11 @@ export function estimateRecoveryCameraPair(
       );
     if (!estimated.success) return interruptedRecovery(operator, estimated);
     const value: IAutoMovieRecoveryCameraPairEstimate = estimated.value;
-    const finished: ReturnType<typeof checkpoint> = checkpoint("observations-ready", 1, 1);
+    const finished: ReturnType<typeof checkpoint> = checkpoint(
+      "observations-ready",
+      1,
+      1,
+    );
     return completeRecovery(
       operator,
       "partial",
@@ -126,7 +150,10 @@ export function estimateRecoveryCameraPair(
         "Supplied intrinsics and scene rigidity are assertions; metric scale, unseen geometry and a recovered surface remain unobserved",
         "Deterministic sampling targets and local fit residuals do not establish physical correspondence truth or estimated covariance",
       ],
-      [...(estimated.warnings ?? []), ...(finished?.success === false ? finished.errors : [])],
+      [
+        ...(estimated.warnings ?? []),
+        ...(finished?.success === false ? finished.errors : []),
+      ],
     );
   } catch (error: unknown) {
     return terminateRecovery(

@@ -43,8 +43,8 @@ export function readContinuousContactPairs(
       continue;
     }
     const result: IAutoMovieResolveContactEvents.IContinuousResult = terminal
-        ? impact.terminal(start)
-        : impact.first(window, maximumBracket);
+      ? impact.terminal(start)
+      : impact.first(window, maximumBracket);
     const decision: IAutoMovieResolveContactEvents.IContinuousResult["value"] = result.value;
     if (decision.type === "clear") continue;
     if (decision.type === "times") return result;

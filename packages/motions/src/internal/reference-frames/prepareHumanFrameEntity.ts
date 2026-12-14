@@ -4,17 +4,17 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import type { HumanFrameAtResult } from "./HumanFrameAtResult";
-import { bindHumanFrameSelector } from "./bindHumanFrameSelector";
-import type { HumanPostureAt } from "./HumanPostureAt";
-import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
-import { readWorldFrameTarget } from "./readWorldFrameTarget";
-import type { IEntityReader } from "./IEntityReader";
-import type { IEntityBinding } from "./IEntityBinding";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import type { EntityStage } from "./EntityStage";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
+import type { HumanPostureAt } from "./HumanPostureAt";
+import type { IEntityBinding } from "./IEntityBinding";
+import type { IEntityReader } from "./IEntityReader";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
+import { bindHumanFrameSelector } from "./bindHumanFrameSelector";
 import { prepareAimedFrameTarget } from "./prepareAimedFrameTarget";
 import { prepareBetweenFrameTarget } from "./prepareBetweenFrameTarget";
+import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFramePlace } from "./prepareHumanFramePlace";
 import { prepareMirrorFrameTarget } from "./prepareMirrorFrameTarget";
 import { prepareOffsetFrameTarget } from "./prepareOffsetFrameTarget";
@@ -26,7 +26,7 @@ import { prepareTurnFrameTarget } from "./prepareTurnFrameTarget";
 import { prepareWornFrameTarget } from "./prepareWornFrameTarget";
 import { readHeldFrameTarget } from "./readHeldFrameTarget";
 import { readRingFrameTargetOffset } from "./readRingFrameTargetOffset";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readWorldFrameTarget } from "./readWorldFrameTarget";
 
 /**
  * A frame target as one the engine reads at a film second: a place, a surface,
@@ -47,10 +47,18 @@ export function prepareHumanFrameEntity(
     case "site": {
       const entity: string = target.entity ?? context.subject;
       return (binding: IEntityBinding): IEntityReader => {
-        const bind: () => HumanFrameAtResult = prepareFirstHumanBinding((): HumanFrameAtResult =>
-          bindHumanFrameSelector(context.subject, binding.scope.reader(entity), target),
+        const bind: () => HumanFrameAtResult = prepareFirstHumanBinding(
+          (): HumanFrameAtResult =>
+            bindHumanFrameSelector(
+              context.subject,
+              binding.scope.reader(entity),
+              target,
+            ),
         );
-        return readWorldFrameTarget((film: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> => bind()(film, input));
+        return readWorldFrameTarget(
+          (film: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> =>
+            bind()(film, input),
+        );
       };
     }
     case "offset": {
@@ -128,7 +136,13 @@ export function prepareHumanFrameEntity(
         target.b,
         solves.b!,
       );
-      return prepareBetweenFrameTarget(context.subject, target, share.value, a, b);
+      return prepareBetweenFrameTarget(
+        context.subject,
+        target,
+        share.value,
+        a,
+        b,
+      );
     }
     case "aimed": {
       const at: EntityStage = prepareHumanFrameEntity(

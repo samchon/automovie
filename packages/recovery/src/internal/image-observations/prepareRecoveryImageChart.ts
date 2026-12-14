@@ -14,7 +14,8 @@ export function prepareRecoveryImageChart(
 ): IAutoMovieResult<IAutoMovieRecoveryImageChartPreparation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(address: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      address, value,
+      address,
+      value,
       "A representable image chart with one connected foreground inside its pixel bounds.",
       reason,
       "Correct the named calibration or capture an unclipped connected subject.",
@@ -24,7 +25,13 @@ export function prepareRecoveryImageChart(
   const [u0, v0]: [number, number] = view.camera.principalPointPx;
   if (pitch <= 0)
     return refuse(`${path}.camera.pixelPitchMm`, pitch, "invalid-pixel-chart: positive pixel pitch required");
-  const scale: number = Math.max(1, Math.abs(u0), Math.abs(v0), view.width, view.height);
+  const scale: number = Math.max(
+    1,
+    Math.abs(u0),
+    Math.abs(v0),
+    view.width,
+    view.height,
+  );
   if (pitch * 0.001 <= 0 || scale * 128 * Number.EPSILON >= 1)
     return refuse(`${path}.camera`, view.camera, "ill-conditioned-pixel-chart: metric frame cannot preserve pixel increments");
   const limits: number[] = [

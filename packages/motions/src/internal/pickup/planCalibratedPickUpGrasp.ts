@@ -1,4 +1,3 @@
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -11,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IPickUpLift } from "./IPickUpLift";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 import { planPickUpGrasp } from "./planPickUpGrasp";
@@ -36,7 +36,10 @@ export function planCalibratedPickUpGrasp(
     entry.holds.right === params.prop
   )
     return { success: true, value: undefined };
-  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, params.prop);
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    params.prop,
+  );
   if (!bound.success) return bound;
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const prop: IAutoMovieMotionHumanProp = reader.prop;
@@ -60,7 +63,11 @@ export function planCalibratedPickUpGrasp(
   );
   if (aperture === undefined || (aperture.grip ?? "power") !== "power")
     return { success: true, value: undefined };
-  const material: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop, aperture, context.offset);
+  const material: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
+    prop,
+    aperture,
+    context.offset,
+  );
   if (!material.success) return material;
   const target: ReturnType<typeof placePickUpTargetAlongGrip<IAutoMovieMotionHumanGrasp.ITarget>> = placePickUpTargetAlongGrip(
     context,
@@ -68,7 +75,10 @@ export function planCalibratedPickUpGrasp(
   );
   if (!target.success) return material.warnings === undefined ? target
     : { ...target, warnings: [...material.warnings, ...(target.warnings ?? [])] };
-  const warnings: readonly IAutoMovieMotionError[] = [...(material.warnings ?? []), ...(target.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(material.warnings ?? []),
+    ...(target.warnings ?? []),
+  ];
   if (Math.abs(target.value.width - 2 * prop.shapes[0].radius) >= 1e-8)
     return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
   const plan: ReturnType<typeof planPickUpGrasp> = planPickUpGrasp(
@@ -78,5 +88,7 @@ export function planCalibratedPickUpGrasp(
     { type: "stationary", target: target.value },
     clearSelf,
   );
-  return warnings.length === 0 ? plan : { ...plan, warnings: [...warnings, ...(plan.warnings ?? [])] };
+  return warnings.length === 0
+    ? plan
+    : { ...plan, warnings: [...warnings, ...(plan.warnings ?? [])] };
 }

@@ -1,7 +1,11 @@
-import type { IAutoMovieError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { AutoMovieEngineMotionWarp } from "../../motion/AutoMovieEngineMotionWarp";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionWarp } from "../../motion/AutoMovieEngineMotionWarp";
 import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
 import { warpPrepareShare } from "./warpPrepareShare";
 
@@ -20,14 +24,31 @@ export function warpPrepareSkew<ErrorT extends IAutoMovieError = never>(
     return {
       success: false,
       value: null,
-      errors: [{
-        domain: "constraint", kind: "range", severity: "error", cause: axis, axis,
-        path: `$input.${axis}`, value: axis === "end" ? end : step,
-        expected: `A time greater than ${minimum} s.`,
-        reason: axis === "end" ? "A skew warp needs an advancing window" : "A skew warp needs a positive step",
-        fix: axis === "end" ? "Place the end after the start." : "Give a positive sampling interval.",
-        feasible: { kind: "range", minimum, maximum: null, unit: "s", open: "minimum" },
-      }],
+      errors: [
+        {
+          domain: "constraint",
+          kind: "range",
+          severity: "error",
+          cause: axis,
+          axis,
+          path: `$input.${axis}`,
+          value: axis === "end" ? end : step,
+          expected: `A time greater than ${minimum} s.`,
+          reason: axis === "end"
+            ? "A skew warp needs an advancing window"
+            : "A skew warp needs a positive step",
+          fix: axis === "end"
+            ? "Place the end after the start."
+            : "Give a positive sampling interval.",
+          feasible: {
+            kind: "range",
+            minimum,
+            maximum: null,
+            unit: "s",
+            open: "minimum",
+          },
+        },
+      ],
     };
   }
   function read(t: number): IAutoMovieResult<IAutoMovieVector3, ErrorT, null> {
@@ -42,7 +63,9 @@ export function warpPrepareSkew<ErrorT extends IAutoMovieError = never>(
   const warnings: ErrorT[] = [...(first.warnings ?? [])];
   let previous: IAutoMovieVector3 = { ...first.value };
   for (let i: number = 1; i <= count; ++i) {
-    const sampled: ReturnType<typeof read> = read(i === count ? end : start + (duration * i) / count);
+    const sampled: ReturnType<typeof read> = read(
+      i === count ? end : start + (duration * i) / count,
+    );
     warnings.push(...(sampled.warnings ?? []));
     if (!sampled.success) return warnings.length ? { ...sampled, warnings } : sampled;
     const point: IAutoMovieVector3 = { ...sampled.value };
@@ -51,7 +74,9 @@ export function warpPrepareSkew<ErrorT extends IAutoMovieError = never>(
     );
     previous = point;
   }
-  const notes: Pick<IAutoMovieResult<never, ErrorT>, "warnings"> = warnings.length ? { warnings } : {};
+  const notes: Pick<IAutoMovieResult<never, ErrorT>, "warnings"> = warnings.length
+    ? { warnings }
+    : {};
   const whole: number = lengths[count]!;
   if (whole === 0) return { success: true, value: warpPrepareShare(start, end), ...notes };
   const weights: readonly number[] = lengths.map(

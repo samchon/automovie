@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanDrinkingArmRead } from "../touch-placement/drinking/prepareHumanDrinkingArmRead";
 import { prepareHumanTouchLaidBend } from "../touch-placement/prepareHumanTouchLaidBend";
 import { prepareHumanTouchUpright } from "../touch-placement/prepareHumanTouchUpright";
@@ -18,7 +19,6 @@ import { prepareHumanTouchUprightTilt } from "../touch-placement/prepareHumanTou
 import { HUMAN_HELD_PROP_LEVEL } from "./HUMAN_HELD_PROP_LEVEL";
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
 import { readHeldPropRimTurns } from "./readHeldPropRimTurns";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The effector of a held prop on the side its arm holds best: for an upright

@@ -4,9 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionTrajectoryInterval,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,7 +27,9 @@ export function prepareTransverseCurve(
   const tolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
   const maximumRateError: number = tolerance / duration;
   for (let time: number = 0; time < duration; ) {
-    const { start, end, startState, endState, first, last }: IAutoMovieMotionTrajectoryInterval = interval(time);
+    const { start, end, startState, endState, first, last }: IAutoMovieMotionTrajectoryInterval = interval(
+      time,
+    );
     const h: number = end - start;
     const from: IAutoMovieVector3 = coordinates(startState, 0);
     const to: IAutoMovieVector3 = coordinates(endState, 0);

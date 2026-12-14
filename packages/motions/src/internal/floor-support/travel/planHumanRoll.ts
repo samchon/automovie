@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import {
   prepareHumanShapeBlend,
 } from "../../pose-shape-blend/prepareHumanShapeBlend";
@@ -21,7 +22,6 @@ import { HUMAN_ROLL_SAMPLES } from "./HUMAN_ROLL_SAMPLES";
 import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
 import { prepareAnkleMid } from "./prepareAnkleMid";
 import { prepareHeight } from "./prepareHeight";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Plan a roll.

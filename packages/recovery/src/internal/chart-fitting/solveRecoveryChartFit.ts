@@ -48,7 +48,8 @@ export function solveRecoveryChartFit(
   ];
   function refuseInitial(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, value,
+      path,
+      value,
       "The complete original coefficient registry satisfying the admitted affine relations.",
       reason,
       "Prolong the field over every coefficient and preserve the original relation values.",

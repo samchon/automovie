@@ -1,7 +1,7 @@
 import {
+  IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieEnvironmentInstant,
-  IAutoMovieConstraintValidation,
   type IAutoMovieEnvelopeRequest,
 } from "@automovie/interface";
 

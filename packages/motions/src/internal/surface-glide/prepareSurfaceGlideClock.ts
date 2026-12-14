@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import type { ISurfaceGlideClock } from "./ISurfaceGlideClock";
@@ -15,13 +18,29 @@ import { rampIntegral } from "./prepareSurfaceGlideClock-operations/rampIntegral
 export function prepareSurfaceGlideClock(
   params: ISurfaceGlideClockInput,
 ): IAutoMovieResult<ISurfaceGlideClock, IAutoMovieMotionError, null> {
-  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", params.duration, {
-    kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "s",
-  });
+  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "duration",
+    params.duration,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: Number.MAX_VALUE,
+      open: "minimum",
+      unit: "s",
+    },
+  );
   if (!duration.success) return duration;
-  const rate: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("speed", params.speed, {
-    kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "m/s",
-  });
+  const rate: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "speed",
+    params.speed,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: Number.MAX_VALUE,
+      open: "minimum",
+      unit: "m/s",
+    },
+  );
   if (!rate.success) return rate;
   const end: number = duration.value;
   const speed: number = rate.value;

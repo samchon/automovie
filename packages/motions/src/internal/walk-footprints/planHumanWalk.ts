@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanWalkGround } from "../walking-terrain/IHumanWalkGround";
 import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
@@ -33,7 +34,6 @@ import { prepareTrailing } from "./plan-human-walk/prepareTrailing";
 import { prepareWay } from "./plan-human-walk/prepareWay";
 import { turnCenter } from "./plan-human-walk/turnCenter";
 import { prepareWalkPath } from "./prepareWalkPath";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Plans whole footfalls along a floor path and ends with the feet side by side.
@@ -57,7 +57,9 @@ export function planHumanWalk(
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   opening: number = 0,
 ): IAutoMovieResult<IHumanWalkPlan, IAutoMovieMotionError, null> {
-  const located: IAutoMovieMotionHumanActionContext = opening === 0 ? context : { ...context, offset: context.offset + opening };
+  const located: IAutoMovieMotionHumanActionContext = opening === 0
+    ? context
+    : { ...context, offset: context.offset + opening };
   const hip: number = context.body.measure.hipHeight;
   const weight: number = AutoMovieEngineGravity.STANDARD * hip;
   const speed: number =
@@ -106,7 +108,11 @@ export function planHumanWalk(
     ? undefined
     : { entry: ground.height(floor), height: ground.height };
   const path: IWalkPath = prepareWalkPath([floor, ...(props.path ?? [floor])]);
-  const center: IAutoMovieVector3 | undefined = turnCenter(context, props, path);
+  const center: IAutoMovieVector3 | undefined = turnCenter(
+    context,
+    props,
+    path,
+  );
   const inPlace: boolean = path.length === 0 || center !== undefined;
   // A destination at the standing ankles can differ from the rig origin.
   // That offset is part of the stance and contributes no travel time.
@@ -123,7 +129,8 @@ export function planHumanWalk(
   // quicker, a longer one slower.
   const period: number = (inPlace ? full : stride) / speed;
   const entrained: ReturnType<typeof entrainedTiming> | undefined = props.entrain === undefined
-    ? undefined : entrainedTiming(located, props.entrain, count + 1);
+    ? undefined
+    : entrainedTiming(located, props.entrain, count + 1);
   if (entrained?.success === false) return entrained;
   const timing: IHumanWalkTiming = entrained?.value ?? ownTiming(context, period, count + 1);
   const way: (along: number) => number = prepareWay(
@@ -213,11 +220,15 @@ export function planHumanWalk(
       yaw,
       lifts: timing.lifts[i]!,
       lands: timing.lands[i]!,
-      middle: ground === undefined ? support : { ...support, y: ground.height(support) },
+      middle: ground === undefined
+        ? support
+        : { ...support, y: ground.height(support) },
       heading,
     });
   }
-  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (errors.length > 0) return { success: false, value: null, errors, ...notes };
   return {
     success: true,

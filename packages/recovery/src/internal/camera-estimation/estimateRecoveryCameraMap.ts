@@ -9,12 +9,12 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
+import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { admitRecoveryCameraMap } from "./admitRecoveryCameraMap";
 import { createRecoveryCameraMap } from "./createRecoveryCameraMap";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
@@ -48,7 +48,9 @@ export function estimateRecoveryCameraMap(
   try {
     if (pollRecoveryCancellation(polling))
       return interruptedRecovery(operator, recoveryCancellation("camera-map-admission"));
-    const admission: ReturnType<typeof admitRecoveryCameraMap> = admitRecoveryCameraMap(input);
+    const admission: ReturnType<typeof admitRecoveryCameraMap> = admitRecoveryCameraMap(
+      input,
+    );
     if (!admission.success) return interruptedRecovery(operator, admission);
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = admission.value;
     const stable: IAutoMovieRecoveryCameraMapInput = {
@@ -74,7 +76,9 @@ export function estimateRecoveryCameraMap(
       callback = true;
       options.onProgress?.(phase, completed, total);
       callback = false;
-      return pollRecoveryCancellation(polling) ? recoveryCancellation(phase) : undefined;
+      return pollRecoveryCancellation(polling)
+        ? recoveryCancellation(phase)
+        : undefined;
     }
     const observation: ReturnType<typeof observeRecoveryCameraSet> =
       observeRecoveryCameraSet(
@@ -99,7 +103,11 @@ export function estimateRecoveryCameraMap(
     );
     if (!mapped.success) return interruptedRecovery(operator, mapped);
     const value: IAutoMovieRecoveryCameraMapEstimate = mapped.value;
-    const finished: ReturnType<typeof checkpoint> = checkpoint("camera-map-ready", 1, 1);
+    const finished: ReturnType<typeof checkpoint> = checkpoint(
+      "camera-map-ready",
+      1,
+      1,
+    );
     return completeRecovery(
       operator,
       "partial",
@@ -111,7 +119,10 @@ export function estimateRecoveryCameraMap(
         "Supplied intrinsics and rigidity remain assertions; metric scale, covariance, material correspondence truth, unseen geometry and an editable surface remain unobserved",
         "Only seed-supported tracks are triangulated in this version; conflicting and unsupported tracks remain explicit",
       ],
-      [...(mapped.warnings ?? []), ...(finished?.success === false ? finished.errors : [])],
+      [
+        ...(mapped.warnings ?? []),
+        ...(finished?.success === false ? finished.errors : []),
+      ],
     );
   } catch (error: unknown) {
     return terminateRecovery(

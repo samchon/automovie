@@ -6,12 +6,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -20,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -94,19 +94,19 @@ export function manipulatePlan(
       prepareResolveHumanPosture(body, bones);
     const prepared: IPress[] = [];
     for (const press of mine) {
-        const placed: ReturnType<typeof wristOf> = wristOf({
-          digit: `${press.digit}Tip`,
-          point: press.site,
-          normal: press.normal,
-          travel: press.depth,
-        });
-        warnings.push(...(placed.warnings ?? []));
-        if (!placed.success) {
-          errors.push(...placed.errors);
-          continue;
-        }
-        const wrist: IAutoMovieVector3 = placed.value;
-        const contact: IAutoMovieVector3 =
+      const placed: ReturnType<typeof wristOf> = wristOf({
+        digit: `${press.digit}Tip`,
+        point: press.site,
+        normal: press.normal,
+        travel: press.depth,
+      });
+      warnings.push(...(placed.warnings ?? []));
+      if (!placed.success) {
+        errors.push(...placed.errors);
+        continue;
+      }
+      const wrist: IAutoMovieVector3 = placed.value;
+      const contact: IAutoMovieVector3 =
           AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineQuaternion.inverse(rotation),
             AutoMovieEngineVector3.subtract(
@@ -118,33 +118,33 @@ export function manipulatePlan(
               wrist,
             ),
           );
-        const goal: IAutoMovieHumanLimbGoal = {
-          point: wrist,
-          rotation,
-          bend,
-          elbow: "strain",
-          contact,
-        };
-        const posed: IAutoMovieMotionHumanPosture = {
+      const goal: IAutoMovieHumanLimbGoal = {
+        point: wrist,
+        rotation,
+        bend,
+        elbow: "strain",
+        contact,
+      };
+      const posed: IAutoMovieMotionHumanPosture = {
           ...hold,
           limbs:
             side === "left"
               ? { ...hold.limbs, leftArm: goal }
               : { ...hold.limbs, rightArm: goal },
         };
-        const achieved: IAutoMovieResolvedBone = handFrame(
-          resolve(posed).pose,
-        )[AutoMovieEngineBoneIndex[handBone]]!;
-        const shape: IAutoMovieMotionHumanHand.IPressShaped = shapeOf({
-          digit: `${press.digit}Tip`,
-          wrist: {
-            point: achieved.worldPosition,
-            rotation: achieved.worldRotation,
-          },
-          point: press.site,
-          normal: press.normal,
-        });
-        prepared.push({
+      const achieved: IAutoMovieResolvedBone = handFrame(
+        resolve(posed).pose,
+      )[AutoMovieEngineBoneIndex[handBone]]!;
+      const shape: IAutoMovieMotionHumanHand.IPressShaped = shapeOf({
+        digit: `${press.digit}Tip`,
+        wrist: {
+          point: achieved.worldPosition,
+          rotation: achieved.worldRotation,
+        },
+        point: press.site,
+        normal: press.normal,
+      });
+      prepared.push({
           press,
           ...shape,
           digit:
@@ -176,17 +176,20 @@ export function manipulatePlan(
       side,
       rotation,
       prepared,
-      wrist: prepared.map(({ wrist }: IPress, i: number): ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =>
-        AutoMovieEngineVector3.prepareLerp(
-          prepared[Math.max(0, i - 1)]!.wrist,
-          wrist,
-        ),
+      wrist: prepared.map(
+        ({ wrist }: IPress, i: number): ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =>
+          AutoMovieEngineVector3.prepareLerp(
+            prepared[Math.max(0, i - 1)]!.wrist,
+            wrist,
+          ),
       ),
       active: prepareActive(windows),
       bend,
     });
   }
-  const notices: Pick<ReturnType<typeof manipulatePlan>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  const notices: Pick<ReturnType<typeof manipulatePlan>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (errors.length !== 0) return { success: false, errors, value: null, ...notices };
   const contacts: IAutoMovieMotionHumanContactWindow[] = (
     ["leftFoot", "rightFoot"] as const

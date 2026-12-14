@@ -1,9 +1,8 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -17,6 +16,7 @@ import type {
   AutoMovieMotionHumanHousehold,
 } from "../../daily/AutoMovieMotionHumanHousehold";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Release the held prop at the authored cue and relax the hand.
@@ -36,25 +36,28 @@ export function prepareHumanDroppedObject(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "dropped" | "end"> = clock.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.prepareLaunch(context, {
-        phases,
-        prop,
-        sides: [side],
-        time: "dropped",
-        aim: { type: "inherit" },
-      }),
-      AutoMovieMotionHumanHand.shape(context, {
-        phases,
-        side,
-        shape: "relaxed",
-        start: "dropped",
-      }),
-    ],
-    decisive: "dropped",
-    interrupts: HOUSEHOLD_END_CUT,
-  }), clock);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanCustody.prepareLaunch(context, {
+          phases,
+          prop,
+          sides: [side],
+          time: "dropped",
+          aim: { type: "inherit" },
+        }),
+        AutoMovieMotionHumanHand.shape(context, {
+          phases,
+          side,
+          shape: "relaxed",
+          start: "dropped",
+        }),
+      ],
+      decisive: "dropped",
+      interrupts: HOUSEHOLD_END_CUT,
+    }),
+    clock,
+  );
 }

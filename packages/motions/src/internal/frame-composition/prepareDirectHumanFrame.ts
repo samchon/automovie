@@ -18,9 +18,9 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareLayPreparedRoot } from "../prepared-track-sampling/prepareLayPreparedRoot";
+import { prepareWritePreparedJoint } from "../prepared-track-sampling/prepareWritePreparedJoint";
 import { prepareWritePreparedLimb } from "../prepared-track-sampling/prepareWritePreparedLimb";
 import { prepareWritePreparedLimbPrefix } from "../prepared-track-sampling/prepareWritePreparedLimbPrefix";
-import { prepareWritePreparedJoint } from "../prepared-track-sampling/prepareWritePreparedJoint";
 import { prepareProjectedHumanFrameInclude as include } from "./prepareProjectedHumanFrameInclude";
 
 const EMPTY_INPUTS: IAutoMovieMotionHumanEvaluator.ISample["inputs"] = [];
@@ -241,7 +241,12 @@ export function prepareDirectHumanFrame(
         if (rowSettled[i] === 1) {
           joints[i] = { bone, flexion, abduction, twist };
         } else if (standardProjection) {
-          const entry: IAutoMovieJointPose = { bone, flexion, abduction, twist };
+          const entry: IAutoMovieJointPose = {
+            bone,
+            flexion,
+            abduction,
+            twist,
+          };
           const clamped: IAutoMovieJointPose = projectJoint(entry);
           joints[i] =
             clamped === entry
@@ -378,7 +383,10 @@ function prepareDirectLimbApply(
   const { lower, effector }: IAutoMoviePlantChain = body.chains[track.limb]!.chain;
   if (!reads.has(effector))
     return prepareWritePreparedLimbPrefix(body, track, reads.has(lower));
-  const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(body, track);
+  const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(
+    body,
+    track,
+  );
   return (t: number, posture: IAutoMovieMotionHumanPosture): void =>
     write(t, EMPTY_INPUTS, posture);
 }

@@ -37,7 +37,10 @@ export function standingExerciseLungeTwist(
   const first: AutoMovieHumanSide = context.params.side ?? "right";
   const other: AutoMovieHumanSide = first === "right" ? "left" : "right";
   const count: number = context.params.count ?? 3;
-  const stride: IStandingExerciseStride = standingExerciseStride(context, first);
+  const stride: IStandingExerciseStride = standingExerciseStride(
+    context,
+    first,
+  );
   // A turn toward the left is a positive twist.
   const toward: number = first === "left" ? 1 : -1;
   // The repetitions a foot leads: the first side on odd ones.

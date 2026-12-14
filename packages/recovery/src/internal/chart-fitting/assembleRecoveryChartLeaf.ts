@@ -184,8 +184,12 @@ export function assembleRecoveryChartLeaf(
     ];
     for (const [index, binding] of chart.leafLayout.bindings.entries()) {
       const path: string = `${chartPath}.leafLayout.bindings[${index}]`;
-      const master: IRecoveryChartLeafAssemblyMaster | undefined = local.get(binding.edge);
-      const patch: (typeof chart.patches)[number] | undefined = byPatch.get(binding.patch);
+      const master: IRecoveryChartLeafAssemblyMaster | undefined = local.get(
+        binding.edge,
+      );
+      const patch: (typeof chart.patches)[number] | undefined = byPatch.get(
+        binding.patch,
+      );
       if (!master || !patch)
         return refuse(path, binding, "A leaf binding addresses a missing fitted patch or master edge");
       const start: number =

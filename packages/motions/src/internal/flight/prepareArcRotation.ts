@@ -35,7 +35,9 @@ export function prepareArcRotation(
   function at(t: number): IAutoMovieResult<IAutoMovieQuaternion, IAutoMovieMotionError, null> {
     if (t === start) return { success: true, value: heading };
     const pose: ReturnType<typeof beneath> = beneath(t === end ? insideEnd : t);
-    return pose.success ? { ...pose, value: humanPostureHeading(pose.value) } : pose;
+    return pose.success
+      ? { ...pose, value: humanPostureHeading(pose.value) }
+      : pose;
   }
   const bound: number =
     (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;

@@ -11,11 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareNativeStepFollow } from "../../secondary-follow/prepareNativeStepFollow";
 import type { IPlacedWalk } from "./IPlacedWalk";
 import { unsupported } from "./unsupported";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit each native gait on its own rig and align their footfalls. */
 export function prepareIndependentWalk(props: {
@@ -37,29 +37,35 @@ export function prepareIndependentWalk(props: {
   );
   if (headingGap > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD)
     return unsupported(follower, "the two native walks must advance in the same direction");
-  const leading: ReturnType<typeof prepareNativeStepFollow> = prepareNativeStepFollow(leader, {
-    anchor: "meeting.link.leader.walk",
-    source: placed,
-    start: opening,
-    delay: 0,
-    holdEnd: release,
-    actionEnd: placed.motion.end,
-  });
-  if (!leading.success) return leading;
-  const following: ReturnType<typeof prepareNativeStepFollow> = prepareNativeStepFollow(follower, {
-    anchor: "meeting.link.follower.walk",
-    start,
-    delay,
-    holdEnd: end,
-    actionEnd: followerEnd,
-    source: {
-      subject: follower.subject,
-      motion: { ...walk, end: followerEnd, interrupts: {} },
-      offset: follower.offset,
-      entryTime: follower.offset,
-      end: follower.offset + followerEnd,
+  const leading: ReturnType<typeof prepareNativeStepFollow> = prepareNativeStepFollow(
+    leader,
+    {
+      anchor: "meeting.link.leader.walk",
+      source: placed,
+      start: opening,
+      delay: 0,
+      holdEnd: release,
+      actionEnd: placed.motion.end,
     },
-  });
+  );
+  if (!leading.success) return leading;
+  const following: ReturnType<typeof prepareNativeStepFollow> = prepareNativeStepFollow(
+    follower,
+    {
+      anchor: "meeting.link.follower.walk",
+      start,
+      delay,
+      holdEnd: end,
+      actionEnd: followerEnd,
+      source: {
+        subject: follower.subject,
+        motion: { ...walk, end: followerEnd, interrupts: {} },
+        offset: follower.offset,
+        entryTime: follower.offset,
+        end: follower.offset + followerEnd,
+      },
+    },
+  );
   if (!following.success) return withContactWarnings(following, leading);
   const first: readonly IAutoMovieMotionEvent[] = leading.value.events;
   const second: readonly IAutoMovieMotionEvent[] = following.value.events;

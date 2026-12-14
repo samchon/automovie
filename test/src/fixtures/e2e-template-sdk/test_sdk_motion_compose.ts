@@ -154,9 +154,7 @@ export function test_sdk_motion_compose(): void {
       composition,
       cues: { score: beats.value },
       layers: {
-        a: [
-          { type: "wholeFilm", layer: breathing.value },
-        ],
+        a: [{ type: "wholeFilm", layer: breathing.value }],
       },
     });
   const prepared: number = performance.now() - started;
@@ -201,8 +199,14 @@ export function test_sdk_motion_compose(): void {
   let previous: number = Math.max(offer.entryTime, refusal.entryTime);
   const end: number = Math.min(offer.end, refusal.end);
   for (const event of ["ready", "relax"]) {
-    const offered: ReturnType<typeof take.time> = take.time({ of: "offer", event });
-    const declined: ReturnType<typeof take.time> = take.time({ of: "refuse", event });
+    const offered: ReturnType<typeof take.time> = take.time({
+      of: "offer",
+      event,
+    });
+    const declined: ReturnType<typeof take.time> = take.time({
+      of: "refuse",
+      event,
+    });
     if (!offered.success) assert.fail(JSON.stringify(offered));
     if (!declined.success) assert.fail(JSON.stringify(declined));
     assert.ok(

@@ -12,6 +12,12 @@ export function flightMeasureFall(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IMeasureFall,
 ): IAutoMovieMotionHumanFlight.IFallMeasure {
-  const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(context, props, 0);
-  return fall.success ? { ...fall, value: fall.value.path.measure } : { ...fall, value: null };
+  const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(
+    context,
+    props,
+    0,
+  );
+  return fall.success
+    ? { ...fall, value: fall.value.path.measure }
+    : { ...fall, value: null };
 }

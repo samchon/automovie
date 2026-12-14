@@ -1,8 +1,8 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { ISceneFlightData } from "./ISceneFlightData";
 import type { IStagedRound } from "./IStagedRound";
 import { SCENE_FLIGHT } from "./SCENE_FLIGHT";

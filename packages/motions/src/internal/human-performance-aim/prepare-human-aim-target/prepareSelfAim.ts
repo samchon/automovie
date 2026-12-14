@@ -9,9 +9,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { HumanAimReader } from "../HumanAimReader";
 import { readHumanRegionTangent } from "./readHumanRegionTangent";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The aim at the performer's own region.
@@ -61,6 +61,9 @@ export function prepareSelfAim(
     const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
       bones(posture)[index]!,
     );
-    return { ...selected, value: { point: placed.point, normal: placed.normal } };
+    return {
+      ...selected,
+      value: { point: placed.point, normal: placed.normal },
+    };
   };
 }

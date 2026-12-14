@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import {
   humanPostureHeadingAngles,
@@ -25,14 +24,15 @@ import {
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import type { ISeatedLeap } from "./ISeatedLeap";
 import { prepareFlightLandingPart } from "./prepareFlightLandingPart";
 import { prepareSeatedLeap } from "./prepareSeatedLeap";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Prepare the carried release, ballistic flight and two-foot landing. */
 export function prepareHumanFlightLeap<Instant extends string>(
@@ -49,7 +49,10 @@ export function prepareHumanFlightLeap<Instant extends string>(
     ["end", end, time, "minimum"],
   ] as const) {
     const admitted = admitHumanNumericRange(axis, value, {
-      kind: "range", minimum, maximum: phases.end, unit: "s",
+      kind: "range",
+      minimum,
+      maximum: phases.end,
+      unit: "s",
       ...(open === undefined ? {} : { open }),
     });
     if (!admitted.success) return admitted;
@@ -124,17 +127,14 @@ export function prepareHumanFlightLeap<Instant extends string>(
   };
   for (const joint of fitted.value.joints)
     joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
-  const landing = prepareFlightLandingPart(
-    context,
-    {
-      start: time,
-      end,
-      clockEnd: phases.end,
-      posture: { ...posture, joints },
-      speed: -arrived.velocity.y,
-      feet,
-    },
-  );
+  const landing = prepareFlightLandingPart(context, {
+    start: time,
+    end,
+    clockEnd: phases.end,
+    posture: { ...posture, joints },
+    speed: -arrived.velocity.y,
+    feet,
+  });
   const into = landing.value;
   const rotation: (weight: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
     humanPostureHeading(entry),

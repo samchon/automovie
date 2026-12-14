@@ -9,12 +9,12 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
+import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
 import { createRecoveryCameraScene } from "./createRecoveryCameraScene";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
@@ -49,7 +49,9 @@ export function estimateRecoveryCameraScene(
   try {
     if (pollRecoveryCancellation(polling))
       return interruptedRecovery(operator, recoveryCancellation("camera-scene-admission"));
-    const admission: ReturnType<typeof admitRecoveryCameraScene> = admitRecoveryCameraScene(input);
+    const admission: ReturnType<typeof admitRecoveryCameraScene> = admitRecoveryCameraScene(
+      input,
+    );
     if (!admission.success) return interruptedRecovery(operator, admission);
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = admission.value;
     const stable: IAutoMovieRecoveryCameraSceneInput = {
@@ -75,7 +77,9 @@ export function estimateRecoveryCameraScene(
       callback = true;
       options.onProgress?.(phase, completed, total);
       callback = false;
-      return pollRecoveryCancellation(polling) ? recoveryCancellation(phase) : undefined;
+      return pollRecoveryCancellation(polling)
+        ? recoveryCancellation(phase)
+        : undefined;
     }
     const observation: ReturnType<typeof observeRecoveryCameraSet> =
       observeRecoveryCameraSet(
@@ -104,7 +108,11 @@ export function estimateRecoveryCameraScene(
         ? { ...scene, operator, type: "refused" }
         : interruptedRecovery(operator, scene);
     const value: IAutoMovieRecoveryCameraSceneEstimate = scene.value;
-    const finished: ReturnType<typeof checkpoint> = checkpoint("camera-scene-ready", 1, 1);
+    const finished: ReturnType<typeof checkpoint> = checkpoint(
+      "camera-scene-ready",
+      1,
+      1,
+    );
     return completeRecovery(
       operator,
       "partial",
@@ -114,7 +122,10 @@ export function estimateRecoveryCameraScene(
         "Supplied intrinsics and rigidity remain assertions; physical scale, material/landmark truth, unseen geometry and an editable surface remain unobserved",
         "Global conflicts are withheld before seed geometry; failed camera/point/observation transactions preserve the last qualified checkpoint",
       ],
-      [...(scene.warnings ?? []), ...(finished?.success === false ? finished.errors : [])],
+      [
+        ...(scene.warnings ?? []),
+        ...(finished?.success === false ? finished.errors : []),
+      ],
     );
   } catch (error: unknown) {
     return terminateRecovery(

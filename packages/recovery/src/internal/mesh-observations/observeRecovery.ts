@@ -12,16 +12,16 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
-import { completeRecovery } from "../operation-results/completeRecovery";
-import { recoverySectionFindings } from "../operation-results/recoverySectionFindings";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
-import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoverySectionFindings } from "../operation-results/recoverySectionFindings";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import {
   extractRecoveryMeshSections,
 } from "../section-connectivity/extractRecoveryMeshSections";
@@ -101,7 +101,10 @@ export function observeRecovery(
     if (!extracted.success && extracted.value === null)
       return interruptedRecovery(operator, { ...extracted, value: null });
     const value: IAutoMovieRecoveryMeshSections = extracted.value!;
-    const findings: IAutoMovieRecoveryError[] = recoverySectionFindings(value.reports, "sections");
+    const findings: IAutoMovieRecoveryError[] = recoverySectionFindings(
+      value.reports,
+      "sections",
+    );
     findings.push(...(extracted.warnings ?? []));
     if (!extracted.success) findings.push(...extracted.errors);
     else if (pollRecoveryCancellation(cancellation))
@@ -124,12 +127,8 @@ export function observeRecovery(
       findings,
     );
   } catch (failure: unknown) {
-    return terminateRecovery(
-      operator,
-      "failed",
-      [
-        failure instanceof Error ? failure.message : String(failure),
-      ],
-    );
+    return terminateRecovery(operator, "failed", [
+      failure instanceof Error ? failure.message : String(failure),
+    ]);
   }
 }

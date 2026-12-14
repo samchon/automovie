@@ -21,7 +21,9 @@ import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHuma
 export function HumanCarrierCustody(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanHandling.pickUp> {
-  const pickUp: ReturnType<typeof AutoMovieMotionHumanHandling.pickUp> = AutoMovieMotionHumanHandling.pickUp(context);
+  const pickUp: ReturnType<typeof AutoMovieMotionHumanHandling.pickUp> = AutoMovieMotionHumanHandling.pickUp(
+    context,
+  );
   if (!pickUp.success) return pickUp;
   const value: NonNullable<typeof pickUp.value> = {
     ...pickUp.value,

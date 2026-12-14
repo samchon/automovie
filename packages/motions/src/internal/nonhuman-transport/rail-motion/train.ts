@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionProfile,
-  type IAutoMovieEngineMotionChainAlong,
   type IAutoMovieEngineKernelError,
+  type IAutoMovieEngineMotionChainAlong,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,

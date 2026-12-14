@@ -8,15 +8,15 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanPlacementBasis } from "../frame-composition/humanPlacementBasis";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
-import type { IHumanFrame } from "./IHumanFrame";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { CARRIER_BONES } from "./CARRIER_BONES";
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
 import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
+import type { IHumanFrame } from "./IHumanFrame";
 import { prepareAvailableHumanPerformanceFrame } from "./prepareAvailableHumanPerformanceFrame";
 import { prepareHumanPerformanceFrameRoot } from "./prepareHumanPerformanceFrameRoot";
 import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
-import { CARRIER_BONES } from "./CARRIER_BONES";
 
 /** A resolved performer and the display every demand on them reads. */
 export function prepareHumanPerformancePerformer(

@@ -22,8 +22,6 @@ import { STROKE_INTERVALS } from "./STROKE_INTERVALS";
 import { prepareSegments } from "./prepareSegments";
 import { prepareStrokeRate } from "./prepareStrokeRate";
 
-type IStrokeResult = IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieMotionError, null>;
-
 /**
  * Integrate heading travel over the prescribed stroke in local seconds.
  *
@@ -49,13 +47,17 @@ export function prepareStroke(
     bonesAt,
   }: IAutoMovieMotionHumanWater.IStroke): IStrokeResult => {
     // At half the least positive substep, division still rounds to zero.
-    const clock: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", duration, {
-      kind: "range",
-      minimum: (STROKE_INTERVALS * Number.MIN_VALUE) / 2,
-      maximum: Number.MAX_VALUE,
-      open: "minimum",
-      unit: "s",
-    });
+    const clock: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "duration",
+      duration,
+      {
+        kind: "range",
+        minimum: (STROKE_INTERVALS * Number.MIN_VALUE) / 2,
+        maximum: Number.MAX_VALUE,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!clock.success) return clock;
     const step: number = clock.value / STROKE_INTERVALS;
     const times: readonly number[] = Array.from(
@@ -113,12 +115,28 @@ export function prepareStroke(
       h: step,
       f: readRate,
     });
-    const warnings: IAutoMovieMotionError[] = (integrated.warnings ?? []).map((source): IAutoMovieMotionError =>
-      toHumanMotionError({
-        kind: "reach", axis: "stroke", value: source.time,
-        reason: source.reason, fix: source.fix, source,
-      }, undefined, undefined, source.severity),
+    const warnings: IAutoMovieMotionError[] = (integrated.warnings ?? []).map(
+      (source): IAutoMovieMotionError =>
+        toHumanMotionError(
+          {
+            kind: "reach",
+            axis: "stroke",
+            value: source.time,
+            reason: source.reason,
+            fix: source.fix,
+            source,
+          },
+          undefined,
+          undefined,
+          source.severity,
+        ),
     );
-    return { success: true, value: integrated.value, ...(warnings.length === 0 ? {} : { warnings }) };
+    return {
+      success: true,
+      value: integrated.value,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   };
 }
+
+type IStrokeResult = IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieMotionError, null>;

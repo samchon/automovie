@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieViewCurves,
-  IAutoMovieViewPart,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewCurves,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/curve/engineViewCurves";

@@ -31,7 +31,10 @@ export function prepareHumanFrameScopeActing(
   const offset: number = context.offset;
   const carrier: IAutoMovieMotionHumanActionContext.ICarrier | undefined =
     before === undefined ? context.carrier : undefined;
-  const read: ReturnType<typeof prepareHumanFramePosture> = prepareHumanFramePosture(context, before);
+  const read: ReturnType<typeof prepareHumanFramePosture> = prepareHumanFramePosture(
+    context,
+    before,
+  );
   const rests: boolean = before === undefined && carrier === undefined;
   function posture(
     film: number,

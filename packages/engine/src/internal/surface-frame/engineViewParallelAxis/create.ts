@@ -1,22 +1,22 @@
-import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewOutline,
   IAutoMovieViewParallelAxis,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewAxisJet } from "../../../geometry/AutoMovieEngineViewAxisJet";
 import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewOutlineRead } from "../../../geometry/AutoMovieEngineViewOutlineRead";
 import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
+import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /** Admit fixed planes and their coordinate curves. */
 export function create(

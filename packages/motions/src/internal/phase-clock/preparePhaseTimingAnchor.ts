@@ -5,11 +5,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IPhaseTimingAnchor } from "./IPhaseTimingAnchor";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import { prepareCycleSpanSeconds } from "./prepareCycleSpanSeconds";
 import { readPhaseCycle } from "./readPhaseCycle";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * A phase's anchor: a cycle span's or a pinned phase's, none for a length of
@@ -30,7 +30,11 @@ export function preparePhaseTimingAnchor(
   const length: IAutoMovieMotionHumanPhases.Length = axis.length;
   if (typeof length !== "object" || length === null) return { success: true, value: undefined };
   if (length.type === "cycle") {
-    const cycle: ReturnType<typeof readPhaseCycle> = readPhaseCycle(context, axis.axis, length);
+    const cycle: ReturnType<typeof readPhaseCycle> = readPhaseCycle(
+      context,
+      axis.axis,
+      length,
+    );
     if (!cycle.success) return cycle;
     const spanned: ReturnType<typeof prepareCycleSpanSeconds> = prepareCycleSpanSeconds(
       axis.axis,
@@ -41,7 +45,8 @@ export function preparePhaseTimingAnchor(
     return {
       ...cycle,
       value: {
-        measure: (opening: number): ReturnType<typeof spanned> => spanned(offset + opening),
+        measure: (opening: number): ReturnType<typeof spanned> =>
+          spanned(offset + opening),
       },
     };
   }

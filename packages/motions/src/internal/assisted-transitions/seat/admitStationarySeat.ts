@@ -1,12 +1,12 @@
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Check that world-space seat and foot plants survive retiming. */
 export function admitStationarySeat(
@@ -20,7 +20,10 @@ export function admitStationarySeat(
     if (support.kind === "person") return refuse(support.subject);
     if (support.kind !== "prop" || checked.has(support.subject)) continue;
     checked.add(support.subject);
-    const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, support.subject);
+    const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      support.subject,
+    );
     if (!bound.success) return bound;
     const reader: IAutoMovieMotionHumanPropReader = bound.value;
     const rests: boolean =

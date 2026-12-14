@@ -27,7 +27,9 @@ export function solidBodyMergeAtlas(
    * Translate a body identifier into this atlas's face index.
    */
   const back: Map<number, number> = new Map();
-  index.forEach((k: number, i: number): void => { back.set(k, i); });
+  index.forEach((k: number, i: number): void => {
+    back.set(k, i);
+  });
   // The faces as they stand now: a join keeps reading this atlas after the
   // merge trims its host, and must still see the host untrimmed there.
 

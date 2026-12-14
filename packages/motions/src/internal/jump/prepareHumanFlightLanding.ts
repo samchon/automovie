@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -27,6 +26,9 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { fixedFlightSurface } from "../flight/fixedFlightSurface";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IFlightLandingFoot } from "./IFlightLandingFoot";
 import { flightLandingTouchdown } from "./flightLandingTouchdown";
 import { isLevelFlightSupport } from "./isLevelFlightSupport";
@@ -34,8 +36,6 @@ import { prepareFlightLandingPart } from "./prepareFlightLandingPart";
 import { prepareHumanFlightOneFootSupport } from "./prepareHumanFlightOneFootSupport";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { refuseFlightLanding } from "./refuseFlightLanding";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Read the displayed touchdown and place a level landing on its bearing feet.
@@ -51,15 +51,24 @@ export function prepareHumanFlightLanding<Instant extends string>(
   const start: number = phases.time(props.time);
   const end: number = phases.time(props.end);
   const touch = admitHumanNumericRange("time", start, {
-    kind: "range", minimum: 0, maximum: phases.end, unit: "s",
+    kind: "range",
+    minimum: 0,
+    maximum: phases.end,
+    unit: "s",
   });
   if (!touch.success) return touch;
   const rest = admitHumanNumericRange("end", end, {
-    kind: "range", minimum: start, maximum: phases.end, unit: "s", open: "minimum",
+    kind: "range",
+    minimum: start,
+    maximum: phases.end,
+    unit: "s",
+    open: "minimum",
   });
   if (!rest.success) return rest;
   const support: ReturnType<typeof fixedFlightSurface> =
-    props.on === undefined ? { success: true, value: floor } : fixedFlightSurface(context, props.on);
+    props.on === undefined
+      ? { success: true, value: floor }
+      : fixedFlightSurface(context, props.on);
   if (!support.success) return support;
   const plane: number = support.value;
   if (props.on !== undefined && target !== undefined)
@@ -71,17 +80,20 @@ export function prepareHumanFlightLanding<Instant extends string>(
     const site: IAutoMovieMotionHumanBase.IFootTargets[AutoMovieHumanSide] | undefined = target?.[feet];
     if (target?.[other] !== undefined || (site !== undefined && site.type !== "world"))
       return refuseFlightLanding("target", target, "only the landing sole can have a fixed world target", context.offset + start);
-    return withContactWarnings(prepareHumanFlightOneFootSupport(context, {
-      type: "landing",
-      start,
-      end,
-      clockEnd: phases.end,
-      side: feet,
-      height: site?.transform.position.y ?? plane,
-      ...(props.on === undefined ? {} : { on: props.on }),
-      ...(site === undefined ? {} : { target: site.transform }),
-      ...(props.depth === undefined ? {} : { depth: props.depth }),
-    }), support);
+    return withContactWarnings(
+      prepareHumanFlightOneFootSupport(context, {
+        type: "landing",
+        start,
+        end,
+        clockEnd: phases.end,
+        side: feet,
+        height: site?.transform.position.y ?? plane,
+        ...(props.on === undefined ? {} : { on: props.on }),
+        ...(site === undefined ? {} : { target: site.transform }),
+        ...(props.depth === undefined ? {} : { depth: props.depth }),
+      }),
+      support,
+    );
   }
   if (feet !== "both") return refuseHumanMotion({
     kind: "parameter", axis: "feet", value: feet,
@@ -89,7 +101,10 @@ export function prepareHumanFlightLanding<Instant extends string>(
     reason: "the landing needs one bearing foot or both feet together",
     fix: "use one named foot or a simultaneous two-foot landing",
   }, context.offset + start);
-  const incoming: ReturnType<typeof flightLandingTouchdown> = withContactWarnings(flightLandingTouchdown(context, start), support);
+  const incoming: ReturnType<typeof flightLandingTouchdown> = withContactWarnings(
+    flightLandingTouchdown(context, start),
+    support,
+  );
   if (!incoming.success) return incoming;
   const { posture, speed } = incoming.value;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
@@ -108,16 +123,21 @@ export function prepareHumanFlightLanding<Instant extends string>(
   const right = rightReading.value;
   if (Math.abs(left.height - right.height) > AutoMovieEngineFilmTolerance.SITE)
     return withContactWarnings(refuseFlightLanding("target", left.height - right.height, "both soles must touch the same level plane", context.offset + start), incoming, leftReading, rightReading);
-  return withContactWarnings(prepareFlightLandingPart(context, {
-    start,
-    end,
-    clockEnd: phases.end,
-    posture,
-    speed,
-    feet: { left, right },
-    ...(props.on === undefined ? {} : { on: props.on }),
-    ...(props.depth === undefined ? {} : { depth: props.depth }),
-  }), incoming, leftReading, rightReading);
+  return withContactWarnings(
+    prepareFlightLandingPart(context, {
+      start,
+      end,
+      clockEnd: phases.end,
+      posture,
+      speed,
+      feet: { left, right },
+      ...(props.on === undefined ? {} : { on: props.on }),
+      ...(props.depth === undefined ? {} : { depth: props.depth }),
+    }),
+    incoming,
+    leftReading,
+    rightReading,
+  );
 
   function foot(side: AutoMovieHumanSide): IAutoMovieResult<IFlightLandingFoot, IAutoMovieMotionError, null> {
     const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
@@ -179,12 +199,15 @@ export function prepareHumanFlightLanding<Instant extends string>(
       heel.y < height - AutoMovieEngineFilmTolerance.SITE
     )
       return refuseFlightLanding("target", frame.position, `the displayed ${side} sole, or its ball with the heel raised, must arrive on a level world target`, context.offset + start, ball);
-    return { success: true, value: {
-      ankle,
-      rotation: flat,
-      height,
-      touch: { contact, rotation: bone.worldRotation, ball: local },
-    } };
+    return {
+      success: true,
+      value: {
+        ankle,
+        rotation: flat,
+        height,
+        touch: { contact, rotation: bone.worldRotation, ball: local },
+      },
+    };
   }
 
   function point(socket: `${"ball" | "heel"}${"Left" | "Right"}`): IAutoMovieVector3 {

@@ -79,7 +79,9 @@ export function measureRenderTextures(
   const missing: IAutoMovieRenderTextureCost[] = textures.filter(
     (texture: IAutoMovieRenderTextureCost): boolean => texture.bytes === null,
   );
-  const textureBytes: number | null = closure.success ? sumTextureBytes(textures) : null;
+  const textureBytes: number | null = closure.success
+    ? sumTextureBytes(textures)
+    : null;
   const textureAllocations: number | null =
     closure.success ? sumRenderTextureAllocations(textures) : null;
   for (const texture of textures) {
@@ -145,5 +147,10 @@ export function measureRenderTextures(
       remedy:
         "supply actual host allocation authority and safe aggregate counts; current manual-mip properties cannot certify native sharing",
     });
-  return { textures, textureBytes, textureAllocations, errors: closure.success ? [] : closure.errors };
+  return {
+    textures,
+    textureBytes,
+    textureAllocations,
+    errors: closure.success ? [] : closure.errors,
+  };
 }

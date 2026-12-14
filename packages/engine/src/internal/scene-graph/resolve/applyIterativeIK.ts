@@ -91,13 +91,6 @@ const CONVERGENCE_EPSILON: number = 1e-6;
  */
 const FALLBACK_DIR: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
-function readIterations(iterations: number | null): number {
-  if (iterations === null) return DEFAULT_ITERATIONS;
-  const finding = iterativeIKIterationFinding("$input.iterations", iterations);
-  if (finding !== null) throw new Error(finding.reason);
-  return iterations;
-}
-
 /** Iterative IK needs at least one link between the root and tip. */
 export function iterativeIKChainFinding(
   path: string,
@@ -132,6 +125,13 @@ export function iterativeIKIterationFinding(
     reason: `world driver iterative IK iterations must be a positive integer within the safe-integer range, but was ${iterations}`,
     fix: "Supply a positive iteration budget or use null for the default",
   };
+}
+
+function readIterations(iterations: number | null): number {
+  if (iterations === null) return DEFAULT_ITERATIONS;
+  const finding = iterativeIKIterationFinding("$input.iterations", iterations);
+  if (finding !== null) throw new Error(finding.reason);
+  return iterations;
 }
 
 /**

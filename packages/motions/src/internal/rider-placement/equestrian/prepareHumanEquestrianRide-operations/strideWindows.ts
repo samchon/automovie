@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanRide, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanRide,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { prepareHumanEquestrianRhythmPhase } from "../prepareHumanEquestrianRhythmPhase";
 import { prepareHumanEquestrianRhythmStride } from "../prepareHumanEquestrianRhythmStride";
@@ -36,25 +40,25 @@ export function strideWindows(
       continue;
     }
     const track: readonly number[] = found.value;
-        if (
+    if (
           track.length < 2 ||
           track[0]! >= end ||
           track[track.length - 1]! <= 0
         ) {
-          errors.push(...refuse(
+      errors.push(...refuse(
             "equestrian.stride.cue",
             entry.cue,
             "no consecutive touchdowns enclose any part of the ride",
             "provide successive touchdowns from the same hoof or diagonal",
           ).errors);
-          continue;
-        }
-        result.push({
-          ...entry,
-          times: track,
-          phaseAt: prepareHumanEquestrianRhythmPhase(track),
-          rock: prepareHumanEquestrianRhythmStride(entry.gait, entry.lead),
-        });
+      continue;
+    }
+    result.push({
+      ...entry,
+      times: track,
+      phaseAt: prepareHumanEquestrianRhythmPhase(track),
+      rock: prepareHumanEquestrianRhythmStride(entry.gait, entry.lead),
+    });
   }
   result.sort(
       (left: IStrideWindow, right: IStrideWindow): number =>
@@ -72,5 +76,7 @@ export function strideWindows(
       ).errors);
   }
   const advisory = warnings.length === 0 ? {} : { warnings };
-  return errors.length === 0 ? { success: true, value: result, ...advisory } : { success: false, value: null, errors, ...advisory };
+  return errors.length === 0
+    ? { success: true, value: result, ...advisory }
+    : { success: false, value: null, errors, ...advisory };
 }

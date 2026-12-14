@@ -11,5 +11,14 @@ export function refuse(
   fix: string,
   kind: IAutoMovieConstraintError["kind"] = "range",
 ): IAutoMovieConstraintError {
-  return { domain: "constraint", kind, severity: "error", path, value, expected, reason, fix };
+  return {
+    domain: "constraint",
+    kind,
+    severity: "error",
+    path,
+    value,
+    expected,
+    reason,
+    fix,
+  };
 }

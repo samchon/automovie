@@ -1,11 +1,11 @@
 import type {
   AutoMovieMotionHumanTimingPause,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanPhasesBeats,
-  IAutoMovieResult,
   IAutoMovieMotionPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanBeatClock } from "../internal/beat-clock/prepareHumanBeatClock";

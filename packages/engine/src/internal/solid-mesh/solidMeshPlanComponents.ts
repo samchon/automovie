@@ -1,12 +1,12 @@
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import { probeSolidMesh } from "../solid-chart-mesh/probeSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";

@@ -128,12 +128,8 @@ export function prepareKneelWrite(
         : linear > strike
           ? 1 - share((linear - strike) / (1 - strike))
           : Math.min(
-              lift > 0
-                ? 1
-                : share((linear * duration) / EASE),
-              strike < 1
-                ? 1
-                : share(((1 - linear) * duration) / EASE),
+              lift > 0 ? 1 : share((linear * duration) / EASE),
+              strike < 1 ? 1 : share(((1 - linear) * duration) / EASE),
             );
   }
   function prepareFrame(t: number): IKneelWriteFrame {
@@ -207,11 +203,15 @@ export function prepareKneelWrite(
         );
         const high: number = Math.min(
           height(
-            frame.left.placement.ankle, solved.rest.left, flat,
+            frame.left.placement.ankle,
+            solved.rest.left,
+            flat,
             solved.reach.left + leftDelta * step,
           ),
           height(
-            frame.right.placement.ankle, solved.rest.right, flat,
+            frame.right.placement.ankle,
+            solved.rest.right,
+            flat,
             solved.reach.right + rightDelta * step,
           ),
         );

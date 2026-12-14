@@ -10,6 +10,7 @@ import {
   type Intersection,
 } from "three";
 
+import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { isLine } from "../three-kinds/isLine";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
@@ -18,7 +19,6 @@ import type { ICameraPixelRectangle } from "./ICameraPixelRectangle";
 import type { ISampleCameraOcclusionProps } from "./ISampleCameraOcclusionProps";
 import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
 import { projectedRectangle } from "./projectedRectangle";
-import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { supportsRay } from "./supportsRay";
 
 /**

@@ -1,22 +1,22 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieGridSolidMeshGrid,
   IAutoMovieGridSolidMeshSample,
+  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshLoop,
   IAutoMovieSolidMeshPlan,
   IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshAuthorities } from "../../geometry/AutoMovieEngineSolidMeshAuthorities";
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSolidMeshLoop } from "../../geometry/AutoMovieEngineSolidMeshLoop";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidCyclePreparePolyline } from "../solid-cycle/solidCyclePreparePolyline";
 import { GRID_SOLID_MESH_BEND } from "./GRID_SOLID_MESH_BEND";
 import { GRID_SOLID_MESH_DIAGONAL_ROUNDING } from "./GRID_SOLID_MESH_DIAGONAL_ROUNDING";

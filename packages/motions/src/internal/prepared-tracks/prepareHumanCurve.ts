@@ -103,7 +103,9 @@ export function prepareHumanCurve(
 /** Authored channels supply their admitted reader. Internally generated keys
  * must already be a valid channel on the law's own clock. */
 function generatedReader(channel: IHumanKeyTrack): (t: number) => readonly number[] {
-  const prepared: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(channel);
+  const prepared: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(
+    channel,
+  );
   if (!prepared.success)
     throw new Error(`Invalid generated ${channel.type} curve: ${prepared.errors[0]!.reason}`);
   return prepared.value;

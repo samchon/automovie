@@ -5,25 +5,17 @@ import path from "node:path";
 import {
   API,
   ModifierFlags,
+  SymbolFlags,
   type Checker,
+  type Symbol as ExportedSymbol,
   type JSDocTagInfo,
   type NodeHandle,
   type Project,
   type Snapshot,
-  type Symbol as ExportedSymbol,
-  SymbolFlags,
   type Type,
 } from "typescript/unstable/sync";
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
-
-/** An SDK name as the instructions cite it, with its member path. */
-const CITATION: RegExp = /\bI?AutoMovie[A-Z]\w*(?:\.\w+)*/g;
-
-interface IPublishedDeclaration {
-  symbol: ExportedSymbol;
-  checker: Checker;
-}
 
 /**
  * Every SDK name in the authored and installed instructions resolves to a
@@ -62,7 +54,8 @@ export async function test_integration_template_instructions_cite_public_names()
         (entry: string): boolean => project.program.getSourceFile(entry) === undefined,
       );
       const subpaths: Snapshot | undefined = additional.length === 0
-        ? undefined : api.updateSnapshot({ openFiles: additional });
+        ? undefined
+        : api.updateSnapshot({ openFiles: additional });
       try {
         const index: Map<string, IPublishedDeclaration[]> =
           publicDeclarations(project, subpaths, packages, entries);
@@ -76,8 +69,13 @@ export async function test_integration_template_instructions_cite_public_names()
         const sample: string | undefined = [...cited.keys()].find(
           (name: string): boolean => name.includes("."),
         );
-        assert.ok(sample !== undefined, "the instructions cite no Owner.member path");
-        const [owner, member]: [string, string] = sample.split(".") as [string, string];
+        assert.ok(
+          sample !== undefined,
+          "the instructions cite no Owner.member path",
+        );
+        const [owner, member]: [string, string] = sample.split(
+          ".",
+        ) as [string, string];
         assert.notEqual(unresolved(`${owner}Renamed.${member}`, index), null);
         assert.notEqual(unresolved(`${owner}.${member}Renamed`, index), null);
         const nested: string = "AutoMovieRenderDrawFilm.IBeauty.sample";
@@ -92,6 +90,14 @@ export async function test_integration_template_instructions_cite_public_names()
   } finally {
     api.close();
   }
+}
+
+/** An SDK name as the instructions cite it, with its member path. */
+const CITATION: RegExp = /\bI?AutoMovie[A-Z]\w*(?:\.\w+)*/g;
+
+interface IPublishedDeclaration {
+  symbol: ExportedSymbol;
+  checker: Checker;
 }
 
 /**
@@ -109,7 +115,11 @@ function citedNames(packages: string): Map<string, string> {
     for (const match of text.matchAll(CITATION))
       if (!cited.has(match[0])) cited.set(match[0], file);
   }
-  for (const kind of ["production", "workspace", "workspace-production"] as const) {
+  for (const kind of [
+    "production",
+    "workspace",
+    "workspace-production",
+  ] as const) {
     const files: Record<string, string> = AutoMovieTemplateScaffold.create({
       kind,
       name: "instructions",
@@ -122,9 +132,15 @@ function citedNames(packages: string): Map<string, string> {
   assert.ok(cited.size !== 0, "the instructions cite no SDK name");
   for (const layer of ["scaffold", "generated/skills"]) {
     const directory: string = path.join(packages, "template", layer);
-    for (const file of fs.readdirSync(directory, { recursive: true, encoding: "utf8" })) {
+    for (const file of fs.readdirSync(directory, {
+      recursive: true,
+      encoding: "utf8",
+    })) {
       if (!file.endsWith(".md")) continue;
-      collect(fs.readFileSync(path.join(directory, file), "utf8"), `${layer}:${file}`);
+      collect(
+        fs.readFileSync(path.join(directory, file), "utf8"),
+        `${layer}:${file}`,
+      );
     }
   }
   return cited;
@@ -154,7 +170,9 @@ function publicDeclarations(
     const source: ReturnType<Project["program"]["getSourceFile"]> =
       project.program.getSourceFile(entry);
     assert.ok(source, `${entry} is missing from the test program`);
-    const root: ExportedSymbol | undefined = project.checker.getSymbolAtLocation(source);
+    const root: ExportedSymbol | undefined = project.checker.getSymbolAtLocation(
+      source,
+    );
     assert.ok(root, `${entry} has no module symbol`);
     for (const exported of project.checker.getExportsOfModule(root)) {
       if (!/^I?AutoMovie[A-Z]/.test(exported.name)) continue;
@@ -189,8 +207,13 @@ function publishedEntries(packages: string): string[] {
     if (manifest.private === true) continue;
     for (const target of Object.values(manifest.publishConfig?.exports ?? {})) {
       if (typeof target === "string" || target.types === undefined) continue;
-      const match: RegExpExecArray | null = /^\.\/lib\/(.+)\.d\.ts$/.exec(target.types);
-      assert.ok(match, `${name} publishes an unknown declaration path ${target.types}`);
+      const match: RegExpExecArray | null = /^\.\/lib\/(.+)\.d\.ts$/.exec(
+        target.types,
+      );
+      assert.ok(
+        match,
+        `${name} publishes an unknown declaration path ${target.types}`,
+      );
       const stem: string = path.join(directory, "src", match[1]!);
       const source: string | undefined = [".ts", ".tsx"]
         .map((suffix: string): string => stem + suffix)

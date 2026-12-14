@@ -24,10 +24,10 @@ import type {
 import {
   prepareHumanMinimumJerkSplineDerivatives,
 } from "../../posture-curves/prepareHumanMinimumJerkSplineDerivatives";
-import type { IHumanArmTimingTransport } from "./IHumanArmTimingTransport";
 import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import type { IHumanArmTimingTransport } from "./IHumanArmTimingTransport";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
@@ -70,7 +70,9 @@ export function prepareHumanArmTrajectoryTiming(
   const clock: readonly number[] = c.times;
   const firstSecond: number = clock[0]!;
   const span: number = clock.at(-1)! - firstSecond;
-  const s: readonly number[] = clock.map((t: number): number => (t - firstSecond) / span);
+  const s: readonly number[] = clock.map(
+    (t: number): number => (t - firstSecond) / span,
+  );
   const bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
     transport?.bounded ?? prepareBoundedHumanArmKnotRates(c);
   const bases: readonly (readonly IBase[])[] = c.frames.map((arm, a: number) => {
@@ -82,7 +84,9 @@ export function prepareHumanArmTrajectoryTiming(
       place: place?.(frame),
     }));
   });
-  const speeds: readonly number[] = clock.map((t: number): number => c.speed(t));
+  const speeds: readonly number[] = clock.map((t: number): number =>
+    c.speed(t),
+  );
   const highest: readonly number[] = c.setups.flatMap(
     () => HUMAN_ARM_COORDINATE_RATES,
   );
@@ -115,11 +119,15 @@ export function prepareHumanArmTrajectoryTiming(
   return (x: readonly (readonly (readonly number[])[])[]): IHumanArmTrajectoryTiming => {
     const rates: IHumanArmTrajectoryKnotRates = bounded(x);
     const first: number[][] = s.map((_, k: number): number[] =>
-      rates.velocities.flatMap((arm: number[][]): number[] => arm[k]!.map((rate) => rate * span)),
+      rates.velocities.flatMap((arm: number[][]): number[] =>
+        arm[k]!.map((rate) => rate * span),
+      ),
     );
     const square: number = span * span;
     const second: number[][] = s.map((_, k: number): number[] =>
-      rates.accelerations.flatMap((arm: number[][]): number[] => arm[k]!.map((rate) => rate * square)),
+      rates.accelerations.flatMap((arm: number[][]): number[] =>
+        arm[k]!.map((rate) => rate * square),
+      ),
     );
 
   // Each speed-bounded probe's place against its base at each instant, and

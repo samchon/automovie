@@ -3,16 +3,16 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeStagePoleBladeProp } from "../../props/AutoMovieArchetypeStagePoleBladeProp";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
+import { STAGE_POLE_BLADE_PROP_KINDS } from "./STAGE_POLE_BLADE_PROP_KINDS";
 import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_BLADE";
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
 import { addEdgeStagePoleBladeProp } from "./addEdgeStagePoleBladeProp";
 import { addOutlineStagePoleBladeProp } from "./addOutlineStagePoleBladeProp";
 import { addRearStagePoleBladeProp } from "./addRearStagePoleBladeProp";
 import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { STAGE_POLE_BLADE_PROP_KINDS } from "./STAGE_POLE_BLADE_PROP_KINDS";
 
 /** Padded pole-blade silhouette. */
 export function createStagePoleBladePropArchetype(

@@ -27,7 +27,9 @@ export function prepareHumanPerformancePropSnapshot(
     const external: IAutoMovieMotionHumanProp.IPosed | undefined =
       prop.poseAt?.(t, travel ?? {});
     const articulated =
-      external === undefined && travel !== undefined ? prop.articulate?.(travel) : undefined;
+      external === undefined && travel !== undefined
+        ? prop.articulate?.(travel)
+        : undefined;
     const posed = articulated !== undefined && "success" in articulated
       ? articulated.value
       : articulated;

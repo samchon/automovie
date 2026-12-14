@@ -3,11 +3,11 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -45,10 +45,17 @@ export function prepareRidden(
   if (input.target.type === "site") {
     const at: ReturnType<ReturnType<typeof prepareHumanFrame>>["at"] =
       prepareHumanFrame(context, input.target)().at;
-    return { frame: (_posture: IAutoMovieMotionHumanPosture, time: number): ReturnType<typeof at> => at(time), local };
+    return {
+      frame: (_posture: IAutoMovieMotionHumanPosture, time: number): ReturnType<typeof at> =>
+        at(time),
+      local,
+    };
   }
   const prepared: ReturnType<typeof prepareHumanFrame> =
     prepareHumanFrame(context, input.target);
-  return { frame: (posture: IAutoMovieMotionHumanPosture, time: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =>
-    prepared((): IAutoMovieMotionHumanPosture => posture).at(time), local };
+  return {
+    frame: (posture: IAutoMovieMotionHumanPosture, time: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =>
+      prepared((): IAutoMovieMotionHumanPosture => posture).at(time),
+    local,
+  };
 }

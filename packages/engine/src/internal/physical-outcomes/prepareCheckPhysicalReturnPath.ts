@@ -19,8 +19,8 @@ import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/p
 import { isPhysicalProfilePairExcluded } from "../physical-profile/isPhysicalProfilePairExcluded";
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
-import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
 import { PHYSICAL_SIMULATION_ADMITTED } from "../physical-simulation/PHYSICAL_SIMULATION_ADMITTED";
+import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
@@ -255,8 +255,11 @@ export function prepareCheckPhysicalReturnPath(
       reason: string,
     ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
       return refusePhysicalSimulation({
-        kind, path: `$input.bodies[${JSON.stringify(body)}].handoff`,
-        value, expected, reason: `${body}/${member}: ${reason}`,
+        kind,
+        path: `$input.bodies[${JSON.stringify(body)}].handoff`,
+        value,
+        expected,
+        reason: `${body}/${member}: ${reason}`,
         fix: "Adjust the ownership handoff interval or target poses so the return stays within its physical envelope.",
         location: { subject: body, filmTime: t },
       });

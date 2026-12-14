@@ -90,7 +90,9 @@ export function prepareSolvePhysicalTargetForest(
   }
   const places: number[][] = joints.map((): number[] => []);
   for (const [index, { at }] of coordinates.entries()) places[at]!.push(index);
-  const required = new Set(joints.flatMap((joint, index) => [joint.parent, ...descendants[index]!]));
+  const required = new Set(
+    joints.flatMap((joint, index) => [joint.parent, ...descendants[index]!]),
+  );
   const build: (
     input: Omit<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
     parameters: readonly number[],
@@ -109,7 +111,9 @@ export function prepareSolvePhysicalTargetForest(
       return invalid("settings", "iterations", input.iterations, "1–64 bounded updates");
     if (input.tolerance <= 0)
       return invalid("settings", "tolerance", input.tolerance, "a positive residual tolerance");
-    const absent = [...required].find((bone) => !Object.hasOwn(input.targets, bone));
+    const absent = [...required].find(
+      (bone) => !Object.hasOwn(input.targets, bone),
+    );
     if (absent !== undefined)
       return invalid("target", "targets", absent, "authored poses for the moving articulation and its parents");
     let values: number[] = coordinates.map(
@@ -252,11 +256,11 @@ export function prepareSolvePhysicalTargetForest(
           }
           if (!changed) break;
           const update = solve(
-          coordinates.map(
-            (_: (typeof coordinates)[number], index: number): number[] =>
-              sides[index]! < 0 ? backward[index]! : forward[index]!,
-          ),
-        );
+            coordinates.map(
+              (_: (typeof coordinates)[number], index: number): number[] =>
+                sides[index]! < 0 ? backward[index]! : forward[index]!,
+            ),
+          );
           if (!update.success) return update;
           delta = update.value;
         }
@@ -319,7 +323,11 @@ export function prepareSolvePhysicalTargetForest(
     return { success: true, value: acceptedState(iterations) };
 
     function acceptedState(completed: number): IPhysicalTargetForestResult {
-      return { targets, residual: Math.hypot(...errors), iterations: completed };
+      return {
+        targets,
+        residual: Math.hypot(...errors),
+        iterations: completed,
+      };
     }
 
     function invalid(

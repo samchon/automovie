@@ -9,13 +9,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 
-/** Wrap an angle in degrees to `(-180, 180]`. */
-function wrapDegrees(angle: number): number {
-  let wrapped: number = ((angle + 180) % 360 + 360) % 360 - 180;
-  if (wrapped <= -180) wrapped += 360;
-  return wrapped;
-}
-
 /**
  * Compute the side-on archery trunk twist in degrees relative to the entry
  * heading so the bow shoulder turns toward forward, broadside or rearward
@@ -56,4 +49,11 @@ export function archeryTrunkTwist(
     value: clamped,
     ...(aimed.warnings === undefined ? {} : { warnings: aimed.warnings }),
   };
+}
+
+/** Wrap an angle in degrees to `(-180, 180]`. */
+function wrapDegrees(angle: number): number {
+  let wrapped: number = ((angle + 180) % 360 + 360) % 360 - 180;
+  if (wrapped <= -180) wrapped += 360;
+  return wrapped;
 }

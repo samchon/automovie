@@ -5,15 +5,15 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanTrunkMassPlacement,
   IAutoMovieGeometryError,
-  IAutoMovieViewPart,
+  IAutoMovieHumanTrunkMassPlacement,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanTrunkSectionCrossing } from "./humanTrunkSectionCrossing";
-import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanResultContext } from "../../result/humanResultContext";
+import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanTrunkSectionCrossing } from "./humanTrunkSectionCrossing";
 
 /**
  * Place an AP extreme without moving its height or transverse coordinate. The

@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieValidatePlantingCluster,
   IAutoMovieConstraintValidation,
+  IAutoMovieValidatePlantingCluster,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
@@ -32,7 +35,9 @@ export function conflictsPassageArchetype(
     );
   const window = admitWindowPassageSearch(archetype, from, to, props.step);
   const names: Set<string> = new Set();
-  const errors: IAutoMovieArchetypeError[] = window.success ? [] : [...window.errors];
+  const errors: IAutoMovieArchetypeError[] = window.success
+    ? []
+    : [...window.errors];
   const moving: IHull[] = admitBodies("participants", participants);
   const fixed: IHull[] = admitBodies("obstacles", obstacles);
   if (errors.length !== 0) return { success: false, value: null, errors };
@@ -43,7 +48,12 @@ export function conflictsPassageArchetype(
   ): IHull[] {
     const admitted: IHull[] = [];
     for (const [index, body] of bodies.entries()) {
-      const result = admitBodyPassageSearch(archetype, `${field}[${index}]`, body, names);
+      const result = admitBodyPassageSearch(
+        archetype,
+        `${field}[${index}]`,
+        body,
+        names,
+      );
       if (result.success) admitted.push(result.value);
       else errors.push(...result.errors);
     }

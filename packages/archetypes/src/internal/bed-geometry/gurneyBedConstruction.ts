@@ -11,7 +11,11 @@ export function gurneyBedConstruction(
   params: Omit<AutoMovieArchetypeBed.IParams, "kind">,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<BedConstructionGurneyContact, AutoMovieArchetypeBed.Dimension> {
-  const admitted = drawBedConstruction<BedConstructionGurneyContact>("gurney", params, seed);
+  const admitted = drawBedConstruction<BedConstructionGurneyContact>(
+    "gurney",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   gurneyCareBedConstruction(builder, d);

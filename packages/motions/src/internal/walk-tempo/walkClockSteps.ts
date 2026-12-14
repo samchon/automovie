@@ -7,15 +7,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IWalkDrill } from "../locomotion/IWalkDrill";
 import { preparePlanRunStance } from "../locomotion/preparePlanRunStance";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { walkWindowsEvents } from "../walk-cadence/walkWindowsEvents";
 import { type IWalkStepsOpening } from "../walk-step-schedule/IWalkStepsOpening";
 import { type IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
 import { planWalkSteps } from "../walk-step-schedule/planWalkSteps";
 import type { IWalkClockStepsResult } from "./walk-clock-steps/IWalkClockStepsResult";
 import { walkClockEntrainment } from "./walkClockEntrainment";
-import type { IWalkDrill } from "../locomotion/IWalkDrill";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Fit a designated station's film-time travel to the step events' clock.
@@ -40,8 +40,16 @@ export function walkClockSteps(
   const travel: IAutoMovieMotionHumanWalkSteps.IInput["travel"] =
     input.travel;
   if (travel === undefined || context.params.cadence === undefined) {
-    const nominal: ReturnType<typeof planWalkSteps> = planWalkSteps(context, input, undefined, undefined, lead);
-    return nominal.success ? { ...nominal, value: { plan: nominal.value } } : nominal;
+    const nominal: ReturnType<typeof planWalkSteps> = planWalkSteps(
+      context,
+      input,
+      undefined,
+      undefined,
+      lead,
+    );
+    return nominal.success
+      ? { ...nominal, value: { plan: nominal.value } }
+      : nominal;
   }
 
   let solveStance: ReturnType<typeof preparePlanRunStance> | undefined;
@@ -81,10 +89,14 @@ export function walkClockSteps(
   const warnings: IAutoMovieMotionError[] = [...(nominal.warnings ?? [])];
   const opening: IWalkStepsOpening = plan.opening;
   for (;;) {
-    const entrained: ReturnType<typeof walkClockEntrainment> = walkClockEntrainment(context, {
-      end: plan.end,
-      events: walkWindowsEvents(plan),
-    }, drill);
+    const entrained: ReturnType<typeof walkClockEntrainment> = walkClockEntrainment(
+      context,
+      {
+        end: plan.end,
+        events: walkWindowsEvents(plan),
+      },
+      drill,
+    );
     if (!entrained.success) return withContactWarnings({ ...entrained, value: { plan, clock: null } }, { warnings });
     const clock: typeof entrained.value = entrained.value;
     if (clock === null) return withContactWarnings({ ...entrained, value: { plan, clock } }, { warnings });

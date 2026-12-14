@@ -19,10 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanQuadraticProgramSolve } from "../quadratic/humanQuadraticProgramSolve";
 import { HUMAN_GRIP_PAD } from "./HUMAN_GRIP_PAD";
 import { prepareHumanGripMaterial } from "./prepareHumanGripMaterial";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The wrist that keeps a pinch's palm out of the part it pinches.
@@ -61,8 +61,7 @@ export function prepareHumanGripPalmClear(
   const palm = body.colliders.segments.find(
     ({ bone }: { bone: string }): boolean => bone === hand,
   );
-  if (palm === undefined)
-    return (wrist) => ({ success: true, value: wrist });
+  if (palm === undefined) return (wrist) => ({ success: true, value: wrist });
   const socket: IAutoMovieRigidTransform = {
     position: palm.offset,
     rotation: palm.rotation,

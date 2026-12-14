@@ -1,14 +1,14 @@
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /**
  * The side wall the free hand takes to put a helmet on in both hands: of the
@@ -42,14 +42,23 @@ export function oppositeSide(
       target: { type: "site", entity: prop, site },
     })(0);
     return target.success
-      ? { ...target, value: AutoMovieEngineVector3.distance(origin, target.value.position) }
+      ? {
+          ...target,
+          value: AutoMovieEngineVector3.distance(origin, target.value.position),
+        }
       : target;
   }
   const hold: ReturnType<typeof far> = far("hold");
   if (!hold.success) return withContactWarnings(hold, hand);
   const brace: ReturnType<typeof far> = far("brace");
   if (!brace.success) return withContactWarnings(brace, hand, hold);
-  return withContactWarnings({
-    success: true, value: hold.value >= brace.value ? "hold" : "brace",
-  }, hand, hold, brace);
+  return withContactWarnings(
+    {
+      success: true,
+      value: hold.value >= brace.value ? "hold" : "brace",
+    },
+    hand,
+    hold,
+    brace,
+  );
 }

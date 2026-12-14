@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { placeHumanRoot } from "../body-placement/placeHumanRoot";
-import { prepareAuthoredHumanBalanceMeasure } from "./prepareAuthoredHumanBalanceMeasure";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareAuthoredHumanBalanceMeasure } from "./prepareAuthoredHumanBalanceMeasure";
 
 /**
  * Prepare a lateral weight shift over the standing entry's feet.
@@ -20,9 +20,17 @@ export function prepareHumanBalanceLateralShift(
   context: IAutoMovieMotionHumanActionContext,
   by: number,
 ): IAutoMovieResult<Required<Pick<IAutoMovieMotionHumanTrunk.ILean, "toward" | "shift">>, IAutoMovieMotionError, null> {
-  const shift: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("by", Math.abs(by), {
-    kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum",
-  });
+  const shift: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "by",
+    Math.abs(by),
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m",
+      open: "minimum",
+    },
+  );
   if (!shift.success) return shift;
   if (context.entry.base.kind !== "standing")
     return refuseHumanMotion({
@@ -41,12 +49,22 @@ export function prepareHumanBalanceLateralShift(
       }),
     }).margin);
   if (!margin.success) return margin;
-  const inside: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("by", margin.value, {
-    kind: "range", minimum: 0, maximum: null, unit: "m",
-  });
+  const inside: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "by",
+    margin.value,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m",
+    },
+  );
   if (!inside.success) return inside;
-  return { success: true, value: {
-    toward: { type: "heading", azimuth: by > 0 ? 90 : -90 },
-    shift: shift.value,
-  } };
+  return {
+    success: true,
+    value: {
+      toward: { type: "heading", azimuth: by > 0 ? 90 : -90 },
+      shift: shift.value,
+    },
+  };
 }

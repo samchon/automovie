@@ -1,8 +1,8 @@
 import {
-  type IAutoMovieConstraintError,
   IAutoMovieProductionAcousticResponse,
   IAutoMovieProductionDialogueLine,
   IAutoMovieProductionSoundCue,
+  type IAutoMovieConstraintError,
   type IAutoMovieRenderProductionSound,
   type IAutoMovieRenderedProductionSound,
   type IAutoMovieResult,
@@ -38,14 +38,17 @@ export function renderProductionSound(
   const warnings: IAutoMovieConstraintError[] = [];
   const cues: { cue: IAutoMovieProductionSoundCue; range: IRenderProductionSoundCueSampleRanges }[] = [];
   for (const [index, cue] of props.plan.cues.entries()) {
-    const placed: ReturnType<typeof cueSampleRanges> = cueSampleRanges(props.plan, cue, index, sampleAtFrame);
+    const placed: ReturnType<typeof cueSampleRanges> = cueSampleRanges(
+      props.plan,
+      cue,
+      index,
+      sampleAtFrame,
+    );
     if (placed.success) cues.push({ cue, range: placed.value });
     else errors.push(...placed.errors);
     warnings.push(...(placed.warnings ?? []));
   }
-  for (const asset of new Set(
-    cues.map(({ cue }): string => cue.asset),
-  )) {
+  for (const asset of new Set(cues.map(({ cue }): string => cue.asset))) {
     const source: Float32Array<ArrayBufferLike> | undefined =
       props.assets?.get(asset);
     if (source !== undefined)
@@ -73,7 +76,9 @@ export function renderProductionSound(
     end: number;
   }[] = [];
   for (const [index, line] of props.plan.dialogue.entries()) {
-    const source: Float32Array<ArrayBufferLike> | undefined = props.dialogue?.get(line.id);
+    const source: Float32Array<ArrayBufferLike> | undefined = props.dialogue?.get(
+      line.id,
+    );
     if (source === undefined) continue;
     const validSpan: boolean =
       Number.isSafeInteger(line.startFrame) && Number.isSafeInteger(line.endFrame) &&

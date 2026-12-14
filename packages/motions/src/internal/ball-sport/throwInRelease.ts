@@ -9,6 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { ballistic } from "../custody/ballistic";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import {
   launches as throwObjectLaunchLaunches,
 } from "../throwing/throw-object-launch/launches";
@@ -18,8 +20,6 @@ import {
 import type {
   IThrowInReleaseResult,
 } from "./throw-in-release/IThrowInReleaseResult";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare the soccer throw-in's held ball release: through `at` the authored
@@ -46,9 +46,15 @@ export function throwInRelease(
       fix: "give `at`, or leave out `prop` for an implied ball",
     }, offset);
   const duration: ReturnType<typeof admitHumanNumericRange> | undefined =
-    flightDuration === undefined ? undefined : admitHumanNumericRange("flightDuration", flightDuration, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+    flightDuration === undefined
+      ? undefined
+      : admitHumanNumericRange("flightDuration", flightDuration, {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "s",
+        });
   if (duration?.success === false) return duration;
   const time: number = clock.time("stroke");
   const velocity: IAutoMovieVector3 | undefined =

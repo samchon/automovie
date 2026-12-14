@@ -30,7 +30,9 @@ export function prepareJacobian(
       up[i] = value;
       down[i] = value;
     }
-    const columns: (readonly number[] | null)[] = new Array<readonly number[] | null>(n);
+    const columns: (readonly number[] | null)[] = new Array<readonly number[] | null>(
+      n,
+    );
     let rows: number = current?.length ?? -1;
 
     function difference(i: number): number[] | null {
@@ -56,7 +58,9 @@ export function prepareJacobian(
           trial[i] = xi;
         }
         const span: number =
-          higher === xi + step && lower === xi - step ? 2 * step : higher - lower;
+          higher === xi + step && lower === xi - step
+            ? 2 * step
+            : higher - lower;
         const length: number = a.length;
         const column: number[] = new Array<number>(length);
         for (let k: number = 0; k < length; ++k) column[k] = (a[k]! - b[k]!) / span;

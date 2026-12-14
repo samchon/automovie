@@ -63,7 +63,10 @@ export function prepareTerrainGrades(
     for (let second: number = first + 1; second < grades.length; ++second) {
       const b: ITerrainGradePad = grades[second]!;
       if (a.height === b.height) continue;
-      const overlap: boolean = AutoMovieEnginePlanarGeometry.polygonsOverlap(a.outline, b.outline);
+      const overlap: boolean = AutoMovieEnginePlanarGeometry.polygonsOverlap(
+        a.outline,
+        b.outline,
+      );
       const radius: number = a.shoulder / 2 + b.shoulder / 2;
       if (!overlap &&
           !a.outline.some((point: IAutoMoviePlanarPoint): boolean => measureTerrainRingDistance(point, b.outline) <= radius) &&

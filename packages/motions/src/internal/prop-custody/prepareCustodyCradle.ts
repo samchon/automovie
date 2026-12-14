@@ -30,14 +30,14 @@ import {
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { UP } from "../reference-frames/UP";
 import { holdInfantBasis } from "../tasks/holdInfantBasis";
 import { prepareHoldInfantCrook } from "../tasks/prepareHoldInfantCrook";
 import { humanCustodyGrip } from "./humanCustodyGrip";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Lay the same cradling forearm as holdInfant under the model's nape.
@@ -75,9 +75,14 @@ export function prepareCustodyCradle<Instant extends string>(
   const time: number = props.phases.time(props.time);
   const end: number = props.phases.end;
   const sway: IAutoMovieMotionHumanCustody.ISway | undefined = props.sway;
-  const period: ReturnType<typeof admitHumanNumericRange> | undefined = sway === undefined ? undefined : admitHumanNumericRange("sway.period", sway.period, {
-    kind: "range", minimum: Number.MIN_VALUE, maximum: null, unit: "",
-  });
+  const period: ReturnType<typeof admitHumanNumericRange> | undefined = sway === undefined
+    ? undefined
+    : admitHumanNumericRange("sway.period", sway.period, {
+        kind: "range",
+        minimum: Number.MIN_VALUE,
+        maximum: null,
+        unit: "",
+      });
   if (period?.success === false) return period;
   const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
     `${side}UpperArm`,
@@ -173,11 +178,18 @@ export function prepareCustodyCradle<Instant extends string>(
     shoulder,
   );
   const radius: number = Math.hypot(shoulderToElbow.x, shoulderToElbow.z);
-  const amplitude: ReturnType<typeof admitHumanNumericRange> | undefined = sway === undefined ? undefined : admitHumanNumericRange("sway.amplitude", sway.amplitude, {
-    kind: "range", minimum: Number.MIN_VALUE, maximum: radius, unit: "m",
-  });
+  const amplitude: ReturnType<typeof admitHumanNumericRange> | undefined = sway === undefined
+    ? undefined
+    : admitHumanNumericRange("sway.amplitude", sway.amplitude, {
+        kind: "range",
+        minimum: Number.MIN_VALUE,
+        maximum: radius,
+        unit: "m",
+      });
   if (amplitude?.success === false) return amplitude;
-  const angle: number = amplitude === undefined ? 0 : Math.asin(amplitude.value / radius) * 180 / Math.PI;
+  const angle: number = amplitude === undefined
+    ? 0
+    : Math.asin(amplitude.value / radius) * 180 / Math.PI;
   const rate: number = period === undefined ? 0 : 2 * Math.PI / period.value;
   const approach: (t: number) => number = time === 0
     ? (): number => 1

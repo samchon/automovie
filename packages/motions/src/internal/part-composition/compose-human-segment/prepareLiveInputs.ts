@@ -17,13 +17,6 @@ import { readHumanFramePerformer } from "../../reference-frames/readHumanFramePe
 import { readPosedBoneRigidFrame } from "../../reference-frames/readPosedBoneRigidFrame";
 import { poseInput } from "./poseInput";
 
-type Frames = (IAutoMovieMotionFrameSample | undefined)[];
-type Batch = (film: number, frames: Frames) => void;
-interface IMember {
-  slot: number;
-  target: Extract<IAutoMovieMotionFrameTarget, { type: "site" | "link" | "segment" }>;
-}
-
 /**
  * Bind direct features sharing a performer and reaction delay as one rig read.
  * A partial projection, prop or refused selector retains the individual readers.
@@ -87,4 +80,11 @@ export function prepareLiveInputs(
   return (film: number, selected: ReadonlySet<number>, frames: Frames): void => {
     for (const batch of batches) batch(film, selected, frames);
   };
+}
+type Frames = (IAutoMovieMotionFrameSample | undefined)[];
+type Batch = (film: number, frames: Frames) => void;
+
+interface IMember {
+  slot: number;
+  target: Extract<IAutoMovieMotionFrameTarget, { type: "site" | "link" | "segment" }>;
 }

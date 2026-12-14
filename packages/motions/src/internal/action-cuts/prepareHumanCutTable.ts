@@ -1,15 +1,15 @@
 import type {
   AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCut,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanCutWindowsOverlap } from "./humanCutWindowsOverlap";
 import { prepareHumanCutRow } from "./prepareHumanCutRow";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Create the target table and refuse overlapping rows in authored order. */
 export function prepareHumanCutTable(
@@ -59,6 +59,15 @@ export function prepareHumanCutTable(
     rows[cut.target] = earlier;
   }
   return errors.length === 0
-    ? { success: true, value: rows, ...(warnings.length === 0 ? {} : { warnings }) }
-    : { success: false, value: admitted === 0 ? null : rows, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+    ? {
+        success: true,
+        value: rows,
+        ...(warnings.length === 0 ? {} : { warnings }),
+      }
+    : {
+        success: false,
+        value: admitted === 0 ? null : rows,
+        errors,
+        ...(warnings.length === 0 ? {} : { warnings }),
+      };
 }

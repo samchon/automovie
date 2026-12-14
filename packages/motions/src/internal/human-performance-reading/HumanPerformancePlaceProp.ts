@@ -29,6 +29,7 @@ import {
 } from "../object-articulation/prepareHumanObjectState";
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
 import { prepareHumanPropSites } from "../object-articulation/prepareHumanPropSites";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import {
   prepareHumanPerformancePropSnapshot,
@@ -38,7 +39,6 @@ import type { IHumanPerformancePropFlightReader } from "../prop-flight/IHumanPer
 import type { IApproach as IHumanPropCatchHandsApproach } from "../prop-interception/human-prop-catch-hands/IApproach";
 import { prepareActive as humanPropFlightPrepareActive } from "./human-prop-flight/prepareActive";
 import { prepareApproach } from "./human-prop-flight/prepareApproach";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareOwnership } from "./human-prop-flight/prepareOwnership";
 import {
   prepareHumanPerformanceProp,
@@ -116,7 +116,10 @@ export function HumanPerformancePlaceProp(
       displayed(
         t,
         laid !== undefined
-          ? { subject: own, bones: (bone: number): IAutoMovieResolvedBones => bones(bone, t) }
+          ? {
+              subject: own,
+              bones: (bone: number): IAutoMovieResolvedBones => bones(bone, t),
+            }
           : held && t === entry.time
             ? { subject: own, bones: before }
             : undefined,
@@ -130,7 +133,10 @@ export function HumanPerformancePlaceProp(
     // leaves them out of the colliders from launch through interception.
     const caught: readonly AutoMovieHumanSide[] =
       catching?.prop === subject ? catching.hands : [];
-    const approach: ReturnType<typeof prepareApproach> = prepareApproach(self, state);
+    const approach: ReturnType<typeof prepareApproach> = prepareApproach(
+      self,
+      state,
+    );
     function flightApproach(
       t: number,
       before: number,
@@ -157,18 +163,21 @@ export function HumanPerformancePlaceProp(
         success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }),
       };
       if (caught.length === 0) return withContactWarnings(approach(t, before), { warnings });
-      return withContactWarnings(approach(
-        t,
-        before,
-        caught.map(
-          (side: AutoMovieHumanSide): IHumanPropCatchHandsApproach => ({
-            subject: own,
-            side,
-            start: -Infinity,
-            end: t,
-          }),
+      return withContactWarnings(
+        approach(
+          t,
+          before,
+          caught.map(
+            (side: AutoMovieHumanSide): IHumanPropCatchHandsApproach => ({
+              subject: own,
+              side,
+              start: -Infinity,
+              end: t,
+            }),
+          ),
         ),
-      ), { warnings });
+        { warnings },
+      );
     }
     const snapshot: (t: number) => IHumanPerformancePropSnapshot =
       prepareHumanPerformancePropSnapshot(prop, frame, (t) => state.travel(t));

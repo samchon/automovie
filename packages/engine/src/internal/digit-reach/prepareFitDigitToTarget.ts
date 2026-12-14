@@ -414,7 +414,9 @@ export function prepareFitDigitToTarget(
       const frames: IAutoMovieResolvedBones = resolve(list);
       // A point-only descent consumes the normal just once, on output.
       const frame: Pick<IDigitFrame, "point"> & Partial<Pick<IDigitFrame, "normal">> =
-        targetNormal === undefined ? { point: pointOf(boneOf(frames)) } : place(frames);
+        targetNormal === undefined
+          ? { point: pointOf(boneOf(frames)) }
+          : place(frames);
       const reading: IAutoMovieFitDigitDescent.IReading = tasks(frame, list);
       if (axesOf !== undefined && pointColumns !== undefined)
         reading.jacobian = (): number[][] =>

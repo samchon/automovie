@@ -13,10 +13,9 @@ import {
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ILetterCue } from "./ILetterCue";
 import { recoveryCuts } from "./recoveryCuts";
-
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Fingerspell an authored phrase with one already raised hand.
@@ -25,11 +24,22 @@ export function expressiveFingerspell(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IFingerspell>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, letters, approach, recover } = context.params;
-  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side, axis: "side" },
+  );
   if (!hand.success) return hand;
-  const arrival: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("approach", approach, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const arrival: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "approach",
+    approach,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!arrival.success) return arrival;
   const cues: readonly ILetterCue[] = letters.map(
     (letter: AutoMovieMotionHumanExpressive.ILetter, i: number): ILetterCue => ({

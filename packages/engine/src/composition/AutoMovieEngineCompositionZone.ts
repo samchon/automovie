@@ -41,18 +41,34 @@ export namespace AutoMovieEngineCompositionZone {
     }
     if (!(where.share >= 0 && where.share <= 1))
       return refuse("range", "$input.where.share", where.share, `Zone share outside [0, 1]: ${where.share}`, "Choose a share from zero to one.");
-    return { success: true, value: {
-      x: zone.center.x + zone.radius * where.share * Math.sin(where.bearing),
-      y: zone.center.y,
-      z: zone.center.z + zone.radius * where.share * Math.cos(where.bearing),
-    } };
+    return {
+      success: true,
+      value: {
+        x: zone.center.x + zone.radius * where.share * Math.sin(where.bearing),
+        y: zone.center.y,
+        z: zone.center.z + zone.radius * where.share * Math.cos(where.bearing),
+      },
+    };
   }
 }
 
 function refuse(
   kind: IAutoMovieConstraintError["kind"], path: string, value: unknown, reason: string, fix: string,
 ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-  return { success: false, value: null, errors: [{
-    domain: "constraint", kind, severity: "error", path, value, expected: fix, reason, fix,
-  }] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      {
+        domain: "constraint",
+        kind,
+        severity: "error",
+        path,
+        value,
+        expected: fix,
+        reason,
+        fix,
+      },
+    ],
+  };
 }

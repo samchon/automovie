@@ -7,10 +7,16 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareStepUp } from "./prepareStepUp";
 import type { IStandingExerciseRow } from "./standing-exercise/IStandingExerciseRow";
 import type { IStandingExerciseTempo } from "./standing-exercise/IStandingExerciseTempo";
 import { STANDING_EXERCISE_TEMPI } from "./standing-exercise/STANDING_EXERCISE_TEMPI";
@@ -21,14 +27,8 @@ import { standingExerciseLunge } from "./standing-exercise/standingExerciseLunge
 import { standingExerciseLungeTwist } from "./standing-exercise/standingExerciseLungeTwist";
 import { standingExerciseSplitSquat } from "./standing-exercise/standingExerciseSplitSquat";
 import { standingExerciseSquat } from "./standing-exercise/standingExerciseSquat";
-import { prepareStepUp } from "./prepareStepUp";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkoutSteps";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /**
  * Plan a standing bodyweight exercise counted in repetitions
@@ -53,23 +53,43 @@ import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction
 export function prepareStandingExercise(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
   if (!standing.success) return standing;
-  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
   if (!planted.success) return planted;
   const { params }: typeof context = context;
-  const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", params.count ?? 3, {
-    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
-  });
+  const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "count",
+    params.count ?? 3,
+    {
+      kind: "range",
+      minimum: 1,
+      maximum: Number.MAX_SAFE_INTEGER,
+      whole: true,
+      unit: "",
+    },
+  );
   if (!repetitions.success) return repetitions;
   const count: number = repetitions.value;
   const pace: IStandingExerciseTempo = STANDING_EXERCISE_TEMPI[params.kind];
   const tempo: IAutoMovieMotionHumanExercise.ITempo = params.tempo ?? pace.tempo;
   for (const [axis, value] of Object.entries(tempo)) {
-    const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(`tempo.${axis}`, value, {
-      kind: "range", minimum: 0, maximum: null, unit: "s",
-      ...(params.kind === "jumpingJack" ? { open: "minimum" as const } : {}),
-    });
+    const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      `tempo.${axis}`,
+      value,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+        ...(params.kind === "jumpingJack" ? { open: "minimum" as const } : {}),
+      },
+    );
     if (!span.success) return span;
   }
   if (params.kind === "stepUp") return prepareStepUp(context, count, tempo);
@@ -107,7 +127,10 @@ export function prepareStandingExercise(
   // other key.
   const moving: ReadonlySet<string> = new Set(
     (row.flights ?? []).flatMap(
-      ({ start, end }: IAutoMovieMotionHumanBase.ISupportFlight<string>): string[] => [start, end],
+      ({ start, end }: IAutoMovieMotionHumanBase.ISupportFlight<string>): string[] => [
+        start,
+        end,
+      ],
     ),
   );
   const postures: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [];

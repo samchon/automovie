@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieMaterial,
   IAutoMovieMaterialTextureSlotsMaterialTextureSlot,
   IAutoMovieTextureClosureInput,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieValidateModel,
   IAutoMovieValidateProfileCapabilities,
   IAutoMovieValidateTextureScale,
-  IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
 import { isMaterialExtension } from "../internal/model-validation/isMaterialExtension";

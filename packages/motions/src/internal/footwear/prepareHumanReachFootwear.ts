@@ -8,9 +8,9 @@ import type {
 import { mapHumanActionPlan } from "../action-preparation/mapHumanActionPlan";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanReachFootwear } from "./readHumanReachFootwear";
 import { wardrobeFoot } from "./wardrobeFoot";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Place the seated footwear planner's stop intervals on the caller's clock.

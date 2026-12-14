@@ -1,8 +1,14 @@
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanActionContext, IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { ITraceMiss } from "./ITraceMiss";
 import { courseDetail } from "./courseDetail";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Report the first wrist candidate's unresolved contact or timing bound. */
 export function traceRefusal(

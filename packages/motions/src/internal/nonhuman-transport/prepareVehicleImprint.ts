@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineFilmTolerance,
-  type AutoMovieEngineGroundImprint,
   AutoMovieEnginePlanarGeometry,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineGroundImprint,
 } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
@@ -78,7 +78,13 @@ export function prepareVehicleImprint<Link extends string>(
       (joint?.type !== "continuous" && joint?.type !== "revolute") ||
       !cycles.has(`spin:${wheel}`)
     ) {
-      errors.push(refuseImprintContact(`${prefix}.wheel`, index, "Name one of this drive's road wheels."));
+      errors.push(
+        refuseImprintContact(
+          `${prefix}.wheel`,
+          index,
+          "Name one of this drive's road wheels.",
+        ),
+      );
       continue;
     }
     if (errors.length !== before) continue;
@@ -116,11 +122,13 @@ export function prepareVehicleImprint<Link extends string>(
       const length: number = AutoMovieEngineVector3.length(up);
       const prefix: string = `contacts[${index}]`;
       if (length === 0) {
-        errors.push(refuseImprintContact(
-          `${prefix}.wheel`,
-          length,
-          "Place the wheel on its tread, with its axle off vertical.",
-        ));
+        errors.push(
+          refuseImprintContact(
+            `${prefix}.wheel`,
+            length,
+            "Place the wheel on its tread, with its axle off vertical.",
+          ),
+        );
         rejected.add(index);
         continue;
       }
@@ -133,27 +141,33 @@ export function prepareVehicleImprint<Link extends string>(
         ground.sample?.(tread.x, tread.z).height ?? ground.height(tread.x, tread.z);
       const gap: number = tread.y - height;
       if (Math.abs(gap) > AutoMovieEngineFilmTolerance.RIGID) {
-        errors.push(refuseImprintContact(
-          `${prefix}.ground`,
-          gap,
-          "Set the displayed tyre tread on the original road.",
-        ));
+        errors.push(
+          refuseImprintContact(
+            `${prefix}.ground`,
+            gap,
+            "Set the displayed tyre tread on the original road.",
+          ),
+        );
         rejected.add(index);
       }
       if (
         !AutoMovieEnginePlanarGeometry.pointInPolygon(
           { x: tread.x, y: tread.z },
-          outline.map(({ x, z }: IAutoMovieVector3): IAutoMoviePlanarPoint => ({
-            x,
-            y: z,
-          })),
+          outline.map(
+            ({ x, z }: IAutoMovieVector3): IAutoMoviePlanarPoint => ({
+              x,
+              y: z,
+            }),
+          ),
         )
       ) {
-        errors.push(refuseImprintContact(
-          `${prefix}.outline`,
-          index,
-          "Enclose the displayed tyre tread at the section's start.",
-        ));
+        errors.push(
+          refuseImprintContact(
+            `${prefix}.outline`,
+            index,
+            "Enclose the displayed tyre tread at the section's start.",
+          ),
+        );
         rejected.add(index);
       }
     }
@@ -161,7 +175,9 @@ export function prepareVehicleImprint<Link extends string>(
   return finishImprintPreparation(
     ground,
     material,
-    rejected.size === 0 ? contacts : contacts.filter(({ index }) => !rejected.has(index)),
+    rejected.size === 0
+      ? contacts
+      : contacts.filter(({ index }) => !rejected.has(index)),
     errors,
   );
 }

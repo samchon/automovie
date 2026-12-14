@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
 
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import type { ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
 
 /** A gait's stride clock, departure and footfall row for each lead. */

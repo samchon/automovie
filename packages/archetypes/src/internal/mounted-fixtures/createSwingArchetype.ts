@@ -1,15 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SWING_BANDS } from "./SWING_BANDS";
 import { SWING_UNITS } from "./SWING_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A playground swing: a crossbeam on two posts and a seat hung on two chains
@@ -24,7 +24,13 @@ export function createSwingArchetype(
 > {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwing.Dimension> =
-    new AutoMovieArchetypeDrawSession("swing", SWING_UNITS, seed, params, errors);
+    new AutoMovieArchetypeDrawSession(
+      "swing",
+      SWING_UNITS,
+      seed,
+      params,
+      errors,
+    );
   const {
     pivot,
     clearance,

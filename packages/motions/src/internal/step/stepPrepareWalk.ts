@@ -8,23 +8,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
-import { prepareFixedHumanPlan } from "../action-preparation/prepareFixedHumanPlan";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
+import { prepareFixedHumanPlan } from "../action-preparation/prepareFixedHumanPlan";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { walkWalking } from "../locomotion/walkWalking";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
 import { admitUnsteadyWalk } from "./admitUnsteadyWalk";
-
-type WalkResult = IAutoMovieResult<
-  IAutoMovieMotionHumanStep.IPreparedWalk,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanStep.IPreparedWalk | null
->;
 
 /**
  * Prepare a walking route with a named pace and its complete foot schedule.
@@ -97,6 +91,12 @@ export function stepPrepareWalk(
       });
 }
 
+type WalkResult = IAutoMovieResult<
+  IAutoMovieMotionHumanStep.IPreparedWalk,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanStep.IPreparedWalk | null
+>;
+
 function prepareWalk(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanWalkParams,
@@ -138,7 +138,9 @@ function prepareWalk(
   const scheduled = walk.value!;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedWalk["phases"], IAutoMovieMotionError, null> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "travel", length: scheduled.end, fixed: true, event: false }],
+      phases: [
+        { name: "travel", length: scheduled.end, fixed: true, event: false },
+      ],
     });
   if (!clock.success)
     return withContactWarnings({
@@ -149,7 +151,11 @@ function prepareWalk(
   const placed = "place" in scheduled
     ? scheduled.place({ phases, start: "start", end: "end" })
     : { success: true as const, value: scheduled, warnings: [] };
-  const warnings: IAutoMovieMotionError[] = [...(walk.warnings ?? []), ...(clock.warnings ?? []), ...(placed.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(walk.warnings ?? []),
+    ...(clock.warnings ?? []),
+    ...(placed.warnings ?? []),
+  ];
   const notes = warnings.length === 0 ? {} : { warnings };
   if (walk.success && placed.success)
     return { success: true, value: { phases, base: placed.value }, ...notes };

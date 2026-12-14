@@ -1,8 +1,8 @@
 import type {
   IAutoMovieFamily,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionConnect,
-  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -28,9 +28,15 @@ export function finish(
     const b: Layer = chain.layers[index + 1]!;
     if (a.sectionSource === undefined && b.sectionSource === undefined)
       continue;
-    const first: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> = capture(chain, a.y);
+    const first: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> = capture(
+      chain,
+      a.y,
+    );
     if (!first.success) return first;
-    const last: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> = capture(chain, b.y);
+    const last: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> = capture(
+      chain,
+      b.y,
+    );
     if (!last.success) return last;
     const law: IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan, IAutoMovieGeometryError, null> = connect(
       first.value,
@@ -55,5 +61,8 @@ export function finish(
     spans = next;
     changed = true;
   }
-  return { success: true, value: changed ? { ...chain, sectionSpans: spans } : chain };
+  return {
+    success: true,
+    value: changed ? { ...chain, sectionSpans: spans } : chain,
+  };
 }

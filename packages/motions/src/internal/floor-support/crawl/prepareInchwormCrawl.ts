@@ -1,7 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCrawl,
@@ -15,6 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
+import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 import { readMotionManner } from "../../phase-clock/readMotionManner";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
@@ -35,8 +37,6 @@ import { prepareCrawlChain } from "./prepareCrawlChain";
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 import { prepareInchwormCrawlPose } from "./prepareInchwormCrawlPose";
-import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan an inchworm.
@@ -56,13 +56,20 @@ export function prepareInchwormCrawl(
     return createHumanRangeRefusal("count", requested, {
       kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
     }, refuseHumanMotion);
-  const timingManner: ReturnType<typeof readMotionManner> = readMotionManner(context, context.params.manner);
+  const timingManner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    context.params.manner,
+  );
   if (!timingManner.success) return timingManner;
   const modifiers: IAutoMovieMotionManner.IModifiers = timingManner.value;
 
   // The reaches are measured from a stance over the entry's feet, so an
   // inchworm entered crouched or on the knees walks from where it is.
-  const opening: ReturnType<typeof prepareFloorEntryReference> = prepareFloorEntryReference(context, "inchworm", "feet");
+  const opening: ReturnType<typeof prepareFloorEntryReference> = prepareFloorEntryReference(
+    context,
+    "inchworm",
+    "feet",
+  );
   if (!opening.success) return opening;
   const { standing }: IFloorEntryStart = opening.value;
   const frame: IAutoMovieMotionHumanFrame = {

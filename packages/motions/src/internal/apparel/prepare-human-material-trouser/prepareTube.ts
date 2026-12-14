@@ -5,9 +5,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMoviePlanarPoint,
   IAutoMoviePropBox,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

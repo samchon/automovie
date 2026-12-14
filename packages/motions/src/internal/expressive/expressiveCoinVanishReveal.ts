@@ -14,9 +14,8 @@ import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieM
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { recoveryCuts } from "./recoveryCuts";
-
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { recoveryCuts } from "./recoveryCuts";
 
 /**
  * Open the apparently loaded hand for the reveal of a coin vanish.
@@ -25,16 +24,30 @@ export function expressiveCoinVanishReveal(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.ICoinVanishReveal>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, coin, open, opening, display, recover } = context.params;
-  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side, axis: "side" },
+  );
   if (!hand.success) return hand;
-  const holder: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
-    prop: coin,
-    axis: "coin",
-  });
+  const holder: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    {
+      prop: coin,
+      axis: "coin",
+    },
+  );
   if (!holder.success) return holder;
-  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("opening", opening, {
-    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
-  });
+  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "opening",
+    opening,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+  );
   if (!duration.success) return duration;
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
     "opening" | "emptyHandShown" | "displayEnded"
@@ -54,13 +67,16 @@ export function expressiveCoinVanishReveal(
   const phases: IAutoMovieMotionHumanPhases<
     "opening" | "emptyHandShown" | "displayEnded" | "start" | "end"
   > = timed.value;
-  const carry: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
-    phases,
-    prop: coin,
-    sides: [holder.value],
-    start: "start",
-    end: "end",
-  });
+  const carry: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
+    context,
+    {
+      phases,
+      prop: coin,
+      sides: [holder.value],
+      start: "start",
+      end: "end",
+    },
+  );
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

@@ -10,9 +10,9 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SUPPORT_CUTS } from "./SUPPORT_CUTS";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Transfer body weight through an ordered sequence of supported stances.
@@ -20,7 +20,10 @@ import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionVa
 export function terrainSupport(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const supported: ReturnType<typeof AutoMovieMotionHumanBase.support> = AutoMovieMotionHumanBase.support(context, context.params);
+  const supported: ReturnType<typeof AutoMovieMotionHumanBase.support> = AutoMovieMotionHumanBase.support(
+    context,
+    context.params,
+  );
   if (supported.value === null) return noHumanMotionValue(supported);
   const base: NonNullable<typeof supported.value> = supported.value;
   const end: number | undefined = base.end;
@@ -43,10 +46,12 @@ export function terrainSupport(
     yields.push("rightArm", "rightHand");
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: clock.value,
-    base: clock.warnings === undefined ? supported : {
-      ...supported,
-      warnings: [...(supported.warnings ?? []), ...clock.warnings],
-    },
+    base: clock.warnings === undefined
+      ? supported
+      : {
+          ...supported,
+          warnings: [...(supported.warnings ?? []), ...clock.warnings],
+        },
     parts: [],
     family: "support",
     interrupts: SUPPORT_CUTS,

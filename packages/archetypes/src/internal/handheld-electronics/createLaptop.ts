@@ -8,6 +8,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboard";
 import type { AutoMovieArchetypeLaptop } from "../../props/AutoMovieArchetypeLaptop";
 import type { ILaptopRide } from "./ILaptopRide";
 import { KEYBOARD_HARDWARE_LID } from "./KEYBOARD_HARDWARE_LID";
@@ -15,7 +16,6 @@ import { KEYBOARD_HARDWARE_LID_THICKNESS } from "./KEYBOARD_HARDWARE_LID_THICKNE
 import type { KeyboardHardwareAffordance } from "./KeyboardHardwareAffordance";
 import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
-import type { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboard";
 
 /**
  * Construct the laptop's open geometry once for both entry points. A named

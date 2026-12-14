@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieMotionHumanActionKey,
   IAutoMovieIntent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * The action an intent performed over one rides at its start.

@@ -15,8 +15,8 @@ import type {
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import type { IJudgedContext } from "./IJudgedContext";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type { IJudgedContext } from "./IJudgedContext";
 
 /**
  * Refuse a lift the plan's hand falls short of.

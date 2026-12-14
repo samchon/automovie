@@ -3,8 +3,8 @@ import type {
   IAutoMovieError,
   IAutoMovieIntent,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
   IAutoMovieRootSearch,
   IAutoMovieScheduleAlignment,
   IAutoMovieScheduleCue,
@@ -14,10 +14,10 @@ import { findHumanAnchor } from "../action-placement/findHumanAnchor";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 import { prepareLead } from "./prepare-human-schedule-alignment/prepareLead";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Find a start whose planned event reaches the target clock. A bracket only
@@ -117,7 +117,9 @@ export function prepareHumanScheduleAlignment(
     function align(early: number, late: number): ReturnType<typeof leadAt> | undefined {
       function errorAt(t: number): ReturnType<typeof leadAt> {
         const at = measured(t);
-        return at.success ? { success: true, value: t + at.value - target } : at;
+        return at.success
+          ? { success: true, value: t + at.value - target }
+          : at;
       }
       const before = errorAt(early);
       if (!before.success) return before;
@@ -136,7 +138,9 @@ export function prepareHumanScheduleAlignment(
             stopped = trial;
             return null;
           }
-          return Math.abs(trial.value) <= HUMAN_SCHEDULE_CUT_TOLERANCE ? 0 : trial.value;
+          return Math.abs(trial.value) <= HUMAN_SCHEDULE_CUT_TOLERANCE
+            ? 0
+            : trial.value;
         },
         early,
         late,

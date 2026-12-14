@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanEnsemble, IAutoMovieResult } from "@automovie/interface";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-type Groups = ReadonlyMap<number, readonly IAutoMovieMotionHumanEnsemble.IMember[]>;
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Resolve each group once and reject ambiguous or unknown member references. */
 export function groupMembers(
@@ -18,13 +21,19 @@ export function groupMembers(
     for (const index of indices) {
       const member: IAutoMovieMotionHumanEnsemble.IMember | undefined = members[index];
       if (member === undefined || seen.has(index)) {
-        findings.push(toHumanMotionError({
-            kind: "parameter",
-            axis: `groups[${group}].members`,
-            value: index,
-            reason: "each index must name one unique member of the ensemble",
-            fix: "assign each member to at most one group",
-        }, time, member?.place.at));
+        findings.push(
+          toHumanMotionError(
+            {
+              kind: "parameter",
+              axis: `groups[${group}].members`,
+              value: index,
+              reason: "each index must name one unique member of the ensemble",
+              fix: "assign each member to at most one group",
+            },
+            time,
+            member?.place.at,
+          ),
+        );
         continue;
       }
       placed.push(member);
@@ -43,5 +52,11 @@ export function groupMembers(
   }
   return findings.length === 0
     ? { success: true, value: assigned }
-    : { success: false, value: assigned.size === 0 ? null : assigned, errors: findings };
+    : {
+        success: false,
+        value: assigned.size === 0 ? null : assigned,
+        errors: findings,
+      };
 }
+
+type Groups = ReadonlyMap<number, readonly IAutoMovieMotionHumanEnsemble.IMember[]>;

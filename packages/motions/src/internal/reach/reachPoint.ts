@@ -28,6 +28,8 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanAimTrack } from "../prepared-tracks/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
@@ -37,8 +39,6 @@ import { readHumanDefaultNumber as numeric } from "../reach-placement/readHumanD
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { straight } from "./straight";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Point at a target: the arm raised so the index finger's line passes through
@@ -186,7 +186,8 @@ export function reachPoint<Instant extends string>(
   );
   const input: string = left ? "reach.point.left" : "reach.point.right";
   const knuckle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[finger]]!;
-  const tracked: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
+  const tracked: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+    {
       start: rise,
       end,
       body: context.body,
@@ -194,7 +195,8 @@ export function reachPoint<Instant extends string>(
       keys,
       command: "AutoMovieMotionHumanReach.point",
       ...(context.work === undefined ? {} : { work: context.work }),
-  });
+    },
+  );
   if (!tracked.success) return withContactWarnings(tracked, placed);
   const aim: IAutoMovieResult<IAutoMovieMotionHumanPreparedAim, IAutoMovieMotionError, null> =
     prepareHumanAimTrack({

@@ -11,7 +11,11 @@ export function createTennisNetArchetype(
   AutoMovieArchetypeTennisNet.Affordance,
   AutoMovieArchetypeTennisNet.Dimension
 > {
-  const admitted = drawGoalBuild<AutoMovieArchetypeTennisNet.Affordance>("tennisNet", params, seed);
+  const admitted = drawGoalBuild<AutoMovieArchetypeTennisNet.Affordance>(
+    "tennisNet",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { builder, d } = admitted.value;
   buildTennisCourtNet(builder, d);

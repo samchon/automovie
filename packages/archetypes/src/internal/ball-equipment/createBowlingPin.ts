@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -10,10 +10,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BOWLING_PIN_CROWN } from "./BOWLING_PIN_CROWN";
 import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
 import type { IBowlingPinParams } from "./IBowlingPinParams";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A ten-pin bowling pin standing at its own base origin, so ten independent
@@ -29,7 +29,13 @@ export function createBowlingPin(
 ): AutoMovieArchetype.IConstruction<"base" | "belly", "mass"> {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<"mass"> =
-    new AutoMovieArchetypeDrawSession("bowlingPin", { mass: "kg" }, seed, {}, errors);
+    new AutoMovieArchetypeDrawSession(
+      "bowlingPin",
+      { mass: "kg" },
+      seed,
+      {},
+      errors,
+    );
   const { mass }: Record<"mass", number> = draw.dimensions({
     mass: AutoMovieArchetypeBand.of(
       "kg",

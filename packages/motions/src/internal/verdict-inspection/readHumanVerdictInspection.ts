@@ -17,7 +17,9 @@ export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts
   const start: number = source.start ?? 0;
   const { performance } = source;
   const end: number = source.end ?? performance.end;
-  const diagnostics: (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] = readPreparedHumanMotion(source);
+  const diagnostics: (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] = readPreparedHumanMotion(
+    source,
+  );
   const report: IAutoMovieMotionHumanVerdicts.IReport = readHumanMotionVerdicts(
     performance, 24, { start, end },
     (bones): void => {
@@ -71,7 +73,10 @@ export function readPreparedHumanMotion(
   const start: number = source.start ?? 0;
   const end: number = source.end ?? performance.end;
   const diagnostics: (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] = [];
-  for (const finding of [...(performance.errors ?? []), ...(performance.warnings ?? [])]) {
+  for (const finding of [
+    ...(performance.errors ?? []),
+    ...(performance.warnings ?? []),
+  ]) {
     const filmTime: number | undefined = finding.location?.filmTime;
     if (filmTime === undefined) diagnostics.push(finding);
     else if (start <= filmTime && filmTime <= end)

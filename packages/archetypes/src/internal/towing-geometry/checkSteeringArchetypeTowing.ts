@@ -1,9 +1,13 @@
-import type { IAutoMovieArchetypeError, IAutoMovieIntegrateMotionTrajectory, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
 
 /**
@@ -16,7 +20,9 @@ export function checkSteeringArchetypeTowing<Id extends string, D extends string
 ): IAutoMovieResult<null, IAutoMovieArchetypeError, number | null> {
   // A front axle turned past its lock at any knot refuses the trajectory, naming the most it needed.
   if (front !== null) {
-    const contact: ReturnType<typeof trailer.affordanceResult> = trailer.affordanceResult(front.turn);
+    const contact: ReturnType<typeof trailer.affordanceResult> = trailer.affordanceResult(
+      front.turn,
+    );
     if (!contact.success) return contact;
     const lock: number = contact.value.travel ?? 0;
     let most: number = 0;
@@ -25,7 +31,9 @@ export function checkSteeringArchetypeTowing<Id extends string, D extends string
     let exceeded: boolean = false;
     for (const t of heading.times) {
       const x: readonly number[] = heading.at(t).x;
-      const angle: number = Math.abs((x[0]! - x[1]!) / AutoMovieArchetypeUnits.DEGREE);
+      const angle: number = Math.abs(
+        (x[0]! - x[1]!) / AutoMovieArchetypeUnits.DEGREE,
+      );
       if (angle > lock) exceeded = true;
       if (!exceeded) preceding = t;
       if (angle > most) {

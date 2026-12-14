@@ -17,8 +17,8 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
-import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
 import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
 import { prepareLeantHumanBalance } from "./prepareLeantHumanBalance";
 import { prepareTippedHumanBalance } from "./prepareTippedHumanBalance";
@@ -38,10 +38,12 @@ export function prepareHumanBalanceLeanInto<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBalance.ILeanInto<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const timed: ReturnType<typeof props.phases.influence> = props.phases.influence({
-    start: props.start,
-    end: props.end,
-  });
+  const timed: ReturnType<typeof props.phases.influence> = props.phases.influence(
+    {
+      start: props.start,
+      end: props.end,
+    },
+  );
   if (!timed.success) return timed;
   const influence: IAutoMovieMotionInfluence = timed.value;
   const stance: ReturnType<typeof prepareReadHumanStanceObservation> =
@@ -55,7 +57,11 @@ export function prepareHumanBalanceLeanInto<Instant extends string>(
   if (!leant.success) return withContactWarnings(leant, timed);
   const first: ReturnType<typeof leant.value> = leant.value(influence.start);
   if (!first.success) return withContactWarnings(first, timed, leant);
-  const warnings: IAutoMovieMotionError[] = [...(timed.warnings ?? []), ...(leant.warnings ?? []), ...(first.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(timed.warnings ?? []),
+    ...(leant.warnings ?? []),
+    ...(first.warnings ?? []),
+  ];
   const needed: IAutoMovieVector3 = first.value.shift;
   const length: number = Math.hypot(needed.x, needed.z);
   if (length > HUMAN_BALANCE_RANGE)
@@ -72,27 +78,52 @@ export function prepareHumanBalanceLeanInto<Instant extends string>(
       reason: `the force needs the centre ${length.toFixed(3)} m off the ankles, beyond the ${HUMAN_BALANCE_RANGE} m a lean reaches`,
       fix: "brace with a step or take a smaller force",
     }, context.offset + influence.start), { warnings });
-  const tipped: ReturnType<typeof prepareTippedHumanBalance> = prepareTippedHumanBalance(context);
+  const tipped: ReturnType<typeof prepareTippedHumanBalance> = prepareTippedHumanBalance(
+    context,
+  );
   const weigh: (t: number) => number =
     prepareInfluenceKeyWeight(influence);
   const keys: IHumanChangeKey[] = [];
-  const times: readonly IInfluenceKeyTime[] = influenceKeyTimes(influence, true);
+  const times: readonly IInfluenceKeyTime[] = influenceKeyTimes(
+    influence,
+    true,
+  );
   for (const key of times) {
-    const sampled: ReturnType<typeof leant.value> = key.time === influence.start ? first : leant.value(key.time);
+    const sampled: ReturnType<typeof leant.value> = key.time === influence.start
+      ? first
+      : leant.value(key.time);
     if (!sampled.success) return withContactWarnings(sampled, { warnings });
     if (sampled !== first) warnings.push(...(sampled.warnings ?? []));
     const { beneath, shift }: typeof sampled.value = sampled.value;
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(shift, weigh(key.time));
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      shift,
+      weigh(key.time),
+    );
     keys.push({
       ...key,
       beneath,
-      changed: props.by === "trunk" ? tipped(beneath, delta) : {
-        ...beneath,
-        root: AutoMovieEngineVector3.add(beneath.root, delta),
-      },
+      changed: props.by === "trunk"
+        ? tipped(beneath, delta)
+        : {
+            ...beneath,
+            root: AutoMovieEngineVector3.add(beneath.root, delta),
+          },
     });
   }
-  return withContactWarnings(readHumanValidation(context, (): IAutoMovieMotionHumanPreparedPart => prepareHumanPart({
-    tracks: prepareHumanChange(context, keys, influence.start, influence.end),
-  }), influence.start), { warnings });
+  return withContactWarnings(
+    readHumanValidation(
+      context,
+      (): IAutoMovieMotionHumanPreparedPart =>
+        prepareHumanPart({
+          tracks: prepareHumanChange(
+            context,
+            keys,
+            influence.start,
+            influence.end,
+          ),
+        }),
+      influence.start,
+    ),
+    { warnings },
+  );
 }

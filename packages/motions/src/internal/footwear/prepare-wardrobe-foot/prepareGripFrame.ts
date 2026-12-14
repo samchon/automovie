@@ -61,11 +61,20 @@ export function prepareGripFrame(
   function bindSide(id: "heelLeft" | "heelRight"): () => IAutoMovieResult<IPreparedHeelGrip, IAutoMovieMotionError, null> {
     const hold = readWardrobeAffordance(prop, id, "handle");
     if (!hold.success) return () => hold;
-    const authored: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop, hold.value, context.offset);
-    const warnings: IAutoMovieMotionError[] = [...(hold.warnings ?? []), ...(authored.warnings ?? [])];
+    const authored: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
+      prop,
+      hold.value,
+      context.offset,
+    );
+    const warnings: IAutoMovieMotionError[] = [
+      ...(hold.warnings ?? []),
+      ...(authored.warnings ?? []),
+    ];
     if (!authored.success) return () => ({ ...authored, warnings });
     try {
-      const target: IAutoMovieMotionHumanGrasp.ITarget = authored.value.at(ORIGIN);
+      const target: IAutoMovieMotionHumanGrasp.ITarget = authored.value.at(
+        ORIGIN,
+      );
       const nominal: IAutoMovieMotionHumanHand.IWrist = grasp(target);
       const cleared: ReturnType<ReturnType<typeof prepareHumanGripPalmClear>> | undefined = target.grip === "precision"
         ? prepareHumanGripPalmClear(body, hand, target)(nominal, context.offset)
@@ -85,7 +94,9 @@ export function prepareGripFrame(
       };
       return () => ({ success: true, value, warnings });
     } catch (error: unknown) {
-      if (!isHumanMotionAbort(error) || error.structural) return () => { throw error; };
+      if (!isHumanMotionAbort(error) || error.structural) return () => {
+        throw error;
+      };
       const errors: readonly IAutoMovieMotionError[] = error.findings?.map(({ refusal, time, point }) =>
         toHumanMotionError(refusal, time, point),
       ) ?? [toHumanMotionError(error)];

@@ -38,11 +38,13 @@ export function applySceneLightMotion(
   seconds: number,
   resolve: (light: string) => THREE.Light | undefined,
 ): ReturnType<typeof AutoMovieEngineResolve.resolveShotLighting> {
-  const resolved: ReturnType<typeof AutoMovieEngineResolve.resolveShotLighting> = AutoMovieEngineResolve.resolveShotLighting({
-    lights,
-    clips,
-    seconds,
-  });
+  const resolved: ReturnType<typeof AutoMovieEngineResolve.resolveShotLighting> = AutoMovieEngineResolve.resolveShotLighting(
+    {
+      lights,
+      clips,
+      seconds,
+    },
+  );
   for (const light of resolved.value) {
     const target: THREE.Light | undefined = resolve(light.id);
     if (target === undefined) continue;

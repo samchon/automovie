@@ -15,7 +15,8 @@ export function prepareRecoveryImageSupports(
 ): IAutoMovieResult<IAutoMovieRecoveryImageSupportsPreparation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
-      path, value,
+      path,
+      value,
       "Supplied calibrated silhouettes with a common physical row interval inside the declared work budgets.",
       reason,
       "Correct the named view or use observations with overlapping calibrated supports.",
@@ -61,7 +62,10 @@ export function prepareRecoveryImageSupports(
     if (rowCount > limits.maxRows)
       return refuse("$input.limits.maxRows", { rowCount, limit: limits.maxRows }, "budget-exhausted: observed rows exceed maxRows");
     names.add(view.id);
-    const chart: ReturnType<typeof prepareRecoveryImageChart> = prepareRecoveryImageChart(view, `$input.views[${index}]`);
+    const chart: ReturnType<typeof prepareRecoveryImageChart> = prepareRecoveryImageChart(
+      view,
+      `$input.views[${index}]`,
+    );
     if (!chart.success) return chart;
     for (let row: number = 0; row < view.rows.length; row++) {
       const current: (typeof view.rows)[number] = view.rows[row];
@@ -73,7 +77,11 @@ export function prepareRecoveryImageSupports(
           `$input.views[${index}].rows[${row}]`, current,
           "invalid-observation: ordered, positive-width support rows required",
         );
-      const refused: ReturnType<typeof chart.value.checkRow> = chart.value.checkRow(current, row > 0 ? view.rows[row - 1] : undefined, row);
+      const refused: ReturnType<typeof chart.value.checkRow> = chart.value.checkRow(
+        current,
+        row > 0 ? view.rows[row - 1] : undefined,
+        row,
+      );
       if (refused !== null) return refused;
     }
     lower = Math.max(lower, view.rows[0].yMm);
@@ -137,7 +145,10 @@ export function prepareRecoveryImageSupports(
         );
       },
     );
-  return { success: true, value: { lower, upper, directions, stations, supports } };
+  return {
+    success: true,
+    value: { lower, upper, directions, stations, supports },
+  };
 }
 
 interface IPrepareRecoveryImageSupportsDirection {

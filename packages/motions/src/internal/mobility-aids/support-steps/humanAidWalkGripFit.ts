@@ -22,9 +22,9 @@ import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/hu
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanMountRiderClosed } from "../../rider-placement/mount-transfers/prepareHumanMountRiderClosed";
 import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
+import { refuse } from "./HumanAidWalk-operations/refuse";
 import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
-import { refuse } from "./HumanAidWalk-operations/refuse";
 import { GRIP_GAP } from "./humanAidWalkGripFit-operations/GRIP_GAP";
 import type { IChoice } from "./humanAidWalkGripFit-operations/IChoice";
 import type { IWalk } from "./humanAidWalkGripFit-operations/IWalk";
@@ -75,7 +75,9 @@ export function humanAidWalkGripFit(
     // Use the same measured palm surface for placement and rod clearance.
     const measured: IAutoMovieMotionHumanHand.IFrame =
       humanHandPrepareOffset(body, side, "palm")();
-    const center: IAutoMovieVector3 = prepareHumanAidWalkGripTarget(affordance, 0, 0)(start).point;
+    const center: IAutoMovieVector3 = prepareHumanAidWalkGripTarget(affordance, 0, 0)(
+      start,
+    ).point;
     const solid: IAutoMoviePhysicalShape | undefined = shapes.reduce<
       IAutoMoviePhysicalShape | undefined
     >(
@@ -89,7 +91,10 @@ export function humanAidWalkGripFit(
     );
     if (solid === undefined)
       return withContactWarnings(refuse(id, subject, "the grip has no physical rod"), { warnings });
-    const placePalm: ReturnType<typeof prepareHumanAidWalkGripPalm> = prepareHumanAidWalkGripPalm(body, side);
+    const placePalm: ReturnType<typeof prepareHumanAidWalkGripPalm> = prepareHumanAidWalkGripPalm(
+      body,
+      side,
+    );
     const hold: ReturnType<typeof prepareHumanMountRiderHold> =
       prepareHumanMountRiderHold(body, side);
     const palmPoint: ReturnType<
@@ -131,7 +136,10 @@ export function humanAidWalkGripFit(
           );
           const { arm }: IAutoMovieMotionHumanMountRider.IHoldResult =
             hold(station.body, selected, 1, {});
-          const wrist: ReturnType<typeof placePalm> = placePalm(station.body, arm);
+          const wrist: ReturnType<typeof placePalm> = placePalm(
+            station.body,
+            arm,
+          );
           if (!wrist.success) {
             rejected ??= withContactWarnings(wrist, { warnings: findings });
             continue candidate;
@@ -147,16 +155,28 @@ export function humanAidWalkGripFit(
       }
     if (best === undefined) {
       if (miss === Infinity && rejected !== undefined) {
-        const unavailable: ReturnType<typeof refuse> = refuse(id, subject, "no approach fits the wrist at every station");
-        return withContactWarnings({
-          ...unavailable, errors: [...unavailable.errors, ...rejected.errors],
-        }, { warnings }, rejected);
+        const unavailable: ReturnType<typeof refuse> = refuse(
+          id,
+          subject,
+          "no approach fits the wrist at every station",
+        );
+        return withContactWarnings(
+          {
+            ...unavailable,
+            errors: [...unavailable.errors, ...rejected.errors],
+          },
+          { warnings },
+          rejected,
+        );
       }
-      return withContactWarnings(refuse(
-        id,
-        miss,
-        `the modeled grips miss by at least ${(miss * 1000).toFixed(1)} mm`,
-      ), { warnings });
+      return withContactWarnings(
+        refuse(
+          id,
+          miss,
+          `the modeled grips miss by at least ${(miss * 1000).toFixed(1)} mm`,
+        ),
+        { warnings },
+      );
     }
     warnings.push(...best.warnings);
     hands.push({

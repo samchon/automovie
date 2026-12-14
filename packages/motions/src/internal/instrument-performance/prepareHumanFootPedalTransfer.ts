@@ -9,8 +9,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -89,19 +89,25 @@ export function prepareHumanFootPedalTransfer(
     );
     const heading: number = Math.atan2(forward.x, forward.z) * 180 / Math.PI;
     const pitch: number = (Math.asin(lift / radius) - Math.atan2(span.y, span.z)) * 180 / Math.PI;
-    const rotation: IAutoMovieRigidTransform["rotation"] = HumanFootRotation(heading, pitch);
+    const rotation: IAutoMovieRigidTransform["rotation"] = HumanFootRotation(
+      heading,
+      pitch,
+    );
     const rim: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       plate.position,
       forward,
       Math.min(HUMAN_FOOT_BEARING, halfDepth / 2) - halfDepth,
     );
-    return { success: true, value: {
-      ankle: AutoMovieEngineVector3.subtract(
-        rim,
-        AutoMovieEngineQuaternion.rotateVector(rotation, ball),
-      ),
-      rotation,
-    } };
+    return {
+      success: true,
+      value: {
+        ankle: AutoMovieEngineVector3.subtract(
+          rim,
+          AutoMovieEngineQuaternion.rotateVector(rotation, ball),
+        ),
+        rotation,
+      },
+    };
   }
 
   /** Check the displayed sole during the transfer. */

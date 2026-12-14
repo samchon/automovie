@@ -15,7 +15,10 @@ export function prepareStandSurface(
   on: IHumanStandSettle["on"],
 ): IAutoMovieResult<IAutoMovieMotionHumanPropReader | undefined, IAutoMovieMotionError, null> {
   if (on === undefined) return { success: true, value: undefined };
-  const prop: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, on.prop);
+  const prop: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    on.prop,
+  );
   return prop !== undefined
     ? { success: true, value: prop }
     : humanValidationFailure(context, [{

@@ -1,12 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IJumpRopeCable } from "./IJumpRopeCable";
 import type { IJumpRopeHandle } from "./IJumpRopeHandle";
 import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
@@ -14,7 +15,6 @@ import { JUMP_ROPE_CABLES } from "./JUMP_ROPE_CABLES";
 import { JUMP_ROPE_CORD } from "./JUMP_ROPE_CORD";
 import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
 import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { craftJumpRopeSwing } from "./craftJumpRopeSwing";
 
 /** A skipping rope:two handles joined by a cord, laid straight on the floor. */

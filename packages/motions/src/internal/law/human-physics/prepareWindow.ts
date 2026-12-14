@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HumanPhysicsActionSecond } from "../HumanPhysicsActionSecond";
@@ -23,7 +23,13 @@ export function prepareWindow(
   clockEvents?: () => readonly IAutoMovieMotionEvent[],
 ): IAutoMovieResult<IAutoMovieMotionHumanBalance.Window, IAutoMovieMotionError, null> {
   if (active === null || active.weight === 0) return { success: true, value: null };
-  const opening = HumanPhysicsActionSecond(active.from, "from", offset, timing, resolve);
+  const opening = HumanPhysicsActionSecond(
+    active.from,
+    "from",
+    offset,
+    timing,
+    resolve,
+  );
   if (!opening.success) return opening;
   const events = opening.value.kind === "events" ? clockEvents?.() : undefined;
   const openingSecond: IAutoMovieResult<number, IAutoMovieMotionError, null> = opening.value.kind === "second"
@@ -31,7 +37,13 @@ export function prepareWindow(
     : opening.value.read(events ?? timing.events);
   if (!openingSecond.success) return openingSecond;
 
-  const closing = HumanPhysicsActionSecond(active.to, "to", offset, timing, resolve);
+  const closing = HumanPhysicsActionSecond(
+    active.to,
+    "to",
+    offset,
+    timing,
+    resolve,
+  );
   if (!closing.success) return closing;
   const closingSecond: IAutoMovieResult<number, IAutoMovieMotionError, null> = closing.value.kind === "second"
     ? { success: true, value: closing.value.value }
@@ -47,6 +59,8 @@ export function prepareWindow(
   };
   return {
     success: true,
-    value: end < 0 || timing.end < start ? null : HumanPhysicsAdmitWindow(active, start, end),
+    value: end < 0 || timing.end < start
+      ? null
+      : HumanPhysicsAdmitWindow(active, start, end),
   };
 }

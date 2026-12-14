@@ -4,8 +4,10 @@ import type { IAutoMovieAirborneIntegrationContext } from "./IAutoMovieAirborneI
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** Integration stopped before it could admit the next interval. */
-export interface IAutoMovieTrajectoryIntegrationError
-  extends IAutoMovieErrorBase<"trajectory-integration", "step-resolution" | "attempt-limit"> {
+export interface IAutoMovieTrajectoryIntegrationError extends IAutoMovieErrorBase<
+  "trajectory-integration",
+  "step-resolution" | "attempt-limit"
+> {
   /** Last admitted second. */
   readonly time: number;
   /** Step proposed for the next interval, in seconds. */

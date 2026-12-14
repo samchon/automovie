@@ -2,8 +2,8 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /**
  * The launch of a shot from a gun at an articulation state, from the muzzle
@@ -58,7 +58,9 @@ export function launchCannonArchetype(
       reason: "the declared bore must be wider than the shot",
       fix: "use a shot and bore with their recorded positive windage",
     });
-  const posed = Object.keys(state).length === 0 ? { success: true as const, value: gun } : gun.articulate(state);
+  const posed = Object.keys(state).length === 0
+    ? { success: true as const, value: gun }
+    : gun.articulate(state);
   if (!posed.success) return { ...posed, value: null };
   const muzzle: IAutoMovieTransform = posed.value.affordance("muzzle").frame;
   return {

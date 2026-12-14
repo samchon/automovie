@@ -18,7 +18,10 @@ export function groupQueue(
 ): IAutoMovieResult<readonly IAutoMovieMotionHumanGroup.IMove[], IAutoMovieMotionError, null> {
   const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
     props.ensemble.members;
-  const measured: ReturnType<typeof humanQueueMarks> = humanQueueMarks(members, props);
+  const measured: ReturnType<typeof humanQueueMarks> = humanQueueMarks(
+    members,
+    props,
+  );
   if (!measured.success) return measured;
   const marks: number[] = measured.value;
   const origin: IAutoMovieVector3 = members[0]!.place.at;

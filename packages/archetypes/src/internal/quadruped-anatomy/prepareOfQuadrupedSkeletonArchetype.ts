@@ -52,11 +52,17 @@ export function prepareOfQuadrupedSkeletonArchetype(
     ),
   ];
   return (animal): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> => {
-    const frames: readonly (IAutoMovieTransform | undefined)[] = framesOf(animal);
-    const equid: boolean = QUADRUPED_EQUID_ARCHETYPES.includes(animal.archetype);
+    const frames: readonly (IAutoMovieTransform | undefined)[] = framesOf(
+      animal,
+    );
+    const equid: boolean = QUADRUPED_EQUID_ARCHETYPES.includes(
+      animal.archetype,
+    );
     const inverses: readonly (IAutoMovieTransform["rotation"] | undefined)[] = frames.map(
       (frame: IAutoMovieTransform | undefined): IAutoMovieTransform["rotation"] | undefined =>
-        frame === undefined ? undefined : AutoMovieEngineQuaternion.inverse(frame.rotation),
+        frame === undefined
+          ? undefined
+          : AutoMovieEngineQuaternion.inverse(frame.rotation),
     );
     return {
       id: `${animal.id}/quadruped`,

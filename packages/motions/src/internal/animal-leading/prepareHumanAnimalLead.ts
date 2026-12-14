@@ -12,8 +12,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
@@ -44,7 +44,10 @@ export function prepareHumanAnimalLead(
       reason: "the lead hold needs a free hand at entry",
       fix: "choose an unoccupied hand for the lead",
     }));
-  const animal: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, on);
+  const animal: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    on,
+  );
   const site: string = point ?? "lead";
   if (!animal.success) errors.push(...animal.errors);
   else if (animal.value.prop.motion === undefined || !animal.value.prop.affordances?.some(
@@ -64,14 +67,20 @@ export function prepareHumanAnimalLead(
     AutoMovieMotionHumanPhases.sequenceResult<Stage>(context, {
       phases: [
         { name: "approach", length: transition, fixed: true, event: false },
-        { name: "hold", length: duration - 2 * transition, fixed: true, event: false },
+        {
+          name: "hold",
+          length: duration - 2 * transition,
+          fixed: true,
+          event: false,
+        },
         { name: "letGo", length: transition, fixed: true, event: false },
       ],
     });
   if (!clock.success) return withContactWarnings(clock, animal);
   const phases: IAutoMovieMotionHumanPhases<Stage | "start" | "end"> = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context, { phases },
+    context,
+    { phases },
   );
   const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on<Stage | "start" | "end">> = AutoMovieMotionHumanGrip.on(
     AutoMovieMotionHumanAuthoring.over(context, [base]),
@@ -87,11 +96,15 @@ export function prepareHumanAnimalLead(
       recourse: [],
     },
   );
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [grip],
-    decisive: "grip",
-    overlay: true,
-  }), animal, clock);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [grip],
+      decisive: "grip",
+      overlay: true,
+    }),
+    animal,
+    clock,
+  );
 }

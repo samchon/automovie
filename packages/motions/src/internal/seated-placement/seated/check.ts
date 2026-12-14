@@ -1,10 +1,14 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanSeated, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { ratio as seatedRatio } from "../seated-2/ratio";
 import type { IPopliteal as ISeatedPopliteal } from "./IPopliteal";
 import { RATIO as SEATED_RATIO } from "./RATIO";
 import { popliteal as seatedPopliteal } from "./popliteal";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a seat too low to sit on from standing, naming the least height. A

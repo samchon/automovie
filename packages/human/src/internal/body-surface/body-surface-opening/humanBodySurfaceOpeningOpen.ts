@@ -5,10 +5,10 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanBodyApertures,
+  IAutoMovieHumanBodySurfaceLoft,
   IAutoMovieHumanBranchEvent,
   IAutoMovieHumanBranchSplit,
   IAutoMovieHumanConstructionPath,
-  IAutoMovieHumanBodySurfaceLoft,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
   IAutoMovieResult,
@@ -88,7 +88,11 @@ export function humanBodySurfaceOpeningOpen(
     if (!sampled.success) return { ...sampled, warnings };
     rim.push(sampled.value);
   }
-  const normal: ReturnType<typeof humanBodyRootsOutward> = humanBodyRootsOutward(base, points[0]!.s, points[0]!.t);
+  const normal: ReturnType<typeof humanBodyRootsOutward> = humanBodyRootsOutward(
+    base,
+    points[0]!.s,
+    points[0]!.t,
+  );
   if (normal.warnings !== undefined) warnings.push(...normal.warnings);
   if (!normal.success) return { ...normal, warnings };
   const reference: typeof normal.value = normal.value;
@@ -163,7 +167,12 @@ export function humanBodySurfaceOpeningOpen(
     const key: string = span.chains.length > 1
       ? humanApertureSpanKey(prepared.aperture.name)
       : base.name;
-    const result: ReturnType<typeof spanEdge> = spanEdge(context, key, rimChart, flat);
+    const result: ReturnType<typeof spanEdge> = spanEdge(
+      context,
+      key,
+      rimChart,
+      flat,
+    );
     if (result.warnings !== undefined) warnings.push(...result.warnings);
     if (!result.success) return { ...result, warnings };
     boundary = result.value;

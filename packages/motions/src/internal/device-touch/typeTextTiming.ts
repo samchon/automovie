@@ -8,11 +8,11 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 import { INTERVAL } from "./type-text-timing/INTERVAL";
 import type { ITypingTiming } from "./type-text-timing/ITypingTiming";
 import { LEAD } from "./type-text-timing/LEAD";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Prepare the press instants before building the fingertip trajectories. */
 export function typeTextTiming(
@@ -22,17 +22,39 @@ export function typeTextTiming(
   const pause: IAutoMovieMotionHumanTypeText.IPause | undefined =
     context.params.pauseAfter;
   if (pause !== undefined) {
-    const key: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("pauseAfter.key", pause.key, {
-      kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
-    });
+    const key: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "pauseAfter.key",
+      pause.key,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        whole: true,
+        unit: "",
+      },
+    );
     if (!key.success) return key;
-    const between: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("pauseAfter.key", key.value, {
-      kind: "range", minimum: 1, maximum: count - 1, unit: "",
-    });
+    const between: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "pauseAfter.key",
+      key.value,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: count - 1,
+        unit: "",
+      },
+    );
     if (!between.success) return between;
-    const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("pauseAfter.seconds", pause.duration, {
-      kind: "range", minimum: 0, maximum: null, unit: "s",
-    });
+    const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "pauseAfter.seconds",
+      pause.duration,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+      },
+    );
     if (!hold.success) return hold;
   }
   const { value: interval, use }: ReturnType<typeof AutoMovieMotionHumanVariation.quantity> = AutoMovieMotionHumanVariation.quantity(
@@ -67,7 +89,9 @@ export function typeTextTiming(
       duration: phases.end,
       events: phases.events(),
       interval,
-      times: strokes.map((stroke: IAutoMovieMotionHumanPhases.IPhase): number => phases.time(stroke.name)),
+      times: strokes.map((stroke: IAutoMovieMotionHumanPhases.IPhase): number =>
+        phases.time(stroke.name),
+      ),
       use,
     },
   };

@@ -51,7 +51,9 @@ export function prepareQuadrupedLimb(
         point.z - source[index]!.z,
       ),
     );
-  const invalidLength: number = lengths.findIndex((length: number): boolean => length <= 0);
+  const invalidLength: number = lengths.findIndex(
+    (length: number): boolean => length <= 0,
+  );
   if (invalidLength !== -1)
     return refuse(lengths[invalidLength], `[${invalidLength + 1}]`,
       "A quadruped limb requires four positive actual lengths",
@@ -68,7 +70,9 @@ export function prepareQuadrupedLimb(
     ]),
   );
   const roundoff: number = 64 * Number.EPSILON * sourceScale;
-  const outside: number = source.findIndex((point: IAutoMovieVector3): boolean => Math.abs(point.x - plane) > roundoff);
+  const outside: number = source.findIndex(
+    (point: IAutoMovieVector3): boolean => Math.abs(point.x - plane) > roundoff,
+  );
   if (outside !== -1)
     return refuse(source[outside]!.x, `[${outside}].x`,
       "Actual quadruped controls must share a sagittal plane",
@@ -193,7 +197,12 @@ export function prepareQuadrupedLimb(
           root,
           goal,
           (planar: IAutoMovieVector3): IAutoMovieVector3[] => {
-            const inner: IAutoMovieVector3[] | undefined = tryFit(root, planar, lower, oriented);
+            const inner: IAutoMovieVector3[] | undefined = tryFit(
+              root,
+              planar,
+              lower,
+              oriented,
+            );
             if (inner === undefined) throw new RangeError("unreachable");
             return inner;
           },
@@ -368,8 +377,12 @@ export function prepareQuadrupedLimb(
     piece(0, false);
   } catch (error: unknown) {
     if (!(error instanceof RangeError)) throw error;
-    return refuse(flexion ?? source, "", error.message,
-      "Supply a neutral carriage and middle joint range with a positive reach interval.");
+    return refuse(
+      flexion ?? source,
+      "",
+      error.message,
+      "Supply a neutral carriage and middle joint range with a positive reach interval.",
+    );
   }
   const value: IQuadrupedLimbPrepared = {
     range: (fold: number): IQuadrupedLimbRange => {
@@ -487,8 +500,20 @@ export function prepareQuadrupedLimb(
   return { success: true, value };
 
   function refuse(value: unknown, suffix: string, reason: string, fix: string): AutoMovieArchetype.IAdmission<never> {
-    return { success: false, value: null, errors: [createArchetypeError({
-      kind: "articulation", archetype: owner.archetype, axis: "limb", path: `${owner.path}${suffix}`, value, reason, fix,
-    })] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        createArchetypeError({
+          kind: "articulation",
+          archetype: owner.archetype,
+          axis: "limb",
+          path: `${owner.path}${suffix}`,
+          value,
+          reason,
+          fix,
+        }),
+      ],
+    };
   }
 }

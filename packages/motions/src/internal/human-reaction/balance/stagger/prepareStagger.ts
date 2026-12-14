@@ -1,17 +1,20 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
-  IAutoMovieVector3,
   IAutoMovieErrorRange,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStagger,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { placeHumanActionResult } from "../../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
+import { noHumanMotionValue } from "../../../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import { PERTURB_ACTION_ACCEPTS } from "../../contact-response/perturb/PERTURB_ACTION_ACCEPTS";
 import { PERTURB_ACTION_INTERRUPTS } from "../../contact-response/perturb/PERTURB_ACTION_INTERRUPTS";
 import { PERTURB_ACTION_PHYSICAL } from "../../contact-response/perturb/PERTURB_ACTION_PHYSICAL";
@@ -19,9 +22,6 @@ import { STAGGER_MAX_STEPS } from "../stagger-bounds/STAGGER_MAX_STEPS";
 import type { IAdmittedStagger } from "../stagger-recovery/IAdmittedStagger";
 import { staggerRecovery } from "../staggerRecovery";
 import { planRecoveredStagger } from "./planRecoveredStagger";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
-import { noHumanMotionValue } from "../../../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Prepare a stagger as an action of its own: the push its parameters state,
@@ -93,14 +93,16 @@ export function prepareStagger(
           : `give a push within the measured range, or play a knockdown`,
     }, context.offset), checked);
   }
-  const planned: ReturnType<typeof planRecoveredStagger> = withContactWarnings(planRecoveredStagger(
-    context,
-    admitted.recovery,
-    admitted.fixed,
-  ), checked);
+  const planned: ReturnType<typeof planRecoveredStagger> = withContactWarnings(
+    planRecoveredStagger(context, admitted.recovery, admitted.fixed),
+    checked,
+  );
   if (planned.value === null) return noHumanMotionValue(planned);
   const plan: IAutoMovieMotionHumanActionPlan = planned.value;
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(planned, context);
+  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
+    planned,
+    context,
+  );
   if (placed.value === null) return noHumanMotionValue(placed);
   const value: IAutoMovieMotionHumanPrepared = {
     ...prepareHumanPlan(placed.value),

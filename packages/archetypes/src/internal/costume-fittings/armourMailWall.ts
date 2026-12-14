@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
 import { ARMOUR_PROFILE_TORSO } from "./ARMOUR_PROFILE_TORSO";
 import { refuseArmourProfile } from "./refuseArmourProfile";
 

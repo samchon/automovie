@@ -1,7 +1,7 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieRootSearch,
   IAutoMovieResult,
+  IAutoMovieRootSearch,
 } from "@automovie/interface";
 
 /** Report a numerical obstruction with the search progress it leaves. */
@@ -36,6 +36,8 @@ export function refuseRootSearch<ValueT extends IAutoMovieRootSearch.IFailureVal
   return {
     success: false,
     value,
-    errors: [{ domain: "constraint", severity: "error", value: observed, ...detail }],
+    errors: [
+      { domain: "constraint", severity: "error", value: observed, ...detail },
+    ],
   };
 }

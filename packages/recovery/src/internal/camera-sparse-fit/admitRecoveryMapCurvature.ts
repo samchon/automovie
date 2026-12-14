@@ -75,5 +75,8 @@ export function admitRecoveryMapCurvature(
       "Use fit populations and budgets within the available numerical range.");
   const eligible: boolean =
     complete <= maxResidentEntries && optional <= maxLinearEntries;
-  return { success: true, value: { eligible, retainedEntries: eligible ? complete : fixed, work } };
+  return {
+    success: true,
+    value: { eligible, retainedEntries: eligible ? complete : fixed, work },
+  };
 }

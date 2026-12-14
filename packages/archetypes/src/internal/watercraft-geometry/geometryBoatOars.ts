@@ -21,7 +21,13 @@ export function geometryBoatOars(
   const outboard: number = inboard * BOAT_OARS_RATIO - inboard;
   const half: number = d.bladeWidth! / 2;
   const root: number = outboard - d.bladeLength!;
-  const absolute = anglesBoatBlade(pivot, outboard, root, half, BOAT_OARS_CLEAR);
+  const absolute = anglesBoatBlade(
+    pivot,
+    outboard,
+    root,
+    half,
+    BOAT_OARS_CLEAR,
+  );
   const rest: number = -absolute.working;
   return {
     span,

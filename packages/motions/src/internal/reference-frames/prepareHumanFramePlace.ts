@@ -14,11 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { EntityStage } from "./EntityStage";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { EntityStage } from "./EntityStage";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import { ORIGIN } from "./ORIGIN";
 import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
@@ -41,8 +43,6 @@ import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
 import { refuseHumanFramePlaceLeg } from "./refuseHumanFramePlaceLeg";
 import { refuseHumanFrameSide } from "./refuseHumanFrameSide";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A default place, taken in the performer's floor frame at its entry: the
@@ -126,10 +126,16 @@ export function prepareHumanFramePlace(
       return (binding: IEntityBinding): IEntityReader => {
         const read: ReturnType<typeof prepareHumanFramePosture> =
           prepareHumanFramePosture(context, binding.before);
-        return readWorldFrameTarget((film: number, input?: HumanPostureAt): ReturnType<typeof behind> => {
-          const placed: ReturnType<typeof behind> = behind(read(film - context.offset, input));
-          return placed.success ? placed : locateHumanFrameFailure(placed, context.subject, film);
-        });
+        return readWorldFrameTarget(
+          (film: number, input?: HumanPostureAt): ReturnType<typeof behind> => {
+            const placed: ReturnType<typeof behind> = behind(
+              read(film - context.offset, input),
+            );
+            return placed.success
+              ? placed
+              : locateHumanFrameFailure(placed, context.subject, film);
+          },
+        );
       };
     }
     if (target.name === "aboveKnee") {
@@ -145,11 +151,18 @@ export function prepareHumanFramePlace(
         : target.name === "chinOnFists"
           ? prepareHumanFrameChinOnFists(context, side)
           : prepareHumanFrameLimbPlace(
-              context, target.name, side, target.limb ?? "arm", solves.carry ?? 0,
+              context,
+              target.name,
+              side,
+              target.limb ?? "arm",
+              solves.carry ?? 0,
             );
     const offset: number = context.offset;
     return (binding: IEntityBinding): IEntityReader => {
-      const read: ReturnType<typeof prepareHumanFramePosture> = prepareHumanFramePosture(context, binding.before);
+      const read: ReturnType<typeof prepareHumanFramePosture> = prepareHumanFramePosture(
+        context,
+        binding.before,
+      );
       return {
         shape: { type: "offset", of: { type: "root" }, transform: ORIGIN },
         at: (

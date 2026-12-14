@@ -23,15 +23,15 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { flightBounceBedRefusal } from "./flightBounceBedRefusal";
 import type { IHumanFlightBounceSpan as IPrepareHumanFlightBounceHumanFlightBounceSpan } from "./prepare-human-flight-bounce/IHumanFlightBounceSpan";
 import { prepare as prepareHumanFlightBouncePrepare } from "./prepare-human-flight-bounce/prepare";
 import { writeFlightBounceJoint } from "./writeFlightBounceJoint";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare the root and its independently movable animation bed together. */
 export function prepareHumanFlightBouncePart<Instant extends string>(
@@ -43,7 +43,10 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
   const end: number = phases.time(props.end);
   if ((bed.type !== "root" && bed.type !== "site") || bed.entity === undefined)
     return flightBounceBedRefusal("the bed must name an independent prop root or site", context.offset + start);
-  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, bed.entity);
+  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    bed.entity,
+  );
   if (reader === undefined)
     return flightBounceBedRefusal("the bed is absent from the scene", context.offset + start);
   if (
@@ -56,7 +59,8 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
   ) return flightBounceBedRefusal("the bed must have a movable rigid frame", context.offset + start);
   const frame: IAutoMovieRigidTransform = reader.frame(context.offset + start);
   const site: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
-    bed.type === "root" ? { success: true, value: frame }
+    bed.type === "root"
+      ? { success: true, value: frame }
       : AutoMovieMotionHumanFrame.prepareAt(context, { target: bed })(start);
   if (!site.success) return site;
   const surface: IAutoMovieRigidTransform = site.value;
@@ -100,14 +104,23 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
   const timing = prepared.value;
   const shortest: number = start + timing.duration;
   const window = end + 16 * Number.EPSILON * Math.max(1, end) < shortest
-    ? refuseHumanMotion({
-      kind: "parameter",
-      axis: "end",
-      value: end,
-      feasible: { kind: "range", minimum: shortest, maximum: null, unit: "s" },
-      reason: "the window ends before the final bed contact settles",
-      fix: "end the window at or after the duration from bounced",
-    }, context.offset + end, surface.position)
+    ? refuseHumanMotion(
+        {
+          kind: "parameter",
+          axis: "end",
+          value: end,
+          feasible: {
+            kind: "range",
+            minimum: shortest,
+            maximum: null,
+            unit: "s",
+          },
+          reason: "the window ends before the final bed contact settles",
+          fix: "end the window at or after the duration from bounced",
+        },
+        context.offset + end,
+        surface.position,
+      )
     : undefined;
   if (end <= start && window !== undefined) return withContactWarnings(window, site, entered, prepared);
 
@@ -122,7 +135,10 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     let value: number = span.at(0);
     let rate: number = span.rate(0);
     for (let i: number = 1; i <= span.divisions; ++i) {
-      const relative: number = Math.min(end - start - span.start, i === span.divisions ? duration : i * step);
+      const relative: number = Math.min(
+        end - start - span.start,
+        i === span.divisions ? duration : i * step,
+      );
       const time: number = Math.min(end, start + span.start + relative);
       const width: number = time - times[times.length - 1]!;
       if (!(width > 0)) {

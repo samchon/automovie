@@ -1,6 +1,6 @@
+import type { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 
 /**
  * The rock pigeon's (Columba livia) length, wingspan and mass for both sexes,

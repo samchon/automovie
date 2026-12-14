@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -49,6 +49,12 @@ export function admitHumanMeasuredReach(
     return { success: true, value: marginReach(margin, upper, share * lower) };
   const bentReach: number = marginReach(margin, upper, lower);
   if (props.align !== undefined) return { success: true, value: bentReach };
-  const extent: ReturnType<typeof effectorExtent> = effectorExtent(context, props, stood);
-  return extent.success ? { ...extent, value: bentReach + extent.value } : extent;
+  const extent: ReturnType<typeof effectorExtent> = effectorExtent(
+    context,
+    props,
+    stood,
+  );
+  return extent.success
+    ? { ...extent, value: bentReach + extent.value }
+    : extent;
 }

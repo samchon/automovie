@@ -2,9 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { admitHumanShuffle } from "../action-admission/admitHumanShuffle";
@@ -66,7 +66,10 @@ export function planHumanShuffle<Instant extends string>(
     ...(free === undefined ? {} : { free }),
     ...(airborne === undefined ? {} : { airborne }),
   };
-  const chosen: ReturnType<typeof admitHumanShuffle> = admitHumanShuffle(props, choices);
+  const chosen: ReturnType<typeof admitHumanShuffle> = admitHumanShuffle(
+    props,
+    choices,
+  );
   if (!chosen.success) return humanValidationFailure(context, chosen.errors);
   const timing: ReturnType<typeof readHumanValidation<ReturnType<typeof readClock>>> =
     readHumanValidation(context, readClock);

@@ -24,10 +24,12 @@ import type {
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { fromClock as humanPhysicsFromClock } from "../../law/human-physics/fromClock";
 import { prepareDuring as humanPhysicsPrepareDuring } from "../../law/human-physics/prepareDuring";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { motionClock } from "../../phase-clock/motionClock";
 import { readMotionManner } from "../../phase-clock/readMotionManner";
@@ -36,7 +38,6 @@ import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
 import { prepareBearingTrunkBalance } from "../bracing/prepareBearingTrunkBalance";
 import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
 import { CRAWL_ARM } from "./CRAWL_ARM";
 import { CRAWL_CYCLE } from "./CRAWL_CYCLE";
@@ -70,7 +71,6 @@ import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import type { prepareHumanFootAt } from "./prepareHumanFootAt";
 import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -82,20 +82,29 @@ export function motionHumanCrawl(
   const bear: boolean = context.params.kind === "bear";
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const count = admitHumanNumericRange(
-    "count",
-    context.params.count ?? 3,
-    { kind: "range", minimum: 1, maximum: null, whole: true, unit: "" },
-  );
+  const count = admitHumanNumericRange("count", context.params.count ?? 3, {
+    kind: "range",
+    minimum: 1,
+    maximum: null,
+    whole: true,
+    unit: "",
+  });
   if (!count.success) return count;
   const cycles = count.value;
-  const timingManner: ReturnType<typeof readMotionManner> = readMotionManner(context, context.params.manner);
+  const timingManner: ReturnType<typeof readMotionManner> = readMotionManner(
+    context,
+    context.params.manner,
+  );
   if (!timingManner.success) return timingManner;
   const modifiers: IAutoMovieMotionManner.IModifiers = timingManner.value;
 
   // Entered on the knees or crouched over the hands, the crawl measures
   // from a stance over the entry's hips and gets down from the entry.
-  const opening: ReturnType<typeof prepareFloorEntryReference> = prepareFloorEntryReference(context, "crawl", "hips");
+  const opening: ReturnType<typeof prepareFloorEntryReference> = prepareFloorEntryReference(
+    context,
+    "crawl",
+    "hips",
+  );
   if (!opening.success) return opening;
   const { standing, entered }: IFloorEntryStart = opening.value;
   const yaw: number = standing.yaw;
@@ -381,11 +390,14 @@ export function motionHumanCrawl(
   });
 
   const adjust: ReturnType<typeof prepareBearingTrunkBalance> | undefined =
-    window?.by === "trunk" ? prepareBearingTrunkBalance(body, window, end, contacts) : undefined;
+    window?.by === "trunk"
+      ? prepareBearingTrunkBalance(body, window, end, contacts)
+      : undefined;
   if (adjust?.success === false) return adjust;
   // A crawl ends on the hands and the knees, or crouched over the hands
   // and the feet, and the next act is entered on that base.
-  const composed: ReturnType<typeof composeMotionHumanAction> = withContactWarnings(composeMotionHumanAction({
+  const composed: ReturnType<typeof composeMotionHumanAction> = withContactWarnings(
+    composeMotionHumanAction({
       base: humanBaseStill(end, standing, contacts),
       clock,
       contact: "down",
@@ -394,14 +406,18 @@ export function motionHumanCrawl(
           ? whole
           : crawlCorrected(window, whole, adjust.value, standing),
       ],
-  }), adjust);
-  if (!composed.success)
-    return placeHumanActionResult(composed, context);
-  const crawl: ReturnType<typeof prepareDryKneeSupport> = prepareDryKneeSupport(context, {
-    ...composed.value,
-    ...humanPhysicsDeclared(context.params, window),
-    base: { kind: bear ? "crouched" : "kneeling" },
-  });
+    }),
+    adjust,
+  );
+  if (!composed.success) return placeHumanActionResult(composed, context);
+  const crawl: ReturnType<typeof prepareDryKneeSupport> = prepareDryKneeSupport(
+    context,
+    {
+      ...composed.value,
+      ...humanPhysicsDeclared(context.params, window),
+      base: { kind: bear ? "crouched" : "kneeling" },
+    },
+  );
   if (!crawl.success) return withContactWarnings(crawl, composed);
   return withContactWarnings(placeHumanActionResult(crawl, context), composed);
 }

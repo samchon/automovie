@@ -20,10 +20,14 @@ export function humanRangeShareOf(
         HUMAN_RANGE_LEVEL_NAMES.indexOf(amount.level) + (amount.scale > 1 ? 1 : -1)
       ];
     return refuseHumanMotion({
-      kind: "parameter", axis: "scale", value: amount.scale,
+      kind: "parameter",
+      axis: "scale",
+      value: amount.scale,
       feasible: { kind: "range", minimum: 0.5, maximum: 1.5, unit: "" },
       reason: `A scale of ${amount.scale} on ${amount.level} lies outside [0.5, 1.5]`,
-      fix: next === undefined ? "state explicit degrees" : `use the level ${next}`,
+      fix: next === undefined
+        ? "state explicit degrees"
+        : `use the level ${next}`,
     });
   }
   const scaled: number = HUMAN_RANGE_LEVELS[amount.level] * amount.scale;

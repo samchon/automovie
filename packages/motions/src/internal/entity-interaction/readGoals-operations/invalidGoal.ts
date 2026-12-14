@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A fixed aperture and a level frame give the rule its scoring plane.

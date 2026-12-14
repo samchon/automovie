@@ -44,13 +44,18 @@ export function reachRedirect<Instant extends string>(
     props.limb,
     props.side,
   );
-  const initial: ReturnType<IHumanLimbBeneath["goal"]> | undefined = beneath?.goal(start);
+  const initial: ReturnType<IHumanLimbBeneath["goal"]> | undefined = beneath?.goal(
+    start,
+  );
   if (initial?.success === false) return initial;
   const old: IAutoMovieVector3 = initial?.value.world ?? entry.point;
   const target: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
     prepareHumanFrame(context, props.target)().at(start);
   if (!target.success) return withContactWarnings(target, initial);
-  const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target.value.position, old);
+  const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    target.value.position,
+    old,
+  );
   const duration: number =
     props.duration ?? straight(AutoMovieEngineVector3.length(step));
   // The submovement's share is 0 at its onset and 1 at its end, two stops
@@ -98,7 +103,10 @@ export function reachRedirect<Instant extends string>(
       ...(frame === undefined ? {} : { frame }),
     };
   }
-  const warnings: IAutoMovieMotionError[] = [...(initial?.warnings ?? []), ...(target.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(initial?.warnings ?? []),
+    ...(target.warnings ?? []),
+  ];
   const keys: IHumanLimbKey[] = [];
   for (const onset of onsets) {
     const held: ReturnType<IHumanLimbBeneath["goal"]> | undefined =
@@ -120,8 +128,14 @@ export function reachRedirect<Instant extends string>(
         ...(context.work === undefined ? {} : { work: context.work }),
   });
   if (!track.success) return withContactWarnings(track, { warnings });
-  return withContactWarnings({ ...track, value: prepareHumanPart({
-    tracks: [track.value],
-    inputs: beneath?.input === undefined ? [] : [beneath.input],
-  }) }, { warnings });
+  return withContactWarnings(
+    {
+      ...track,
+      value: prepareHumanPart({
+        tracks: [track.value],
+        inputs: beneath?.input === undefined ? [] : [beneath.input],
+      }),
+    },
+    { warnings },
+  );
 }

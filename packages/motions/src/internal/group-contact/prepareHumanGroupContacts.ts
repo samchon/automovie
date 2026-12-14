@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
@@ -30,15 +30,6 @@ import { readHumanGroupPhaseBoundaries } from "./readHumanGroupPhaseBoundaries";
 import { readHumanGroupTranslationCurve } from "./readHumanGroupTranslationCurve";
 import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 import { requireHumanGroupSpan } from "./requireHumanGroupSpan";
-
-/** Planar alignment and the window awaiting group admission. */
-interface IStagedGroup {
-  axis: string;
-  cast: ReadonlyMap<string, IAutoMovieMotionHumanSegment.IPerson>;
-  edges: readonly IEdge[];
-  first: number;
-  last: number;
-}
 
 /** Stage the planar placement and bind the final display admission of each group. */
 export function prepareHumanGroupContacts(
@@ -70,7 +61,8 @@ export function prepareHumanGroupContacts(
     if (staged.success) groups.push(staged.value);
     else {
       const first: IAutoMovieMotionHumanPerformance.IGroupContact | undefined = declaration.contacts.reduce<IAutoMovieMotionHumanPerformance.IGroupContact | undefined>(
-        (soonest, edge) => soonest === undefined || edge.start < soonest.start ? edge : soonest,
+        (soonest, edge) =>
+          soonest === undefined || edge.start < soonest.start ? edge : soonest,
         undefined,
       );
       const subject: string | undefined = first?.a.subject ?? declaration.members[0];
@@ -81,7 +73,12 @@ export function prepareHumanGroupContacts(
 
   return stageErrors.length === 0
     ? { success: true, value: settle, warnings: stageWarnings }
-    : { success: false, value: settle, errors: stageErrors, warnings: stageWarnings };
+    : {
+        success: false,
+        value: settle,
+        errors: stageErrors,
+        warnings: stageWarnings,
+      };
 
   function stage(
     declaration: IAutoMovieMotionHumanPerformance.IGroupContacts,
@@ -102,9 +99,17 @@ export function prepareHumanGroupContacts(
     const participating: Set<string> = new Set();
     const edges: IEdge[] = [];
     for (const edge of declaration.contacts) {
-      const left: ReturnType<typeof prepareHumanGroupEndpoint> = prepareHumanGroupEndpoint(axis, cast, edge.a);
+      const left: ReturnType<typeof prepareHumanGroupEndpoint> = prepareHumanGroupEndpoint(
+        axis,
+        cast,
+        edge.a,
+      );
       if (!left.success) return left;
-      const right: ReturnType<typeof prepareHumanGroupEndpoint> = prepareHumanGroupEndpoint(axis, cast, edge.b);
+      const right: ReturnType<typeof prepareHumanGroupEndpoint> = prepareHumanGroupEndpoint(
+        axis,
+        cast,
+        edge.b,
+      );
       if (!right.success) return right;
       const a: IEndpoint = left.value;
       const b: IEndpoint = right.value;
@@ -140,14 +145,18 @@ export function prepareHumanGroupContacts(
     placed: boolean = false,
   ): IAutoMovieMotionError {
     if (error.performer !== "" || subject === undefined) return error;
-    const person: IAutoMovieMotionHumanSegment.IPerson = performers.get(subject)!;
+    const person: IAutoMovieMotionHumanSegment.IPerson = performers.get(
+      subject,
+    )!;
     return {
       ...error,
       performer: subject,
       location: {
         subject,
         filmTime: time,
-        point: placed ? prepareReadHumanFrame(person)(time).posture.root : person.initial.root,
+        point: placed
+          ? prepareReadHumanFrame(person)(time).posture.root
+          : person.initial.root,
         ...error.location,
       },
     };
@@ -197,7 +206,10 @@ export function prepareHumanGroupContacts(
         const curve: ReturnType<typeof readHumanGroupTranslationCurve> =
           readHumanGroupTranslationCurve(axis, person, segment, last);
         if (!curve.success) return curve;
-        const translation: HumanGroupPreparedTranslation = prepareHumanGroupTranslation(curve.value, first);
+        const translation: HumanGroupPreparedTranslation = prepareHumanGroupTranslation(
+          curve.value,
+          first,
+        );
         const sites: readonly IEndpoint[] = endpoints.get(subject)!;
         const admitted: ReturnType<typeof admitHumanGroupArticulation> = admitHumanGroupArticulation(
           axis,
@@ -315,4 +327,13 @@ export function prepareHumanGroupContacts(
       });
     }
   }
+}
+
+/** Planar alignment and the window awaiting group admission. */
+interface IStagedGroup {
+  axis: string;
+  cast: ReadonlyMap<string, IAutoMovieMotionHumanSegment.IPerson>;
+  edges: readonly IEdge[];
+  first: number;
+  last: number;
 }

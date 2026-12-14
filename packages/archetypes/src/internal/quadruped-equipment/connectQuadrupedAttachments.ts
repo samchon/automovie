@@ -102,11 +102,18 @@ export function connectQuadrupedAttachments(
 
   /** Nearest point on a circular slice with the default cap. */
   function round(): IAutoMovieVector3 {
-    const nearest: IAutoMovieVector3 = axisPointQuadrupedAttachments(origin, parent);
+    const nearest: IAutoMovieVector3 = axisPointQuadrupedAttachments(
+      origin,
+      parent,
+    );
     const dy: number = origin.y - nearest.y;
     const dz: number = origin.z - nearest.z;
     const distance: number = Math.hypot(dy, dz);
-    const tolerance: number = roundoffQuadrupedAttachments(origin, nearest, parent.section.halfDepth);
+    const tolerance: number = roundoffQuadrupedAttachments(
+      origin,
+      nearest,
+      parent.section.halfDepth,
+    );
     if (distance <= section + tolerance) return origin;
     return {
       x: origin.x,
@@ -144,7 +151,11 @@ export function connectQuadrupedAttachments(
     return world(ring + a * beyond / (a + lambda), b * radial / (b + lambda));
 
     function world(s: number, r: number): IAutoMovieVector3 {
-      return { x: origin.x, y: parent.from.y + uy * s - uz * r, z: parent.from.z + uz * s + uy * r };
+      return {
+        x: origin.x,
+        y: parent.from.y + uy * s - uz * r,
+        z: parent.from.z + uz * s + uy * r,
+      };
     }
   }
 }

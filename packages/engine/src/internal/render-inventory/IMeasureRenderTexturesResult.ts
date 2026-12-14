@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieRenderTextureCost } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieRenderTextureCost,
+} from "@automovie/interface";
 
 /**
  * The phase's texture closure.

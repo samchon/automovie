@@ -7,18 +7,19 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanTrunkPoseAbout } from "../trunk-pose/prepareHumanTrunkPoseAbout";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
@@ -28,7 +29,6 @@ import { prepareHumanForceExchangeDrawn } from "./prepareHumanForceExchangeDrawn
 import { prepareHumanForceExchangeEdge } from "./prepareHumanForceExchangeEdge";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The pulled body's answer from `start` seconds since the action's start.
@@ -235,23 +235,26 @@ export function prepareHumanForceExchangeAnswer(
     const { share }: ReturnType<
       typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
     > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    return { success: true, value: {
-      outcome,
-      onset: opened,
-      braced: opened + 1 / w,
-      broken: Number.POSITIVE_INFINITY,
-      force,
-      direction,
-      grip,
-      span,
-      stance,
-      speed: 0,
-      move: (posture, t) =>
-        lean(
-          posture,
-          shift * share(Math.min(1, Math.max(0, (t - opened) * w))),
-        ),
-    } };
+    return {
+      success: true,
+      value: {
+        outcome,
+        onset: opened,
+        braced: opened + 1 / w,
+        broken: Number.POSITIVE_INFINITY,
+        force,
+        direction,
+        grip,
+        span,
+        stance,
+        speed: 0,
+        move: (posture, t) =>
+          lean(
+            posture,
+            shift * share(Math.min(1, Math.max(0, (t - opened) * w))),
+          ),
+      },
+    };
   }
 
   // Drawn: the base breaks where the extrapolated centre leaves it.
@@ -285,18 +288,21 @@ export function prepareHumanForceExchangeAnswer(
     direction,
     last.offset !== 0,
   );
-  return { success: true, value: {
-    outcome,
-    onset: opened,
-    braced: opened + 1 / w,
-    broken: opened + broken,
-    force,
-    direction,
-    grip,
-    span,
-    stance,
-    speed: last.speed,
-    move: (posture, t) =>
-      draw(posture, drawn(Math.min(broken, t - opened)).offset),
-  } };
+  return {
+    success: true,
+    value: {
+      outcome,
+      onset: opened,
+      braced: opened + 1 / w,
+      broken: opened + broken,
+      force,
+      direction,
+      grip,
+      span,
+      stance,
+      speed: last.speed,
+      move: (posture, t) =>
+        draw(posture, drawn(Math.min(broken, t - opened)).offset),
+    },
+  };
 }

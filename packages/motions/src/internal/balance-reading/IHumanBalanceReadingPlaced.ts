@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 

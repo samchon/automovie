@@ -1,4 +1,7 @@
-import type { IAutoMovieAcousticRequest, IAutoMovieConstraintError } from "@automovie/interface";
+import type {
+  IAutoMovieAcousticRequest,
+  IAutoMovieConstraintError,
+} from "@automovie/interface";
 
 import { AutoMovieEngineAnalysisMaxSamples } from "../../analysis/AutoMovieEngineAnalysisMaxSamples";
 import { collectAnalysisTargetFindings } from "../analysis-run/collectAnalysisTargetFindings";
@@ -16,8 +19,16 @@ export function validateAcousticRequest(
     reason: string,
     fix: string,
   ): void {
-    errors.push({ domain: "constraint", kind, severity: "error",
-      path: `$input.request.${field}`, value, expected, reason, fix });
+    errors.push({
+      domain: "constraint",
+      kind,
+      severity: "error",
+      path: `$input.request.${field}`,
+      value,
+      expected,
+      reason,
+      fix,
+    });
   }
   for (const [field, label] of [
     ["subject", "subject"],
@@ -79,6 +90,8 @@ export function validateAcousticRequest(
     record("range", "receivers", request.receivers.length, `At most ${AutoMovieEngineAnalysisMaxSamples} receivers`,
       `an acoustic study carries one sample per receiver and may not exceed ${AutoMovieEngineAnalysisMaxSamples}, but had ${request.receivers.length}`,
       "Use fewer receivers or split the request into spatial studies.");
-  errors.push(...collectAnalysisTargetFindings(request.targets, "$input.request.targets"));
+  errors.push(
+    ...collectAnalysisTargetFindings(request.targets, "$input.request.targets"),
+  );
   return errors;
 }

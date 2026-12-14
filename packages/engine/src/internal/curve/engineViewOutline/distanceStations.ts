@@ -1,11 +1,11 @@
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieViewOutline,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieViewOutline,
 } from "@automovie/interface";
 
 import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
 
@@ -98,9 +98,7 @@ export function distanceStations(
         }
     const lower: number = Math.max(0, (start - x0) / h);
     const upper: number = Math.min(1, (end - x0) / h);
-    for (const t of rootsViewPolynomial(
-      polynomial,
-    )) {
+    for (const t of rootsViewPolynomial(polynomial)) {
       if (t <= lower || t >= upper) continue;
       const s: number = stationViewParameter(p, x0 + h * t);
       if (s > domain[0] && s < domain[1]) result.push(s);

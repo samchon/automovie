@@ -1,6 +1,6 @@
-import type { IAutoMovieLoftCapReadJetResultValue } from "./IAutoMovieLoftCapReadJetResultValue";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieLoftCapReadJetResultValue } from "./IAutoMovieLoftCapReadJetResultValue";
 
 /** Original-cap station preparation shared by the cap reader and loft jet cache. */
 export namespace IAutoMovieLoftCapRead {

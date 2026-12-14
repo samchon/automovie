@@ -1,13 +1,13 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
@@ -40,7 +40,10 @@ export function constructionSplitRealizeRailOf(
       success: true,
       value: {
         station,
-        at: (): ReturnType<IConstructionSplitRealizeRail["at"]> => ({ success: true, value: station }),
+        at: (): ReturnType<IConstructionSplitRealizeRail["at"]> => ({
+          success: true,
+          value: station,
+        }),
       },
     };
   }

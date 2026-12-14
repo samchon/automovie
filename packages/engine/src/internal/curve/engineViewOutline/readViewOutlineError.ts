@@ -17,5 +17,15 @@ export function readViewOutlineError(
     "pole knot": "Place the limiting zero-extent knot at the requested pole.",
     "pole parameter": "Use the closing part's pole to derive the source parameter.",
   }[contract];
-  return { domain: "geometry", kind: "surface", severity: "error", path, value, expected, reason, fix, contract };
+  return {
+    domain: "geometry",
+    kind: "surface",
+    severity: "error",
+    path,
+    value,
+    expected,
+    reason,
+    fix,
+    contract,
+  };
 }

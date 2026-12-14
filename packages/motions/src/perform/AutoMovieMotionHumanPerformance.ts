@@ -3,8 +3,6 @@ import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionError,
-  IAutoMoviePhysicalCoupledTargetError,
-  IAutoMoviePhysicalSimulationError,
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformance,
@@ -18,17 +16,20 @@ import type {
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMovieMotionTarget,
   IAutoMoviePerformanceMode,
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSchedule,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../internal/action-placement/human-segment-clock/FADE";
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../internal/action-placement/human-segment-clock/STEP";
 import { read as humanBallPlayRead } from "../internal/ball-play/human-ball-play/read";
 import { hits as humanPerformanceHitsHits } from "../internal/human-hit-resolution/human-performance-hits/hits";
+import { prepareHumanRhythmBearing } from "../internal/human-motion-verdict/prepareHumanRhythmBearing";
 import { prepareHumanAimTarget } from "../internal/human-performance-aim/prepareHumanAimTarget";
 import {
   prepareHumanPerformancePosture,
@@ -40,11 +41,10 @@ import { prepareHumanPerformanceSite } from "../internal/human-performance-readi
 import {
   readHumanPerformanceOverlays,
 } from "../internal/human-performance-reading/readHumanPerformanceOverlays";
+import { readHumanPerformancePerson } from "../internal/human-performance-reading/readHumanPerformancePerson";
 import {
   readHumanPerformanceSegments,
 } from "../internal/human-performance-reading/readHumanPerformanceSegments";
-import { readHumanPerformancePerson } from "../internal/human-performance-reading/readHumanPerformancePerson";
-import { prepareHumanRhythmBearing } from "../internal/human-motion-verdict/prepareHumanRhythmBearing";
 import {
   readHumanPerformanceInstant,
 } from "../internal/performance-layers/readHumanPerformanceInstant";
@@ -246,7 +246,10 @@ export class AutoMovieMotionHumanPerformance
 
   /** Read the displayed upper-body support and prop custody for rhythm checks. */
   public prepareRhythmBearing(subject: string): (time: number) => IAutoMovieMotionHumanPerformance.IRhythmBearing {
-    const person: IAutoMovieMotionHumanSegment.IPerson = readHumanPerformancePerson(this.resolved, subject);
+    const person: IAutoMovieMotionHumanSegment.IPerson = readHumanPerformancePerson(
+      this.resolved,
+      subject,
+    );
     return prepareHumanRhythmBearing(person.segments, person.holds);
   }
 

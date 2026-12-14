@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareSolveHumanHandDirection } from "../hand-kinematics/prepareSolveHumanHandDirection";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-import { PARALLEL } from "./PARALLEL";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { PARALLEL } from "./PARALLEL";
 
 /**
  * Turns a named hand orientation (where the fingers point, where the palm
@@ -56,5 +56,8 @@ export function handFacing(
         "the fingers and the palm are named along one line, which leaves the hand's turn about it unstated",
       fix: "name a palm direction across the fingers' direction",
     });
-  return { success: true, value: prepareRotation(props.side)({ fingers, palm }) };
+  return {
+    success: true,
+    value: prepareRotation(props.side)({ fingers, palm }),
+  };
 }

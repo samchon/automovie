@@ -2,9 +2,9 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureRequestSource,
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieRetainedFrameError,
   IAutoMovieInspectionRequest,
   IAutoMovieResult,
+  IAutoMovieRetainedFrameError,
 } from "@automovie/interface";
 import type { AutoMovieRenderCapture } from "@automovie/render";
 

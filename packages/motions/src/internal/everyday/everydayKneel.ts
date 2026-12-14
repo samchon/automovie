@@ -1,17 +1,17 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { KNEEL_BALANCE } from "./KNEEL_BALANCE";
 import { KNEEL_INTERRUPTS } from "./KNEEL_INTERRUPTS";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Lower onto the requested knee support, hold, and rise if requested.

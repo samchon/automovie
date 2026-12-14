@@ -1,4 +1,3 @@
-import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import {
   AutoMovieEngineCurveMath64,
   AutoMovieEngineLoftChain,
@@ -26,6 +25,7 @@ import { humanLimbRootStrip } from "../../body-anatomy/limb-root-strip/humanLimb
 import { humanLimbRootStripEdge } from "../../body-anatomy/limb-root-strip/humanLimbRootStripEdge";
 import { humanLimbRootStripJet } from "../../body-anatomy/limb-root-strip/humanLimbRootStripJet";
 import { humanLimbRootStripUnder } from "../../body-anatomy/limb-root-strip/humanLimbRootStripUnder";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { humanLegAxisFrameAt } from "../leg-axis/humanLegAxisFrameAt";
 import { humanLegAxisFrameRate } from "../leg-axis/humanLegAxisFrameRate";
 import { humanLegAxisOf } from "../leg-axis/humanLegAxisOf";

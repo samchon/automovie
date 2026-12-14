@@ -16,6 +16,9 @@ export function prepareAlongRideArchetype<Id extends string, D extends string>(
       ? { success: true, value: trajectory }
       : planArchetypeTrajectoryLegs(model.archetype, trajectory);
   return result.success
-    ? { success: true, value: alongRideArchetype(model, result.value, pose, instants) }
+    ? {
+        success: true,
+        value: alongRideArchetype(model, result.value, pose, instants),
+      }
     : result;
 }

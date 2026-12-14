@@ -53,9 +53,7 @@ export function prepareRoutedHumanTravel(
   ): Reader {
     return AutoMovieMotionHumanFrame.prepareAt(context, { target });
   }
-  const arrivalAt: Reader = prepareRead(
-    props.target,
-  );
+  const arrivalAt: Reader = prepareRead(props.target);
   const viaAt: readonly Reader[] | undefined =
     props.via?.map(prepareRead);
   const toward: Reader | undefined =
@@ -81,7 +79,9 @@ export function prepareRoutedHumanTravel(
             y: 0,
             z: 1,
           });
-    const via: IAutoMovieVector3[] | undefined = viaAt === undefined ? undefined : [];
+    const via: IAutoMovieVector3[] | undefined = viaAt === undefined
+      ? undefined
+      : [];
     if (viaAt !== undefined && via !== undefined)
       for (const read of viaAt) {
         const waypoint: ReturnType<Reader> = read(t);
@@ -129,6 +129,8 @@ export function prepareRoutedHumanTravel(
         ...(props.on === undefined ? {} : { on: props.on }),
       },
     );
-    return withContactWarnings(placeHumanActionResult(planned, context), { warnings });
+    return withContactWarnings(placeHumanActionResult(planned, context), {
+      warnings,
+    });
   };
 }

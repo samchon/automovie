@@ -6,8 +6,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanHeadNeckScalarsAxis } from "./humanHeadNeckScalarsAxis";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanHeadNeckScalarsAxis } from "./humanHeadNeckScalarsAxis";
 
 /** Author common controls before the radius-dependent side-site/height trial; no external anterior-support estimate constrains front X. */
 export function humanHeadNeckScalarsCreate(

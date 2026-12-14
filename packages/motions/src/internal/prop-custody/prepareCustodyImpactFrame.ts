@@ -1,14 +1,15 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { held } from "../reach-placement/prepare-human-reach-trajectory-arm/held";
@@ -30,13 +31,20 @@ export function prepareCustodyImpactFrame(
   const side: "Left" | "Right" =
     "side" in effector && effector.side === "right" ? "Right" : "Left";
   if (effector.type === "held") {
-    const handOf: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
+    const handOf: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+      context,
+      {
         prop: effector.prop,
         ...(hand === undefined ? {} : { side: hand }),
         axis: "effector.prop",
-    });
+      },
+    );
     if (!handOf.success) return withContactWarnings(handOf, observation);
-    const offset: ReturnType<typeof held> = held(context, handOf.value, effector);
+    const offset: ReturnType<typeof held> = held(
+      context,
+      handOf.value,
+      effector,
+    );
     if (!offset.success) return withContactWarnings(offset, observation, handOf);
     return withContactWarnings(prepareHumanFrame(context, {
       type: "offset",
@@ -44,7 +52,10 @@ export function prepareCustodyImpactFrame(
       transform: offset.value,
     })(before).at(time), observation, handOf, offset);
   }
-  return withContactWarnings(prepareHumanFrame(context, target(effector))(before).at(time), observation);
+  return withContactWarnings(
+    prepareHumanFrame(context, target(effector))(before).at(time),
+    observation,
+  );
 
   function target(effector: Exclude<IAutoMovieMotionHumanCustody.StrikeEffector, IAutoMovieMotionHumanEffectorHeld>): IAutoMovieMotionFrameTarget {
     switch (effector.type) {
@@ -60,11 +71,21 @@ export function prepareCustodyImpactFrame(
       case "shin":
         return { type: "site", site: `${effector.type}${side}` };
       case "pelvis":
-        return { type: "site", site: effector.point === "leftHip"
-          ? "hipLeft" : effector.point === "rightHip" ? "hipRight" : "seat" };
+        return {
+          type: "site",
+          site: effector.point === "leftHip"
+            ? "hipLeft"
+            : effector.point === "rightHip"
+              ? "hipRight"
+              : "seat",
+        };
       case "head":
-        return { type: "site", site: effector.point === "back"
-          ? "headBack" : (effector.point ?? "forehead") };
+        return {
+          type: "site",
+          site: effector.point === "back"
+            ? "headBack"
+            : (effector.point ?? "forehead"),
+        };
       case "back":
         return { type: "site", site: "upperBack" };
       case "chest":

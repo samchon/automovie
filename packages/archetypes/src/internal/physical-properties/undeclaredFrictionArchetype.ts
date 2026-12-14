@@ -1,4 +1,5 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** The refusal for a part whose surface its producer did not declare. */

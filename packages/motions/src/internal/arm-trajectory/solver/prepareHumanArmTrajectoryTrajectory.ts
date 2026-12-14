@@ -2,10 +2,10 @@ import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
@@ -127,7 +127,11 @@ export function prepareHumanArmTrajectoryTrajectory(
   );
   let knot: IKnot = knotOf(start);
   const from: IEntered | undefined = enter?.(knot.pose);
-  const opening: ReturnType<typeof fit> = fit(knot, from?.near ?? {}, from?.arms);
+  const opening: ReturnType<typeof fit> = fit(
+    knot,
+    from?.near ?? {},
+    from?.arms,
+  );
   if (!opening.success) return opening;
   const warnings: IAutoMovieMotionError[] = [...(opening.warnings ?? [])];
   let previous: ISolved = opening.value;
@@ -145,7 +149,11 @@ export function prepareHumanArmTrajectoryTrajectory(
       trajectory[k] = previous.arms;
       continue;
     }
-    const observed: ReturnType<typeof fit> = fit(next, previous.near, previous.arms);
+    const observed: ReturnType<typeof fit> = fit(
+      next,
+      previous.near,
+      previous.arms,
+    );
     if (!observed.success) return withContactWarnings(observed, { warnings });
     if (observed.warnings !== undefined) warnings.push(...observed.warnings);
     previous = observed.value;
@@ -172,7 +180,13 @@ export function prepareHumanArmTrajectoryTrajectory(
       inheritedPace,
       contextOf,
     );
-  return withContactWarnings({ success: true, value: HumanArmTrajectoryContactContinuation(held, read, props.tempo) }, { warnings });
+  return withContactWarnings(
+    {
+      success: true,
+      value: HumanArmTrajectoryContactContinuation(held, read, props.tempo),
+    },
+    { warnings },
+  );
 }
 
 /**
@@ -291,7 +305,13 @@ function prepareSolver(
       // seed, and a fit leaves its input pose's records as they are.
       const goal: IAutoMovieHumanLimbGoal = knot.goals[arm.place]!;
       let continued: Near | undefined = last;
-      let observed: ReturnType<typeof arm.fit> = arm.fit(pose, goal, ["left", "right"], undefined, last);
+      let observed: ReturnType<typeof arm.fit> = arm.fit(
+        pose,
+        goal,
+        ["left", "right"],
+        undefined,
+        last,
+      );
       if (!observed.success && !certificateOnly && last !== undefined &&
           observed.errors.every((error: IAutoMovieMotionError): boolean =>
             error.kind === "reach" && error.axis === "rotation" &&
@@ -324,13 +344,20 @@ function prepareSolver(
           : { ...next, rightArm: seed };
     }
     const placed: IAutoMoviePose = pose;
-    return withContactWarnings({ success: true, value: {
-      arms: arms.map((arm: IFitted): IAutoMovieMotionHumanArmClearance.IArm =>
-        arm.angles(placed),
-      ),
-      near: next,
-      pose: placed,
-    } }, { warnings });
+    return withContactWarnings(
+      {
+        success: true,
+        value: {
+          arms: arms.map(
+            (arm: IFitted): IAutoMovieMotionHumanArmClearance.IArm =>
+              arm.angles(placed),
+          ),
+          near: next,
+          pose: placed,
+        },
+      },
+      { warnings },
+    );
   };
 }
 

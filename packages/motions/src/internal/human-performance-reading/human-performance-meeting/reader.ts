@@ -12,14 +12,14 @@ import type {
   IAutoMovieMotionMeetingRole,
 } from "@automovie/interface";
 
+import { findHumanPerson } from "../../action-placement";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareBoneChannels } from "../../evaluator/prepareBoneChannels";
-import type { IHumanMeetingDemand } from "../../meeting-contacts/IHumanMeetingDemand";
-import { findHumanPerson } from "../../action-placement";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanMeetingDemand } from "../../meeting-contacts/IHumanMeetingDemand";
 import { prepareMotionMeeting } from "../../meeting-timing/prepareMotionMeeting";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { IHumanFrame } from "../IHumanFrame";
 import { skill as humanPerformanceStyleSkill } from "../human-performance-style/skill";
@@ -127,7 +127,11 @@ export function reader(
     if (ownAgreement !== undefined) return { success: true, value: ownAgreement };
     function remember(meeting: IAutoMovieMotionMeeting): IAutoMovieMotionMeeting {
       (agreed ??= new HumanMeetingIndex()).push({
-        act: kind.name, cast, window, subject, meeting,
+        act: kind.name,
+        cast,
+        window,
+        subject,
+        meeting,
       });
       return meeting;
     }

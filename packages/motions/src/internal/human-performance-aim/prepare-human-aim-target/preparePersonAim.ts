@@ -4,21 +4,21 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
 import { findHumanPersonSlot } from "../../action-placement/findHumanPersonSlot";
-import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
 import { prepareAvailableHumanReadTime } from "../../frame-composition/prepareAvailableHumanReadTime";
+import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
 import { refuseMissingHumanPerformer } from "../../human-performance-reading/refuseMissingHumanPerformer";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { REACTION as HUMAN_PERCEPTION_REACTION } from "../../law/human-perception/REACTION";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { HumanAimReader } from "../HumanAimReader";
 import { prepareSelfAim } from "./prepareSelfAim";
 import { readHumanRegionTangent } from "./readHumanRegionTangent";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The aim at another performer's region, or at one's own.
@@ -37,10 +37,17 @@ export function preparePersonAim(
   if (person === undefined) {
     const missing: ReturnType<typeof refuseMissingHumanPerformer> =
       refuseMissingHumanPerformer(self, target.subject);
-    return (t: number): ReturnType<HumanAimReader> => refuseHumanMotion(missing, t);
+    return (t: number): ReturnType<HumanAimReader> => refuseHumanMotion(
+      missing,
+      t,
+    );
   }
   const selected: ReturnType<typeof readHumanRegionTangent> =
-    readHumanRegionTangent(person.performer.body, target.region, target.tangent);
+    readHumanRegionTangent(
+      person.performer.body,
+      target.region,
+      target.tangent,
+    );
   if (!selected.success)
     return (t: number): ReturnType<HumanAimReader> => ({
       ...selected,
@@ -59,17 +66,22 @@ export function preparePersonAim(
       fix: "aim at one of the regions the body declares",
     }, t);
   const when: ReturnType<typeof prepareAvailableHumanReadTime> =
-    prepareAvailableHumanReadTime(self, person, (): string => "target.subject", meetings?.[index]);
-  const bones: ReturnType<typeof prepareHumanPerformanceBones> =
-    prepareHumanPerformanceBones(
+    prepareAvailableHumanReadTime(
       self,
-      target.subject,
-      [region.bone],
+      person,
+      (): string => "target.subject",
+      meetings?.[index],
     );
+  const bones: ReturnType<typeof prepareHumanPerformanceBones> =
+    prepareHumanPerformanceBones(self, target.subject, [region.bone]);
   const place: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace> =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      region,
+    );
   return (t: number): ReturnType<HumanAimReader> => {
-    const perceived: ReturnType<typeof when> = when(t - HUMAN_PERCEPTION_REACTION);
+    const perceived: ReturnType<typeof when> = when(
+      t - HUMAN_PERCEPTION_REACTION,
+    );
     if (!perceived.success) return perceived;
     // A person is followed as a person follows one: where the performer
     // perceived them a reaction time earlier. Read at the same instant,
@@ -78,6 +90,9 @@ export function preparePersonAim(
     const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
       bones(perceived.value)[AutoMovieEngineBoneIndex[region.bone]]!,
     );
-    return { ...perceived, value: { point: placed.point, normal: placed.normal } };
+    return {
+      ...perceived,
+      value: { point: placed.point, normal: placed.normal },
+    };
   };
 }

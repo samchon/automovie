@@ -236,7 +236,11 @@ export function assembleRecoveryChart(
             maximumCanonicalRestrictionDifferenceMm,
             Math.hypot(old[0] - point[0], old[1] - point[1], old[2] - point[2]),
           );
-          const installed: ReturnType<typeof install> = install(boundaryPath, controlKey, point);
+          const installed: ReturnType<typeof install> = install(
+            boundaryPath,
+            controlKey,
+            point,
+          );
           if (typeof installed !== "number") return installed;
           local[at] = installed;
         }

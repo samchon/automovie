@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -16,11 +21,15 @@ export function refusal(
   filmTime?: number,
   point?: IAutoMovieVector3,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return refuseHumanMotion({
-    kind: "reach",
-    axis,
-    value,
-    reason,
-    fix: "draw the tree with a lower or thicker branch, or climb a lower one",
-  }, filmTime, point);
+  return refuseHumanMotion(
+    {
+      kind: "reach",
+      axis,
+      value,
+      reason,
+      fix: "draw the tree with a lower or thicker branch, or climb a lower one",
+    },
+    filmTime,
+    point,
+  );
 }

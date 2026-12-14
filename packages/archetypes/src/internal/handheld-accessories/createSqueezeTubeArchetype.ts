@@ -2,9 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
 import { AutoMovieArchetypeSqueezeTube } from "../../props/AutoMovieArchetypeSqueezeTube";
 import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
-import type { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
 
 /** Build a squeeze tube laid along `+Z` with its base end at Z zero. */
 export function createSqueezeTubeArchetype(

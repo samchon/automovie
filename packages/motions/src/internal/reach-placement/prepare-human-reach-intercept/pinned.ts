@@ -5,14 +5,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { prepareCandidates } from "./prepareCandidates";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { ICandidate } from "./ICandidate";
 import type { IFlight } from "./IFlight";
 import { meeting } from "./meeting";
 import { meets } from "./meets";
+import type { prepareCandidates } from "./prepareCandidates";
 import { span } from "./span";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 export function pinned(
   t: number,

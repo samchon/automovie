@@ -2,9 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageShaftProp } from "../../props/AutoMovieArchetypeStageShaftProp";
-import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { STAGE_SHAFT_PROP_KINDS } from "./STAGE_SHAFT_PROP_KINDS";
+import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 
 /** Padded shaft stage prop. */
 export function createStageShaftPropArchetype(

@@ -14,12 +14,11 @@ import type {
   IAutoMovieHumanLimbReference,
   IAutoMovieJointPose,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -31,6 +30,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -50,6 +50,7 @@ import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { motionClock } from "../phase-clock/motionClock";
@@ -60,7 +61,6 @@ import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 import { iterateHeldSupportStations } from "./iterateHeldSupportStations";
 import { readHeldSupportHandMaterial } from "./readHeldSupportHandMaterial";
 import { readHeldSupportMaterial } from "./readHeldSupportMaterial";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan the support grip while the primary arm holds a tool at its use.
@@ -101,8 +101,14 @@ export function planHumanHeldSupport(
   const prop: ReturnType<typeof context.prop>["prop"] = context.prop(
     held.prop,
   ).prop;
-  const handle: IAutoMovieAffordance | undefined = prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === props.handle);
-  const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop, handle ?? props.handle, context.offset + span.ready);
+  const handle: IAutoMovieAffordance | undefined = prop.affordances?.find(
+    ({ id }: IAutoMovieAffordance): boolean => id === props.handle,
+  );
+  const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
+    prop,
+    handle ?? props.handle,
+    context.offset + span.ready,
+  );
   if (!grasp.success) return grasp;
   const length: number = handle?.length ?? 0;
   const placed: ReturnType<typeof prepareHumanGraspHand> =
@@ -152,7 +158,9 @@ export function planHumanHeldSupport(
   const wrist: IAutoMovieResolvedBone =
     visible[AutoMovieEngineBoneIndex[leadBone]]!;
   const presentedTool: IAutoMovieRigidTransform = tool(wrist);
-  const used: IAutoMovieMotionHumanGrasp.ITarget = grasp.value.at(presentedTool);
+  const used: IAutoMovieMotionHumanGrasp.ITarget = grasp.value.at(
+    presentedTool,
+  );
   const holding: IHeldSupportMaterial[] = readHeldSupportHandMaterial(
     body,
     visible,
@@ -471,7 +479,12 @@ export function planHumanHeldSupport(
     group,
   );
   if (!prepared.success) return prepared;
-  const arm: ReturnType<typeof humanArmCarryCarried> = humanArmCarryCarried(carry, undefined, undefined, () => prepared.value[0]!);
+  const arm: ReturnType<typeof humanArmCarryCarried> = humanArmCarryCarried(
+    carry,
+    undefined,
+    undefined,
+    () => prepared.value[0]!,
+  );
   const value: IAutoMovieMotionHumanPrimitive[] = [
     digits,
     {

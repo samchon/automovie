@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanBearing,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a hand clasped on its own bearer, or on another bearer when there is
@@ -38,7 +38,8 @@ export function clasps(
       continue;
     }
     if (hold.grips.type !== "bearer" || (paired && hold.grips.role !== own)) continue;
-    return refuseHumanMotion({
+    return refuseHumanMotion(
+      {
         kind: "parameter",
         axis: `${axis}.holds[${i}].grips`,
         value: hold.grips,
@@ -54,7 +55,9 @@ export function clasps(
         fix: paired
           ? "clasp a region of the other bearer"
           : "name a second helper, or hold a region of the borne body",
-    }, filmTime);
+      },
+      filmTime,
+    );
   }
   return { success: true, value: undefined };
 }

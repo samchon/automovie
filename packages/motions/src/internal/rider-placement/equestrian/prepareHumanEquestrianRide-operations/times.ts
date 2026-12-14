@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieScheduleCue } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieScheduleCue,
+} from "@automovie/interface";
 
 import type { Context } from "./Context";
 

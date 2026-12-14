@@ -1,18 +1,18 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGuard,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { readHumanGuardStance } from "./readHumanGuardStance";
 
 /** Read delivery timing on the current stance and entry family. */
@@ -53,7 +53,11 @@ export function readHumanGuardDeliverySecond(
   if (rear.value.distance <= 0 || side === props.side) return { ...rear, value: lone };
   const active: ReturnType<typeof way> = way(props.side);
   if (!active.success) return withContactWarnings(active, rear);
-  return withContactWarnings({
-    ...active, value: (lone * active.value.distance) / rear.value.distance,
-  }, rear);
+  return withContactWarnings(
+    {
+      ...active,
+      value: (lone * active.value.distance) / rear.value.distance,
+    },
+    rear,
+  );
 }

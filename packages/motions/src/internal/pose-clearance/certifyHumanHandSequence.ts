@@ -12,8 +12,8 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMoviePhysicalShape,
   IAutoMoviePose,
-  IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";

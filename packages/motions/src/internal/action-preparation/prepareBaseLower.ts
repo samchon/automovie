@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { planBendStrategy } from "../bend-lowering/planBendStrategy";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareBasePhaseSupport } from "../phase-clock/prepareBasePhaseSupport";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanPlan } from "./IHumanPlan";
-import { readHumanActionPlan } from "./readHumanActionPlan";
 import { prepareBasePhasePlan } from "./prepareBasePhasePlan";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanActionPlan } from "./readHumanActionPlan";
 
 /** Fit the chosen lowering and place its deepest pose on the authored clock. */
 export function prepareBaseLower<Instant extends string>(
@@ -43,7 +43,10 @@ export function prepareBaseLower<Instant extends string>(
       fix: "choose the other hand for brace or omit it",
     }]);
 
-  const supported: ReturnType<typeof prepareBasePhaseSupport> = prepareBasePhaseSupport(context, phases.end);
+  const supported: ReturnType<typeof prepareBasePhaseSupport> = prepareBasePhaseSupport(
+    context,
+    phases.end,
+  );
   if (!supported.success) return supported;
   const { left, right }: typeof supported.value = supported.value;
   const frame: ReturnType<ReturnType<typeof prepareExternalHumanFrame>["at"]> =
@@ -58,23 +61,25 @@ export function prepareBaseLower<Instant extends string>(
     Math.abs(target.y - (right.height ?? 0)) <=
       AutoMovieEngineFilmTolerance.SITE;
   const planned: ReturnType<typeof planBendStrategy> = planBendStrategy(
-        {
-          ...context,
-          offset: context.offset + start,
-          params: {
-            target: { kind: "point", frame: "world", at: target },
-            hand,
-            hold: 0,
-          },
-        },
-        strategy === "auto" && floor ? "squat" : strategy,
-        target,
-        undefined,
-        false,
-        { brace: brace !== undefined, down: deepest - start, duration: end - start },
+    {
+      ...context,
+      offset: context.offset + start,
+      params: {
+        target: { kind: "point", frame: "world", at: target },
+        hand,
+        hold: 0,
+      },
+    },
+    strategy === "auto" && floor ? "squat" : strategy,
+    target,
+    undefined,
+    false,
+    { brace: brace !== undefined, down: deepest - start, duration: end - start },
   );
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(supported.warnings ?? []), ...(frame.warnings ?? []), ...(planned.warnings ?? []),
+    ...(supported.warnings ?? []),
+    ...(frame.warnings ?? []),
+    ...(planned.warnings ?? []),
   ];
   const notices: Pick<IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
@@ -88,7 +93,10 @@ export function prepareBaseLower<Instant extends string>(
       ),
       ...notices,
     };
-  const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(planned.value, context);
+  const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+    planned.value,
+    context,
+  );
   if (!placed.success) return withContactWarnings({ ...placed, value: null }, notices);
   const source: IHumanPlan = placed.value;
   const nativeDeepest: number = source.events.find(

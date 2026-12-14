@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Keep contact preparation warnings in stage order. */
 export function withContactWarnings<Result extends IAutoMovieResult<unknown, IAutoMovieMotionError>>(

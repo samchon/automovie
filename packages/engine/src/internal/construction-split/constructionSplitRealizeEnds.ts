@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionBandEdge, IAutoMovieSolidCycle } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionBandEdge,
+  IAutoMovieSolidCycle,
+} from "@automovie/interface";
 
 import type { IConstructionSplitRealizeEndsResult } from "./IConstructionSplitRealizeEndsResult";
 
@@ -20,7 +23,8 @@ export function constructionSplitRealizeEnds(
     band: {
       exact: {
         count,
-        across: (_: number, v: number): ReturnType<IAutoMovieSolidCycle.IExact["across"]> => edge.rail(v),
+        across: (_: number, v: number): ReturnType<IAutoMovieSolidCycle.IExact["across"]> =>
+          edge.rail(v),
       },
     },
     child: {

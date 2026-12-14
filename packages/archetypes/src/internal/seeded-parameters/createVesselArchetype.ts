@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
-import { bowlVesselConstruction } from "../container-geometry/bowlVesselConstruction";
 import { ashtrayVesselConstruction } from "../container-geometry/ashtrayVesselConstruction";
+import { bowlVesselConstruction } from "../container-geometry/bowlVesselConstruction";
 import { cookingPotVesselConstruction } from "../container-geometry/cookingPotVesselConstruction";
 import { vaseVesselConstruction } from "../container-geometry/vaseVesselConstruction";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";
@@ -29,7 +29,10 @@ const PRODUCERS: Readonly<Record<
 >> = {
   bowl: bowlVesselConstruction,
   ashtray: ashtrayVesselConstruction,
-  saucepan: ({ model: _model, ...recipe }, seed) => cookingPotVesselConstruction("saucepan", recipe, seed),
-  stockpot: ({ model: _model, ...recipe }, seed) => cookingPotVesselConstruction("stockpot", recipe, seed),
-  vase: ({ model: _model, ...recipe }, seed) => vaseVesselConstruction(recipe, seed),
+  saucepan: ({ model: _model, ...recipe }, seed) =>
+    cookingPotVesselConstruction("saucepan", recipe, seed),
+  stockpot: ({ model: _model, ...recipe }, seed) =>
+    cookingPotVesselConstruction("stockpot", recipe, seed),
+  vase: ({ model: _model, ...recipe }, seed) =>
+    vaseVesselConstruction(recipe, seed),
 };

@@ -2,8 +2,8 @@ import type {
   IAutoMovieErrorRange,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-import type { ILeggedRefusal } from "../ILeggedRefusal";
 
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import type { ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
 
@@ -20,10 +20,7 @@ export function prepareLeggedStrideAdmit<Gait extends string, Effector extends s
   state: IAutoMovieMotionTrajectory.IState,
   cue: number,
 ) => ILeggedRefusal | null {
-  const range: IAutoMovieErrorRange = readLeggedTableRange(
-    reading,
-    gait,
-  );
+  const range: IAutoMovieErrorRange = readLeggedTableRange(reading, gait);
   // The slowest ordered gait and the backward gait keep their stride length
   // at a slow speed.
   const slow: boolean =

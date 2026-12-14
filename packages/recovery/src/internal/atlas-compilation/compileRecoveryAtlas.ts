@@ -24,17 +24,17 @@ export function compileRecoveryAtlas(
     asset: null,
   };
   const recipeModel: IAutoMovieModel = {
-      ...base,
-      parts: [
-        {
-          id: "recovery.atlas.field",
-          name: null,
-          geometry,
-          material: null,
-          attachedBone: null,
-          transform: null,
-        },
-      ],
+    ...base,
+    parts: [
+      {
+        id: "recovery.atlas.field",
+        name: null,
+        geometry,
+        material: null,
+        attachedBone: null,
+        transform: null,
+      },
+    ],
   };
   if (!realization.success && realization.value === null) return { ...realization, value: { recipeModel } };
   const generated: NonNullable<(typeof realization)["value"]> = realization.value!;

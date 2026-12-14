@@ -1,5 +1,5 @@
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 
 /** Certify one uniform attenuation of a positive nonuniform scale field. */
 export namespace IAutoMovieConstructionLocalScaleMinorant {

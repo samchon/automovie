@@ -5,9 +5,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbReference,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -15,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanStagger,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,8 +30,8 @@ import {
 import {
   prepareHumanLimbReference,
 } from "../../../mobility-aids/crutches/prepareHumanLimbReference";
-import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
 import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
 import { motionClock } from "../../../phase-clock/motionClock";
 import type {
   IPrepareHumanKnotTrajectoryTrajectory,
@@ -148,11 +148,13 @@ export function planRecoveredStagger(
     // down as the body settles, each let out further where it would pass
     // into the body by its plan-time carriage (`carriage`, `staggerArms`).
     const arms: IAutoMovieMotionHumanPrimitive = armsOf(carriage);
-    const result: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
-      base,
-      clock,
-      primitives: [legs, arms],
-    });
+    const result: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+      {
+        base,
+        clock,
+        primitives: [legs, arms],
+      },
+    );
     if (!result.success) return withContactWarnings(result, { warnings });
     warnings.push(...(result.warnings ?? []));
     return result;
@@ -232,10 +234,20 @@ export function planRecoveredStagger(
       return { x: x!, y: 0, z: z! };
     };
   }
-  const initial: ReturnType<typeof compose> = compose(none, unshifted, withoutLandings, carriage);
+  const initial: ReturnType<typeof compose> = compose(
+    none,
+    unshifted,
+    withoutLandings,
+    carriage,
+  );
   if (!initial.success) return initial;
   const first: (t: number) => IAutoMovieVector3 = residual(initial.value);
-  const corrected: ReturnType<typeof compose> = compose(first, prepareFeet(first), withoutLandings, carriage);
+  const corrected: ReturnType<typeof compose> = compose(
+    first,
+    prepareFeet(first),
+    withoutLandings,
+    carriage,
+  );
   if (!corrected.success) return corrected;
   const second: (t: number) => IAutoMovieVector3 = residual(corrected.value);
   const shiftAt = (t: number): IAutoMovieVector3 =>
@@ -256,13 +268,22 @@ export function planRecoveredStagger(
   // Each step's posture is read with the references of the steps before it.
   const landing: IAutoMovieHumanLimbReference[] = [];
   for (const step of recovery.steps) {
-    const reached: ReturnType<typeof compose> = compose(shiftAt, feet, rock(landing.slice()), carriage);
+    const reached: ReturnType<typeof compose> = compose(
+      shiftAt,
+      feet,
+      rock(landing.slice()),
+      carriage,
+    );
     if (!reached.success) return reached;
-    const key: "leftLeg" | "rightLeg" = step.side === "left" ? "leftLeg" : "rightLeg";
+    const key: "leftLeg" | "rightLeg" = step.side === "left"
+      ? "leftLeg"
+      : "rightLeg";
     const read: IAutoMovieMotionHumanActionPlan.Read =
       reached.value.preparePosture?.(["root", "trunk", key]) ?? reached.value.posture;
     const posture: IAutoMovieMotionHumanPosture = read(step.land);
-    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = solveLanding[step.side](posture);
+    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = solveLanding[step.side](
+      posture,
+    );
     landing.push(referenceOf[step.side](solved.pose));
   }
   const composed: ReturnType<typeof compose> = compose(
@@ -281,5 +302,7 @@ export function planRecoveredStagger(
     contacts,
     physicalWindow: { start: 0, end: recovery.settled },
   };
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

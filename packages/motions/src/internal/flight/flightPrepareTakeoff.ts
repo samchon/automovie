@@ -75,7 +75,13 @@ export function flightPrepareTakeoff<Instant extends string>(
         (contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact[] => {
           const start: number = contact.start * duration;
           if (start >= end) return [];
-          return [{ ...contact, start: start / end, end: Math.min(1, contact.end * duration / end) }];
+          return [
+            {
+              ...contact,
+              start: start / end,
+              end: Math.min(1, contact.end * duration / end),
+            },
+          ];
         },
       );
     }

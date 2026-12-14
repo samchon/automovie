@@ -102,7 +102,10 @@ export function meetingClaspCandidates(
     );
     if (reach.miss > HUMAN_CLASP_REACHED) continue;
     const placed = read(reach.pose);
-    const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(placed[elbow]!.worldPosition, shoulder);
+    const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      placed[elbow]!.worldPosition,
+      shoulder,
+    );
     fits.push({
       reach,
       palm: AutoMovieEngineVector3.add(

@@ -3,8 +3,8 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShapeBounds,
@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { HUMAN_FRAME_BEYOND_GAP } from "./HUMAN_FRAME_BEYOND_GAP";
@@ -21,7 +22,6 @@ import { humanFrameTurn } from "./humanFrameTurn";
 import { missingHumanFrameBeyond } from "./missingHumanFrameBeyond";
 import { readHumanFrameBeyondDeck } from "./readHumanFrameBeyondDeck";
 import { readHumanFrameProp } from "./readHumanFrameProp";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Read a level heel placement beyond a solid or on a destination deck. */
 export function readHumanFrameBeyond(
@@ -86,10 +86,14 @@ export function readHumanFrameBeyond(
   const destination: IAutoMovieMotionHumanPropReader | undefined =
     readHumanFrameProp(context, landing);
   const from = departure === undefined
-    ? humanValidationFailure(context, [missingHumanFrameBeyond("obstacle", obstacle)])
+    ? humanValidationFailure(context, [
+        missingHumanFrameBeyond("obstacle", obstacle),
+      ])
     : readHumanFrameBeyondDeck(context, frame, departure, "obstacle");
   const to = destination === undefined
-    ? humanValidationFailure(context, [missingHumanFrameBeyond("landing", landing)])
+    ? humanValidationFailure(context, [
+        missingHumanFrameBeyond("landing", landing),
+      ])
     : readHumanFrameBeyondDeck(context, frame, destination, "landing");
   const errors: IAutoMovieMotionError[] = [];
   if (!from.success) errors.push(...from.errors);
@@ -97,7 +101,9 @@ export function readHumanFrameBeyond(
   const departureDeck = from.value;
   const landingDeck = to.value;
   const foot: number = context.body.measure.footLength;
-  const maximum: number | null = landingDeck === null ? null : landingDeck.far - landingDeck.near - foot;
+  const maximum: number | null = landingDeck === null
+    ? null
+    : landingDeck.far - landingDeck.near - foot;
   const findings: IHumanMotionAbortProps[] = [];
   if (departureDeck !== null && landingDeck !== null &&
     (departureDeck.far >= landingDeck.near - HUMAN_FRAME_BEYOND_GAP || landingDeck.near <= 0))
@@ -132,7 +138,11 @@ export function readHumanFrameBeyond(
   return {
     success: true,
     value: {
-      position: frame.point({ x: lane, y: landingDeck.height, z: landingDeck.near + clearance }),
+      position: frame.point({
+        x: lane,
+        y: landingDeck.height,
+        z: landingDeck.near + clearance,
+      }),
       rotation,
     },
   };

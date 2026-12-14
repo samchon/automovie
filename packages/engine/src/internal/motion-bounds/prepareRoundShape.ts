@@ -1,15 +1,15 @@
 import type {
-  IAutoMovieResult,
   IAutoMoviePhysicalShapeCapsule,
   IAutoMoviePhysicalShapeSphere,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import {
   MOTION_KEY_ZERO,
   makeMotionKeyFraction,
   toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { vectorOverflows } from "../motion-validation/vectorOverflows";
 import type { FractionVector } from "./FractionVector";
 import type { IRoundShape } from "./IRoundShape";

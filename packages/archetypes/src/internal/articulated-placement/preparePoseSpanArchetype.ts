@@ -17,15 +17,22 @@ export function preparePoseSpanArchetype(
   if (!plan.success) return () => plan;
   const resolve = plan.value;
   const partIndices: Map<string, number> = new Map();
-  for (let i: number = 0; i < rest.length; ++i)
-    partIndices.set(rest[i]!.id, i);
+  for (let i: number = 0; i < rest.length; ++i) partIndices.set(rest[i]!.id, i);
   return (parts, affordances) => {
     const resolved = resolve(parts, (span, current) =>
       stateSpanArchetype(archetype, span, current, affordances, partIndices),
     );
     if (!resolved.success) return resolved;
-    const posed = poseArchetypeSpanGrips(archetype, spans, resolved.value.states, affordances);
+    const posed = poseArchetypeSpanGrips(
+      archetype,
+      spans,
+      resolved.value.states,
+      affordances,
+    );
     if (!posed.success) return posed;
-    return { success: true, value: { parts: resolved.value.parts, affordances: posed.value } };
+    return {
+      success: true,
+      value: { parts: resolved.value.parts, affordances: posed.value },
+    };
   };
 }

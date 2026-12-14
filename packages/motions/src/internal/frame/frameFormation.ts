@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 
 /**
  * Lay out places for a group on the floor: a line, a column, a circle, an
@@ -17,10 +17,14 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
  */
 export function frameFormation(props: IAutoMovieMotionHumanFrame.IFormation): IAutoMovieResult<IAutoMovieRigidTransform[], IAutoMovieMotionError, null> {
   const size: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "count", props.count, { kind: "range", minimum: 1, maximum: null, unit: "", whole: true },
+    "count",
+    props.count,
+    { kind: "range", minimum: 1, maximum: null, unit: "", whole: true },
   );
   const gap: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "spacing", props.spacing, { kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum" },
+    "spacing",
+    props.spacing,
+    { kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum" },
   );
   if (!size.success || !gap.success)
     return {
@@ -87,16 +91,22 @@ export function frameFormation(props: IAutoMovieMotionHumanFrame.IFormation): IA
         ? 1
         : (props.columns ?? Math.ceil(Math.sqrt(count)));
   const rows: number = Math.ceil(count / columns);
-  return { success: true, value: Array.from({ length: count }, (_: unknown, i: number): IAutoMovieRigidTransform => {
-    const row: number = Math.floor(i / columns);
-    const column: number = i % columns;
-    return put(
-      {
-        x: ((columns - 1) / 2 - column) * spacing,
-        y: 0,
-        z: ((rows - 1) / 2 - row) * spacing,
+  return {
+    success: true,
+    value: Array.from(
+      { length: count },
+      (_: unknown, i: number): IAutoMovieRigidTransform => {
+        const row: number = Math.floor(i / columns);
+        const column: number = i % columns;
+        return put(
+          {
+            x: ((columns - 1) / 2 - column) * spacing,
+            y: 0,
+            z: ((rows - 1) / 2 - row) * spacing,
+          },
+          heading,
+        );
       },
-      heading,
-    );
-  }) };
+    ),
+  };
 }

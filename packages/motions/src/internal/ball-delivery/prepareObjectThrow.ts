@@ -10,13 +10,13 @@ import {
   AutoMovieMotionHumanDominance,
   AutoMovieMotionHumanFrame,
 } from "../../authoring";
+import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHeldThrow } from "./IHeldThrow";
 import { OBJECT_DELIVERY } from "./prepare-object-throw/OBJECT_DELIVERY";
 import { prepareImplementThrow } from "./prepare-object-throw/prepareImplementThrow";
 import { prepareHeldThrow } from "./prepareHeldThrow";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { IHeldThrow } from "./IHeldThrow";
 
 /** The prop's own origin, the point of it that passes the target. */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

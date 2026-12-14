@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanHandFasten } from "../prepared-tracks/prepareHumanHandFasten";
 import { fastenAffordance } from "./prepare-human-fasten-geometry/fastenAffordance";
 import { fixedFastenProp } from "./prepare-human-fasten-geometry/fixedFastenProp";
@@ -52,18 +52,37 @@ export function prepareHumanSeparatingZip<Instant extends string>(
       reason: "the pin and pull must belong to one fixture", fix: "name the same fixed prop on all four faces",
     }, context.offset + contact);
   const film: number = context.offset + contact;
-  const bound: ReturnType<typeof fixedFastenProp> = fixedFastenProp(context, subject, "pull", contact);
+  const bound: ReturnType<typeof fixedFastenProp> = fixedFastenProp(
+    context,
+    subject,
+    "pull",
+    contact,
+  );
   if (!bound.success) return bound;
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
-  const pinSlider: ReturnType<typeof slider> = slider(reader, pin.articulation, film);
+  const pinSlider: ReturnType<typeof slider> = slider(
+    reader,
+    pin.articulation,
+    film,
+  );
   if (!pinSlider.success) return pinSlider;
-  const pullSlider: ReturnType<typeof slider> = slider(reader, pull.articulation, film);
+  const pullSlider: ReturnType<typeof slider> = slider(
+    reader,
+    pull.articulation,
+    film,
+  );
   if (!pullSlider.success) return pullSlider;
   const insert: IZipSlider = pinSlider.value;
   const draw: IZipSlider = pullSlider.value;
   if (insert.site.id === draw.site.id)
     return fastenAffordance("pin", insert.site.id, "the pin and pull must travel independently", "give the retainer pin its own slider", film);
-  const guide: ReturnType<typeof admitGuide> = admitGuide(reader, props, insert, draw, film);
+  const guide: ReturnType<typeof admitGuide> = admitGuide(
+    reader,
+    props,
+    insert,
+    draw,
+    film,
+  );
   if (!guide.success) return guide;
   const closing: boolean = props.direction === "close";
   const displayed: ReturnType<typeof readHumanValidation<Readonly<Record<string, number>>>> =
@@ -73,7 +92,11 @@ export function prepareHumanSeparatingZip<Instant extends string>(
   const pinAt: number = state[insert.site.id] ?? 0;
   const pullAt: number = state[draw.site.id] ?? 0;
   const deferred: string = closing ? draw.site.id : insert.site.id;
-  const retained: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, () => reader.state?.(context.offset + change)?.[deferred] ?? 0, change);
+  const retained: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(
+    context,
+    () => reader.state?.(context.offset + change)?.[deferred] ?? 0,
+    change,
+  );
   if (!retained.success) return retained;
   const atTransfer: number = retained.value;
   if (
@@ -123,18 +146,25 @@ export function prepareHumanSeparatingZip<Instant extends string>(
   ];
   const kept: IAutoMovieMotionHumanPreparedPart[] = [];
   const warnings: IAutoMovieMotionError[] = [
-    ...(bound.warnings ?? []), ...(pinSlider.warnings ?? []), ...(pullSlider.warnings ?? []),
-    ...(guide.warnings ?? []), ...(displayed.warnings ?? []), ...(retained.warnings ?? []),
+    ...(bound.warnings ?? []),
+    ...(pinSlider.warnings ?? []),
+    ...(pullSlider.warnings ?? []),
+    ...(guide.warnings ?? []),
+    ...(displayed.warnings ?? []),
+    ...(retained.warnings ?? []),
   ];
   for (const { fastener, hand, time, stop, travel } of ends) {
-    const stroke: ReturnType<typeof prepareHumanHandFasten> = prepareHumanHandFasten(context, {
-      phases,
-      side: hand,
-      fastener: { ...fastener, type: "zip", travel },
-      start,
-      time,
-      holdEnd: stop,
-    });
+    const stroke: ReturnType<typeof prepareHumanHandFasten> = prepareHumanHandFasten(
+      context,
+      {
+        phases,
+        side: hand,
+        fastener: { ...fastener, type: "zip", travel },
+        start,
+        time,
+        holdEnd: stop,
+      },
+    );
     warnings.push(...(stroke.warnings ?? []));
     if (!stroke.success) return {
       ...stroke,
@@ -143,6 +173,11 @@ export function prepareHumanSeparatingZip<Instant extends string>(
     };
     kept.push({ ...stroke.value, events: [] });
   }
-  const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([...kept, prepareHumanPart({ events: cues })]);
-  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+    ...kept,
+    prepareHumanPart({ events: cues }),
+  ]);
+  return warnings.length === 0
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

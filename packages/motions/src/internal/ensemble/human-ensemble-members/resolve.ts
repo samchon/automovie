@@ -1,15 +1,17 @@
 import type {
+  IAutoMovieErrorFeasible,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanAttribute,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanEnsemblePreset,
   IAutoMovieMotionHumanEnsembleRolePick,
   IAutoMovieMotionHumanFormation,
-  IAutoMovieErrorFeasible,
-  IAutoMovieMotionError,
   IAutoMovieProficiency,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { LEVELS as HUMAN_SKILL_LEVELS } from "../../striking-timing/human-skill/LEVELS";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../HUMAN_ATTRIBUTE_EFFECTS";
 import { HUMAN_ENSEMBLE_PRESETS } from "../HUMAN_ENSEMBLE_PRESETS";
@@ -26,8 +28,6 @@ import { flank } from "./flank";
 import { normalizePick } from "./normalizePick";
 import { normalizePlaces } from "./normalizePlaces";
 import { placeOf } from "./placeOf";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * How an ensemble's members are resolved from its input (`HumanEnsemble`):
@@ -59,14 +59,17 @@ export function resolve(
     fix: string,
     feasible?: IAutoMovieErrorFeasible,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return withContactWarnings(refuseHumanMotion({
-      kind: "parameter",
-      axis: `${input.id}.${axis}`,
-      value,
-      ...(feasible === undefined ? {} : { feasible }),
-      reason,
-      fix,
-    }), { warnings });
+    return withContactWarnings(
+      refuseHumanMotion({
+        kind: "parameter",
+        axis: `${input.id}.${axis}`,
+        value,
+        ...(feasible === undefined ? {} : { feasible }),
+        reason,
+        fix,
+      }),
+      { warnings },
+    );
   }
   if (input.count <= 0)
     return refuse(
@@ -110,7 +113,10 @@ export function resolve(
   }
   let placement: Placement;
   if (prepared === undefined) {
-    const places: ReturnType<typeof normalizePlaces> = normalizePlaces(input, refuse);
+    const places: ReturnType<typeof normalizePlaces> = normalizePlaces(
+      input,
+      refuse,
+    );
     if (!places.success) return places;
     if (places.warnings !== undefined) warnings.push(...places.warnings);
     placement = places.value;
@@ -138,15 +144,27 @@ export function resolve(
   for (const name of HUMAN_ATTRIBUTE_NAMES) {
     const distribution: IAutoMovieMotionHumanAttribute.IDistribution | undefined = distributions[name];
     if (distribution === undefined) continue;
-    const draw: ReturnType<typeof humanAttributeDraw> = humanAttributeDraw(input.seed, input.id, name, distribution);
+    const draw: ReturnType<typeof humanAttributeDraw> = humanAttributeDraw(
+      input.seed,
+      input.id,
+      name,
+      distribution,
+    );
     if (!draw.success) return withContactWarnings(draw, { warnings });
     if (draw.warnings !== undefined) warnings.push(...draw.warnings);
     draws.push([name, draw.value]);
   }
-  const proficiencyDraw: ReturnType<typeof humanAttributeDraw> = humanAttributeDraw(input.seed, input.id, "proficiency", proficiency);
+  const proficiencyDraw: ReturnType<typeof humanAttributeDraw> = humanAttributeDraw(
+    input.seed,
+    input.id,
+    "proficiency",
+    proficiency,
+  );
   if (!proficiencyDraw.success) return withContactWarnings(proficiencyDraw, { warnings });
   if (proficiencyDraw.warnings !== undefined) warnings.push(...proficiencyDraw.warnings);
-  const origin: IAutoMovieMotionHumanFormation.IFrameResult | undefined = prepared?.frame(0);
+  const origin: IAutoMovieMotionHumanFormation.IFrameResult | undefined = prepared?.frame(
+    0,
+  );
 
   // Each member's own draws, keyed by its index.
   const drawn: IAutoMovieMotionHumanEnsemble.IMember[] = [];

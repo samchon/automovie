@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanRepeat,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The point a stroke turns or traces, refused for a foot: a pivot, a twist,

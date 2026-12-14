@@ -9,16 +9,16 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
-import type { IFittedHumanLimbKey } from "../prepare-fit-human-limb-key/IFittedHumanLimbKey";
 import { groupHumanKeyIndices } from "../groupHumanKeyIndices";
+import type { IFittedHumanLimbKey } from "../prepare-fit-human-limb-key/IFittedHumanLimbKey";
 import { prepareFitHumanLimbKey } from "../prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../prepareHumanCurve";
 import { radiansHumanCurve } from "../radiansHumanCurve";
 import type { IFittedKey } from "./IFittedKey";
 import type { ITimePlacement } from "./ITimePlacement";
 import { pedalReach } from "./pedalReach";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Fit each distinct rocker placement once, then give its curves action seconds. */
 export function preparePedalLeg(
@@ -54,7 +54,9 @@ export function preparePedalLeg(
     const { type, time }: ITimePlacement = times[index]!;
     const { ankle, rotation }: IAutoMovieMotionHumanFoot.IPlacement = placement;
     const key: IHumanLimbKey = {
-      type, time, pose: entry.pose,
+      type,
+      time,
+      pose: entry.pose,
       goal: { point: ankle, rotation, bend, reach: "exact" },
     };
     const tried: ReturnType<typeof fit> = fit(key, index);
@@ -121,5 +123,9 @@ export function preparePedalLeg(
       }),
     ),
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

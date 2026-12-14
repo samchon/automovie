@@ -20,10 +20,7 @@ export function cyclePrepareFromDistance(
   props: IAutoMovieMotionCycle.IDistance,
 ): IAutoMovieResult<IAutoMovieMotionCycle.IPlannedDistance, IAutoMovieEngineKernelError<"stride-table" | "stride-speed" | "stride-length">, null> {
   const { profile, strides }: IAutoMovieMotionCycle.IDistance = props;
-  const result = motionCycleDistancePrepare(
-    profile,
-    strides,
-  );
+  const result = motionCycleDistancePrepare(profile, strides);
   if (!result.success) return result;
   const prepared: IMotionCycleDistancePrepared = result.value;
   const offset: number = props.offset ?? 0;

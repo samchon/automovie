@@ -142,14 +142,22 @@ export async function runCliCommand(
       const result: Awaited<ReturnType<typeof runProductionPhysics>> =
         await runProductionPhysics(cwd, command.args);
       if (!result.success) {
-        console.error(JSON.stringify({
-          errors: result.errors,
-          completed: result.value === null ? null : {
-            end: result.value.end,
-            rate: result.value.rate,
-            frames: result.value.frames.length,
-          },
-        }, null, 2));
+        console.error(
+          JSON.stringify(
+            {
+              errors: result.errors,
+              completed: result.value === null
+                ? null
+                : {
+                    end: result.value.end,
+                    rate: result.value.rate,
+                    frames: result.value.frames.length,
+                  },
+            },
+            null,
+            2,
+          ),
+        );
         return 1;
       }
       console.log(result.value);

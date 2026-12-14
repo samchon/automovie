@@ -1,22 +1,22 @@
 import {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryResult,
-  type IAutoMovieGeometryError,
-  type IAutoMovieResult,
   IAutoMovieVector3,
   type IAutoMovieEffectSample,
   type IAutoMovieGeometryActorReader,
+  type IAutoMovieGeometryError,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryEffect,
   type IAutoMovieResolvedCamera,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { clipAxisAlignedInterval } from "./segment-geometry/clipAxisAlignedInterval";
 
 /**

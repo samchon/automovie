@@ -5,13 +5,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-interface IPreparedBuildup {
-  /** Completion indices of the admitted stages. */
-  readonly positions: ReadonlyMap<string, number>;
-  /** Resolve one stage using the prepared part intervals. */
-  at(stage: string): IAutoMovieResult<IAutoMovieBuildupState, IAutoMovieConstraintError, null>;
-}
-
 /** Admit stage ids and part intervals once before reading any stage. */
 export function prepareBuildup(
   buildup: IAutoMovieBuildup,
@@ -37,9 +30,13 @@ export function prepareBuildup(
     const leaves: number | undefined =
       part.leaves === null ? stages.length : positions.get(part.leaves);
     if (enters === undefined || leaves === undefined) {
-      const field: "enters" | "leaves" = enters === undefined ? "enters" : "leaves";
+      const field: "enters" | "leaves" = enters === undefined
+        ? "enters"
+        : "leaves";
       return refuse(
-        "type", `buildup.parts[${index}].${field}`, part[field],
+        "type",
+        `buildup.parts[${index}].${field}`,
+        part[field],
         "A declared stage id or null.",
         `Build-up part "${part.pattern}" names undeclared stage "${part[field]}"`,
         "Choose a stage declared by this build-up.",
@@ -91,6 +88,13 @@ export function resolveBuildup(
   return prepared.success ? prepared.value.at(stage) : prepared;
 }
 
+interface IPreparedBuildup {
+  /** Completion indices of the admitted stages. */
+  readonly positions: ReadonlyMap<string, number>;
+  /** Resolve one stage using the prepared part intervals. */
+  at(stage: string): IAutoMovieResult<IAutoMovieBuildupState, IAutoMovieConstraintError, null>;
+}
+
 function refuse(
   kind: IAutoMovieConstraintError["kind"],
   path: string,
@@ -102,6 +106,17 @@ function refuse(
   return {
     success: false,
     value: null,
-    errors: [{ domain: "constraint", severity: "error", kind, path, value, expected, reason, fix }],
+    errors: [
+      {
+        domain: "constraint",
+        severity: "error",
+        kind,
+        path,
+        value,
+        expected,
+        reason,
+        fix,
+      },
+    ],
   };
 }

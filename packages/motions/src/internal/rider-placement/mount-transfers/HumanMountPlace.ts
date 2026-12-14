@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
@@ -19,7 +20,6 @@ import type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";
 import { hipFlexion } from "./hipFlexion";
 import { hipRange } from "./hipRange";
 import { humanMountSpan } from "./humanMountSpan";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A foot's end on a high seat.

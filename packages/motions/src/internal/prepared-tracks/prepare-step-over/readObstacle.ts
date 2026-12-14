@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
 import { prepareHumanObstacle } from "../../obstacle-clearance/prepareHumanObstacle";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /** Read the fixed obstacle at placement, translating a missing prop refusal. */
@@ -16,14 +16,24 @@ export function readObstacle(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
 ): IAutoMovieResult<IHumanObstacleObstacle, IAutoMovieMotionError, null> {
-  const bound: IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> = readHumanPropBinding(context, subject);
+  const bound: IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> = readHumanPropBinding(
+    context,
+    subject,
+  );
   if (!bound.success) {
     return {
       ...bound,
-      errors: bound.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
-        error.kind === "affordance" && error.value === subject
-          ? { ...error, kind: "participant", axis: "obstacle", path: "obstacle" }
-          : error),
+      errors: bound.errors.map(
+        (error: IAutoMovieMotionError): IAutoMovieMotionError =>
+          error.kind === "affordance" && error.value === subject
+            ? {
+                ...error,
+                kind: "participant",
+                axis: "obstacle",
+                path: "obstacle",
+              }
+            : error,
+      ),
     };
   }
   const read: IAutoMovieMotionHumanPropReader = bound.value;
@@ -37,7 +47,16 @@ export function readObstacle(
       fix: "use fixed obstacle geometry",
     }]), bound);
   const obstacle: ReturnType<typeof prepareHumanObstacle> =
-    prepareHumanObstacle({ offset: context.offset, prop: (): IAutoMovieMotionHumanPropReader => read }, subject);
+    prepareHumanObstacle(
+      {
+        offset: context.offset,
+        prop: (): IAutoMovieMotionHumanPropReader => read,
+      },
+      subject,
+    );
   if (!obstacle.success) return withContactWarnings(obstacle, bound);
-  return withContactWarnings({ ...obstacle, value: obstacle.value(context.entry.posture.root) }, bound);
+  return withContactWarnings(
+    { ...obstacle, value: obstacle.value(context.entry.posture.root) },
+    bound,
+  );
 }

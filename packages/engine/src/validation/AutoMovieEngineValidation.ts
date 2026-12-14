@@ -1,6 +1,6 @@
 import {
-  IAutoMovieSkeleton,
   IAutoMovieConstraintValidation,
+  IAutoMovieSkeleton,
   type IAutoMovieColor,
   type IAutoMovieConstraintViolation,
   type IAutoMovieExpression,

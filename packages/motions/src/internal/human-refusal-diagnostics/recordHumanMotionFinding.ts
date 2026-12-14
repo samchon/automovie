@@ -17,7 +17,7 @@ export function recordHumanMotionFinding(
     earlier.location?.filmTime === at?.filmTime &&
     earlier.location?.point?.x === at?.point?.x &&
     earlier.location?.point?.y === at?.point?.y &&
-    earlier.location?.point?.z === at?.point?.z
+    earlier.location?.point?.z === at?.point?.z,
   )) return;
   diagnostics.push(finding);
 }

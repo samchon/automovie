@@ -15,9 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanFootOffset } from "../../../jump/prepareHumanFootOffset";
 import type { IPlaceRideFeetRideFoot } from "../IPlaceRideFeetRideFoot";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Resolve an explicitly acquired support to its live pedal or tread surface.

@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
@@ -30,7 +29,13 @@ export function drawBallBuild<Id extends AutoMovieArchetypeBall.Affordance>(
     return refuseArchetypeVariant("ball", "kind", kind, BALL_BUILD_BANDS);
   const errors: IAutoMovieArchetypeError[] = [];
   const drawBallBuild: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBall.Dimension> =
-    new AutoMovieArchetypeDrawSession("ball", BALL_BUILD_UNITS, seed, params, errors);
+    new AutoMovieArchetypeDrawSession(
+      "ball",
+      BALL_BUILD_UNITS,
+      seed,
+      params,
+      errors,
+    );
   const d: Partial<Record<AutoMovieArchetypeBall.Dimension, number>> =
     drawBallBuild.dimensions(BALL_BUILD_BANDS[kind], BALL_BUILD_BANDS);
   if (errors.length > 0) return refusedArchetypeConstruction(errors);

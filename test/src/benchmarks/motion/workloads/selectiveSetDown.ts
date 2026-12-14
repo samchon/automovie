@@ -306,7 +306,10 @@ export async function selectiveSetDown(): Promise<void> {
     .prepareCompose(landed)(selectedShape.transform).position;
   const tableSite: ReturnType<ReturnType<typeof performance.site>> =
     performance.site(tabletop.subject, "top")(settled);
-  assert.ok(tableSite.success, tableSite.success ? undefined : JSON.stringify(tableSite.errors));
+  assert.ok(
+    tableSite.success,
+    tableSite.success ? undefined : JSON.stringify(tableSite.errors),
+  );
   const mark: IAutoMovieVector3 = AutoMovieEngineRigidTransform
     .prepareCompose(tableSite.value)({
       position: params.table.mark,
@@ -361,15 +364,20 @@ export async function selectiveSetDown(): Promise<void> {
   );
   sameFrame(shownSelected(performance.end), landed, millimetre);
 
-  const occupied = attempt(take(take(base, selected, "right"), retained, "right").node,
-    [tabletop, selected, retained]);
+  const occupied = attempt(
+    take(take(base, selected, "right"), retained, "right").node,
+    [tabletop, selected, retained],
+  );
   assert.ok(!occupied.success);
   assert.ok(occupied.errors.some((error) =>
     error.axis === "hand" &&
     error.reason.includes("right hand, which holds chosen") &&
     error.feasible?.kind === "alternatives" &&
     error.feasible.values.includes("left")));
-  assert.deepEqual(occupied.value.segments(params.performer).map(({ name }) => name), ["stand", "pickUp"]);
+  assert.deepEqual(
+    occupied.value.segments(params.performer).map(({ name }) => name),
+    ["stand", "pickUp"],
+  );
   const retainedShape: IAutoMoviePhysicalShape = retained.shapes![0]!;
   assert.ok(retainedShape.kind === "box");
   const oversized: IAutoMovieMotionHumanProp = {
@@ -446,7 +454,12 @@ export async function selectiveSetDown(): Promise<void> {
     props: readonly IAutoMovieMotionHumanProp[],
   ): AutoMovieMotionHumanPerformance {
     const prepared = attempt(composition, props);
-    assert.ok(prepared.success, prepared.success ? undefined : prepared.errors.map((error) => error.reason).join("\n"));
+    assert.ok(
+      prepared.success,
+      prepared.success
+        ? undefined
+        : prepared.errors.map((error) => error.reason).join("\n"),
+    );
     return prepared.value;
   }
 

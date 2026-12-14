@@ -1,37 +1,37 @@
 import type {
-  IAutoMovieMotionTargetProp,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPosture,
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
+  IAutoMovieMotionTargetProp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanLimits } from "../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../internal/action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../internal/action-entry/requireHumanEntryPlanted";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import type { IMatRow } from "../internal/exercise-floor/IMatRow";
+import { MAT_POSES } from "../internal/exercise-floor/MAT_POSES";
 import { MAT_PUSH_UP_ROWS } from "../internal/exercise-floor/MAT_PUSH_UP_ROWS";
 import { MAT_ROWS } from "../internal/exercise-floor/MAT_ROWS";
-import { MAT_POSES } from "../internal/exercise-floor/MAT_POSES";
 import type { MatFamily } from "../internal/exercise-floor/MatFamily";
 import { matSalutationPoses } from "../internal/exercise-floor/matSalutationPoses";
 import { matStances } from "../internal/exercise-floor/matStances";
 import { prepareBurpee } from "../internal/exercise-floor/prepareBurpee";
+import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../internal/human-refusal-diagnostics/humanValidationFailure";
+import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../internal/human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
 import { prepareBenchPress } from "../internal/workout-planning/machine/prepareBenchPress";
 import { AutoMovieMotionHumanTerrain } from "../terrain/AutoMovieMotionHumanTerrain";
-import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../internal/human-refusal-diagnostics/refuseHumanMotion";
-import { humanValidationFailure } from "../internal/human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
-import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Floor exercises on a mat, each a row of the supported-stance planner
@@ -150,17 +150,30 @@ export namespace AutoMovieMotionHumanMat {
       { part: "leftFoot", kind: "bear" },
       { part: "rightFoot", kind: "bear" },
     ];
-    const back: IAutoMovieMotionHumanSupport.IContact = { part: "back", kind: "bear", target: "on" };
-    const support: readonly IAutoMovieMotionHumanSupport.IContact[] = [back, ...feet];
-    const down: IAutoMovieMotionHumanLieDown.IPose = { ...MAT_POSES.hook, pitch: -90 + loweredAngle };
+    const back: IAutoMovieMotionHumanSupport.IContact = {
+      part: "back",
+      kind: "bear",
+      target: "on",
+    };
+    const support: readonly IAutoMovieMotionHumanSupport.IContact[] = [
+      back,
+      ...feet,
+    ];
+    const down: IAutoMovieMotionHumanLieDown.IPose = {
+      ...MAT_POSES.hook,
+      pitch: -90 + loweredAngle,
+    };
     // At full extension the torso and thighs continue horizontally from the
     // bench, with a right angle at the knees to plant the soles below them.
     const open: IAutoMovieMotionHumanLieDown.IPose = {
-      ...MAT_POSES.bridged, pitch: -90,
+      ...MAT_POSES.bridged,
+      pitch: -90,
       joints: {
         ...MAT_POSES.bridged.joints,
-        leftLowerLeg: [90, 0, 0], rightLowerLeg: [90, 0, 0],
-        leftFoot: [0, 0, 0], rightFoot: [0, 0, 0],
+        leftLowerLeg: [90, 0, 0],
+        rightLowerLeg: [90, 0, 0],
+        leftFoot: [0, 0, 0],
+        rightFoot: [0, 0, 0],
       },
     };
     const { pitch, roll, joints }: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -178,7 +191,10 @@ export namespace AutoMovieMotionHumanMat {
         duration: recover, event: "stood",
       },
     ];
-    const supported: ReturnType<typeof AutoMovieMotionHumanBase.support> = AutoMovieMotionHumanBase.support(context, { stances, on, ends: { kind: "standing" } });
+    const supported: ReturnType<typeof AutoMovieMotionHumanBase.support> = AutoMovieMotionHumanBase.support(
+      context,
+      { stances, on, ends: { kind: "standing" } },
+    );
     if (supported.value === null) return noHumanMotionValue(supported);
     const end: number | undefined = supported.value.end;
     if (end === undefined) {
@@ -193,10 +209,15 @@ export namespace AutoMovieMotionHumanMat {
       ...clock,
       errors: [...(supported.success ? [] : supported.errors), ...clock.errors],
     }, supported);
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: clock.value, base: supported, parts: [],
-      ...(supported.success ? { decisive: `thrust${count}` } : {}),
-    }), clock);
+    return withContactWarnings(
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases: clock.value,
+        base: supported,
+        parts: [],
+        ...(supported.success ? { decisive: `thrust${count}` } : {}),
+      }),
+      clock,
+    );
   }
 
   /**
@@ -345,9 +366,17 @@ export namespace AutoMovieMotionHumanMat {
   export function sidePlank(
     context: IAutoMovieMotionHumanActionContext<ISidePlank>,
   ): ReturnType<typeof planned> {
-    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "hold",
+      context.params.hold,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!held.success) return held;
     const hold: typeof held.value = held.value;
     const bearing: AutoMovieHumanSide = context.params.side ?? "right";
@@ -379,9 +408,17 @@ export namespace AutoMovieMotionHumanMat {
   export function plank(
     context: IAutoMovieMotionHumanActionContext<IPlank>,
   ): ReturnType<typeof planned> {
-    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold, {
-      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    });
+    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "hold",
+      context.params.hold,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "s",
+      },
+    );
     if (!held.success) return held;
     const hold: typeof held.value = held.value;
     return planned(
@@ -603,9 +640,16 @@ export namespace AutoMovieMotionHumanMat {
   export function sunSalutation(
     context: IAutoMovieMotionHumanActionContext<ISunSalutation>,
   ): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
-    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? 0, {
-      kind: "range", minimum: 0, maximum: null, unit: "s",
-    });
+    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "hold",
+      context.params.hold ?? 0,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+      },
+    );
     const poses: ReturnType<typeof matSalutationPoses> =
       matSalutationPoses(AutoMovieMotionHumanLimits.of(context));
     if (!held.success || !poses.success)
@@ -633,13 +677,28 @@ export namespace AutoMovieMotionHumanMat {
     params: ISet,
     on?: IAutoMovieMotionTarget,
   ): ReturnType<typeof planned> {
-    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", params.count, {
-      kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
-    });
+    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "count",
+      params.count,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: Number.MAX_SAFE_INTEGER,
+        whole: true,
+        unit: "",
+      },
+    );
     if (!repetitions.success) return repetitions;
-    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", params.hold ?? 0, {
-      kind: "range", minimum: 0, maximum: null, unit: "s",
-    });
+    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "hold",
+      params.hold ?? 0,
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+      },
+    );
     if (!held.success) return held;
     const count: typeof repetitions.value = repetitions.value;
     const hold: typeof held.value = held.value;

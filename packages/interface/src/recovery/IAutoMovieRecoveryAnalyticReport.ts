@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieRealizeBicubicAtlas64, IAutoMovieResult } from "..";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieRealizeBicubicAtlas64,
+  IAutoMovieResult,
+} from "..";
 
 /**
  * Independent ownership, observation and realization status for one analytic

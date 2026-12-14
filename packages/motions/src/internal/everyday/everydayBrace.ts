@@ -27,39 +27,48 @@ export function everydayBrace(
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const { kind, hold = BRACE_SECONDS }: IAutoMovieMotionHumanBrace.IParams = context.params;
     const opening: number = scale(BRACE_SET);
-    const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"prepare" | "set">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "prepare", length: opening, fixed: true, event: false },
-        {
-          name: "set",
-          length: AutoMovieMotionHumanPhases.fit(hold, opening, BRACE_HELD).remaining,
-          fixed: true,
-        },
-      ],
-    });
-    if (!timed.success) return timed;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "prepare" | "set" | "end"> = timed.value;
-    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.brace(
-        context,
-        { phases, time: "set", ...(kind === undefined ? {} : { kind }) },
-        context.params,
-      ),
-      parts: [],
-      interrupts: {
-        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-        stand: [
+    const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"prepare" | "set">> = AutoMovieMotionHumanPhases.sequenceResult(
+      context,
+      {
+        phases: [
+          { name: "prepare", length: opening, fixed: true, event: false },
           {
-            window: { start: 0, end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+            name: "set",
+            length: AutoMovieMotionHumanPhases.fit(hold, opening, BRACE_HELD).remaining,
+            fixed: true,
           },
         ],
       },
-    });
-    const warnings: readonly IAutoMovieMotionError[] = [...(timed.warnings ?? []), ...(prepared.warnings ?? [])];
+    );
+    if (!timed.success) return timed;
+    const phases: IAutoMovieMotionHumanPhases<"start" | "prepare" | "set" | "end"> = timed.value;
+    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+      context,
+      {
+        phases,
+        base: AutoMovieMotionHumanBase.brace(
+          context,
+          { phases, time: "set", ...(kind === undefined ? {} : { kind }) },
+          context.params,
+        ),
+        parts: [],
+        interrupts: {
+          any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+          stand: [
+            {
+              window: { start: 0, end: 1 },
+              kind: "inertialize",
+              entry: 0,
+              blend: AutoMovieMotionHumanCut.blend("deliberate"),
+            },
+          ],
+        },
+      },
+    );
+    const warnings: readonly IAutoMovieMotionError[] = [
+      ...(timed.warnings ?? []),
+      ...(prepared.warnings ?? []),
+    ];
     return warnings.length === 0 ? prepared : { ...prepared, warnings };
   }
 }

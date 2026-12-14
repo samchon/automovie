@@ -9,9 +9,9 @@ import type {
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
+import { positiveHumanVariationFinding } from "./positiveHumanVariationFinding";
 import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
-import { positiveHumanVariationFinding } from "./positiveHumanVariationFinding";
 
 /** Derive coordination parameters from the selected mechanism range. */
 export function varyHumanCoordination(

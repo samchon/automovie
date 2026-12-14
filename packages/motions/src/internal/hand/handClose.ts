@@ -1,4 +1,3 @@
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -16,7 +15,9 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { defaulted } from "../grip/defaulted";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { DigitAngles } from "./DigitAngles";
 import type { ISolids } from "./ISolids";
@@ -25,7 +26,6 @@ import { digitBones } from "./digitBones";
 import { prepareSolidsAt } from "./prepareSolidsAt";
 import { prepareWristAt } from "./prepareWristAt";
 import { vector } from "./vector";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Closes the hand's digits on a site at an instant, holds them, and opens
@@ -119,9 +119,22 @@ export function handClose<Instant extends string>(
   const timed: ReturnType<typeof aperturePeak> | undefined =
     aperture === undefined
       ? undefined
-      : aperturePeak(aperture, entry, target, closed, closure.value, context.offset + closed);
-  const warnings: readonly IAutoMovieMotionError[] = [...(fitted.warnings ?? []), ...(wrist.warnings ?? []), ...(timed?.warnings ?? [])];
-  const metadata: Pick<typeof fitted, "warnings"> = warnings.length === 0 ? {} : { warnings };
+      : aperturePeak(
+          aperture,
+          entry,
+          target,
+          closed,
+          closure.value,
+          context.offset + closed,
+        );
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(fitted.warnings ?? []),
+    ...(wrist.warnings ?? []),
+    ...(timed?.warnings ?? []),
+  ];
+  const metadata: Pick<typeof fitted, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
   if (timed?.success === false) return { ...timed, ...metadata };
   const peak: number | undefined = timed?.value;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({

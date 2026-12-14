@@ -5,9 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEdgeRescue,
@@ -15,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -118,7 +118,10 @@ export function prepareEdgeRescueScene(
     AutoMovieEngineVector3.add(lip, AutoMovieEngineVector3.scale(out, reach)),
     { x: 0, y: shoulder - HANG * arm, z: 0 },
   );
-  return { success: true, value: edgeRescueTimeline({ lip, reach, out, along, hold, holds, grip }) };
+  return {
+    success: true,
+    value: edgeRescueTimeline({ lip, reach, out, along, hold, holds, grip }),
+  };
 }
 
 /** Read the shoulder height above the prone support surface in metres. */

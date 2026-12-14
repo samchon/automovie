@@ -44,7 +44,10 @@ export function buildTennisRacketHead(
     x: -neckHalfWidth / 2,
     y: gripTop + 2 * TENNIS_RACKET_HEAD_RIM_WIDTH,
   };
-  const neckOuter: IAutoMovieProfilePoint = { x: -neckHalfWidth, y: neckBottom };
+  const neckOuter: IAutoMovieProfilePoint = {
+    x: -neckHalfWidth,
+    y: neckBottom,
+  };
   let shoulderInner: IAutoMovieProfilePoint | undefined;
   let shoulderOuter: IAutoMovieProfilePoint | undefined;
   for (let i: number = 0; i < TENNIS_RACKET_HEAD_RIM_STATIONS; ++i) {
@@ -70,10 +73,7 @@ export function buildTennisRacketHead(
       throat.push({ x: point.x, y: point.y - TENNIS_RACKET_HEAD_RIM_WIDTH / 2 });
     inner.push({ x: x * radiusX, y: y * radiusY });
   }
-  throat.push(
-    { x: -neckInner.x, y: neckInner.y },
-    neckInner,
-  );
+  throat.push({ x: -neckInner.x, y: neckInner.y }, neckInner);
 
   const rim = AutoMovieEnginePlanarRegion.extrude({
     outer,

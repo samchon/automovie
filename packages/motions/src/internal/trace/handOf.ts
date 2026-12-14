@@ -1,12 +1,12 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorHand,
-  IAutoMovieMotionError,
   IAutoMovieResult,
-  IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The hand an effector names, or the refusal of any other effector.

@@ -1,14 +1,15 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import { humanSkeletonChainGirth } from "../../kinematics/skeleton-chain/humanSkeletonChainGirth";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanEyeSeat,
   IAutoMovieHumanJointCentres,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
+
+import { humanSkeletonChainGirth } from "../../kinematics/skeleton-chain/humanSkeletonChainGirth";
 
 /**
  * Every joint of the stickman skeleton.
@@ -91,13 +92,20 @@ export function humanJointCentresDerive(
       if (placed.warnings !== undefined) findings.push(...placed.warnings);
       if (!placed.success) return { ...placed, warnings: findings };
       const a: [number, number, number] = placed.value.axis;
-      const distance: number = Math.hypot(a[0] - p[0], a[1] - p[1], a[2] - p[2]);
+      const distance: number = Math.hypot(
+        a[0] - p[0],
+        a[1] - p[1],
+        a[2] - p[2],
+      );
       if (distance < least) {
         least = distance;
         best = layer.y;
       }
     }
-    const girth: ReturnType<typeof humanSkeletonChainGirth> = humanSkeletonChainGirth(c, best);
+    const girth: ReturnType<typeof humanSkeletonChainGirth> = humanSkeletonChainGirth(
+      c,
+      best,
+    );
     return { ...girth, warnings: [...findings, ...(girth.warnings ?? [])] };
   }
   function around(c: IAutoMovieLoftChain, bone: string): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
@@ -194,7 +202,9 @@ export function humanJointCentresDerive(
       return limb(`leg.${side}`, bone);
     if (part === "Foot" || part === "Subtalar" || part === "Midfoot") {
       const foot: ReturnType<typeof limb> = limb("foot." + side, bone);
-      return foot.success ? { ...foot, value: foot.value * 0.6 * (part === "Midfoot" ? 0.8 : 1) } : foot;
+      return foot.success
+        ? { ...foot, value: foot.value * 0.6 * (part === "Midfoot" ? 0.8 : 1) }
+        : foot;
     }
     if (part.startsWith("Hallux")) return limb(`toe.${side}.1`, bone);
     const toe: RegExpExecArray | null = /^Toe(\d)/.exec(part);

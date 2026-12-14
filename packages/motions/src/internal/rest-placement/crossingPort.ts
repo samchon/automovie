@@ -48,7 +48,10 @@ export function crossingPort(
     z: radius,
   });
   const frontal: number = Math.hypot(halfForearm, lateral);
-  const clearance: number = Math.min(frontal, radius + context.body.measure.handBreadth / 2);
+  const clearance: number = Math.min(
+    frontal,
+    radius + context.body.measure.handBreadth / 2,
+  );
   const approach: IAutoMovieVector3 = {
     x: Math.sqrt(frontal ** 2 - clearance ** 2),
     y: clearance,

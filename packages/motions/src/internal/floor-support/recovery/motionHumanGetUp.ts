@@ -16,6 +16,7 @@ import { placeHumanActionResult } from "../../action-preparation/placeHumanActio
 import {
   humanPostureHeading,
 } from "../../body-kinematics/humanPostureHeading";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 import { FORWARD } from "../../reference-frames/FORWARD";
 import { planSupport } from "../../support-contacts/planSupport";
@@ -30,7 +31,6 @@ import {
   prepareSymmetricFeet,
 } from "./motion-human-get-up/prepareSymmetricFeet";
 import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -178,7 +178,11 @@ export function motionHumanGetUp<Instant extends string>(
     ...planned,
     value: planned.value === null ? null : { ...planned.value, events: [] },
   }, context);
-  return placeHumanActionResult({
-    ...planned, value: { ...planned.value, events: [], base: { kind: "standing" } },
-  }, context);
+  return placeHumanActionResult(
+    {
+      ...planned,
+      value: { ...planned.value, events: [], base: { kind: "standing" } },
+    },
+    context,
+  );
 }

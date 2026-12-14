@@ -42,7 +42,8 @@ export function prepareSprintStart(
   const planned: typeof result.value = result.value;
   if (planned === null) return noHumanMotionValue(result);
   const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-    { ...result, value: planned.plan }, context,
+    { ...result, value: planned.plan },
+    context,
   );
   if (placed.value === null) return noHumanMotionValue(placed);
   const start: typeof placed.value = placed.value;
@@ -124,7 +125,10 @@ export function prepareSprintStart(
   const complete: boolean = arms.every((arm: Arm): boolean => arm.success);
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: { ...phases, events: (): IAutoMovieMotionEvent[] => [] },
-    base: withContactWarnings({ ...timing, value: complete ? base : partial() }, placed),
+    base: withContactWarnings(
+      { ...timing, value: complete ? base : partial() },
+      placed,
+    ),
     parts: arms,
     family: ATHLETICS_ACTION_NAME,
     ...(complete ? { interrupts: SPRINT_START_INTERRUPTS } : {}),

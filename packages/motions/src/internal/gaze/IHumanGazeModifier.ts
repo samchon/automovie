@@ -1,8 +1,8 @@
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanGazeContext } from "./IHumanGazeContext";

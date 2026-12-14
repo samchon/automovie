@@ -33,14 +33,25 @@ export function prepareHumanPairedIntercept(
 ): IAutoMovieResult<IAutoMovieMotionHumanIntercept.IPreparedPaired, IAutoMovieMotionError, Omit<IAutoMovieMotionHumanIntercept.IPreparedPaired, "part"> | null> {
   const carried: boolean = context.carrier !== undefined;
   if (!carried) {
-    const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+    const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+      context,
+      ["standing"],
+    );
     if (!standing.success) return standing;
-    const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+    const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+      context,
+    );
     if (!planted.success) return planted;
   }
-  const left: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side: "left", axis: "hands" });
+  const left: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side: "left", axis: "hands" },
+  );
   if (!left.success) return left;
-  const right: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side: "right", axis: "hands" });
+  const right: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side: "right", axis: "hands" },
+  );
   if (!right.success) return right;
   const { partner, ball, intercept }: IAutoMovieMotionHumanIntercept.IPaired = props;
   const staged: ReturnType<typeof prepareStageCatch> = prepareStageCatch({
@@ -52,15 +63,24 @@ export function prepareHumanPairedIntercept(
   ): ReturnType<typeof prepareHumanPairedIntercept> {
     if (refused.value === null) return { ...refused, value: null };
     const motion: IHumanPlan = planHumanAction(refused.value, true);
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"waiting">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "waiting", length: motion.end, fixed: true, event: false }],
-    });
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"waiting">> = AutoMovieMotionHumanPhases.sequenceResult(
+      context,
+      {
+        phases: [
+          { name: "waiting", length: motion.end, fixed: true, event: false },
+        ],
+      },
+    );
     if (!clock.success) return withContactWarnings({ ...clock, errors: [...refused.errors, ...clock.errors] }, refused);
-    return withContactWarnings({
-      success: false,
-      errors: refused.errors,
-      value: { phases: clock.value, base: prepareHumanPlan(motion) },
-    }, refused, clock);
+    return withContactWarnings(
+      {
+        success: false,
+        errors: refused.errors,
+        value: { phases: clock.value, base: prepareHumanPlan(motion) },
+      },
+      refused,
+      clock,
+    );
   }
   if (!staged.success) return preview(staged);
   const { plan, launch }: typeof staged.value = staged.value;
@@ -72,7 +92,9 @@ export function prepareHumanPairedIntercept(
       reason: "a paired catch needs a spherical launch",
       fix: "use a launch that declares the ball's sphere",
     }, context.offset), staged);
-  const fitted: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(plan);
+  const fitted: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+    plan,
+  );
   if (!fitted.success) return preview(withContactWarnings(fitted, staged));
   // The trajectory preparation supplies the readers. The staged plan owns
   // the hands and their capture receipts.
@@ -125,15 +147,20 @@ export function prepareHumanPairedIntercept(
           },
         ),
       };
-  return withContactWarnings({
-    success: true,
-    value: {
-      phases,
-      base,
-      part: prepareHumanPlan(
-        { ...motion, events: [], contacts: [] },
-        { name: "stageCatch.palms", channels, start: reach, end: plan.end },
-      ),
+  return withContactWarnings(
+    {
+      success: true,
+      value: {
+        phases,
+        base,
+        part: prepareHumanPlan(
+          { ...motion, events: [], contacts: [] },
+          { name: "stageCatch.palms", channels, start: reach, end: plan.end },
+        ),
+      },
     },
-  }, staged, fitted, clock);
+    staged,
+    fitted,
+    clock,
+  );
 }

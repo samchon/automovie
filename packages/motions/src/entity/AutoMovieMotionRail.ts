@@ -1,15 +1,15 @@
 import type {
   AutoMovieEngineMotionPath,
   AutoMovieEngineMotionProfile,
-  IAutoMovieEngineMotionChainAlong,
   IAutoMovieEngineKernelError,
+  IAutoMovieEngineMotionChainAlong,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
-  IAutoMovieResult,
   IAutoMovieMotionProfileJerkLimited,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 

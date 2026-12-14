@@ -196,5 +196,8 @@ export function growRecoverySceneLandmarks(
     throw new Error(
       "camera-scene: proposed retained support exceeds admitted limits",
     );
-  return { success: true, value: { landmarks, addedLandmarks, addedObservations } };
+  return {
+    success: true,
+    value: { landmarks, addedLandmarks, addedObservations },
+  };
 }

@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
+  IAutoMovieConstraintValidation,
   IAutoMovieFootContactWindow,
   IAutoMovieSkeletonTopology,
   IAutoMovieValidateFootSkate,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

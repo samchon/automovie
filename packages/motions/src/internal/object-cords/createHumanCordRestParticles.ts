@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { sagDirection } from "./create-human-cord-rest-particles/sagDirection";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { sagDirection } from "./create-human-cord-rest-particles/sagDirection";
 
 /** Sample a two-leg rest cord in world space between endpoints using projected gravity. */
 export function createHumanCordRestParticles(

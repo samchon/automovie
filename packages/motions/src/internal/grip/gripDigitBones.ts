@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
-import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 
 /** The digits this grip may write. An omitted selection keeps the full grip. */
 export function gripDigitBones(

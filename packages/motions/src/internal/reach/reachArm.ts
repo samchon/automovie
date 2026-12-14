@@ -18,7 +18,10 @@ export function reachArm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const prepared: ReturnType<typeof reachPrepareArm> = reachPrepareArm(context, props);
+  const prepared: ReturnType<typeof reachPrepareArm> = reachPrepareArm(
+    context,
+    props,
+  );
   if (!prepared.success) return prepared;
   const { base, part }: IAutoMovieMotionHumanReach.IPreparedArm = prepared.value;
   return { ...prepared, value: joinHumanParts([...base, part]) };

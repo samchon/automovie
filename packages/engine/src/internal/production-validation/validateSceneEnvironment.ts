@@ -1,8 +1,8 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieResolveShadowProfile,
   IAutoMovieSceneEnvironment,
   IAutoMovieValidateSceneEnvironment,
-  IAutoMovieConstraintValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 

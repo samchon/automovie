@@ -16,8 +16,8 @@ import type {
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareRailCatch } from "./prepareRailCatch";
@@ -30,9 +30,17 @@ export function prepareBaseFreeCoast<Instant extends string>(
 ): ReturnType<typeof prepareRailCatch<Instant>> {
   const { body, entry } = context;
   const { end } = props.phases;
-  const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("end", end, {
-    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-  });
+  const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "end",
+    end,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
+    },
+  );
   if (!timed.success) return timed;
   if (props.push !== undefined)
     return humanValidationFailure(context, [{

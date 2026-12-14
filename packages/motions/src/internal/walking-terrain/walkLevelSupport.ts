@@ -23,12 +23,6 @@ import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { IHumanWalkCarrier } from "./IHumanWalkCarrier";
 
-type GaitResult = IAutoMovieResult<
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionPlan | null
->;
-
 /**
  * Plan a walk at the level its entry stands on, as the floor gait at that
  * level. The floor gait plans on the ground at height zero. The entry's loaded
@@ -175,8 +169,12 @@ export function walkLevelSupport(
         : {}),
     },
   });
-  const liftedWarnings: readonly IAutoMovieMotionError[] | undefined = local.warnings?.map(liftFinding);
-  const notes = liftedWarnings === undefined ? {} : { warnings: liftedWarnings };
+  const liftedWarnings: readonly IAutoMovieMotionError[] | undefined = local.warnings?.map(
+    liftFinding,
+  );
+  const notes = liftedWarnings === undefined
+    ? {}
+    : { warnings: liftedWarnings };
   return local.success
     ? { success: true, value: liftPlan(local.value), ...notes }
     : {
@@ -188,10 +186,12 @@ export function walkLevelSupport(
 
   function liftFinding(finding: IAutoMovieMotionError): IAutoMovieMotionError {
     const point: IAutoMovieVector3 | undefined = finding.location?.point;
-    return point === undefined ? finding : {
-      ...finding,
-      location: { ...finding.location, point: raise.point(point) },
-    };
+    return point === undefined
+      ? finding
+      : {
+          ...finding,
+          location: { ...finding.location, point: raise.point(point) },
+        };
   }
 
   function liftPlan(localPlan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
@@ -219,3 +219,9 @@ export function walkLevelSupport(
     };
   }
 }
+
+type GaitResult = IAutoMovieResult<
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan | null
+>;

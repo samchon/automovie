@@ -54,7 +54,12 @@ export function prepareHumanKeyedSelfSupport<Instant extends string>(
       : {
           part: surface.part,
           kind: "bear",
-          support: { kind: "person", type: "bone", subject: context.subject, bone: on.bone },
+          support: {
+            kind: "person",
+            type: "bone",
+            subject: context.subject,
+            bone: on.bone,
+          },
           start: start / phases.end,
           end: end / phases.end,
           ...(surface.region === undefined ? {} : { region: surface.region }),

@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanPour, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPour,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Admit the volumes before any arithmetic.

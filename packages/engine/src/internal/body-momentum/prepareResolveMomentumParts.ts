@@ -12,9 +12,7 @@ export function prepareResolveMomentumParts(
 ): (
   bones: IAutoMovieResolvedBones,
 ) => IAutoMovieCombinePhysicalMassProperties.IPart[] {
-  const pose: readonly MomentumPart[] = model.segments.map(
-    prepareMomentumPart,
-  );
+  const pose: readonly MomentumPart[] = model.segments.map(prepareMomentumPart);
   return (
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieCombinePhysicalMassProperties.IPart[] =>

@@ -5,11 +5,11 @@ import {
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionError,
-  IAutoMovieResult,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
@@ -87,14 +87,18 @@ export function retimeBasePhasePlan(
 
   function toShare(share: number): number {
     if (share === 0 || share === 1) return share;
-    const exact: IBasePhaseKey | undefined = keys.find((key: IBasePhaseKey): boolean => key.source / plan.end === share);
+    const exact: IBasePhaseKey | undefined = keys.find(
+      (key: IBasePhaseKey): boolean => key.source / plan.end === share,
+    );
     return (exact === undefined ? toTime(share * plan.end) : exact.time) / end;
   }
 
   function toTime(source: number): number {
     if (source <= opening.source) return opening.time;
     if (source >= closing.source) return closing.time;
-    const next: number = keys.findIndex((key: IBasePhaseKey): boolean => source <= key.source);
+    const next: number = keys.findIndex(
+      (key: IBasePhaseKey): boolean => source <= key.source,
+    );
     const upper: IBasePhaseKey = keys[next]!;
     if (source === upper.source) return upper.time;
     return AutoMovieEngineMath.bracketedRoot(

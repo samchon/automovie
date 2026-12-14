@@ -17,7 +17,10 @@ export function baseDip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IDip<Instant>,
 ): ReturnType<typeof prepareBaseDip> {
-  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "standing");
+  const entry: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
+    context,
+    "standing",
+  );
   if (!entry.success) return entry;
   return prepareBaseDip(
     context,

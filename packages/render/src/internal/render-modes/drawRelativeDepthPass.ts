@@ -116,9 +116,7 @@ export function drawRelativeDepthPass(
       blending: THREE.NoBlending,
     });
     scratch.scene = new THREE.Scene();
-    scratch.scene.add(
-      new THREE.Mesh(scratch.geometry, scratch.reduceMaterial),
-    );
+    scratch.scene.add(new THREE.Mesh(scratch.geometry, scratch.reduceMaterial));
     scratch.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
 

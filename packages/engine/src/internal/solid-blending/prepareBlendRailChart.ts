@@ -1,5 +1,5 @@
-import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
+import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";

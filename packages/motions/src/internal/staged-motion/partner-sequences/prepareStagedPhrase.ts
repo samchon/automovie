@@ -25,8 +25,11 @@ export function prepareStagedPhrase(
       locateHumanFrameFailure(manner, context.subject, context.offset),
       phrase,
     );
-  return withContactWarnings({
-    ...manner,
-    value: motionMannerTime(phrase.value, manner.value),
-  }, phrase);
+  return withContactWarnings(
+    {
+      ...manner,
+      value: motionMannerTime(phrase.value, manner.value),
+    },
+    phrase,
+  );
 }

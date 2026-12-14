@@ -93,7 +93,12 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    * The head's optional bars, each a bone hung from the head where the species
    * lays its part, and the id of that part.
    */
-  export const FACE: readonly FaceBone[] = ["jaw", "lip", "leftEar", "rightEar"];
+  export const FACE: readonly FaceBone[] = [
+    "jaw",
+    "lip",
+    "leftEar",
+    "rightEar",
+  ];
 
   /**
    * Each limb's four bones from the top down, which are also the ids of the
