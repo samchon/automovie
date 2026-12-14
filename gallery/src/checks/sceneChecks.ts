@@ -4,12 +4,15 @@ import { TakeCompute } from "../takes/package/TakeCompute";
 import { checkAnimalDraft } from "./checkAnimalDraft";
 import { checkBalanceScene } from "./checkBalanceScene";
 import { checkBracedAidWalk } from "./checkBracedAidWalk";
+import { checkBreakaway } from "./checkBreakaway";
 import { checkChariotDrive } from "./checkChariotDrive";
+import { checkColumnToSquare } from "./checkColumnToSquare";
 import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
 import { checkLowTableScramble } from "./checkLowTableScramble";
 import { checkMartialForms } from "./checkMartialForms";
+import { checkMeeting } from "./checkMeeting";
 import { checkPlaygroundCues } from "./checkPlaygroundCues";
 import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
 import type { checkSceneTakes } from "./checkSceneTakes";
@@ -53,7 +56,7 @@ export namespace sceneChecks {
     name: string;
 
     /** The played takes it reads. */
-    readers: readonly checkSceneTakes.IReader[];
+    readers: readonly (checkSceneTakes.IReader | checkSceneTakes.ITrackReader)[];
 
     /** Plays and checks what no published take plays, if anything. */
     probe: (() => void) | null;
@@ -61,6 +64,9 @@ export namespace sceneChecks {
 
   /** Each named check; all run, so one failure does not hide another. */
   export const CHECKS: readonly ICheck[] = [
+    { name: "Breakaway carton", readers: [checkBreakaway], probe: null },
+    { name: "Meeting in a square", readers: [checkMeeting], probe: null },
+    { name: "Column to square", readers: [checkColumnToSquare], probe: null },
     {
       name: "Office, Fall and Rise, Dinner, Sneaking In, Arm Wrestle, Fingers at Work, and Grappling Rehearsal",
       readers: checkEverydayScenes.READERS,
@@ -142,6 +148,10 @@ export namespace sceneChecks {
         if (reader.scene === job.id && reader.takes.includes(job.index))
           try {
             const { performance, ...played } = result.value;
+            if ("readTrack" in reader) {
+              reader.readTrack(played);
+              continue;
+            }
             if (performance === undefined)
               throw new Error("This contact check requires a human performance");
             reader.read({ ...played, performance });

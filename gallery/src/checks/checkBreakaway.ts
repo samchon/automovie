@@ -1,6 +1,5 @@
 import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import assert from "node:assert/strict";
-import { test } from "vitest";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneTrack } from "../scenes/SceneTrack";
@@ -10,11 +9,10 @@ import type { ITake } from "../takes/structures/ITake";
 import { checkSceneTakes } from "./checkSceneTakes";
 
 /** Read the gallery bake at the replacement cue and every displayed film frame afterwards. */
-for (const job of checkSceneTakes.list(["breakaway"]))
-  test(`the carton splits on the mat and the pieces stay supported in ${job.label}`, (): void => {
-    const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
-    if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
-    const { baked, composition } = result.value;
+export const checkBreakaway: checkSceneTakes.ITrackReader = {
+  scene: "breakaway",
+  takes: checkSceneTakes.list(["breakaway"]).map(({ index }) => index),
+  readTrack({ baked, composition }): void {
     const mat: IPlaygroundComposition.IObject | undefined =
       composition.objects?.find(({ subject }): boolean => subject === "mat");
     assert(mat);
@@ -48,4 +46,5 @@ for (const job of checkSceneTakes.list(["breakaway"]))
     assert.equal(previous.size, 4);
     for (const [bone, distance] of previous)
       assert(distance > AutoMovieCoreFilmTolerance.SITE, `${bone} never separates`);
-  });
+  },
+};

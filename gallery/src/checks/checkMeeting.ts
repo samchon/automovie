@@ -1,21 +1,16 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
-import { test } from "vitest";
 
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
 import { FILM_FPS } from "../takes/FILM_FPS";
 import { checkSceneTakes } from "./checkSceneTakes";
-import { sceneChecks } from "./sceneChecks";
 
-for (const job of checkSceneTakes.list(["meeting"]))
-  test(`both friends settle before the shared clasp and high five in ${job.label}`, () => {
-    const result: checkSceneTakes.IResult =
-      checkSceneTakes.play(job, checkSceneTakes.compose(job));
-    const failure: string | null = sceneChecks.judge(job, result);
-    if (!result.success || failure !== null) assert.fail(failure ?? job.label);
-    const { performance, baked } = result.value;
-    assert.ok(performance);
+/** Both friends settle before the clasp and high five on every published take. */
+export const checkMeeting: checkSceneTakes.IReader = {
+  scene: "meeting",
+  takes: checkSceneTakes.list(["meeting"]).map(({ index }) => index),
+  read({ performance, baked }): void {
     const friends = ["ana", "ben"].map((subject: string) => {
       const segments = performance.segments(subject);
       const shake: number = segments.findIndex(({ name }) => name === "handshake");
@@ -39,4 +34,5 @@ for (const job of checkSceneTakes.list(["meeting"]))
       const { findings } = AutoMovieMotionHumanVerdicts.read(performance, hz);
       assert.deepEqual(findings, [], `the greeting clears both bodies and moves continuously at ${hz} Hz`);
     }
-  });
+  },
+};

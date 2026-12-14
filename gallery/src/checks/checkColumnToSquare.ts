@@ -2,22 +2,17 @@ import { nclose } from "@automovie/config";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
 
 import { checkSceneTakes } from "./checkSceneTakes";
-import { sceneChecks } from "./sceneChecks";
 
 /**
  * The guides start in one file, fan out in reverse order and close into
  * two ranks. At the last displayed pose only the front pair should be down.
  */
-for (const job of checkSceneTakes.list(["column-to-square"]))
-  test(`the guides form a square and hold the kneel in ${job.label}`, () => {
-    const result = checkSceneTakes.play(job, checkSceneTakes.compose(job));
-    const failure = sceneChecks.judge(job, result);
-    if (!result.success || failure !== null) assert.fail(failure ?? job.label);
-    const { baked, performance } = result.value;
-    assert.ok(performance);
+export const checkColumnToSquare: checkSceneTakes.IReader = {
+  scene: "column-to-square",
+  takes: checkSceneTakes.list(["column-to-square"]).map(({ index }) => index),
+  read({ baked, performance }): void {
     const guides = baked.timeline.tracks.map(({ subject, spans }) => {
       const move = spans[0]!.events.find(({ name }) => name === "move");
       assert.ok(move);
@@ -62,4 +57,5 @@ for (const job of checkSceneTakes.list(["column-to-square"]))
       // A kneeling shank lies nearer horizontal than vertical.
       assert.equal(Math.abs(knee.y - ankle.y) < Math.hypot(knee.x - ankle.x, knee.z - ankle.z), front);
     }
-  });
+  },
+};
