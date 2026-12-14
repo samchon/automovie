@@ -240,6 +240,7 @@ export type * from "./IAutoMovieRecoveryMeshFrontierInput";
 export type * from "./IAutoMovieRecoveryMeshIncidencePreparation";
 export type * from "./IAutoMovieRecoveryMeshSections";
 export type * from "./IAutoMovieRecoveryMeshSpool";
+export type * from "./IAutoMovieRecoveryMetaball";
 export type * from "./IAutoMovieRecoveryMetadata";
 export type * from "./IAutoMovieRecoveryModelCounts";
 export type * from "./IAutoMovieRecoveryMultiBoundaryChart";

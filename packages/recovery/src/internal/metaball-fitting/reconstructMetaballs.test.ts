@@ -1,0 +1,189 @@
+import type {
+  IAutoMovieMesh,
+  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryResult,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import {
+  AutoMovieRecoveryObservation as Observation,
+  AutoMovieRecoveryReconstruction as Reconstruction,
+} from "../../index";
+import { createMetaballSource } from "../test/createMetaballSource";
+
+function pair(): Artifact.ISource {
+  const source: Artifact.ISource = createMetaballSource();
+  // The two registered components leave a 0.25 mm gap.
+  source.components.push({ ...createMetaballSource(50, 100.25).components[0]!, id: "cap" });
+  return source;
+}
+
+function fit(source: Artifact.ISource): Artifact {
+  const result: IAutoMovieRecoveryResult<Artifact> = Observation.observeMetaballs(source, {
+    exactCoordinateAliases: false, sourceOrientationSign: 1, toleranceMm: 4,
+    maxElements: 4, maxIterations: 12, maxSamples: 128,
+  });
+  assert.ok(result.success && result.type === "complete");
+  return result.value;
+}
+
+function read(json: string, spacing: number): Artifact.IReplay {
+  const replay = Reconstruction.reconstructMetaballs(json, { spacing });
+  assert.ok(replay.success);
+  for (const part of replay.value.parts) {
+    assert.ok(part.mesh?.indices?.length);
+    assert.ok(Number.isFinite(part.extractionResidual));
+  }
+  return replay.value;
+}
+
+function bounds(mesh: IAutoMovieMesh): [number, number] {
+  const xs: number[] = mesh.positions.filter((_, i) => i % 3 === 0);
+  return [Math.min(...xs), Math.max(...xs)];
+}
+
+describe("reconstructMetaballs", () => {
+  test("replays the JSON alone at two spacings and changes only the edited part", () => {
+    const json: string = JSON.stringify(fit(pair()));
+    const coarse: Artifact.IReplay = read(json, 0.014);
+    const fine: Artifact.IReplay = read(json, 0.01);
+    for (const [spacing, replay] of [[0.014, coarse], [0.01, fine]] as const) {
+      assert.equal(JSON.stringify(read(json, spacing)), JSON.stringify(replay));
+      assert.deepEqual(replay.parts.map(p => p.id), ["body", "cap"]);
+      assert.ok(bounds(replay.parts[0]!.mesh!)[1] < bounds(replay.parts[1]!.mesh!)[0]);
+    }
+    assert.ok(fine.parts[0]!.mesh!.indices!.length > coarse.parts[0]!.mesh!.indices!.length);
+    const comparison = Reconstruction.compareMetaballs(pair(), fine, 6);
+    assert.ok(comparison.success);
+    for (const row of comparison.value) {
+      assert.deepEqual(row.topology, []);
+      for (const direction of [row.sourceToMesh, row.meshToSource]) {
+        assert.ok(direction && direction.areaMm2 > 0 && direction.rmsMm! > 0);
+        assert.ok(direction.p95Mm! <= direction.maximumMm! && direction.maximumMm! < 6);
+        assert.equal(direction.uncoveredMm2, 0);
+      }
+    }
+    const edit: Artifact = JSON.parse(json);
+    edit.parts[0]!.field!.balls[0]!.radius *= 1.35;
+    const changed: Artifact.IReplay = read(JSON.stringify(edit), 0.01);
+    assert.equal(JSON.stringify(changed.parts[1]), JSON.stringify(fine.parts[1]));
+    assert.ok(bounds(changed.parts[0]!.mesh!)[1] > 0.06);
+    const overlap = Reconstruction.compareMetaballs(pair(), changed, 6);
+    assert.ok(overlap.success && overlap.type === "partial");
+    assert.ok(overlap.value.every(row => row.topology.some(s => s.includes("Intersects"))));
+    assert.ok(overlap.value[0]!.meshToSource!.uncoveredMm2 > 0);
+  });
+
+  test("reports missing parts and added sheets even where another surface is close", () => {
+    const source: Artifact.ISource = pair();
+    const replay: Artifact.IReplay = read(JSON.stringify(fit(source)), 0.014);
+    const extra: IAutoMovieMesh = replay.parts.pop()!.mesh!;
+    const body: IAutoMovieMesh = replay.parts[0]!.mesh!;
+    const offset: number = body.positions.length / 3;
+    body.positions.push(...extra.positions);
+    body.indices!.push(...extra.indices!.map(i => i + offset));
+    const result = Reconstruction.compareMetaballs(source, replay, 4);
+    assert.ok(result.success && result.type === "partial");
+    assert.ok(result.value[0]!.topology.some(s => s.includes("shell")));
+    const missing: Artifact.IDeviation = result.value[1]!.sourceToMesh!;
+    assert.equal(missing.uncoveredMm2, missing.areaMm2);
+    assert.equal(missing.maximumMm, null);
+    assert.equal(result.value[1]!.meshToSource, null);
+  });
+
+  test("distinguishes exhausted work, cancellation and malformed coefficients", () => {
+    const json: string = JSON.stringify(fit(pair()));
+    const limited = Reconstruction.reconstructMetaballs(json, { spacing: 0.01, maxCells: 1 });
+    assert.ok(limited.success && limited.type === "partial");
+    assert.ok(limited.value.parts.every(p => p.mesh === null && p.extraction[0]!.includes("budget")));
+    const missing = Reconstruction.compareMetaballs(pair(), limited.value, 1);
+    assert.ok(missing.success && missing.value.every(row => row.sourceToMesh!.uncoveredMm2 > 0));
+    let polls: number = 0;
+    const stop = Reconstruction.reconstructMetaballs(json, {
+      spacing: 0.01, cancelled: () => ++polls === 2,
+    });
+    assert.equal(stop.type, "cancelled");
+    assert.ok(stop.value?.parts[0]!.mesh && !stop.value.parts[1]!.mesh);
+    const artifact: Artifact = JSON.parse(json);
+    const [first, second] = artifact.parts;
+    const field = first!.field!;
+    const ball = field.balls[0]!;
+    for (const bad of [
+      { ...artifact, version: 2 },
+      { ...artifact, units: "mm" },
+      { ...artifact, parts: [first, first] },
+      { ...artifact, parts: [{ ...first, field: { ...field, version: 9 } }] },
+      { ...artifact, parts: [{ ...second, coverage: -1 }] },
+      ...[[ball, ball], [{ ...ball, center: [0, 0] }], [{ ...ball, radius: null }],
+        [{ ...ball, strength: "8" }]].map(balls => ({
+          ...artifact, parts: [{ ...first, field: { ...field, balls } }],
+        })),
+    ])
+      assert.equal(Reconstruction.reconstructMetaballs(JSON.stringify(bad), { spacing: 0.01 }).type, "refused");
+  });
+
+  test("recomputes millimetre sections after a concave blend and reports missing stations", () => {
+    const artifact: Artifact = fit(pair());
+    const first: Artifact.IReplay = read(JSON.stringify(artifact), 0.016);
+    const balls = artifact.parts[0]!.field!.balls;
+    const prototype = balls[0]!;
+    prototype.center[0] = -0.038;
+    balls.push({ ...prototype, id: "lobe", center: [0.038, 0, 0] });
+    const edited: Artifact.IReplay = read(JSON.stringify(artifact), 0.014);
+    const lobe: IAutoMovieMesh = edited.parts[0]!.mesh!;
+    const far: number[] = [];
+    const waist: number[] = [];
+    for (let i: number = 0; i < lobe.positions.length; i += 3) {
+      const x: number = Math.abs(lobe.positions[i]!);
+      const y: number = Math.hypot(lobe.positions[i + 1]!, lobe.positions[i + 2]!);
+      if (x < 0.006) waist.push(y);
+      if (Math.abs(x - 0.038) < 0.006) far.push(y);
+    }
+    assert.ok(waist.length && far.length && Math.max(...waist) < Math.max(...far));
+    // Place a nominal cross-section at z = 1 mm, off the lattice plane.
+    const blend: Artifact.IComponent = Observation.metaballComponent(edited.parts[0]!);
+    const bottom: number = Math.min(...blend.verticesMm.map(p => p[2]));
+    const cuts = Observation.observeMesh({
+      ...blend, axis: [0, 0, 1], reference: [1, 0, 0],
+      stepMm: 2 * (1 - bottom), toleranceMm: 0.5, chordToleranceMm: 0.25,
+      maxSections: 256, maxSpans: 128, exactCoordinateAliases: false,
+      sourceOrientationSign: 1, cornerDegrees: 60,
+    });
+    const station = cuts.value?.loft.sections.find(s => Math.abs(s.coordinateMm - 1) < 1e-8);
+    assert.ok(station && station.loops.length === 1);
+    const widths: number[][] = [[], []];
+    for (const span of station.loops[0]!.curve.spans)
+      for (let i: number = 0; i <= 32; ++i) {
+        const u: number = i / 32;
+        const v: number = 1 - u;
+        const basis: number[] = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u];
+        const x: number = Math.abs(span.reduce((sum, p, j) => sum + basis[j]! * p[0], 0));
+        const y: number = Math.abs(span.reduce((sum, p, j) => sum + basis[j]! * p[1], 0));
+        if (x < 6) widths[0]!.push(y);
+        if (Math.abs(x - 38) < 6) widths[1]!.push(y);
+      }
+    assert.ok(widths.every(row => row.length > 0));
+    assert.ok(Math.max(...widths[0]!) < Math.max(...widths[1]!));
+    for (const part of [...first.parts, edited.parts[0]!]) {
+      const component: Artifact.IComponent = Observation.metaballComponent(part);
+      assert.equal(component.triangles.length * 3, part.mesh!.indices!.length);
+      const prepared = Observation.prepareInput({
+        ...component, registration: artifact.registration,
+        policy: { axis: [1, 0, 0], reference: [0, 1, 0], stepMm: 20, toleranceMm: 1,
+          chordToleranceMm: 1, maxSections: 256, maxSpans: 128,
+          exactCoordinateAliases: false, sourceOrientationSign: 1, cornerDegrees: 60 },
+      });
+      assert.ok(prepared.success);
+      // Include a nominal cut after the two possible end brackets.
+      const bundle = Observation.observeMesh(prepared.value.observation, { sectionLimit: 4 });
+      assert.ok(bundle.value?.coverage && bundle.type === "partial");
+      assert.ok(bundle.value.coverage.missingSourceRangeMm);
+      assert.ok(bundle.value.summary.observations > 0);
+      const [low, high] = bundle.value.coverage.sourceRangeMm;
+      const [x0, x1] = bounds(part.mesh!);
+      assert.ok(Math.abs(low - 1000 * x0) < 1e-9 && Math.abs(high - 1000 * x1) < 1e-9);
+      assert.ok(high - low > (part === edited.parts[0] ? 150 : 80));
+    }
+  });
+});

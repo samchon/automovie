@@ -1,0 +1,130 @@
+import { AutoMovieCoreSolidVector as V } from "@automovie/core";
+import type {
+  AutoMovieVector3Tuple as Point,
+  IAutoMovieMetaball,
+  IAutoMovieRecoveryMetaball as Artifact,
+} from "@automovie/interface";
+
+import type { IMetaballEvaluation } from "./IMetaballEvaluation";
+import type { IMetaballProbe } from "./IMetaballProbe";
+import type { IMetaballSurface } from "./IMetaballSurface";
+import { metaballResiduals } from "./metaballResiduals";
+import { sampleMetaballSurface } from "./sampleMetaballSurface";
+import { stepMetaballFit } from "./stepMetaballFit";
+
+/**
+ * Grow a positive field progressively (Muraki, 1991, Blobby Model Fitting).
+ * New interior seeds address zero derivatives outside compact supports.
+ * Keep every accepted iterate strictly downhill in the same Cauchy loss.
+ */
+export function fitMetaballComponent(
+  id: string,
+  surface: IMetaballSurface,
+  policy: Artifact.IPolicy,
+  cancelled: () => boolean,
+): Artifact.IPart {
+  const tolerance: number = policy.toleranceMm / 1000;
+  const samples: IMetaballProbe[] = sampleMetaballSurface(surface, tolerance, policy.maxSamples);
+  const field: IAutoMovieMetaball = { version: 1, balls: [] };
+  const minRadius: number = Number.EPSILON * surface.diameter;
+  const maxRadius: number = Math.SQRT2 * surface.diameter;
+  function seed(center: Point): IAutoMovieMetaball.IBall | null {
+    if (!surface.inside(center)) return null;
+    const radius: number = Math.SQRT2 * surface.distance(center);
+    return radius > minRadius ? {
+      id: id + "/" + field.balls.length, center, radius, strength: 8,
+    } : null;
+  }
+  function inward(probe: IMetaballProbe, fraction: number): Point {
+    return V.sub(probe.face.centroid, V.scale(probe.face.normal, probe.thickness * fraction));
+  }
+  const first: IAutoMovieMetaball.IBall | null =
+    seed(surface.center) ?? seed(inward(samples[0]!, 0.5));
+  if (first === null) throw new RangeError("No verified interior seed.");
+  field.balls.push(first);
+  function objective(values: number[]): number {
+    let total: number = 0;
+    for (const [k, x] of values.entries())
+      total += samples[Math.floor(k / 6)]!.weight * Math.log1p(x * x);
+    return total;
+  }
+  let evaluation: IMetaballEvaluation = metaballResiduals(field, samples);
+  let loss: number = objective(evaluation.values);
+  function accept(index: number, ball: IAutoMovieMetaball.IBall | null): boolean {
+    if (ball === null || !(ball.radius > minRadius && ball.radius <= maxRadius)) return false;
+    const balls: IAutoMovieMetaball.IBall[] = field.balls.slice();
+    balls[index] = ball;
+    const trial: IMetaballEvaluation = metaballResiduals({ version: 1, balls }, samples);
+    const score: number = objective(trial.values);
+    if (!(score < loss)) return false;
+    evaluation = trial;
+    loss = score;
+    field.balls = balls;
+    return true;
+  }
+  let iterations: number = 0;
+  let coverage: number = 0;
+  let rms: number = 0;
+  function finish(termination: Artifact.Termination): Artifact.IPart {
+    return {
+      id, field, termination, iterations, coverage, residual: rms,
+      diagnostics: termination === "tolerance" ? [] : [termination],
+    };
+  }
+  // A decade of damping per rejected sweep keeps even rank-deficient
+  // updates bounded. After four attempts grow the field or stop.
+  let rejected: number = 0;
+  let damping: number = 0.001;
+  let index: number = 0;
+  for (;;) {
+    const residuals: number[] = evaluation.values;
+    let missing: number = 0;
+    let sum: number = 0;
+    let worst: number = -1;
+    let deficit: number = 0;
+    for (const [i, probe] of samples.entries()) {
+      const value: number = residuals[6 * i]!;
+      sum += probe.weight * value * value;
+      const inside: number = residuals[6 * i + 1]!;
+      if (inside < 0 || residuals[6 * i + 2]! > 0) missing += probe.weight;
+      if (inside < deficit) {
+        worst = i;
+        deficit = inside;
+      }
+    }
+    coverage = Math.max(0, 1 - missing);
+    rms = Math.sqrt(sum);
+    if (cancelled()) return finish("cancelled");
+    if (missing === 0) return finish("tolerance");
+    if (iterations >= policy.maxIterations) return finish("iteration-limit");
+    ++iterations;
+    const count: number = field.balls.length;
+    // Insert immediately where no support reaches the inward probe.
+    if ((deficit === -1 || rejected >= 4 * count) && worst >= 0 && count < policy.maxElements) {
+      const probe: IMetaballProbe = samples[worst]!;
+      let inserted: boolean = false;
+      // Bisect the interior chord up to three times near the missing wall.
+      for (const fraction of [0.5, 0.25, 0.125, 0.0625])
+        if (accept(count, seed(inward(probe, fraction)))) {
+          inserted = true;
+          break;
+        }
+      if (inserted) {
+        index = count;
+        rejected = 0;
+        damping = 0.001;
+        continue;
+      }
+    }
+    if (rejected >= 4 * count)
+      return finish(count >= policy.maxElements ? "element-limit" : "stagnation");
+    const step: IAutoMovieMetaball.IBall | null =
+      stepMetaballFit(field.balls[index]!, samples, evaluation, damping);
+    if (step && surface.inside(step.center) && surface.distance(step.center) > minRadius &&
+        accept(index, step)) {
+      rejected = 0;
+      damping = Math.max(Number.EPSILON, damping / 10);
+    } else if (++rejected % count === 0) damping *= 10;
+    index = (index + 1) % count;
+  }
+}

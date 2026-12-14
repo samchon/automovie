@@ -2,6 +2,9 @@
 export type AutoMovieRecoveryOperator =
   | "contour-v1"
   | "registered-triangles-v1"
+  | "metaball-fit-v1"
+  | "metaball-replay-v1"
+  | "metaball-comparison-v1"
   | "ordered-polyline-v1"
   | "physical-sections-v1"
   | "source-slabs-v1"

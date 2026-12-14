@@ -1,0 +1,23 @@
+# Editable volume recovery
+
+[Campaign #5167](https://github.com/samchon/automovie/issues/5167) combines [fit](https://github.com/samchon/automovie/issues/5170), [replay](https://github.com/samchon/automovie/issues/5172) and [authoring](https://github.com/samchon/automovie/issues/5174). The [public example](../../packages/recovery/README.md#edit-a-rounded-prop) uses the [core field](metaball-core.md) from `ff58e6659b`. Keep one outward or consistently reversed shell per ID. Split the source into its editable components before fitting.
+
+## Observation
+
+Reuse registered millimetre triples, the declared orientation sign and exact coordinate aliases from section observation. Validate opposite half edges, connected vertex fans, shell count, signed volume and strict self-crossings before trusting interior seeds. The crossing predicate excludes neighbouring triangles and does not certify tangencies. Retain pose and the applied transform for comparison. Apply no second transform.
+
+[Van Oosterom and Strackee](https://doi.org/10.1109/TBME.1983.325207) give the oriented solid angle used to verify the volume centroid or the midpoint of an inward chord. Compute the nearest triangle distance with a median box hierarchy and the face and edge regions in Ericson, Real-Time Collision Detection, section 5.1.5. The reference [three.js at 7817146e9](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/math/Triangle.js) also distinguishes those regions. At fixed strength eight, multiply the inscribed radius by the square root of two for the first support.
+
+[Backend field details](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc) informed the compact cubic shape. Recovery delegates evaluation to core. [Muraki](https://www.cs.jhu.edu/~misha/Fall13b/Papers/Muraki91.pdf) motivates progressively adding primitives. A point outside every support has no derivative. Insert a verified interior ball near a missing inward probe and accept only strict objective improvement.
+
+## Cost and accuracy
+
+Use area-weighted face centroids. Above the sample ceiling, use cumulative area strata. Clip inward and outward probes to half the next intersection distance. Optimize threshold residual, normal direction and offset sign violations with a [Cauchy loss as in Ceres at 70d6efc](https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/examples/robust_curve_fitting.cc#L152). Each [damped least-squares](https://doi.org/10.1137/0111030) update uses one four-variable block in support-radius units. Differentiate the selected element analytically. Project its negative gradient derivative onto the tangent plane of the accepted field normal, reusing the current total gradient. This bounds the dense factorization cost independently of element count, at the cost of revisiting coupled elements. A field pass can still visit every ball per probe. Interior verification visits every source triangle per candidate.
+
+Coverage reports the sampled area bracketed at the requested tolerance. It does not bound the surface. Keep the dimensionless fit RMS separate from the maximum extraction density residual at generated centroids. The [libigl warning at fef4d6da](https://github.com/libigl/libigl/blob/fef4d6da6a192c91eed6b269c3e9c420c495907a/include/igl/hausdorff.h#L23-L30) illustrates why comparing only vertices can miss an error. Measure three edge midpoints and three interior samples per face against nearest triangles in each direction. Sort weighted distances for the 95th percentile. Inspect missing IDs, extra shells, changed Euler characteristic and strict part intersections separately. No finite sample set certifies a continuous Hausdorff distance or a positive minimum clearance.
+
+## Integration
+
+The JSON artifact stores the source identity, frame, applied registration, kernel version, fit policy, elements and original diagnostics. Recompute comparisons and loop incidence after every edit. The optional section handoff converts regenerated metre coordinates once, then fits the actual contours. The shared crafting guide enters production instructions through the existing `$crafting` placeholder.
+
+Pending integrated verification includes `pnpm --filter @automovie/recovery test Metaball`, `pnpm --filter @automovie/recovery test reconstructRecoveryModel`, `pnpm --filter @automovie/template prepare`, `pnpm --filter @automovie/template test createScaffold`, generated links and the full CI matrix. Runtime, measured accuracy, rendering and scaffold output remain unverified.

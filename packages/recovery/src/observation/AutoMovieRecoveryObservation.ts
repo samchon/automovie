@@ -63,6 +63,7 @@ import type {
   IAutoMovieRecoveryIndexedCrease,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
+  IAutoMovieRecoveryMetaball,
   IAutoMovieRecoveryMultiBoundaryChart,
   IAutoMovieRecoveryObservationChart,
   IAutoMovieRecoveryObservationChartSeed,
@@ -242,6 +243,8 @@ import { observeRecoverySlabs } from "../internal/mesh-observations/observeRecov
 import {
   prepareRecoveryMeshInput,
 } from "../internal/mesh-observations/prepareRecoveryMeshInput";
+import { observeMetaballs as fitMetaballs } from "../internal/metaball-fitting/observeMetaballs";
+import { registerMetaballMesh } from "../internal/metaball-fitting/registerMetaballMesh";
 import {
   resumeRecoveryContours,
 } from "../internal/mesh-observations/resumeRecoveryContours";
@@ -251,6 +254,31 @@ import {
 
 /** Observes calibrated images, registered meshes and contours. */
 export namespace AutoMovieRecoveryObservation {
+  /**
+   * Fit independent closed components from registered millimetre triples.
+   *
+   * Cancellation is polled per component and local step. A usable partial
+   * artifact names unresolved IDs. Check both surfaces after extraction.
+   */
+  export function observeMetaballs(
+    source: IAutoMovieRecoveryMetaball.ISource,
+    policy: IAutoMovieRecoveryMetaball.IPolicy,
+    options: Pick<IAutoMovieRecoveryOptions, "cancelled"> = {},
+  ): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball> {
+    return fitMetaballs(source, policy, options);
+  }
+
+  /**
+   * Copy an indexed replay surface into registered millimetre triples.
+   * Use outward orientation and recompute incidence with observeMesh.
+   * Throws if the extraction supplied no indexed surface.
+   */
+  export function metaballComponent(
+    surface: IAutoMovieRecoveryMetaball.ISurface,
+  ): IAutoMovieRecoveryMetaball.IComponent {
+    return registerMetaballMesh(surface);
+  }
+
   /**
    * Detect multiscale Harris features in one admitted resident RGB8 chart.
    * Positions use the original image's pixel-centre coordinates. Orientations

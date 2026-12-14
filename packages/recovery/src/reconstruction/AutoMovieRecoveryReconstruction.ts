@@ -1,3 +1,4 @@
+import type { AutoMovieCoreMetaball } from "@automovie/core";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieReconstructRecovery,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieRecoveryFieldComplexInput,
   IAutoMovieRecoveryFieldComplexPolicy,
   IAutoMovieRecoveryInputHashes,
+  IAutoMovieRecoveryMetaball,
   IAutoMovieRecoveryNamedDomainsDescription,
   IAutoMovieRecoveryNativeChartCompilation,
   IAutoMovieRecoveryOpenContinuation,
@@ -45,6 +47,8 @@ import {
   assembleRecoveryFieldComplex,
 } from "../internal/atlas-compilation/assembleRecoveryFieldComplex";
 import { compileRecoveryAtlas } from "../internal/atlas-compilation/compileRecoveryAtlas";
+import { compareMetaballs as compareFields } from "../internal/metaball-fitting/compareMetaballs";
+import { reconstructMetaballs as replayFields } from "../internal/metaball-fitting/reconstructMetaballs";
 import {
   compileRecoveryEventDomain,
 } from "../internal/atlas-compilation/compileRecoveryEventDomain";
@@ -63,6 +67,30 @@ import {
 
 /** Compiles coefficient charts and reconstructs saved recovery records. */
 export namespace AutoMovieRecoveryReconstruction {
+  /**
+   * Replay version-one JSON in metres. Spacing and budgets apply per part.
+   * Cancellation is polled before each extraction. Saved partial coverage
+   * and cancellation remain visible alongside new extraction diagnostics.
+   */
+  export function reconstructMetaballs(
+    json: string,
+    options: AutoMovieCoreMetaball.IOptions & Pick<IAutoMovieRecoveryOptions, "cancelled">,
+  ): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball.IReplay> {
+    return replayFields(json, options);
+  }
+
+  /**
+   * Measure registered face and edge samples in both directions by ID.
+   * The maximum in millimetres is sampled, without a continuous bound.
+   */
+  export function compareMetaballs(
+    source: IAutoMovieRecoveryMetaball.ISource,
+    replay: IAutoMovieRecoveryMetaball.IReplay,
+    toleranceMm: number,
+  ): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball.IComparison[]> {
+    return compareFields(source, replay, toleranceMm);
+  }
+
   /**
    * Binds an analytic extension to its original saved artifacts.
    *
