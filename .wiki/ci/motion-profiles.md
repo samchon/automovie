@@ -1,6 +1,30 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `c5ba8d2a2a` below alongside `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2`, `93802c6318`, `544f579587`, `a1d45d6ff0`, `c5ba8d2a2a` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `7158595b65` below alongside `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+
+## Verified CI run on `7158595b65` (`motion-profile` 49213223663: `timeout = 8`, `clap` 30.36x, Draft PR `#5136` Wave 2)
+
+[Motion profile 49213223663](https://github.com/samchon/automovie/actions/runs/49213223663) ran on pushed head `7158595b65` (Draft PR `#5136` Wave 2) and produced [combined artifact 16718029248](https://github.com/samchon/automovie/actions/runs/49213223663/artifacts/16718029248) (205,448 B). Companion `test-run` [49213223732](https://github.com/samchon/automovie/actions/runs/49213223732) is running.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 1 `c5ba8d2a2a` (49209680086) | Wave 2 `7158595b65` (49213223663) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 684 | 681 |
+| Slow | 32 | 23 | 48 | 49 | 49 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 733 | 730 |
+| Refused | 385 | 394 | 337 | 334 | 339 |
+| Timeout | 26 | 25 | 9 | 10 | 8 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | 82 / 237 | 82 / 238 |
+
+Matched CI aggregates on `7158595b65`:
+- vs `6e5eef9ea8` (n = 465): prep `1,610.30 -> 704.28 s` (2.29x), sample `71.50 -> 58.57 s` (1.22x), elapsed 2.20x.
+
+Key outcomes on `7158595b65`:
+- Timeouts dropped 10 -> 8 (`kitchen-and-yard:2,3` exited timeout); `<100 ms` prep/elapsed rose to `238 / 230` (+1 prep, +7 elapsed).
+- Headline speedups and recoveries: `trial:gestureClap` 30.36x (`1.58 -> 0.05 s`), `trial:gestureRubHands` 22.09x (`1.24 -> 0.06 s`), `trial:palmsTogether` 4.00x (`0.29 -> 0.07 s`), `fixture:hurdlerStretch` and `trial:hurdlerStretch` `refused -> measured` (336-338 ms), `scene:floor-circuit:3/2` 3.62x / 3.30x, `scene:rehearsing-reactions:0,1,3` 2.20-2.65x (`1.17-1.20 s`).
+- Caught 5-take regression (routed to `brace` and `limbs`): `scene:yoga-class:0..3` (`measured -> refused` on `s1.stretch#4 selfContacts[2].on: fitted wrist misses by 0.0 mm`) and `scene:cardio-corner:2` (`uli.sitCarried#2 rightUpperLeg 76.2 mm inside rightLowerArm`).
 
 ## Verified CI run on `c5ba8d2a2a` (`motion-profile` 49209680086: `733 completing`, `refused = 334`, Draft PR `#5136`)
 
