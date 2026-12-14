@@ -110,6 +110,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    *   grip.
    * - `tip`: a pole blade's point at the form's top, a working surface whose `+Y`
    *   runs up along the form.
+   * - `point`, `strike`: the upper and forward extremes of the round ornament.
    * - `edge`: the middle of a pole blade's marked cutting edge on the outline's
    *   `+X` side, a working surface whose `+Y` is the edge's outward normal.
    * - `side-edge`: a side blade's ornament edge, framed like `edge`.
@@ -130,6 +131,8 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     | "grip-upper"
     | "shaft"
     | "tip"
+    | "point"
+    | "strike"
     | "edge"
     | "side-edge"
     | "rear"

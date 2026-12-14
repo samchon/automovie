@@ -26,6 +26,8 @@ Actors who use overlapping floors or cross between supports cite the walkable su
 
 ## Shots and films
 
+In `src/subjects.ts`, export `subjects` through `AutoMovieRenderFilm.subjects(films, AutoMovieMotionHumanVerdictInspection.read, AutoMovieMotionHumanVerdictInspection.readPreparedMotion)`. Verify that a registered shot with human motion exposes its prepared findings and verdicts to the inspector. Keep both readers when customizing registration.
+
 <!-- @reference `AutoMovieCoreShot.defineShot` and `AutoMovieCoreShotContract.compileDefinedShot` in `@automovie/core`, `IAutoMovieCoreShotRuntime`'s `frameFormat` in `@automovie/interface`, and `AutoMovieRenderFlame.prepare`, `AutoMovieRenderSurfaceGraphic.prepare` and `IAutoMovieRenderFilmProduction` in `@automovie/render`. -->
 
 Define each shot with `AutoMovieCoreShot.defineShot` from the place's prepared stage, and compile it with `AutoMovieCoreShotContract.compileDefinedShot`. Give the runtime's `frameFormat` the film's `fps`, `width` and `height`.

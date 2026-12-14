@@ -1,6 +1,7 @@
 import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
+import { readSupersample } from "../page/readSupersample";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import { CAPTURE_OPTIONS } from "./CAPTURE_OPTIONS";
 
@@ -40,7 +41,7 @@ export function readCaptureHostOptions(
     throw new Error("Capture takes --retained or --review-rate, not both");
   if (retained !== null || review !== null) {
     const unread: string | undefined =
-      ["module", "file", "out"].find((key: string): boolean => taken.has(key)) ??
+      ["module", "file", "out", "supersample"].find((key: string): boolean => taken.has(key)) ??
       [...request.keys()].find(
         (key: string): boolean => retained === null || key !== "subject",
       );
@@ -60,7 +61,7 @@ export function readCaptureHostOptions(
   if (module === null) {
     const drawn: string | undefined = resume
       ? "resume"
-      : ["props", "backend", "timeout-ms", "world-root"].find(
+      : ["props", "backend", "timeout-ms", "world-root", "supersample"].find(
           (key: string): boolean => taken.has(key),
         );
     if (drawn !== undefined)
@@ -79,6 +80,7 @@ export function readCaptureHostOptions(
     resume,
     backend: readPageBackend(taken.get("backend"), "Capture"),
     timeout: readPageTimeout(taken.get("timeout-ms"), "Capture"),
+    ...readSupersample(taken.get("supersample")),
     retained,
     review,
     request,

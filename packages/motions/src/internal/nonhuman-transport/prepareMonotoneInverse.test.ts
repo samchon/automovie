@@ -41,4 +41,21 @@ describe("prepareMonotoneInverse", () => {
     when(2);
     assert.equal(reads, 0);
   });
+
+  test("inverts traveled distance to the first second of a stationary interval", () => {
+    // Travel is 2 m/s through second 2, holds until second 4, then resumes.
+    const distance = (seconds: number): number =>
+      2 * Math.min(seconds, 2) + 2 * Math.max(0, seconds - 4);
+    const when = prepareMonotoneInverse(distance, 1, 6);
+
+    assert.deepEqual([6, 4, 0, 8, 9, 3, 4].map(when), [
+      5,
+      2,
+      1,
+      6,
+      Infinity,
+      1.5,
+      2,
+    ]);
+  });
 });

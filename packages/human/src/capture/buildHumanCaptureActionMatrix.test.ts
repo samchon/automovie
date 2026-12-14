@@ -15,10 +15,8 @@ import {
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { prepareHumanSkin } from "../internal/skin-rig/prepareHumanSkin";
 import { createHumanSkinTubeFace } from "../internal/test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../internal/test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSkinTubeMesh";
+import { prepareHumanSkinTube } from "../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
 import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
 import { buildHumanCaptureBodyMatrix } from "./buildHumanCaptureBodyMatrix";
@@ -37,11 +35,7 @@ function createView(
   kind: Parameters<typeof buildHumanCaptureActionMatrix>[1] | "matrix" | "closeups",
 ): IActionView {
   const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    { ...face, contact: false },
-  );
+  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(false).skin;
   let model: IAutoMovieModel = prepared.model;
   if (kind === "expression-matrix" || kind === "mouth-matrix") {
     // The tube lacks a facial surface. Bind both a named expression and

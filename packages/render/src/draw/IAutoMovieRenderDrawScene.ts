@@ -166,6 +166,9 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    */
   shading?: (seconds: number) => IAutoMovieFilmShading;
 
+  /** Resolve lazy performance sources and, for offscreen draws, full verdicts. */
+  prepareInspection?: (mode: "preflight" | "draw") => void;
+
   /**
    * Observe the settled scene before inspection changes it.
    *

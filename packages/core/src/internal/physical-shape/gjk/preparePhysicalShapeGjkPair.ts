@@ -22,6 +22,9 @@ import { toGjkExactInterval } from "./toGjkExactInterval";
 import { toGjkExactVector } from "./toGjkExactVector";
 import { unresolvedGjkBound } from "./unresolvedGjkBound";
 
+const FILTER_MAX: number = powBinary64(2, 450);
+const FILTER_MIN: number = powBinary64(2, -450);
+
 export function preparePhysicalShapeGjkPair(
   a: IAutoMoviePhysicalShape,
   b: IAutoMoviePhysicalShape,
@@ -130,7 +133,7 @@ function prepareRotation(
     Math.abs(q.w),
   );
   const divisor: IGjkInterval = toGjkExactInterval(
-    largest < powBinary64(2, -450) || largest > powBinary64(2, 450)
+    largest < FILTER_MIN || largest > FILTER_MAX
       ? largest
       : 1,
   );

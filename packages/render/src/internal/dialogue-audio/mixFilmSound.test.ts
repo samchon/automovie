@@ -98,6 +98,17 @@ describe("mixFilmSound", (): void => {
     });
   }
 
+  // Share only the two read-only references. Read tracking, refusals and
+  // the second pass of the determinism check each need their own mix.
+  let baseline: Promise<IAutoMovieMixFilmSound.IResult> | undefined;
+  function quietMix(): Promise<IAutoMovieMixFilmSound.IResult> {
+    return baseline ??= mix();
+  }
+  let admittedKnock: Promise<IAutoMovieMixFilmSound.IResult> | undefined;
+  function knockMix(): Promise<IAutoMovieMixFilmSound.IResult> {
+    return admittedKnock ??= mix({}, [], { events: [knock] });
+  }
+
   test("keeps the admitted mix and the source finding when a scheduled event is refused", async (): Promise<void> => {
     const events: IAutoMovieMixFilmSound.IEvents = { events: [knock] };
     const finding: IAutoMovieConstraintError = {
@@ -108,7 +119,7 @@ describe("mixFilmSound", (): void => {
     };
     const actual: Awaited<ReturnType<typeof attempt>> = await attempt({}, [], undefined,
       { success: false, value: events, errors: [finding] });
-    const admitted: IAutoMovieMixFilmSound.IResult = await mix({}, [], events);
+    const admitted: IAutoMovieMixFilmSound.IResult = await knockMix();
     assert.equal(actual.success, false);
     assert.equal(actual.errors[0], finding);
     assert.ok(actual.value !== null && "wav" in actual.value);
@@ -125,7 +136,7 @@ describe("mixFilmSound", (): void => {
   }
 
   test("plans the admitted line and cue and masters two seconds of stereo PCM16", async (): Promise<void> => {
-    const result = await mix();
+    const result: IAutoMovieMixFilmSound.IResult = await quietMix();
     assert.deepEqual(
       result.plan.dialogue.map((entry) => [entry.id, entry.startFrame, entry.endFrame]),
       [["l1", 0, 12]],
@@ -138,8 +149,8 @@ describe("mixFilmSound", (): void => {
   });
 
   test("plans the given events and sounds each from its frame", async (): Promise<void> => {
-    const quiet = await mix();
-    const knocked = await mix({}, [], { events: [knock] });
+    const quiet: IAutoMovieMixFilmSound.IResult = await quietMix();
+    const knocked: IAutoMovieMixFilmSound.IResult = await knockMix();
     assert.deepEqual(knocked.plan.events, [knock]);
     assert.equal(knocked.plan.propagationProfile, undefined);
     assert.deepEqual(quiet.plan.events, []);
@@ -249,7 +260,7 @@ describe("mixFilmSound", (): void => {
   });
 
   test("names identical inputs identically and a changed cue asset differently", async (): Promise<void> => {
-    const first = await mix();
+    const first: IAutoMovieMixFilmSound.IResult = await quietMix();
     const again = await mix();
     assert.deepEqual([again.plan.inputFingerprint, again.sha256], [first.plan.inputFingerprint, first.sha256]);
     assert.deepEqual(again.plan.cues[0]?.seed, first.plan.cues[0]?.seed);

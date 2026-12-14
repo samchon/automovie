@@ -1,5 +1,6 @@
 import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
 import { createHumanSkinCachePlugin } from "../page/createHumanSkinCachePlugin";
+import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
 import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
 import { writeProductionModulePage } from "../page/writeProductionModulePage";
@@ -24,7 +25,10 @@ export async function serveInspectorPage(
     const server: Awaited<ReturnType<IVite["createServer"]>> =
       await vite.createServer({
         ...planProductionPageViteConfig(page),
-        plugins: [createHumanSkinCachePlugin(props.root, port)],
+        plugins: [
+          createHumanSkinCachePlugin(props.root, port),
+          createMotionTrackPlugin(props.root, port),
+        ],
         server: { host: "127.0.0.1", port, strictPort: true, open: false },
       });
     try {

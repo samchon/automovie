@@ -27,20 +27,20 @@ function ids(lariat: Lariat, pattern: RegExp): string[] {
   return lariat.parts.map((p) => p.id).filter((id) => pattern.test(id));
 }
 
-function band(name: string, range: readonly [number, number], measure: (lariat: Lariat) => number) {
+function band(name: string, range: readonly [number, number], measure: (lariat: Lariat) => number): archetypeBandSweep.IRow<Lariat> {
   return {
     name,
     minimum: range[0],
     maximum: range[1],
     source: "provisional",
-    measure: (s: number): number => measure(requireArchetypeFixture(createLariatArchetype({}, s))),
+    measure,
   };
 }
 
 describe("createLariatArchetype", (): void => {
   test("draws the rope's thickness, the loop and the spoke across their bands", (): void => {
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         band("rope diameter", DIAMETER, (l) => archetypeExtent(l, "y", ["spoke"]).size),
         band("loop", LOOP, (l) => {
           const width: number | undefined = l.affordance("loop").width;
@@ -48,7 +48,7 @@ describe("createLariatArchetype", (): void => {
           return width;
         }),
         band("spoke", SPOKE, (l) => archetypeExtent(l, "z", ["spoke"]).size),
-      ]),
+      ], (seed: number): Lariat => requireArchetypeFixture(createLariatArchetype({}, seed))),
       [],
     );
   });

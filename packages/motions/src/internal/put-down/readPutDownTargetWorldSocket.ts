@@ -11,7 +11,9 @@ import { admitPutDownRigidFrame } from "./admitPutDownRigidFrame";
 import { readPutDownTargetSocketFrame } from "./readPutDownTargetSocketFrame";
 
 /**
- * Read a receiver's world socket with its frame and model findings.
+ * Read a receiver's socket with its frame and model findings. A rigid
+ * aperture worn by the placing performer is checked in the receiver's
+ * frame so the performer's own motion cancels.
  *
  * A receiver's displayed contact follows its articulation. Otherwise the
  * prop's rigid frame carries the declared socket.
@@ -19,6 +21,7 @@ import { readPutDownTargetSocketFrame } from "./readPutDownTargetSocketFrame";
 export function readPutDownTargetWorldSocket(
   reader: IAutoMovieMotionHumanPropReader,
   id: string,
+  space: "world" | "receiver" = "world",
 ): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const { prop } = reader;
   const socket: ReturnType<typeof readPutDownTargetSocketFrame> = readPutDownTargetSocketFrame(
@@ -37,7 +40,14 @@ export function readPutDownTargetWorldSocket(
         position: placed.point,
         rotation: placed.rotation,
       };
-      return admitPutDownRigidFrame(`${prop.subject}.${id}`, moving, t);
+      const checked: ReturnType<typeof admitPutDownRigidFrame> =
+        admitPutDownRigidFrame(`${prop.subject}.${id}`, moving, t);
+      if (!checked.success || space === "world") return checked;
+      const carrier: ReturnType<typeof admitPutDownRigidFrame> =
+        admitPutDownRigidFrame(prop.subject, reader.frame(t), t);
+      return carrier.success
+        ? { ...checked, value: AutoMovieCoreRigidTransform.prepareRelative(carrier.value)(moving) }
+        : carrier;
     }
     const world: ReturnType<typeof admitPutDownRigidFrame> = admitPutDownRigidFrame(
       prop.subject,
@@ -46,6 +56,7 @@ export function readPutDownTargetWorldSocket(
     );
     if (!world.success) return world;
     const local: ReturnType<typeof socket> = socket(t);
+    if (space === "receiver") return local;
     return local.success
       ? {
           ...local,

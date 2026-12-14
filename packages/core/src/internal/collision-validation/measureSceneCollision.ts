@@ -13,6 +13,7 @@ import type { ICollisionPair } from "./ICollisionPair";
 import type { ICollisionRegion } from "./ICollisionRegion";
 import type { IPreparedPart } from "./IPreparedPart";
 import { activeAllowances } from "./activeAllowances";
+import { classifySceneContact } from "./classifySceneContact";
 import { comparePairs } from "./comparePairs";
 import { prepareGroups } from "./prepareGroups";
 import { regionsOf } from "./regionsOf";
@@ -141,23 +142,11 @@ export function measureSceneCollision(
           firstShape.basis === "displayed" && secondShape.basis === "displayed"
             ? "displayed"
             : "proxy";
-        const penetration: number = -contact.separation;
-        const limit: number = allowance ?? 0;
-        let status: IAutoMovieSceneCollision.IFinding["status"] = "candidate";
-        if (basis === "proxy") {
-          if (penetration > margin) status = "proxy";
-        } else if (penetration - margin > limit) status = "confirmed";
-        else if (
-          allowance !== null &&
-          penetration > margin &&
-          penetration + margin <= limit
-        )
-          status = "permitted";
         findings.push({
           ...pair,
           seconds: props.seconds,
           basis,
-          status,
+          status: classifySceneContact(basis, -contact.separation, margin, allowance),
           separation: contact.separation,
           point: { ...contact.point },
           allowance,

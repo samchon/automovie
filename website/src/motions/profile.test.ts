@@ -1,13 +1,18 @@
+import { FILM_FPS } from "@automovie/gallery";
+import type { IPlaygroundComposition } from "@automovie/gallery";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync, type SpawnSyncReturns } from "node:child_process";
 import path from "node:path";
 
 import { test } from "vitest";
 
+import { bundleProfileWorker, runProfile } from "../../build/profile.mjs";
+import type { IProfileJob } from "../../build/profileServe";
 import type { IProfileRow } from "../../build/profileTypes.mjs";
+import { MotionUsage } from "./MotionUsage";
 
-/** Run a real worker and check that CI distinguishes slow, missing and duplicate rows. */
-test("a motion worker reports a take and the summary rejects slow, missing or duplicate results", (): void => {
+/** Run real workers and check that CI distinguishes slow, refused, missing and duplicate rows. */
+test("a motion worker reports a take and the summary rejects slow, refused, missing or duplicate results", async (): Promise<void> => {
   const root: string = path.resolve(__dirname, "../../build");
   const output: string = execFileSync(process.execPath, [
     "--experimental-strip-types",
@@ -29,18 +34,14 @@ test("a motion worker reports a take and the summary rejects slow, missing or du
   ], { encoding: "utf8" });
   const rows: IProfileRow[] = output.trim().split(/\r?\n/).map((line: string): IProfileRow => JSON.parse(line));
   assert.equal(rows.length, 7);
+  const seatedShift: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "trial:shift")!;
+  assert.ok(seatedShift.timing, seatedShift.reason);
+  assert.ok(seatedShift.status === "measured" || seatedShift.status === "slow");
   const row: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "scene:entity-bird-walk:0")!;
   const fixture: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "fixture:treadWater")!;
   assert.ok(fixture.timing, fixture.reason);
   assert.equal(fixture.actionCount, 2);
   const trial: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "trial:treadWater")!;
-  const shift: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "trial:shift")!;
-  assert.equal(shift.status, "refused");
-  assert.equal(shift.stoppedIn, "preparation");
-  assert.ok(shift.stageElapsedMs! >= 0);
-  assert.equal(shift.refusal?.kind, "base");
-  assert.equal(shift.refusal?.act, "shift");
-  assert.ok(shift.refusal?.fix);
   assert.ok(fixture.compositionDigest);
   assert.notEqual(trial.compositionDigest, fixture.compositionDigest);
   assert.ok(trial.timing, trial.reason);
@@ -74,6 +75,33 @@ test("a motion worker reports a take and the summary rejects slow, missing or du
       input: rows.map((item: IProfileRow): string => JSON.stringify(item)).join("\n"),
     });
   }
+  // A shift that starts standing has no seat to leave, so its preparation refuses the base.
+  const { objects: _chair, ...seated }: IPlaygroundComposition = MotionUsage.trial("shift")!.composition;
+  const standing: IPlaygroundComposition = {
+    ...seated,
+    performers: seated.performers.map((performer) => ({
+      ...performer,
+      actions: performer.actions.filter((action): boolean => action.name !== "seatedTransitionsSit"),
+    })),
+  };
+  const job: IProfileJob = { id: "trial:standing-shift", motions: ["shift"], fps: FILM_FPS, composition: standing };
+  const source: string = await bundleProfileWorker({
+    stdin: {
+      contents: `import { serveProfile } from "./profileServe";\nserveProfile([${JSON.stringify(job)}]);\n`,
+      resolveDir: root,
+      loader: "ts",
+    },
+  });
+  const lines: string[] = [];
+  await runProfile(source, { shard: 0, shards: 1, timeoutMs: 120000 }, (line: string): number => lines.push(line));
+  assert.equal(lines.length, 1);
+  const shift: IProfileRow = JSON.parse(lines[0]!);
+  assert.equal(shift.status, "refused", shift.reason);
+  assert.equal(shift.stoppedIn, "preparation");
+  assert.ok(shift.stageElapsedMs! >= 0);
+  assert.equal(shift.refusal?.kind, "base");
+  assert.equal(shift.refusal?.act, "shift");
+  assert.ok(shift.refusal?.fix);
   const single: IProfileRow = { ...row, index: 0, total: 1, status: "measured" };
   const complete: SpawnSyncReturns<string> = report([single]);
   assert.equal(complete.status, 0, complete.stderr);

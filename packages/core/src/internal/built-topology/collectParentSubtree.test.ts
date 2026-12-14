@@ -21,6 +21,14 @@ describe("collectParentSubtree", () => {
     ]);
   });
 
+  test("visits a node declared twice once", () => {
+    const nodes = [
+      { id: "nook", parent: "hall" },
+      { id: "nook", parent: "hall" },
+    ];
+    assert.deepEqual(collectParentSubtree(nodes, ["hall"]), ["hall", "nook"]);
+  });
+
   test("terminates cleanly on cyclic parent links", () => {
     const nodes = [
       { id: "a", parent: "b" },

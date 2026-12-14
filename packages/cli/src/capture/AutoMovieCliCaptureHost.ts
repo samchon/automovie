@@ -168,6 +168,9 @@ export namespace AutoMovieCliCaptureHost {
      */
     reuseSkinArchives?: boolean;
 
+    /** Native beauty samples per side, defaulting to two. */
+    supersample?: 1 | 2;
+
     /** Receive capture activity. The observer must return normally. */
     observe?: Observer;
   }

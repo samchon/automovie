@@ -52,6 +52,7 @@ import { supportContactOnFloor } from "./supportContactOnFloor";
  * Parameter braced: Whether both hands brace on a rigid aid frame through the
  * plan, so the fit keeps the preferred posture's roll (`BRACED`).
  * Parameter fixedStation: A contact whose authored point must remain fixed.
+ * Parameter bodyShapes: The floor geometry shared by the keys and intervals.
  * Returns: The solver of one key.
  */
 export function prepareSupportKeySolved(
@@ -61,6 +62,7 @@ export function prepareSupportKeySolved(
   braced: boolean = false,
   fixedStation?: (contact: ISupportContactPlaced) => boolean,
   occurrence?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
+  bodyShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(body),
 ): SupportKeySolve {
   const heels: ReturnType<typeof prepareSupportKeyHeels> =
     prepareSupportKeyHeels(body, miss);
@@ -68,8 +70,6 @@ export function prepareSupportKeySolved(
     ? SUPPORT_KEY_BRACED
     : HUMAN_FIT_VARIABLES_BODY;
   const pairs: ReturnType<typeof HumanFitPairs> = HumanFitPairs(body);
-  const bodyShapes: ReturnType<typeof prepareBodyFloorShapes> =
-    prepareBodyFloorShapes(body);
   const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
     prepareHumanFitVariablesVector(variables);
   const directFloor: ReturnType<typeof prepareDirectFloorSupport> =

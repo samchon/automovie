@@ -30,14 +30,18 @@ export function prepareNameArmTrajectoryPair(
             : "hand";
     // A probe on a digit names the digit's own bone (`rightThumbDistal`).
     const bone: string | undefined = site?.bone;
+    // Held corners ride the hand, but their collider follows the body's
+    // parts and all external obstacles in prepareHumanArmFrame.
     const segment: string =
-      bone !== undefined && DIGIT.test(bone)
-        ? bone
-        : owner === "upper"
-          ? "upper arm"
-          : owner === "lower"
-            ? "forearm"
-            : owner;
+      site !== undefined && site.segment >= c.setups[a]!.body.tangle.parts.length
+        ? "held object"
+        : bone !== undefined && DIGIT.test(bone)
+          ? bone
+          : owner === "upper"
+            ? "upper arm"
+            : owner === "lower"
+              ? "forearm"
+              : owner;
     const target: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       frame.shapes[shape];
     // A collider probe off a digit names the bone it rides too, so the words

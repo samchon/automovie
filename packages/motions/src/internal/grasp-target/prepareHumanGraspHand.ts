@@ -46,13 +46,14 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * Parameter body: The body.
  * Parameter side: The hand.
  * Parameter form: A sphere meets the open palm before the fingers wrap.
+ * A driven rod instead runs through the grip socket at every turn.
  * Returns: The wrist goal, world metres and rest-relative rotation, for a
  * target and a tilt in degrees (0 when absent).
  */
 export function prepareHumanGraspHand(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  form: "flat" | "relaxed" = "relaxed",
+  form: "flat" | "relaxed" | "grip" = "relaxed",
 ): (
   target: IHumanGraspFrame,
   tilt?: number,
@@ -70,15 +71,16 @@ export function prepareHumanGraspHand(
         align({ normal: target.approach, forward: target.axis }),
       ),
     );
-    // The wrist that puts the palm's point on the grasped part's near surface,
-    // half the width back from the grip point along the approach, set back by
-    // what clears every straight finger phalanx from the grasped bar.
+    // The grip socket already includes the offset from skin to axis. A palm
+    // instead bears on the near surface. Both clear the straight phalanges.
     const wrist: IAutoMovieMotionHumanHand.IWrist = {
       point: AutoMovieCoreVector3.subtract(
-        AutoMovieCoreVector3.subtract(
-          target.point,
-          AutoMovieCoreVector3.scale(target.approach, target.width / 2),
-        ),
+        form === "grip"
+          ? target.point
+          : AutoMovieCoreVector3.subtract(
+              target.point,
+              AutoMovieCoreVector3.scale(target.approach, target.width / 2),
+            ),
         AutoMovieCoreQuaternion.rotateVector(rotation, palm),
       ),
       rotation,
@@ -137,7 +139,7 @@ interface IHumanGraspHandPhalanx {
 function humanGraspHandGeometry(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  form: "flat" | "relaxed",
+  form: "flat" | "relaxed" | "grip",
 ): IHumanGraspHandGeometry {
   const grip: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     body,
@@ -147,12 +149,9 @@ function humanGraspHandGeometry(
   )();
   // A wrapped handle bears inside the palm, clear of the heel that
   // supports a flat hand on a plane.
-  const palm: IAutoMovieVector3 = humanHandPrepareOffset(
-    body,
-    side,
-    "palm",
-    form,
-  )().point;
+  const palm: IAutoMovieVector3 = form === "grip"
+    ? grip.point
+    : humanHandPrepareOffset(body, side, "palm", form)().point;
   return {
     palm,
     align: prepareHumanHandAlignment(grip),

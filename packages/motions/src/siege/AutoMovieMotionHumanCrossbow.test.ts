@@ -31,6 +31,9 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanCrossbow } from "./AutoMovieMotionHumanCrossbow";
 
+// Cases only read this prepared body. Each action owns its context and plan.
+const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+
 const SECONDS: number = 1e-6;
 const TARGET_POINT: IAutoMovieVector3 = { x: 0, y: 1.5, z: 12 };
 const DOWNRANGE: IAutoMovieMotionTarget = {
@@ -76,7 +79,7 @@ async function armedShooter<P extends object>(
   params: P,
   withBolt: boolean = false,
 ): Promise<IAutoMovieMotionHumanActionContext<P>> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const crossbow: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "crossbow",
     requireArchetypeFixture(AutoMovieArchetypeStageStockBowProp.create({ id: "crossbow" }, 3)),
@@ -107,7 +110,7 @@ async function armedShooter<P extends object>(
 
 describe("AutoMovieMotionHumanCrossbow", (): void => {
   test("spanStirrup plants the spanning foot on stirrup, drives the string slider and publishes spanned", async (): Promise<void> => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const crossbow: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "crossbow",
       requireArchetypeFixture(AutoMovieArchetypeStageStockBowProp.create({ id: "crossbow" }, 1)),
@@ -172,7 +175,7 @@ describe("AutoMovieMotionHumanCrossbow", (): void => {
   });
 
   test("spanCranequin winds the cranequin crank articulation and refuses out-of-range angles", async (): Promise<void> => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const crossbow: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "crossbow",
       requireArchetypeFixture(AutoMovieArchetypeStageStockBowProp.create({ id: "crossbow" }, 2)),
@@ -204,7 +207,7 @@ describe("AutoMovieMotionHumanCrossbow", (): void => {
   });
 
   test("loadBolt is a row of AutoMovieMotionHumanHandling.putDown mounting bolt nock onto crossbow nock", async (): Promise<void> => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const crossbow: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "crossbow",
       requireArchetypeFixture(AutoMovieArchetypeStageStockBowProp.create({ id: "crossbow" }, 4)),

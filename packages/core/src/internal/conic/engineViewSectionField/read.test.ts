@@ -51,6 +51,19 @@ test("reads the radial 2-jet over station and phase", (): void => {
   }
 });
 
+test("reads a circle growing with the station identically a whole turn either way", (): void => {
+  // Every extent is 8 and moves at 2 per metre, curving at -1.
+  const field = prepare(
+    Array.from({ length: 4 }, (): [number, number, number] => [8, 2, -1]),
+    Array.from({ length: 4 }, (): [number, number, number] => [Math.SQRT2 - 1, 0, 0]),
+  );
+  assert.ok(field.success);
+  for (const phi of [0, -2 * Math.PI, 2 * Math.PI]) {
+    const reading = read(field.value, phi);
+    assert.ok(reading.success && reading.value[0] === 8 && reading.value[1] === 2 && reading.value[3] === -1, `phase ${phi}`);
+  }
+});
+
 test("refuses a preparation whose numeric copy differs from its source", (): void => {
   const field = prepared();
   const quarters = field.geometry.quarters.map((arc) => ({ ...arc }));

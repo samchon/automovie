@@ -14,7 +14,8 @@ export namespace AutoMovieCliCommand {
    * once each. A name must be nonblank and cannot start with `-`.
    *
    * The scaffold validates the chosen name during execution. Production
-   * commands receive the remaining tokens in order.
+   * commands receive the remaining tokens in order. `check --preflight`
+   * routes to `doctor`, which loads subjects in Node.
    *
    * @param args Command tokens without the executable and script.
    * @returns A request discriminated by its command.

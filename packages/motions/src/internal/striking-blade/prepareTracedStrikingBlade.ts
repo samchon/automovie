@@ -21,6 +21,7 @@ export function prepareTracedStrikingBlade(
   context: IAutoMovieMotionHumanActionContext,
   stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
   travel: number,
+  soloArc: boolean = false,
 ): ReturnType<StrikingBladePlan> {
   // Recover two-handed strokes along their on-guard line just like one-handed
   // strokes so chained polearm/longsword actions stay on guard rather than
@@ -49,11 +50,27 @@ export function prepareTracedStrikingBlade(
       ),
       reach,
     );
+  // The solo gesture has three authored poses and returns to its chamber.
+  // Preserve the exact goal at each cue. Between them, transport the
+  // joints rather than imposing a synthetic world-space wrist rotation
+  // that can flip the forearm between twist limits. Every interval keeps
+  // the same clearance, speed and joint admission. Targeted and stopped
+  // paths keep their continuous trace.
+  const passage: number = soloArc ? clock.time("stroke") : ready;
+  const finish: number = soloArc ? clock.time("strokeEnd") : end;
+  const keyed: boolean = soloArc && passage > ready && finish > passage && end > finish;
   const value: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     side: tool.side,
     plan: goals,
-    span: { start: 0, ready, relax: end, end },
+    span: { start: 0, ready, relax: keyed ? ready : end, end: keyed ? ready : end },
+    ...(keyed ? {
+      transports: [
+        { start: ready, ready: passage, relax: passage, end: passage },
+        { start: passage, ready: finish, relax: finish, end: finish },
+        { start: finish, ready: end, relax: end, end },
+      ],
+    } : {}),
     pace: (): number => fastest,
   });
   return { ...prepared, value };

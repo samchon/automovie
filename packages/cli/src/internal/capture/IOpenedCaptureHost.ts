@@ -8,6 +8,7 @@ export interface IOpenedCaptureHost {
   backend: string;
   root: string;
   timeout: number;
+  supersample?: 1 | 2;
   browser: IAutoMovieCliChromium.IBrowser;
   page: AutoMovieCliPage.IServeDrawPageHandle;
   observe: AutoMovieCliCaptureHost.Observer | undefined;

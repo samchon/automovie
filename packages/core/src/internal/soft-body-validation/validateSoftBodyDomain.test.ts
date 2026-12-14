@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieIndexedSoftCloth } from "@automovie/interface";
 
+import { sewnSoftPanel } from "../test/engine/sewnSoftPanel";
+import { softPanel } from "../test/engine/softPanel";
 import { validateSoftBodyDomain } from "./validateSoftBodyDomain";
 
 /** One right triangle with legs of `leg` metres, stepped at 0.5 s. */
@@ -59,6 +61,25 @@ test("measures the travel from the cloth's own shortest rest edge", () => {
       },
     ],
   });
+});
+
+test("reports a negative aerodynamic coefficient and an inadmissible shear under the input root", () => {
+  const malformed = validateSoftBodyDomain({
+    domain: {
+      ...softPanel({ columns: 2, rows: 2, origin: { x: 0, y: 2, z: 0 }, spacing: { u: 1, v: 1 } }),
+      aerodynamics: { wind: { mean: { x: 0, y: 0, z: -2 }, shear: { height: 0, exponent: 1 } }, drag: -1, lift: 0, twoSided: false },
+    },
+  });
+  assert.ok(!malformed.success);
+  const paths: string[] = malformed.errors.map(({ path }): string => path);
+  assert.ok(paths.includes("$input.aerodynamics.drag"));
+  assert.ok(paths.includes("$input.aerodynamics.wind.shear.height"));
+});
+
+test("admits a three-rim stitched panel and refuses it with a duplicate directed face", () => {
+  const domain: IAutoMovieIndexedSoftCloth = sewnSoftPanel();
+  assert.ok(validateSoftBodyDomain({ domain }).success);
+  assert.ok(!validateSoftBodyDomain({ domain: { ...domain, indices: [...domain.indices, ...domain.indices.slice(0, 3)] } }).success);
 });
 
 test("reports a triangle naming a missing particle at its indices", () => {

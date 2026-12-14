@@ -12,6 +12,18 @@ describe("solveHalfPlaneProgram", () => {
     assert.deepEqual(solveHalfPlaneProgram([up], 5, { x: 2, y: 0.5 }), { point: { x: 1, y: 0.5 }, feasible: true });
   });
 
+  test("keeps an interior preference and projects an exterior one onto the disc", () => {
+    for (const [preferred, expected] of [
+      [{ x: 0.25, y: 0.5 }, { x: 0.25, y: 0.5 }],
+      // (3, 4) has length 5, so the unit disc holds it at (0.6, 0.8).
+      [{ x: 3, y: 4 }, { x: 0.6, y: 0.8 }],
+    ] as const) {
+      const result = solveHalfPlaneProgram([], 1, preferred);
+      assert.ok(result.feasible);
+      assert.ok(Math.abs(result.point.x - expected.x) <= 1e-12 && Math.abs(result.point.y - expected.y) <= 1e-12);
+    }
+  });
+
   test("relaxes infeasible half-planes and says so", () => {
     const found = solveHalfPlaneProgram(
       [{ point: { x: -1, y: 0 }, direction: { x: 0, y: 1 } }, { point: { x: 1, y: 0 }, direction: { x: 0, y: -1 } }],

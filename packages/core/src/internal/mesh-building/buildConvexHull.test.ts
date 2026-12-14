@@ -22,6 +22,21 @@ describe("buildConvexHull", (): void => {
     const mesh: IAutoMovieMesh = buildConvexHull(points);
     assert.ok(Math.abs(signedVolume(mesh.positions, mesh.indices!) - 1) < 1e-12, `volume ${signedVolume(mesh.positions, mesh.indices!)}`);
     assert.ok(!mesh.positions.some((value: number): boolean => value === 0.5), "interior point dropped");
+    // Watertight: faces may carry their own vertex copies, so weld corners by
+    // position; then every undirected edge borders exactly two triangles, once
+    // in each direction.
+    const corner = (index: number): string => mesh.positions.slice(3 * index, 3 * index + 3).join(",");
+    const directed: Map<string, number> = new Map();
+    for (let t: number = 0; t < mesh.indices!.length; t += 3)
+      for (let k: number = 0; k < 3; ++k) {
+        const key: string = `${corner(mesh.indices![t + k]!)}>${corner(mesh.indices![t + ((k + 1) % 3)]!)}`;
+        directed.set(key, (directed.get(key) ?? 0) + 1);
+      }
+    for (const [key, count] of directed) {
+      const [from, to] = key.split(">");
+      assert.equal(count, 1, `edge ${key} once`);
+      assert.equal(directed.get(`${to}>${from}`), 1, `edge ${key} reversed once`);
+    }
   });
 
   test("refuses points spanning no volume", (): void => {

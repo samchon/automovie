@@ -38,6 +38,23 @@ function axe() {
   return builder.build(D.mass);
 }
 
+test("locates the animation marks on the displayed face and shaft", (): void => {
+  const model: ReturnType<typeof axe> = axe();
+  const z: ReturnType<typeof archetypeExtent> = archetypeExtent(model, "z", ["head"]);
+  const y: ReturnType<typeof archetypeExtent> = archetypeExtent(model, "y", ["head"]);
+  for (const id of ["edge", "strike"] as const) {
+    const mark: IAutoMovieAffordance = model.affordance(id);
+    near(mark.frame.translation, { x: 0, y: (y.low + y.high) / 2, z: z.high });
+    assert.equal(mark.direction, "normal");
+  }
+  const grip: IAutoMovieAffordance = model.affordance("grip");
+  const shaft: ReturnType<typeof archetypeExtent> = archetypeExtent(model, "y", ["shaft"]);
+  assert.equal(grip.kind, "handle");
+  assert.ok(grip.frame.translation.y > shaft.low && grip.frame.translation.y < shaft.high);
+  assert.equal(model.affordance("point").direction, "along");
+  close(model.affordance("point").frame.translation.y, y.low, "point");
+});
+
 test("sizes the hickory handle from its weight and runs it from the edge's top to the drawn length", (): void => {
   const model = axe();
   close(archetypeExtent(model, "x", ["shaft"]).size, 2 * RADIUS, "handle diameter");

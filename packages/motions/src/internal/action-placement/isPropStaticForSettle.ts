@@ -6,6 +6,7 @@ import type {
 import type { IPropRead } from "../human-performance-aim/prepare-human-context/IPropRead";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IPropSettleBaseline } from "./IPropSettleBaseline";
+import { classifyPropInteraction } from "./classifyPropInteraction";
 import { findHumanProp } from "./index";
 
 /**
@@ -44,7 +45,7 @@ export function isPropStaticForSettle(
         findHumanProp(self, read.subject);
       if (
         propState === undefined ||
-        (propState.driven !== undefined && propState.driven.spans().length !== 0) ||
+        propState.driven?.at(maxTime) !== undefined ||
         propState.flying !== undefined ||
         propState.tethered.length !== 0 ||
         propState.sharedCarry.length !== baseline.sharedCarryCounts[i] ||
@@ -60,7 +61,7 @@ export function isPropStaticForSettle(
         for (const list of [person.segments, person.overlays]) {
           for (const segment of list) {
             if (segment === exclude) continue;
-            if (!segmentInteracts(segment, entry.subject, entry.maxFrameTime, entry.maxStateTime))
+            if (classifyPropInteraction(segment, entry) === "none")
               continue;
             const prior = expected[seen++];
             if (
@@ -166,44 +167,8 @@ function hasPropInteraction(
   read: IPropRead,
 ): boolean {
   for (const segment of segments) {
-    if (segmentInteracts(segment, read.subject, read.maxFrameTime, read.maxStateTime))
+    if (classifyPropInteraction(segment, read) !== "none")
       return true;
-  }
-  return false;
-}
-
-function segmentInteracts(
-  segment: IAutoMovieMotionHumanSegment,
-  subject: string,
-  maxFrame: number,
-  maxState: number,
-): boolean {
-  const { offset, motion } = segment;
-  for (const launch of motion.launches)
-    if (launch.prop === subject) return true;
-  for (const track of motion.tracks)
-    if (track.type === "prop" && track.prop === subject) return true;
-  for (const drive of motion.drives) if (drive.prop === subject) return true;
-  for (const contact of motion.contacts) {
-    if (
-      contact.kind !== "grip" ||
-      contact.support.kind !== "prop" ||
-      contact.support.subject !== subject
-    )
-      continue;
-    const closeTime: number = offset + contact.start;
-    if (closeTime < maxFrame || closeTime <= maxState) return true;
-  }
-  for (const hold of motion.holds) {
-    if (hold.prop !== subject) continue;
-    const closeTime: number = offset + hold.start;
-    if (closeTime < maxFrame || closeTime <= maxState) return true;
-  }
-  for (const mount of motion.mounts) {
-    if (mount.prop === subject || mount.onto === subject) return true;
-  }
-  for (const wear of motion.wears) {
-    if (wear.prop === subject) return true;
   }
   return false;
 }

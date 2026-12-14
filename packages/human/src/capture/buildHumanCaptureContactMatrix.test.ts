@@ -20,10 +20,7 @@ import {
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { prepareHumanSkin } from "../internal/skin-rig/prepareHumanSkin";
-import { createHumanSkinTubeFace } from "../internal/test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../internal/test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSkinTubeMesh";
+import { prepareHumanSkinTube } from "../internal/test/skin-rig/prepareHumanSkinTube";
 import { buildHumanCaptureContactMatrix } from "./buildHumanCaptureContactMatrix";
 import { humanCaptureSeatedKnees } from "./humanCaptureSeatedKnees";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
@@ -36,11 +33,7 @@ interface IContactView {
 }
 
 function createContactView(): IContactView {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    { ...createHumanSkinTubeFace(), contact: false },
-  );
+  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(false).skin;
   const template: IAutoMovieRenderPreparedModel =
     AutoMovieRenderPreparedModel.prepare(prepared.model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate(

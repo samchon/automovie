@@ -5,6 +5,15 @@ import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 import { createNaturalSpline } from "./createNaturalSpline";
 
 describe("createNaturalSpline", () => {
+  test("solves the uneven four-knot curvatures by hand", () => {
+    // Knots 0, 1, 3, 4 with values 0, 2, 1, 3: the two interior continuity
+    // equations 6 M1 + 2 M2 = -15 and 2 M1 + 6 M2 = 15 give -3.75 and 3.75.
+    const spline: IAutoMovieNaturalCubicSpline = createNaturalSpline([0, 1, 3, 4], [0, 2, 1, 3]);
+    [0, -3.75, 3.75, 0].forEach((m: number, i: number): void =>
+      assert.ok(Math.abs(spline.curvatures[i]! - m) <= 1e-12, `M${i} ${spline.curvatures[i]}`),
+    );
+  });
+
   test("solves the even three-knot curvatures by hand", () => {
     // 4 M1 = 6 ((1 - 0) / 1 - (0 - 1) / 1) = 12, so M1 = 3.
     const spline: IAutoMovieNaturalCubicSpline = createNaturalSpline(

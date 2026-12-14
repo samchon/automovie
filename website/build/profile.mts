@@ -1,6 +1,7 @@
-import { build, type BuildResult } from "esbuild";
+import { build, type BuildOptions, type BuildResult } from "esbuild";
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Worker } from "node:worker_threads";
 
@@ -39,31 +40,31 @@ function receive<T extends object>(worker: Worker, deadlineMs: number, enter?: (
   });
 }
 
-/** Emit one JSON line per selected case, even when a previous take blocked. */
-async function main(): Promise<void> {
-  const { values } = parseArgs({
-    options: {
-      list: { type: "boolean" },
-      case: { type: "string", multiple: true },
-      shard: { type: "string", default: "0" },
-      shards: { type: "string", default: "1" },
-      "timeout-ms": { type: "string", default: "120000" },
-    },
-  });
-  const shard: number = Number(values.shard);
-  const shards: number = Number(values.shards);
-  const timeout: number = Number(values["timeout-ms"]);
-  assert(Number.isInteger(shard) && Number.isInteger(shards) && shard >= 0 && shard < shards);
-  assert(Number.isInteger(timeout) && timeout > 0 && timeout <= 2147483647);
+/** Bundle a worker entry that serves profile jobs into one evaluable script. */
+export async function bundleProfileWorker(entry: Pick<BuildOptions, "entryPoints" | "stdin">): Promise<string> {
   const result: BuildResult = await build({
-    entryPoints: [join(dirname(process.argv[1]!), "profileWorker.ts")],
+    ...entry,
     bundle: true,
     write: false,
     format: "cjs",
     platform: "node",
     target: "node22",
   });
-  const source: string = result.outputFiles![0]!.text;
+  return result.outputFiles![0]!.text;
+}
+
+/** Selection of a profile run. */
+export interface IProfileRunOptions {
+  list?: boolean;
+  case?: string[];
+  shard: number;
+  shards: number;
+  timeoutMs: number;
+}
+
+/** Print one JSON line per selected case, even when a previous take blocked. */
+export async function runProfile(source: string, values: IProfileRunOptions, print: (line: string) => void): Promise<void> {
+  const { shard, shards, timeoutMs: timeout } = values;
   let worker: Worker | undefined;
   async function start(): Promise<IProfileCase[]> {
     worker = new Worker(source, { eval: true });
@@ -75,7 +76,7 @@ async function main(): Promise<void> {
     assert(ids.size > 0 && ids.size === inventory.length, "Empty or duplicate motion inventory");
     for (const id of values.case ?? []) assert(ids.has(id), "Unknown case " + id);
     if (values.list) {
-      console.log(JSON.stringify(inventory));
+      print(JSON.stringify(inventory));
       return;
     }
     for (const [index, item] of inventory.entries()) {
@@ -117,14 +118,36 @@ async function main(): Promise<void> {
         ...item,
         ...outcome,
       };
-      console.log(JSON.stringify(row));
+      print(JSON.stringify(row));
     }
   } finally {
     await worker?.terminate();
   }
 }
 
-main().catch((error: unknown): void => {
-  console.error(String(error));
-  process.exitCode = 1;
-});
+async function main(): Promise<void> {
+  const { values } = parseArgs({
+    options: {
+      list: { type: "boolean" },
+      case: { type: "string", multiple: true },
+      shard: { type: "string", default: "0" },
+      shards: { type: "string", default: "1" },
+      "timeout-ms": { type: "string", default: "120000" },
+    },
+  });
+  const shard: number = Number(values.shard);
+  const shards: number = Number(values.shards);
+  const timeoutMs: number = Number(values["timeout-ms"]);
+  assert(Number.isInteger(shard) && Number.isInteger(shards) && shard >= 0 && shard < shards);
+  assert(Number.isInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= 2147483647);
+  const source: string = await bundleProfileWorker({
+    entryPoints: [join(dirname(fileURLToPath(import.meta.url)), "profileWorker.ts")],
+  });
+  await runProfile(source, { list: values.list, case: values.case, shard, shards, timeoutMs }, console.log);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  main().catch((error: unknown): void => {
+    console.error(String(error));
+    process.exitCode = 1;
+  });

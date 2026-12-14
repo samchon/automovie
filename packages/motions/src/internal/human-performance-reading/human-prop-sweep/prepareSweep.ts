@@ -1,6 +1,7 @@
 import {
   AutoMovieCoreAir,
   AutoMovieCorePhysicalProjectile,
+  AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
@@ -159,6 +160,8 @@ export function prepareSweep(
     );
   const tip: IAutoMovieVector3 | undefined =
     radius === undefined ? prop.points["tip"]?.point : undefined;
+  // Every orientation of the tail fits in this sphere about the leading end.
+  const envelope: number = tip === undefined ? radius ?? 0 : AutoMovieCoreVector3.length(tip);
   const thinnest: ReturnType<typeof prepareThinnest> =
     prepareThinnest(self, launcher);
   return (
@@ -171,10 +174,7 @@ export function prepareSweep(
     const span: IHumanPropSweepSpan = {
       zero,
       horizon,
-      clear:
-        radius === undefined
-          ? undefined
-          : prepareHumanProjectileWindow(projectile, horizon, radius),
+      clear: prepareHumanProjectileWindow(projectile, horizon, envelope),
     };
     const met: readonly IHumanPropSweepMet[] = [
       ground,

@@ -14,9 +14,11 @@ describe("srgbHexToLinearColor", (): void => {
     assert.ok(Math.abs(decoded.b - 1) <= 1e-15);
   });
 
-  test("refuses malformed, shorthand, or alpha-carrying hex strings", (): void => {
+  test("refuses malformed, shorthand, alpha-carrying, non-hexadecimal or empty strings", (): void => {
     assert.throws((): unknown => srgbHexToLinearColor("808080"), /six-digit #RRGGBB/);
     assert.throws((): unknown => srgbHexToLinearColor("#fff"), /six-digit #RRGGBB/);
     assert.throws((): unknown => srgbHexToLinearColor("#808080ff"), /six-digit #RRGGBB/);
+    assert.throws((): unknown => srgbHexToLinearColor("#gg0000"), /six-digit #RRGGBB/);
+    assert.throws((): unknown => srgbHexToLinearColor(""), /six-digit #RRGGBB/);
   });
 });

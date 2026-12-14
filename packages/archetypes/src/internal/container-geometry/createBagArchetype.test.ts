@@ -3,6 +3,7 @@ import type { IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createBagArchetype } from "./createBagArchetype";
@@ -18,9 +19,9 @@ const LONGCHAMP: string = "Longchamp Le Pliage M";
 const TNF: string = "The North Face Base Camp Duffel M";
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
-function bag(kind: Kind, seed: number): Bag {
-  return requireArchetypeFixture(createBagArchetype({ kind }, seed));
-}
+const bag: (kind: Kind, seed: number) => Bag = archetypeDrawOnce(
+  (kind: Kind, seed: number): Bag => requireArchetypeFixture(createBagArchetype({ kind }, seed)),
+);
 
 /** The body part's size along one axis. */
 function body(kind: Kind, axis: "x" | "y" | "z"): (seed: number) => number {

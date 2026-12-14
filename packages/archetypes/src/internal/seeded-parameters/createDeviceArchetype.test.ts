@@ -36,8 +36,9 @@ describe("createDeviceArchetype", (): void => {
   });
 
   test("draws a tablet and a radio inside their data sheets' size and weight", (): void => {
+    type Samples = Readonly<Record<Kind, ReturnType<typeof device>>>;
     assert.deepEqual(
-      archetypeBandSweep(
+      archetypeBandSweep.measure(
         (
           [
             ["tablet", IPAD, [0.2486, 0.2486], [0.1795, 0.1795], [0.007, 0.007], [0.477, 0.481]],
@@ -46,11 +47,11 @@ describe("createDeviceArchetype", (): void => {
         ).flatMap(([kind, source, height, width, thickness, mass]) =>
           (
             [
-              ["height", height, (s: number) => archetypeExtent(device(kind, s), "y").size],
-              ["width", width, (s: number) => archetypeExtent(device(kind, s), "x").size],
-              ["thickness", thickness, (s: number) => archetypeExtent(device(kind, s), "z").size],
-              ["mass", mass, (s: number) => device(kind, s).body.mass],
-            ] satisfies [string, [number, number], (s: number) => number][]
+              ["height", height, (samples: Samples): number => archetypeExtent(samples[kind], "y").size],
+              ["width", width, (samples: Samples): number => archetypeExtent(samples[kind], "x").size],
+              ["thickness", thickness, (samples: Samples): number => archetypeExtent(samples[kind], "z").size],
+              ["mass", mass, (samples: Samples): number => samples[kind].body.mass],
+            ] satisfies [string, [number, number], (samples: Samples) => number][]
           ).map(([name, [minimum, maximum], measure]) => ({
             name: `${kind} ${name}`,
             minimum,
@@ -59,6 +60,10 @@ describe("createDeviceArchetype", (): void => {
             measure,
           })),
         ),
+        (seed: number): Samples => ({
+          tablet: device("tablet", seed),
+          walkieTalkie: device("walkieTalkie", seed),
+        }),
       ),
       [],
     );

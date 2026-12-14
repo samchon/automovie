@@ -17,10 +17,7 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { prepareHumanSkin } from "../skin-rig/prepareHumanSkin";
-import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 
 /**
@@ -203,11 +200,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
  * @evidence contracts/development/testing.md#independent-expectations MPFB2’s significant shift minimum of 0.0001 decimetres gives a ten-micrometre storage threshold in the skin’s metre frame.
  */
 test("baked contact excludes sub-threshold rest offsets from sparse supports", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    createHumanSkinTubeFace(),
-  );
+  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
   const contacts: IAutoMovieMeshMorphTarget[] = (
     prepared.bodyMesh.targets ?? []
   ).filter((target: IAutoMovieMeshMorphTarget): boolean =>
@@ -358,11 +351,7 @@ test("head contact field does not let a recurved jaw child cull the face and for
 });
 
 test("multi-DOF hip and head-neck contacts resolve per pose instead of baking 1D flexion morphs", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    createHumanSkinTubeFace(),
-  );
+  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
   const targetNames: string[] = (prepared.bodyMesh.targets ?? []).map(
     (t: IAutoMovieMeshMorphTarget): string => t.name,
   );

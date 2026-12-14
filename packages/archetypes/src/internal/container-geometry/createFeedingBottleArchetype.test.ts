@@ -20,11 +20,12 @@ function close(actual: number, expected: number, label: string): void {
 }
 
 test("draws the bottle's height and weight inside their bands", (): void => {
+  type Sample = NonNullable<ReturnType<typeof createFeedingBottleArchetype>["value"]>;
   assert.deepEqual(
-    archetypeBandSweep([
-      { name: "height", ...FEEDING_BOTTLE_BANDS.height, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createFeedingBottleArchetype({}, s)), "y").high },
-      { name: "mass", ...FEEDING_BOTTLE_BANDS.mass, measure: (s: number): number => requireArchetypeFixture(createFeedingBottleArchetype({}, s)).body.mass },
-    ]),
+    archetypeBandSweep.measure([
+      { name: "height", ...FEEDING_BOTTLE_BANDS.height, measure: (sample: Sample): number => archetypeExtent(sample, "y").high },
+      { name: "mass", ...FEEDING_BOTTLE_BANDS.mass, measure: (sample: Sample): number => sample.body.mass },
+    ], (seed: number): Sample => requireArchetypeFixture(createFeedingBottleArchetype({}, seed))),
     [],
   );
 });

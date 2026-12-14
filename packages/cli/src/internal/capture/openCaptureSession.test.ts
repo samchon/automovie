@@ -10,6 +10,21 @@ type Page = Awaited<ReturnType<IAutoMovieCliChromium.IBrowser["newPage"]>>;
 type OpenProps = AutoMovieRenderDrawSession.IOpenProps;
 
 describe("openCaptureSession", () => {
+  test("exposes progress before mounting and forwards native beauty sampling", async (): Promise<void> => {
+    const events: string[] = [];
+    const fixture: IFixture = createFixture(async (props: OpenProps): Promise<never> => {
+      events.push("open");
+      assert.equal(props.props.supersample, 1);
+      throw new Error("finished");
+    });
+    fixture.page.exposeFunction = async (name: string): Promise<void> => { events.push(name); };
+    await assert.rejects(
+      openCaptureSession({ ...fixture.host, supersample: 1 }, { subject: null, props: null }),
+      /finished/u,
+    );
+    assert.deepEqual(events, ["__automovieMotionProgress", "open"]);
+  });
+
   test("opens the subject on a new page with the host's address, backend and budget", async () => {
     const fixture: IFixture = createFixture(async (): Promise<never> => {
       throw new Error("refused");

@@ -1,4 +1,3 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -125,12 +124,10 @@ export function prepareTrajectory(
             ...target,
             limits: [
               ...(target.limits ?? []),
-              // The tool face stays on its work within how far a held contact
-              // site may lie from it on film
-              // (`AutoMovieCoreFilmTolerance.SITE`, 5 mm).
+              // Use the same bound at the knots as the continuous face check.
               {
                 contact: target.contact,
-                bound: AutoMovieCoreFilmTolerance.SITE,
+                bound: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
               },
             ],
           };

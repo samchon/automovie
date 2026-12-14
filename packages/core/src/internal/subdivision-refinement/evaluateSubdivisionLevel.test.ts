@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IAutoMovieSubdivisionCage } from "@automovie/interface";
 import { admitSubdivisionCage } from "./admitSubdivisionCage";
 import { evaluateSubdivisionLevel } from "./evaluateSubdivisionLevel";
+import { refineSubdivisionLevel } from "./refineSubdivisionLevel";
+import { subdivideSurface } from "./subdivideSurface";
 
 // Cube cage [-1, 1]^3: vertex i sits at (x, y, z) from bits 0, 1 and 2 of i; quads wind outward.
 const CUBE_POSITIONS: number[] = Array.from({ length: 24 }, (_: unknown, at: number): number => 2 * ((Math.floor(at / 3) >> at % 3) & 1) - 1);
@@ -28,7 +31,25 @@ describe("evaluateSubdivisionLevel", () => {
     ]);
   });
 
-  test("refuses a level with a non-quad face", () => {
-    assert.throws(() => evaluateSubdivisionLevel(admitSubdivisionCage({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], faces: [[0, 1, 2]] })), /quad generating level/);
+  test("reads an all-quad level's storage in place and gives a flat square the +z normal", () => {
+    const level = admitSubdivisionCage({ positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], faces: [[0, 1, 2, 3]] });
+    const surface = evaluateSubdivisionLevel(level);
+    assert.equal(surface.faces, level.topology.faceVertices);
+    assert.equal(surface.positions, level.positions);
+    assert.deepEqual([surface.normalFaces.length, surface.limitPositions.length], [4, 12]);
+    near(surface.normals, [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 1e-12);
+  });
+
+  test("refuses a triangle or pentagon until one refinement splits it into a quad per corner", () => {
+    for (const cage of [
+      { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], faces: [[0, 1, 2]] },
+      { positions: [0, 0, 0, 2, 0, 0, 3, 1, 0, 1, 2, 0, 0, 1, 0], faces: [[0, 1, 2, 3, 4]] },
+    ] satisfies IAutoMovieSubdivisionCage[]) {
+      const level = admitSubdivisionCage(cage);
+      assert.throws(() => evaluateSubdivisionLevel(level), /quad generating level/);
+      const refined = evaluateSubdivisionLevel(refineSubdivisionLevel(level));
+      assert.deepEqual([refined.faces.length, refined.normalFaces.length], [4 * cage.faces[0]!.length, 4 * cage.faces[0]!.length]);
+      assert.deepEqual(subdivideSurface({ cage, levels: 1 }).faces, refined.faces);
+    }
   });
 });

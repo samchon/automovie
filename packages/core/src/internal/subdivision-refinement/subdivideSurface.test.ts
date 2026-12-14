@@ -16,6 +16,19 @@ describe("subdivideSurface", () => {
     near(surface.limitPositions.slice(0, 3), [-0.5, -0.5, -0.5]);
   });
 
+  test("reaches the deepest level and refines a strip at any crease sharpness", () => {
+    assert.equal(subdivideSurface({ cage: { positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], faces: [[0, 1, 2, 3]] }, levels: 6 }).faces.length, 4 ** 7);
+    // Two unit quads sharing edge 1-4: 2 faces x 4^2 quads x 4 corners.
+    const strip = { positions: [0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 1, 0, 1, 1, 0, 2, 1, 0], faces: [[0, 1, 4, 3], [1, 2, 5, 4]] };
+    for (const sharpness of [0, 2.5, 10])
+      assert.equal(subdivideSurface({ cage: { ...strip, creases: [{ from: 1, to: 4, sharpness }] }, levels: 2 }).faces.length, 128);
+  });
+
+  test("refuses a back-to-back square whose limit normal vanishes", () => {
+    const cage = { positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], faces: [[0, 1, 2, 3], [3, 2, 1, 0]] };
+    assert.throws(() => subdivideSurface({ cage, levels: 1 }), /limit normal at vertex/);
+  });
+
   test("refuses levels outside 1 to 6 and arithmetic that overflows", () => {
     const cage = { positions: CUBE_POSITIONS, faces: CUBE_FACES };
     assert.throws(() => subdivideSurface({ cage, levels: 0 }), /from 1 to 6/);

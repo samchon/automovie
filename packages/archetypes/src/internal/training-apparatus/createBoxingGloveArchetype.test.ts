@@ -16,11 +16,12 @@ function near(actual: number, expected: number, label: string): void {
 
 describe("createBoxingGloveArchetype", (): void => {
   test("draws the fist's height and the cuff across the IBA's bands at the rule's 20 cm length", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createBoxingGloveArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
-        { name: "glove height", minimum: IBA.height[0], maximum: IBA.height[1], source: "IBA Appendix 11", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createBoxingGloveArchetype({}, s)), "y", ["fist"]).size },
-        { name: "cuff", minimum: IBA.cuff[0], maximum: IBA.cuff[1], source: "IBA Appendix 11", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createBoxingGloveArchetype({}, s)), "z", ["cuff"]).size },
-      ]),
+      archetypeBandSweep.measure([
+        { name: "glove height", minimum: IBA.height[0], maximum: IBA.height[1], source: "IBA Appendix 11", measure: (sample: Sample): number => archetypeExtent(sample, "y", ["fist"]).size },
+        { name: "cuff", minimum: IBA.cuff[0], maximum: IBA.cuff[1], source: "IBA Appendix 11", measure: (sample: Sample): number => archetypeExtent(sample, "z", ["cuff"]).size },
+      ], (seed: number): Sample => requireArchetypeFixture(createBoxingGloveArchetype({}, seed))),
       [],
     );
     near(archetypeExtent(requireArchetypeFixture(createBoxingGloveArchetype({}, 3)), "z", ["fist"]).size, IBA.length, "fist length");

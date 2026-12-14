@@ -24,20 +24,27 @@ describe("createMobilityAidArchetype", (): void => {
     const cane = (seed: number): Aid => requireArchetypeFixture(AutoMovieArchetypeMobilityAid.create({ kind: "cane" }, seed));
     const walker = (seed: number, model?: "adult" | "junior"): Aid => requireArchetypeFixture(AutoMovieArchetypeMobilityAid.create({ kind: "walker", ...(model === undefined ? {} : { model }) }, seed));
     const stand = (seed: number): Aid => requireArchetypeFixture(AutoMovieArchetypeMobilityAid.create({ kind: "infusionStand" }, seed));
+    type Samples = Readonly<Record<"cane" | "adult" | "junior" | "walker" | "stand", Aid>>;
     assert.deepEqual(
-      archetypeBandSweep([
-        { name: "cane handle height", minimum: 30 * INCH, maximum: 39 * INCH, source: DRIVE, measure: (seed) => archetypeExtent(cane(seed), "y").high },
-        { name: "cane shaft", minimum: 0.75 * INCH, maximum: 0.75 * INCH, source: DRIVE, measure: (seed) => archetypeExtent(cane(seed), "x", ["shaft"]).size },
-        { name: "adult walker height", minimum: 32 * INCH, maximum: 39 * INCH, source: DRIVE, measure: (seed) => archetypeExtent(walker(seed, "adult"), "y").high },
-        { name: "junior walker height", minimum: 25 * INCH, maximum: 32.25 * INCH, source: DRIVE, measure: (seed) => archetypeExtent(walker(seed, "junior"), "y").high },
-        { name: "walker width", minimum: 24 * INCH, maximum: 24 * INCH, source: DRIVE, measure: (seed) => archetypeExtent(walker(seed), "x").size },
-        { name: "walker mass", minimum: 7 * POUND, maximum: 7.5 * POUND, source: DRIVE, measure: (seed) => walker(seed).body.mass },
-        { name: "stand height", minimum: 1.43, maximum: 2.26, source: PROVITA, measure: (seed) => archetypeExtent(stand(seed), "y").high },
+      archetypeBandSweep.measure([
+        { name: "cane handle height", minimum: 30 * INCH, maximum: 39 * INCH, source: DRIVE, measure: (samples: Samples): number => archetypeExtent(samples.cane, "y").high },
+        { name: "cane shaft", minimum: 0.75 * INCH, maximum: 0.75 * INCH, source: DRIVE, measure: (samples: Samples): number => archetypeExtent(samples.cane, "x", ["shaft"]).size },
+        { name: "adult walker height", minimum: 32 * INCH, maximum: 39 * INCH, source: DRIVE, measure: (samples: Samples): number => archetypeExtent(samples.adult, "y").high },
+        { name: "junior walker height", minimum: 25 * INCH, maximum: 32.25 * INCH, source: DRIVE, measure: (samples: Samples): number => archetypeExtent(samples.junior, "y").high },
+        { name: "walker width", minimum: 24 * INCH, maximum: 24 * INCH, source: DRIVE, measure: (samples: Samples): number => archetypeExtent(samples.walker, "x").size },
+        { name: "walker mass", minimum: 7 * POUND, maximum: 7.5 * POUND, source: DRIVE, measure: (samples: Samples): number => samples.walker.body.mass },
+        { name: "stand height", minimum: 1.43, maximum: 2.26, source: PROVITA, measure: (samples: Samples): number => archetypeExtent(samples.stand, "y").high },
         // The base's diameter is twice a castor's outer reach from the tube's axis; the first leg points along +Z.
-        { name: "stand base", minimum: 0.63, maximum: 0.63, source: PROVITA, measure: (seed) => 2 * archetypeExtent(stand(seed), "z", ["castor0"]).high },
-        { name: "stand tube", minimum: 0.0337, maximum: 0.0337, source: PROVITA, measure: (seed) => stand(seed).affordance("grip").aperture! },
-        { name: "stand mass", minimum: 12, maximum: 12, source: PROVITA, measure: (seed) => stand(seed).body.mass },
-      ]),
+        { name: "stand base", minimum: 0.63, maximum: 0.63, source: PROVITA, measure: (samples: Samples): number => 2 * archetypeExtent(samples.stand, "z", ["castor0"]).high },
+        { name: "stand tube", minimum: 0.0337, maximum: 0.0337, source: PROVITA, measure: (samples: Samples): number => samples.stand.affordance("grip").aperture! },
+        { name: "stand mass", minimum: 12, maximum: 12, source: PROVITA, measure: (samples: Samples): number => samples.stand.body.mass },
+      ], (seed: number): Samples => ({
+        cane: cane(seed),
+        walker: walker(seed),
+        adult: walker(seed, "adult"),
+        junior: walker(seed, "junior"),
+        stand: stand(seed),
+      })),
       [],
     );
   });

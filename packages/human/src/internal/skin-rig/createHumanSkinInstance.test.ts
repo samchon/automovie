@@ -13,20 +13,19 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import type { IHumanSelfContact } from "../self-contact/IHumanSelfContact";
+import { prepareHumanSelfContact } from "../self-contact/prepareHumanSelfContact";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The test distinguishes per-part reads from the first request for the posed body in each revision.
- * @evidence contracts/development/testing.md#behavioral-verification Count body projection requests across independent readers of two pose revisions.
- * @evidence contracts/development/testing.md#independent-expectations The lower teeth ride the jaw. Neither they nor the joint and weight readers consume the projected body. Only the first body read in each revision needs a solve.
- */
-test("reading a mouth part does not project the whole body", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+let jawSkin: IAutoMovieHumanPreparedSkin | undefined;
+function prepareJawSkin(): IAutoMovieHumanPreparedSkin {
+  return jawSkin ??= prepareHumanSkin(
     createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
       ...createHumanSkinTubeFace(),
       mouthPieces: [{
@@ -35,6 +34,57 @@ test("reading a mouth part does not project the whole body", (): void => {
       }],
     },
   );
+}
+
+const teethPositions: number[] = [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0];
+let faceSkin: IAutoMovieHumanPreparedSkin | undefined;
+function prepareFaceSkin(): IAutoMovieHumanPreparedSkin {
+  return faceSkin ??= prepareHumanSkin(
+    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
+      ...createHumanSkinTubeFace(),
+      contact: false,
+      eyePieces: [{
+        name: "eye.globe", indices: [0, 1, 2],
+        positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
+      }],
+      mouthPieces: [{ name: "mouth.teeth.lower", indices: [0, 1, 2], positions: teethPositions.slice() }],
+    },
+  );
+}
+
+test("self-contact appends eye and tooth triangles in the same order at rest and in motion", (): void => {
+  const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
+  const contact: IHumanSelfContact = prepareHumanSelfContact(prepared);
+  assert.deepEqual(contact.parts, ["eye.globe", "mouth.teeth.lower"]);
+  const offset: number = prepared.bodyMesh.positions.length;
+  const start: number = offset / 3;
+  assert.deepEqual([...contact.indices.slice(-6)], [start, start + 1, start + 2, start + 3, start + 4, start + 5]);
+  assert.deepEqual(
+    [...contact.triangleRegions.slice(-2)].map((index: number): string => contact.regions[index]!),
+    ["eye.globe", "mouth.teeth.lower"],
+  );
+  const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+  try {
+    const rest: Float64Array = contact.place(instance);
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    const posed: Float64Array = contact.place(instance);
+    assert.equal(posed.length, offset + 18);
+    assert.deepEqual(posed.subarray(0, offset), instance.positions());
+    assert.deepEqual(posed.subarray(offset, offset + 9), instance.partPositions("eye.globe"));
+    assert.deepEqual(posed.subarray(offset + 9), instance.partPositions("mouth.teeth.lower"));
+    assert.notDeepEqual(posed.subarray(offset + 9), rest.subarray(offset + 9));
+  } finally {
+    instance.dispose();
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation The test distinguishes per-part reads from the first request for the posed body in each revision.
+ * @evidence contracts/development/testing.md#behavioral-verification Count body projection requests across independent readers of two pose revisions.
+ * @evidence contracts/development/testing.md#independent-expectations The lower teeth ride the jaw. Neither they nor the joint and weight readers consume the projected body. Only the first body read in each revision needs a solve.
+ */
+test("reading a mouth part does not project the whole body", (): void => {
+  const prepared: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   let calls: number = 0;
   let workspaces: number = 0;
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
@@ -70,18 +120,8 @@ test("reading a mouth part does not project the whole body", (): void => {
  * @evidence contracts/development/testing.md#independent-expectations Resolving bones and placing a globe do not use the lower teeth. The unposed lower teeth lie at the input points and retain their own buffer after jaw motion.
  */
 test("binds each independent part only when first read", (): void => {
-  const positions: number[] = [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0];
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(),
-      contact: false,
-      eyePieces: [{
-        name: "eye.globe", indices: [0, 1, 2],
-        positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
-      }],
-      mouthPieces: [{ name: "mouth.teeth.lower", indices: [0, 1, 2], positions }],
-    },
-  );
+  const positions: number[] = teethPositions;
+  const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
   let reads: number = 0;
   const teeth: IAutoMovieHumanPreparedSkinMouthPart = prepared.mouthMeshes[0]!;
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance({
@@ -122,9 +162,7 @@ test("binds each independent part only when first read", (): void => {
  * @evidence contracts/development/testing.md#independent-expectations Project the actual shaped points directly against the two fields. The two double precision routes must agree to one nanometre at every point.
  */
 test("contact follows the expressed surface through speech and restore", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), createHumanSkinTubeFace(),
-  );
+  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
   const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
   const left: number = fields.carriers.indexOf("leftUpperLeg");
   const right: number = fields.carriers.indexOf("rightUpperLeg");
@@ -206,15 +244,7 @@ test("contact follows the expressed surface through speech and restore", (): voi
  * @evidence contracts/development/testing.md#independent-expectations The carrier table is a setup input. It must remain untouched through the independent oral queries, then be consumed by one shared preparation for both poses.
  */
 test("body contact is prepared on the first body query across instances", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(),
-      mouthPieces: [{
-        name: "mouth.teeth.lower", indices: [0, 1, 2],
-        positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
-      }],
-    },
-  );
+  const base: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
   let reads: number = 0;
   const contact: IAutoMovieMeshContact = {

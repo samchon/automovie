@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createDrinkwareArchetype } from "./createDrinkwareArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -29,8 +30,9 @@ describe("createDrinkwareArchetype", (): void => {
   });
 
   test("draws a glass's and a mug's body and the mug's hook bar inside their catalogue bands", (): void => {
+    const shapes = archetypeDrawOnce((kind: "glass" | "mug", seed: number): IAutoMoviePhysicalShape[] => requireArchetypeFixture(createDrinkwareArchetype({ kind }, seed)).shapes());
     const body = (kind: "glass" | "mug", axis: "y" | "z") => (seed: number): number => {
-      const extent = archetypeExtent(requireArchetypeFixture(createDrinkwareArchetype({ kind }, seed)).shapes(), axis, ["body"]);
+      const extent = archetypeExtent(shapes(kind, seed), axis, ["body"]);
       return axis === "y" ? extent.high : 2 * extent.high;
     };
     assert.deepEqual(
@@ -44,7 +46,7 @@ describe("createDrinkwareArchetype", (): void => {
           minimum: 0.008,
           maximum: 0.016,
           source: "catalogue mug",
-          measure: (seed: number): number => archetypeExtent(requireArchetypeFixture(createDrinkwareArchetype({ kind: "mug" }, seed)).shapes(), "z", ["handle"]).size,
+          measure: (seed: number): number => archetypeExtent(shapes("mug", seed), "z", ["handle"]).size,
           tolerance: ROUNDING,
         },
       ]),

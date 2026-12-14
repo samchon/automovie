@@ -37,11 +37,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The build and test-build workflows check types and lints. This job runs
-  # the workspace unit suites and the integration scenarios. It keeps the job
-  # name `test`, the check the master ruleset requires.
-  test:
+  # Keep the integration host and the package suites on separate runners.
+  # Both feed the required test job, even when a suite fails.
+  integration:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -49,18 +51,27 @@ jobs:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
-      # The scenarios below run through ttsx, which builds the ttsc plugins
-      # first; the test program's plugins are test-build's.
-      - id: ttsc-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules/.cache/ttsc
-          key: ttsc-test-run-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            ttsc-test-build-${{ hashFiles('pnpm-lock.yaml') }}
-            ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Run the unit suites
+      - name: Install the browser for the capture scenarios
+        run: pnpm --filter @automovie/test exec playwright install --with-deps chromium-headless-shell
+      # test-build checks every scenario with the full lint configuration.
+      # --noCheck alone still builds and runs the lint plugin before discovery.
+      - name: Run the integration scenarios
+        timeout-minutes: 30
+        run: pnpm test
+
+  unit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
         shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install
+      - name: Run the unit suites
         run: pnpm test:unit
         env:
           NODE_OPTIONS: --max-old-space-size=8192
@@ -75,22 +86,16 @@ jobs:
           name: motion-test-profile
           path: ${{ runner.temp }}/motion-tests.json
           if-no-files-found: error
-      # Every scenario under `test/src/integration/` proves what only a
-      # production folder, a spawned CLI or several packages together show, so
-      # no unit suite covers it (#5068). A failing scenario is fixed at its
-      # cause, never excluded here. The step runs after a unit failure too.
-      # test-build checks the test program's types, so this step only runs the
-      # scenarios: a type error elsewhere in the program does not stop them.
-      - name: Run the integration scenarios
-        if: ${{ !cancelled() }}
-        timeout-minutes: 30
-        run: pnpm --filter @automovie/test exec ttsx --noCheck src/index.ts
-      # ttsx builds its plugins before it runs a scenario, so a run that fails
-      # still saves them; the next push then skips the minutes a plugin build
-      # costs.
-      - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules/.cache/ttsc
-          key: ${{ steps.ttsc-cache.outputs.cache-primary-key }}
+
+  # Preserve the check name required by branch protection.
+  test:
+    needs: [unit, integration]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both test jobs to pass
+        shell: pwsh
+        run: |
+          if ('${{ needs.unit.result }}' -ne 'success' -or '${{ needs.integration.result }}' -ne 'success') {
+            throw 'Unit suites reported ${{ needs.unit.result }} and integration scenarios reported ${{ needs.integration.result }}.'
+          }

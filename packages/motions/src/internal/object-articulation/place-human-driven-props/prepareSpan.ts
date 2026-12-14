@@ -1,8 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -14,11 +10,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { isHumanMissing } from "../../human-performance-reading/isHumanMissing";
 import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
@@ -69,7 +65,9 @@ export function prepareSpan(
   }
   const live: ReturnType<ReturnType<typeof prepareHumanFrame>> | undefined =
     input !== undefined && roots !== undefined && (!own || base !== undefined)
-      ? prepareHumanFrame(action.context, input.target)(base)
+      ? prepareHumanFrame(action.context, input.target)(
+          base === undefined ? undefined : displayedRoot,
+        )
       : undefined;
   if (
     (input !== undefined || track.input !== undefined) &&
@@ -82,46 +80,6 @@ export function prepareSpan(
       "the root path needs a frame independent of the prop and the limb tracks it drives",
       "use a fixed world frame or independent performer roots",
     );
-  const { transition }: Action = action;
-  if (
-    own &&
-    base !== undefined &&
-    transition?.offset !== undefined &&
-    start < Math.min(end, action.end, transition.cut + transition.duration)
-  ) {
-    const sampleAt: IAutoMovieMotionHumanPosture = base(start - offset);
-    const rotationAt: IAutoMovieQuaternion = humanPostureHeading(sampleAt);
-    const rootAt: IAutoMovieTransform = {
-      translation: sampleAt.root,
-      rotation: rotationAt,
-      scale: { x: 1, y: 1, z: 1 },
-    };
-    const blended: IAutoMoviePose = transition.offset(
-      Math.max(0, start - transition.cut),
-      {
-        skeleton: action.context.body.skeleton.id,
-        root: rootAt,
-        joints: [],
-      },
-    );
-    const movedRoot: boolean =
-      blended.root !== null &&
-      (AutoMovieCoreVector3.distance(
-        blended.root.translation,
-        rootAt.translation,
-      ) > 1e-6 ||
-        AutoMovieCoreQuaternion.angle(
-          blended.root.rotation,
-          rootAt.rotation,
-        ) > 1e-6);
-    if (movedRoot)
-      return refuse(
-        track,
-        start,
-        "the path starts while the displayed root is blending from the previous action",
-        "start the root-relative path after the entry blend",
-      );
-  }
   const placed: ReturnType<NonNullable<typeof live>["at"]> | undefined = fixed === undefined
     ? live?.at(start - offset)
     : prepareExternalHumanFrame(action.context, fixed).at(0);
@@ -152,4 +110,31 @@ export function prepareSpan(
     },
   };
   return { success: true, value, warnings: placed?.warnings };
+
+  // A root-relative prop must follow the same entry blend as its carrier.
+  // Read only the independent root, since the hand tracks read this prop.
+  // Settlement replaces the provisional transition after fitting the limbs.
+  function displayedRoot(local: number): IAutoMovieMotionHumanPosture {
+    const posture: IAutoMovieMotionHumanPosture = base!(local);
+    const { transition }: Action = action;
+    if (transition?.offset === undefined) return posture;
+    const elapsed: number = local + offset - transition.cut;
+    if (elapsed >= transition.duration) return posture;
+    const blended: IAutoMoviePose = transition.offset(Math.max(0, elapsed), {
+      skeleton: action.context.body.skeleton.id,
+      root: {
+        translation: posture.root,
+        rotation: humanPostureHeading(posture),
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      joints: [],
+    });
+    return blended.root === null
+      ? posture
+      : {
+          ...posture,
+          root: blended.root.translation,
+          ...humanPostureHeadingAngles(blended.root.rotation),
+        };
+  }
 }

@@ -20,6 +20,7 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
+import { admitLocomotionEnd } from "../step/admitLocomotionEnd";
 import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
 import type { IStepShuffleLocomotion } from "./prepare-step-shuffle-locomotion/IStepShuffleLocomotion";
 import { refuse } from "./prepare-step-shuffle-locomotion/refuse";
@@ -174,9 +175,9 @@ export function prepareStepShuffleLocomotion(
     place<Instant extends string>(window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
       const start: number = window.phases.time(window.start);
       const arrival: number = start + duration;
-      const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("end", window.phases.time(window.end), {
-        kind: "range", minimum: arrival, maximum: null, unit: "s",
-      });
+      const admitted: ReturnType<typeof admitLocomotionEnd> = admitLocomotionEnd(
+        start, window.phases.time(window.end), arrival,
+      );
       const entered: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
       if (!admitted.success) return { ...admitted, value: entered };
       const retimed: ReturnType<typeof retimeHumanPart> = retimeHumanPart(local, {

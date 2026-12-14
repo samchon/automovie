@@ -1459,7 +1459,8 @@ export function prepareWardrobeFoot(
               AutoMovieCoreVector3.subtract(contact, gripSite),
             );
       const miss: number = AutoMovieCoreVector3.distance(displayed, asked);
-      if (miss > WARDROBE_GRIP_MISS)
+      if (miss > WARDROBE_GRIP_MISS) {
+        const withdrawing: boolean = !remove && time > finish;
         return refuseHumanMotion({
           kind: "reach",
           axis: "hand",
@@ -1470,9 +1471,14 @@ export function prepareWardrobeFoot(
             maximum: 1000 * WARDROBE_GRIP_MISS,
             unit: "mm",
           },
-          reason: `the ${hand} hand cannot hold ${params.prop} ${remove ? "by its heel counter" : "as it holds it"} where the ${side} foot ${remove ? "leaves" : "enters"} it: the posed grip misses by ${(1000 * miss).toFixed(1)} mm at ${time.toFixed(3)} s`,
-          fix: "work the footwear from a body that reaches its grip beside the heel: a lower seat, or the foot presented nearer the hand",
+          reason: withdrawing
+            ? `the free ${hand} hand misses its withdrawal path by ${(1000 * miss).toFixed(1)} mm at ${time.toFixed(3)} s after releasing ${params.prop} at ${finish.toFixed(3)} s`
+            : `the ${hand} hand cannot hold ${params.prop} ${remove ? "by its heel counter" : "as it holds it"} where the ${side} foot ${remove ? "leaves" : "enters"} it: the posed grip misses by ${(1000 * miss).toFixed(1)} mm at ${time.toFixed(3)} s`,
+          fix: withdrawing
+            ? "leave room above the thigh for the hand to withdraw from the heel"
+            : "work the footwear from a body that reaches its grip beside the heel: a lower seat, or the foot presented nearer the hand",
         }, context.offset + time, displayed);
+      }
       if (bodyFront !== undefined && time === finish && pullContact !== undefined) {
         const requestedAxis = AutoMovieCoreQuaternion.rotateVector(
           grip.rotation,

@@ -152,10 +152,7 @@ describe("AutoMovieMotionHumanGrappling.clinch", () => {
 });
 
 /** `a`'s entry before `b`, who stands 0.55 m ahead facing it, or at its back when `behind`. */
-async function facing<P extends object>(
-  params: P,
-  behind: boolean = false,
-): Promise<IAutoMovieMotionHumanActionContext<P>> {
+async function facingEntry(behind: boolean): Promise<IAutoMovieMotionHumanActionContext<object>> {
   const body: IAutoMovieMotionHumanBody = await BODY;
   // Behind, the partner's back stands a chest's depth ahead, and no nearer
   // than a foot's length so the feet do not overlap.
@@ -170,7 +167,7 @@ async function facing<P extends object>(
     },
     yaw: behind ? 0 : 180,
   });
-  return motionActionContext(body, params, {
+  return motionActionContext(body, {}, {
     seed: "grappling-rows",
     partners: [
       {
@@ -180,6 +177,17 @@ async function facing<P extends object>(
       },
     ],
   });
+}
+
+const FRONT: Promise<IAutoMovieMotionHumanActionContext<object>> = facingEntry(false);
+const BEHIND: Promise<IAutoMovieMotionHumanActionContext<object>> = facingEntry(true);
+
+async function facing<P extends object>(
+  params: P,
+  behind: boolean = false,
+): Promise<IAutoMovieMotionHumanActionContext<P>> {
+  const context: IAutoMovieMotionHumanActionContext<object> = await (behind ? BEHIND : FRONT);
+  return { ...context, params };
 }
 
 /** The plan's data a row and its base command must share. */

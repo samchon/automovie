@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createCarArchetype } from "./createCarArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -54,10 +55,33 @@ function tyre(width: number, aspect: number, rim: number): number {
   return rim * IN + (2 * width * aspect) / 100000;
 }
 
-function figures(kind: AutoMovieArchetypeCar.Kind, names: readonly AutoMovieArchetypeCar.Dimension[]): (seed: number) => number[] {
+type Car = NonNullable<ReturnType<typeof createCarArchetype>["value"]>;
+
+/** The middle of a part's colliders along one axis. */
+function centre(car: Car, part: string, axis: "x" | "y" | "z"): number {
+  const extent = archetypeExtent(car, axis, [part]);
+  return (extent.low + extent.high) / 2;
+}
+
+/** Each swept figure measured on the built car, never read from its record. */
+const MEASURES = {
+  // The floor runs bumper to tail across the body's full width.
+  length: (car: Car): number => archetypeExtent(car, "z", ["floor"]).size,
+  width: (car: Car): number => archetypeExtent(car, "x", ["floor"]).size,
+  // The roof's top over wheels standing on the ground.
+  height: (car: Car): number => archetypeExtent(car, "y").high,
+  wheelbase: (car: Car): number => centre(car, "wheel-front-left", "z") - centre(car, "wheel-rear-left", "z"),
+  wheelDiameter: (car: Car): number => archetypeExtent(car, "y", ["wheel-front-left"]).size,
+  // The steering wheel turns half the lock-to-lock count each way.
+  lockTurns: (car: Car): number => (2 * car.affordance("wheel").travel!) / 360,
+  mass: (car: Car): number => car.body.mass,
+  bedFloor: (car: Car): number => archetypeExtent(car, "y", ["bed-floor"]).high,
+} satisfies Partial<Record<AutoMovieArchetypeCar.Dimension, (car: Car) => number>>;
+
+function figures(kind: AutoMovieArchetypeCar.Kind, names: readonly (keyof typeof MEASURES)[]): (seed: number) => number[] {
   return (seed: number): number[] => {
-    const dimensions = requireArchetypeFixture(createCarArchetype({ kind }, seed)).dimensions;
-    return names.map((name): number => dimensions[name]!);
+    const car: Car = requireArchetypeFixture(createCarArchetype({ kind }, seed));
+    return names.map((name): number => MEASURES[name](car));
   };
 }
 

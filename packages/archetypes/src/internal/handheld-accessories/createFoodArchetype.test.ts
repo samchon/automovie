@@ -28,7 +28,9 @@ function near(actual: number, expected: number, label: string, tolerance: number
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not ${expected}`);
 }
 
-function row(name: string, minimum: number, maximum: number, source: string, measure: (seed: number) => number): archetypeBandSweep.IRow {
+type Samples = Readonly<Record<"apple" | "bread" | "drumstick", NonNullable<ReturnType<typeof createFoodArchetype>["value"]>>>;
+
+function row(name: string, minimum: number, maximum: number, source: string, measure: (samples: Samples) => number): archetypeBandSweep.IRow<Samples> {
   return { name, minimum, maximum, source, measure };
 }
 
@@ -78,18 +80,22 @@ describe("createFoodArchetype", (): void => {
   test("keeps apples, loaves and drumsticks inside their cited dimensions over 200 seeds", (): void => {
     const food = (kind: "apple" | "bread" | "drumstick", seed: number) => requireArchetypeFixture(createFoodArchetype({ kind }, seed));
     assert.deepEqual(
-      archetypeBandSweep([
-        row("apple diameter", 2.5 * INCH, 3.25 * INCH, APPLE, (s) => archetypeExtent(food("apple", s), "x").size),
-        row("apple grip", 2.5 * INCH, 3.25 * INCH, APPLE, (s) => food("apple", s).affordance("grip").aperture!),
-        row("apple mass", 0.101, 0.223, APPLE, (s) => food("apple", s).body.mass),
-        row("loaf length", 8.5 * INCH, 14.75 * INCH, BREAD, (s) => archetypeExtent(food("bread", s), "x").size),
-        row("loaf width", 4.25 * INCH, 4.5 * INCH, BREAD, (s) => archetypeExtent(food("bread", s), "z").size),
-        row("loaf height", 2.75 * INCH, 4.25 * INCH, BREAD, (s) => archetypeExtent(food("bread", s), "y").size),
-        row("loaf mass", POUND, 32 * OUNCE, BREAD, (s) => food("bread", s).body.mass),
-        row("drumstick length", 0.12, 0.12, SHAPE, (s) => archetypeExtent(food("drumstick", s), "x").size),
-        row("drumstick meat", 0.045, 0.045, SHAPE, (s) => archetypeExtent(food("drumstick", s), "z", ["meat"]).size),
-        row("drumstick mass", 0.13, 0.13, DRUMSTICK, (s) => food("drumstick", s).body.mass),
-      ]),
+      archetypeBandSweep.measure([
+        row("apple diameter", 2.5 * INCH, 3.25 * INCH, APPLE, (samples: Samples): number => archetypeExtent(samples.apple, "x").size),
+        row("apple grip", 2.5 * INCH, 3.25 * INCH, APPLE, (samples: Samples): number => samples.apple.affordance("grip").aperture!),
+        row("apple mass", 0.101, 0.223, APPLE, (samples: Samples): number => samples.apple.body.mass),
+        row("loaf length", 8.5 * INCH, 14.75 * INCH, BREAD, (samples: Samples): number => archetypeExtent(samples.bread, "x").size),
+        row("loaf width", 4.25 * INCH, 4.5 * INCH, BREAD, (samples: Samples): number => archetypeExtent(samples.bread, "z").size),
+        row("loaf height", 2.75 * INCH, 4.25 * INCH, BREAD, (samples: Samples): number => archetypeExtent(samples.bread, "y").size),
+        row("loaf mass", POUND, 32 * OUNCE, BREAD, (samples: Samples): number => samples.bread.body.mass),
+        row("drumstick length", 0.12, 0.12, SHAPE, (samples: Samples): number => archetypeExtent(samples.drumstick, "x").size),
+        row("drumstick meat", 0.045, 0.045, SHAPE, (samples: Samples): number => archetypeExtent(samples.drumstick, "z", ["meat"]).size),
+        row("drumstick mass", 0.13, 0.13, DRUMSTICK, (samples: Samples): number => samples.drumstick.body.mass),
+      ], (seed: number): Samples => ({
+        apple: food("apple", seed),
+        bread: food("bread", seed),
+        drumstick: food("drumstick", seed),
+      })),
       [],
     );
     const bands = requireArchetypeFixture(createFoodArchetype({ kind: "drumstick" }, 0)).provenance.bands;

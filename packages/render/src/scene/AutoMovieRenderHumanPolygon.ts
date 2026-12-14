@@ -68,6 +68,12 @@ export namespace AutoMovieRenderHumanPolygon {
     actorFrameAt?: (seconds: number) => IAutoMovieRigidTransform;
   }
 
+  /** Coarse hair fitted to this drawing's head. The color is RGB hex. */
+  export interface IHair {
+    color: number;
+    style: "crop" | "bun";
+  }
+
   /** Actual rigid polygon drawing and its owned resource lifetime. */
   export interface IDrawing {
   /** Actor-local root; the host applies actor placement through its parent. */
@@ -92,6 +98,22 @@ export namespace AutoMovieRenderHumanPolygon {
 
   /** Actual head group and its emitted, unposed local polygon extent. */
     head: IDrawingHead;
+
+    /**
+     * Empty replacement sets for visual-only layers. A figure updates its face
+     * entry whenever its expression changes. Without this map a figure's solid
+     * face keeps its fitted joins and can still touch external objects.
+     */
+    readonly opaque: ReadonlyMap<THREE.Object3D, readonly never[]>;
+
+    /**
+     * Attach a caller-owned decoration in bone-local metres and return its
+     * detach function. The decoration contributes no solid collision parts.
+     */
+    attachAccessory: (bone: string, accessory: THREE.Object3D) => () => void;
+
+    /** Attach drawing-owned hair and return its detach and disposal function. */
+    attachHair: (hair: IHair) => () => void;
 
   /**
      * Apply an admitted complete pose to existing polygon groups and refresh

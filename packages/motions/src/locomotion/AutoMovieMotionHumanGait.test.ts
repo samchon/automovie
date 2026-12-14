@@ -41,13 +41,16 @@ import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
+// Cases only read this prepared body. Each action owns its context and plan.
+const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+
 /**
  * @evidence contracts/development/common.md#meaningful-documentation Names the two cuts and the contacts each handoff needs.
  * @evidence contracts/development/testing.md#behavioral-verification Composes public looks and both gaits, then reads the cut times, entry contacts and physical verdicts.
  * @evidence contracts/development/testing.md#independent-expectations Half of the authored one-second look is 0.5 seconds. The trailing look starts at the actual named last footfall with both feet supporting the body.
  */
 test("a look hands off to travel, and the last footfall hands back to a look", async () => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
   for (const gait of ["walk", "run"] as const) {
     const chain = AutoMovieMotionHumanChain.subject("actor")
@@ -101,7 +104,7 @@ test("a look hands off to travel, and the last footfall hands back to a look", a
 });
 
 test("the last walk or run footfall carries planted legs into seating, gestures and a pickup", async () => {
-  const body = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const performer: IAutoMovieMotionHumanPerformer = {
     subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
     proficiency: { type: "level", level: "trained" },
@@ -145,7 +148,7 @@ test("the last walk or run footfall carries planted legs into seating, gestures 
 });
 
 test("a trunk-recruited look rides walking and approaching while steps retain their ground contacts", async () => {
-  const body = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const performer: IAutoMovieMotionHumanPerformer = {
     subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
     proficiency: { type: "level", level: "trained" },
@@ -234,7 +237,7 @@ describe("opt-in walking clearance", () => {
   }
 
   test("unused and distant clearance requests preserve the exact authored travel", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
     const from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const person: IAutoMovieMotionHumanPerformer = actor("walker", body, from, to);
@@ -253,7 +256,7 @@ describe("opt-in walking clearance", () => {
   });
 
   test("a walker passes an authored pillar and keeps the goal and final yaw", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
     const pillar: IAutoMovieVector3 = { x: 0, y: 0, z: 2.5 };
@@ -272,7 +275,7 @@ describe("opt-in walking clearance", () => {
   });
 
   test("a nominally clear pillar leaves room for the displayed sway", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
     const person: IAutoMovieMotionHumanPerformer = actor("walker", body, from, to);
@@ -303,7 +306,7 @@ describe("opt-in walking clearance", () => {
   });
 
   test("an obstructed arrival retains its mark and reports the displayed clearance witness", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const to: IAutoMovieVector3 = { x: 0, y: 0, z: 3 };
     const person: IAutoMovieMotionHumanPerformer = actor("walker", body, from, to);
@@ -322,7 +325,7 @@ describe("opt-in walking clearance", () => {
   });
 
   test("the order of authored walkers can change their lanes while both crossings stay clear", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const a: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const b: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
     const radius: number = body.measure.shoulderHalfWidth + body.measure.upperArmRadius + 0.12;
@@ -341,7 +344,7 @@ describe("opt-in walking clearance", () => {
   });
 
   test("three actors can cross the same court half without meeting at one pelvis mark", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const a: IAutoMovieVector3 = { x: -3, y: 0, z: 0 };
     const b: IAutoMovieVector3 = { x: 3, y: 0, z: 0 };
     const c: IAutoMovieVector3 = { x: 0, y: 0, z: 6 };
@@ -572,7 +575,7 @@ function shortWalkRockers(body: IAutoMovieMotionHumanBody): void {
  */
 describe("AutoMovieMotionHumanGait walk", () => {
   test("displays the walk's feet and pelvis where its arrival and rockers place them", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     arrivalTurn(body);
     shortWalkRockers(body);
   });
@@ -610,7 +613,7 @@ describe("actions run arrival", () => {
    * @evidence contracts/development/testing.md#independent-expectations A foot set down at rest and planted moves under a few millimetres a millisecond; a pelvis on its line faces the way it moves, and the requested facing fixes the final heading.
    */
   test("A run arrives without jumping its feet and squares up to its facing only once it has stopped", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     function perform(
       chain: AutoMovieMotionHumanChain,
     ): AutoMovieMotionHumanPerformance {
@@ -721,7 +724,7 @@ describe("actions walk backward swing", () => {
    *    toe-off.
    */
   test("A backward walk's swinging thigh flexes no further than it did as its foot left the floor, the knee lifting the foot behind the hip: backward walking plays forward walking in reverse at the hip and the knee", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const performance: AutoMovieMotionHumanPerformance =
       new AutoMovieMotionHumanPerformance({
         seed: "walk",
@@ -869,7 +872,7 @@ describe("actions walk facing sideways", () => {
    *    jumps (a running foot's swing peaks near 9 m/s).
    */
   test("A defender who runs in and then walks sideways keeps a continuous pose whichever way the walk faces: toward a subject, at a fixed heading, or along the way (issue #4276, where such a walk threw in the limb solver)", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const end: IAutoMovieVector3 = { x: 4, y: 0, z: 3 };
     const subject: IAutoMovieVector3 = { x: 0, y: 0, z: 11 };
     const cases: [
@@ -955,7 +958,7 @@ describe("actions walk in place", () => {
    * @evidence contracts/development/testing.md#independent-expectations The authored 90- and 180-degree headings fix the short arc, and the initial displayed foot midpoint fixes the site.
    */
   test("A walk to where the feet already stand, to the film's site bound, turns in place to its facing the short way", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const to = { x: 0, y: 0, z: 0.65 };
     const performance: AutoMovieMotionHumanPerformance =
       new AutoMovieMotionHumanPerformance({
@@ -1069,7 +1072,7 @@ describe("actions walk reverse reach", () => {
    * @evidence contracts/development/testing.md#independent-expectations The 2 mm distance bound directly compares displayed ankle and goal at the tested instants and would fail if the departing foot retained an unreachable target.
    */
   test("A backward walk keeps the swing ankle inside the leg's reach while the departing sole anchor fades out", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const performance: AutoMovieMotionHumanPerformance = prepareWalk(body, {
       type: "yaw",
       yaw: 0,
@@ -1113,7 +1116,7 @@ describe("actions walk reverse reach", () => {
   });
 
   test("default stand-walk-stand keeps medial thigh clearance under the 10 mm self-clearance bound", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     for (const [seed, composition] of [
       [
         "sdk-run",

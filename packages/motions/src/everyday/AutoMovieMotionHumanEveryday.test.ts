@@ -67,6 +67,54 @@ test("crouch prepares its requested balance at the named hold", async () => {
   assert.equal(motion.balanceWindow.end, ascend.time);
 });
 
+test("a shoulder glance recruits the trunk beyond the ordinary look field", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams> =
+    motionActionContext(body, {
+      target: { kind: "point", frame: "world", at: { x: 1.5, y: 1.6, z: -0.2 } },
+      duration: 1.5,
+    });
+  const ordinary: ReturnType<typeof AutoMovieMotionHumanEveryday.look> =
+    AutoMovieMotionHumanEveryday.look(context);
+  assert.ok(!ordinary.success && ordinary.errors[0]!.axis === "yaw");
+  const glance: IAutoMovieMotionHumanPrepared = requireMotionValue(
+    AutoMovieMotionHumanEveryday.overShoulderGlance(context),
+  );
+  assert.ok(glance.events.some((event: IAutoMovieMotionEvent): boolean => event.name === "settled"));
+  const behind: ReturnType<typeof AutoMovieMotionHumanEveryday.overShoulderGlance> =
+    AutoMovieMotionHumanEveryday.overShoulderGlance({
+      ...context,
+      params: { target: { kind: "point", frame: "world", at: { x: 0, y: 1.6, z: -2 } } },
+    });
+  assert.ok(!behind.success && behind.errors[0]!.axis === "yaw");
+});
+
+test("seated hold shares the turn and return cues and refuses a standing entry", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const params: AutoMovieMotionHumanEveryday.ISeatedHold = {
+    rise: 0.4, hold: 0.8, fall: 0.5, yaw: 12, tilt: 6,
+    gaze: { type: "world", transform: {
+      position: { x: 0.4, y: 1.55, z: 2 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    } },
+  };
+  const standing: ReturnType<typeof AutoMovieMotionHumanEveryday.seatedHold> =
+    AutoMovieMotionHumanEveryday.seatedHold(motionActionContext(body, params));
+  assert.ok(!standing.success && standing.errors[0]!.kind === "base");
+  const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+    AutoMovieMotionHumanEveryday.seatedHold(motionActionContext(body, params, { base: { kind: "seated" } })),
+  );
+  const settled: IAutoMovieMotionEvent[] = plan.events.filter(
+    (event: IAutoMovieMotionEvent): boolean => event.name === "settled",
+  );
+  assert.equal(settled.length, 1);
+  assert.ok(nclose(settled[0]!.time, 0.4));
+  assert.ok(nclose(plan.events.find(
+    (event: IAutoMovieMotionEvent): boolean => event.name === "relax",
+  )!.time, 1.2));
+  assert.ok(nclose(plan.end, 1.7));
+});
+
 /**
  * A standing lean bears on the named fixture over its contact phase.
  *

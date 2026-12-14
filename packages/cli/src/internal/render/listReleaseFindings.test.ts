@@ -17,6 +17,27 @@ const GATE: AutoMovieCliRender.IRenderVideoReleasePolicy = {
 };
 
 describe("listReleaseFindings", () => {
+  test("ranks blocking episodes by count and identifies the earliest affected paths", () => {
+    const later: IAutoMovieInspectionDiagnostics.IObservation = observation("collision", "confirmed", 3, 72);
+    const earlier: IAutoMovieInspectionDiagnostics.IObservation = observation("collision", "confirmed", 1, 24);
+    const other: IAutoMovieInspectionDiagnostics.IObservation = { ...later, finding: { ...later.finding, paths: ["actor", "table"] } };
+    const located: IAutoMovieInspectionDiagnostics.IObservation = { ...earlier, finding: { ...earlier.finding, paths: ["actor", "chair"] } };
+    const diagnostics: IAutoMovieInspectionDiagnostics.IAudit = audit({
+      blocking: true,
+      episodes: [
+        ...["a", "b", "c", "d", "e"].map((code: string): IAutoMovieInspectionDiagnostics.IEpisode => {
+          const item: IAutoMovieInspectionDiagnostics.IObservation = observation(code, "confirmed", 5);
+          return episode(item, item);
+        }),
+        episode(other, other),
+        episode(located, located),
+      ],
+    });
+    const details: string[] = listReleaseFindings(GATE, diagnostics, []);
+    assert.equal(details.length, 5);
+    assert.equal(details[0], "collision at frame 24 (1 s) [2 episodes: actor, table, chair]");
+  });
+
   test("reports nothing without diagnostics or blocking delivery findings", () => {
     assert.deepEqual(listReleaseFindings(GATE, null, []), []);
     assert.deepEqual(listReleaseFindings(GATE, undefined, [stream(false, "late")]), []);

@@ -9,6 +9,7 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import { bindCollisionIntangible } from "../collision-inspection/bindCollisionIntangible";
 import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
 import type { IPoseFigure } from "../render-modes/IPoseFigure";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
@@ -18,6 +19,7 @@ import type { IBuildHumanPolygonOptions } from "./IBuildHumanPolygonOptions";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
 import type { IHumanPolygonDrawing } from "./IHumanPolygonDrawing";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
+import { buildHumanPolygonHair } from "./buildHumanPolygonHair";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
 import { createHumanPolygonPalette } from "./createHumanPolygonPalette";
@@ -117,6 +119,33 @@ export function buildHumanPolygon(
   const palette: ReturnType<typeof createHumanPolygonPalette> =
     createHumanPolygonPalette(material, partMeshes);
   let disposed: boolean = false;
+  const opaque: Map<THREE.Object3D, readonly never[]> = new Map();
+  const detachments: Set<() => void> = new Set();
+
+  /** Keep visual-only ownership on a wrapper so detaching restores the caller's mesh. */
+  function attachAccessory(
+    bone: string,
+    accessory: THREE.Object3D,
+    release?: () => void,
+  ): () => void {
+    if (disposed) throw new Error("Polygon drawing is disposed");
+    const joint: THREE.Group | undefined = groups.get(bone);
+    if (joint === undefined) throw new Error(`Unknown polygon attachment bone: ${bone}`);
+    const mount: THREE.Group = new THREE.Group();
+    bindCollisionIntangible(mount);
+    mount.add(accessory);
+    joint.add(mount);
+    opaque.set(mount, []);
+    function detach(): void {
+      if (!detachments.delete(detach)) return;
+      opaque.delete(mount);
+      mount.removeFromParent();
+      mount.remove(accessory);
+      release?.();
+    }
+    detachments.add(detach);
+    return detach;
+  }
   let applyPose: ReturnType<typeof prepareHumanPolygonPose> | undefined;
   let retirementFailure: IPrimaryFailure | undefined;
 
@@ -221,6 +250,8 @@ export function buildHumanPolygon(
     try {
       reportSceneRetirement(
         [
+          ...detachments,
+          (): void => opaque.clear(),
           ...geometries.map(
             (geometry: THREE.BufferGeometry): (() => void) =>
               (): void =>
@@ -314,6 +345,12 @@ export function buildHumanPolygon(
     },
   );
   const drawing: IHumanPolygonDrawing = {
+    opaque,
+    attachAccessory,
+    attachHair: (hair: AutoMovieRenderHumanPolygon.IHair): (() => void) => {
+      if (disposed) throw new Error("Polygon drawing is disposed");
+      return buildHumanPolygonHair(headBox, hair, attachAccessory);
+    },
     chestDepth,
     object,
     surface,

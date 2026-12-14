@@ -431,6 +431,26 @@ describe("step", () => {
     };
   }
 
+  test("a walk ending at the opening phase names the closing instant to use", async (): Promise<void> => {
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      await humanFixtureBody("m-average"),
+      {},
+    );
+    const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "end"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [{ name: "hold", length: 3, fixed: true }],
+    }));
+    const route: ReturnType<typeof AutoMovieMotionHumanStep.prepareLocomote> = AutoMovieMotionHumanStep.prepareLocomote(context, {
+      mode: "walk",
+      path: [{ x: 0, y: 0, z: 1 }],
+    });
+    assert.ok(route.success);
+    const refused: ReturnType<typeof route.value.place> = route.value.place({ phases, start: "start", end: "hold" });
+    assert.ok(!refused.success);
+    assert.match(refused.errors[0]!.fix, /phase names mark phase starts/i);
+    assert.match(refused.errors[0]!.fix, /"end"/);
+    assert.ok(route.value.place({ phases, start: "start", end: "end" }).success);
+  });
+
   test("`AutoMovieMotionHumanStep` moves the support in whole steps: `toward` walks to a frame inside an act, `capture` catches a push, `stance` chooses the base pose that brings goals within reach", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(

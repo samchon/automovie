@@ -5,20 +5,22 @@ Usage:
   npx automovie create <directory> [--workspace] [--name <name>] [--force]
   pnpm automovie add <shorts|series>/<name> [--name <name>] [--force]
   automovie capture --module <file> [--props <json>] [--backend gpu|software] [--timeout-ms <ms>]
-                    [--out <dir>] [--resume] [--world-root <role>=<path>] [<request>]
+                    [--out <dir>] [--resume] [--supersample 1|2] [--world-root <role>=<path>] [<request>]
   automovie capture --file <video> [--out <dir>] [<request>]
   automovie capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>
                     (--projection-key <key> | --video-sha256 <hex> --stream <n>) [--view <v>] [--pass <p>] [--limit <n>]
   automovie capture --review-rate <n>[/<d>] --review-frames <first>:<last> [--decisive <a>:<b>,...]
   automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
+  automovie doctor [--module <file>] [--subject <id>] [--props <json>]
+  automovie check --preflight [--module <file>] [--subject <id>] [--props <json>]
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
   automovie render --module <file> [--subject <name>] [--passes <passes>] [--props <json>] [--out <dir>]
                    [--backend gpu|software] [--timeout-ms <ms>] [--background scene|transparent]
-                   [--checkpoint-dir <dir> --checkpoint-identity <sha256>]
+                   [--supersample 1|2] [--checkpoint-dir <dir> --checkpoint-identity <sha256>]
   automovie render --draft --module <file> [--subject <name>] [--from <s>] [--to <s>]
                    [--fps <rate>] [--size <width>x<height>] [--slow-motion <speed>] [--overlay]
                    [--props <json>] [--out <dir>] [--backend gpu|software] [--timeout-ms <ms>]
-                   [--views <view>] [<inspection request>]
+                   [--supersample 1|2] [--views <view>] [<inspection request>]
   automovie review --url <inspector address> --seconds <s> [--out <dir>]
   automovie review --file <video> (--at <s> | --from <s> --to <s>) --note <text>
                    [--reviewer <name> --decision <decision> --viewed <how>]
@@ -51,6 +53,10 @@ Commands:
                   subjects a module offers and print its address, whose query
                   is the request. Needs @automovie/render, @automovie/viewer,
                   react, react-dom and vite there; Ctrl+C stops it.
+  doctor          Inspect all subjects or one --subject at frame zero in Node.
+                  Defaults to src/subjects.ts. --props reads a JSON file.
+                  Reports slow actions, preparation errors and scene findings.
+                  check --preflight is an alias.
   check           Read selected production observations or run their declared
                   checks. --require gates an adopted stage.
   render          In a production, draw every frame of one subject through the
@@ -116,6 +122,8 @@ Options:
   --backend       capture --module, render: gpu (the host graphics driver, the
                   default) or software (SwiftShader on the CPU, for a machine
                   without a GPU or output that must not vary by machine).
+  --supersample   capture --module, render: beauty samples per side, 1 or 2
+                  (default 2). One disables beauty supersampling.
   --timeout-ms    capture --module, render: budget per browser navigation,
                   subject preparation or draw call (default 120000 ms).
   --resume        capture --module: reuse the stills an interrupted capture of
@@ -210,4 +218,12 @@ Options:
                   --parts, --xray and the rest of the inspection grammar.
   -h, --help      Show this help, alone or as the only token after a command.
   -v, --version   Print the version as a standalone request.
+
+Prepared motion:
+  capture, inspect and render run imported TypeScript modules in motion-tracks
+  directories under src/ in Node workers. Each module must default-export the
+  JSON result of AutoMovieMotionTracks.bake and depend only on static imports.
+  Import the result and call AutoMovieMotionTracks.hydrate once per mount.
+  Supply every requested second, including inspection and shutter samples.
+  Keep a live performance for arbitrary seeks, bone and custody queries.
 `;

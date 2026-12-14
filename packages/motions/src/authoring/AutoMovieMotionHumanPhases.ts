@@ -118,8 +118,9 @@ export namespace AutoMovieMotionHumanPhases {
    * not a single reach (a climb's rungs, a throw's wind-up, stride and
    * release).
    *
-   * Use it for every action that is not a single reach. Each phase's name is
-   * an instant at its opening second, `start` opens the first and `end` closes
+   * For a single phase named `hold`, use `start: "hold", end: "end"`.
+   * Using `start: "start", end: "hold"` gives a zero-second window.
+   * Each phase name marks its opening. `start` opens the first and `end` closes
    * the last, so the instants are the running sum of the lengths; mark a
    * first phase `event: false` so it does not repeat `start` as an event. The
    * manner scales the moving phases by its tempo and the `still` phases by its

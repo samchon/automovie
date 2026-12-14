@@ -33,6 +33,7 @@ import { LOOK_HOLD } from "./LOOK_HOLD";
  */
 export function everydayLook(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
+  field: number | "recruited" = 60,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const cue: IAutoMovieMotionHumanLook.IParams["cue"] = context.params.cue;
   const recruit: IAutoMovieMotionHumanGaze.Recruit =
@@ -55,7 +56,7 @@ export function everydayLook(
     AutoMovieMotionHumanLook.orienting(context, {
       target,
       recruit,
-      field: 60,
+      field,
       hold: LOOK_HOLD,
       ...(cue === undefined ? {} : { cue }),
       ...(context.params.duration === undefined

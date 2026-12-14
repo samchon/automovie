@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanSwipeTouchscreen,
+  IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTypeText,
 } from "@automovie/interface";
 
@@ -30,11 +31,66 @@ import { everydaySit } from "../internal/everyday/everydaySit";
 import { everydayStand } from "../internal/everyday/everydayStand";
 import { everydaySwipeTouchscreen } from "../internal/everyday/everydaySwipeTouchscreen";
 import { everydayTypeText } from "../internal/everyday/everydayTypeText";
+import { prepareSeatedHold } from "../internal/everyday/prepareSeatedHold";
+import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 
 /**
  * Everyday action templates for stance, seated posture, gestures and tasks.
  */
 export namespace AutoMovieMotionHumanEveryday {
+  /** A seated response with fixed action seconds, preserving the entered seat. */
+  export interface ISeatedHold {
+    /** Seconds to turn, hold the pose and return to entry. */
+    rise: number;
+    hold: number;
+    fall: number;
+    /** Chest yaw in degrees, positive to the left. */
+    yaw?: number;
+    /** Head roll in degrees, positive toward the left shoulder. */
+    tilt?: number;
+    /** Aim the head and eyes at the origin of this frame. */
+    gaze?: IAutoMovieMotionFrameTarget;
+  }
+
+  /**
+   * Keep the seated support through a turn, pause at `settled` and return at `relax`.
+   * With no turn, tilt or gaze the entered pose holds. A non-seated entry refuses.
+   * @mechanics delegated
+   */
+  export function seatedHold(
+    context: IAutoMovieMotionHumanActionContext<ISeatedHold>,
+  ): ReturnType<typeof prepareSeatedHold> {
+    return prepareSeatedHold(context);
+  }
+
+  /** The open palm pats a surface at the requested site. */
+  export type IPatSurface = Pick<IAutoMovieMotionHumanTouch.IParams, "target" | "hand" | "count" | "hold" | "manner">;
+
+  /**
+   * Pat a reachable surface, keeping the entered base. The touch law owns the
+   * palm's approach, repeated contacts and release at `relax` (Jung et al. 2017).
+   * @mechanics delegated
+   */
+  export function patSurface(
+    context: IAutoMovieMotionHumanActionContext<IPatSurface>,
+  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: { ...context.params, kind: "pat", effector: "palm" },
+    });
+  }
+
+  /**
+   * Look toward a target behind one shoulder with the eyes, head and trunk.
+   * The orienting response supplies the cue delay and the `settled` event.
+   * @mechanics delegated
+   */
+  export function overShoulderGlance(
+    context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanLook.IParams, "recruit">>,
+  ): ReturnType<typeof look> {
+    return everydayLook({ ...context, params: { ...context.params, recruit: "trunk" } }, "recruited");
+  }
+
   /** An environmental support and the timing of a standing lean onto it. */
   export interface ILeanOn {
     /** The back for a wall behind the performer or a forearm for a counter or rail. */

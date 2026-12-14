@@ -72,7 +72,7 @@ export function buildStageShaftConstruction(
     AutoMovieCoreVector3.create(0, 0, 0),
     AutoMovieCoreVector3.create(0, shaftTop, 0),
     {
-      color: "#55516d",
+      color: kind === "mace" ? "#795137" : "#55516d",
     },
   );
 

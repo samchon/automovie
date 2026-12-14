@@ -83,6 +83,51 @@ describe("evaluateBernstein64", () => {
     );
   });
 
+  test("keeps a polynomial whose huge controls cancel representable", () => {
+    const cancelling: IAutoMovieBernsteinCurvePiece64 = {
+      primitive: "polynomialBezier",
+      degree: 2,
+      controls: [
+        [1e308, 0, 0],
+        [-1e308, 0, 0],
+        [1e308, 0, 0],
+      ],
+    };
+    assert.deepStrictEqual(evaluateBernstein64(cancelling, 0.5), { point: [0, 0, 0], derivative: [0, 0, 0] });
+  });
+
+  test("leaves a rational piece's value unchanged under a common weight scale and refuses an underflowing one", () => {
+    const scaled = (scale: number): IAutoMovieBernsteinCurvePiece64 => ({
+      primitive: "rationalBezier",
+      degree: 1,
+      homogeneousNumerator: [
+        [0, 0, 0],
+        [2 * scale, 0, 0],
+      ],
+      weights: [scale, 2 * scale],
+      controls: [
+        [0, 0, 0],
+        [1, 0, 0],
+      ],
+    });
+    for (const scale of [1, 1e200]) {
+      const { point, derivative } = evaluateBernstein64(scaled(scale), 0.5);
+      assert.ok(Math.abs(point[0] - 2 / 3) <= 1e-15 && Math.abs(derivative[0] - 8 / 9) <= 1e-15, `${scale}: ${point} ${derivative}`);
+    }
+    assert.throws(() => evaluateBernstein64(scaled(1e-200), 0.5), /Unresolved product underflow/);
+  });
+
+  test("refuses a rational cache whose quotient is not representable", () => {
+    const subnormal: IAutoMovieBernsteinCurvePiece64 = {
+      primitive: "rationalBezier",
+      degree: 0,
+      homogeneousNumerator: [[1, 0, 0]],
+      weights: [Number.MIN_VALUE],
+      controls: [[1, 0, 0]],
+    };
+    assert.throws(() => evaluateBernstein64(subnormal, 0), /Unresolved rational cache quotient/);
+  });
+
   test("refuses a derivative beyond binary64", () => {
     const steep = {
       primitive: "polynomialBezier",

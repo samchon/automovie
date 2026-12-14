@@ -20,6 +20,16 @@ describe("solveDenseSystem", () => {
     assert.ok(found !== null && found.every((v: number, j: number): boolean => Math.abs(v - x[j]!) <= 1e-14));
   });
 
+  test("pivots a four-row system with a zero leading entry and refuses dependent rows", () => {
+    const solution = solveDenseSystem([[0, 1, 2, 0], [3, 0, 1, 2], [1, 1, 1, 1], [2, -1, 0, 4]], [4, 7, 2.5, 6]);
+    assert.ok(solution !== null);
+    assert.equal(solution.length, 4);
+    solution.forEach((value: number, index: number): void =>
+      assert.ok(Math.abs(value - [1, -2, 3, 0.5][index]!) <= 1e-12, `x[${index}] ${value}`),
+    );
+    assert.equal(solveDenseSystem([[1, 2, 3, 4], [2, 4, 6, 8], [0, 1, 0, 0], [0, 0, 1, 0]], [1, 2, 3, 4]), null);
+  });
+
   test("returns null for a singular matrix and leaves its inputs unchanged", () => {
     const rows: number[][] = [[1, 2], [2, 4]];
     assert.equal(solveDenseSystem(rows, [1, 2]), null);

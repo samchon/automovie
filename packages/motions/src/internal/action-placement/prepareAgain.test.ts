@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHighFive,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedProp,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
@@ -101,6 +103,66 @@ test("skips redundant settlement re-preparation for an independent action while 
   });
   assert.equal(independentCalls, 1, "independent action should prepare once");
   assert.equal(dependentCalls, 2, "action reading context.settled must settle again");
+});
+
+/**
+ * A prop reader settles again only when a later prop track can show through
+ * its reads.
+ *
+ * The reader reads a movable box's frame once, at a chosen film second, and
+ * the next action drives the box by a prop track that opens at its own entry,
+ * film second 1. A last read strictly before that opening cannot see the
+ * track, so the reader keeps its placed motion. A read at the opening second
+ * or after it can, so the reader is prepared again in settlement.
+ */
+test("re-prepares an independent prop reader only when a later prop track opens at or before its last read", () => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  const box: IAutoMovieMotionHumanProp = {
+    subject: "box",
+    frame: { position: { x: 0, y: 0, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    points: {},
+  };
+  const slide: IAutoMovieMotionHumanPreparedProp = {
+    type: "prop",
+    prop: "box",
+    start: 0,
+    end: 1,
+    // From the box's resting place, half a metre along +x over the second.
+    position: { times: [0, 1], width: 3, degree: 1, coefficients: [0, 0.5, 0, 0, 1, 0] },
+    rotation: { times: [0, 1], width: 4, degree: 0, coefficients: [0, 0, 0], origins: [0, 0, 0, 1] },
+  };
+  function readerCalls(readAt: number): number {
+    let calls: number = 0;
+    const reader: IAutoMovieMotionHumanTemplate = (context) => {
+      ++calls;
+      context.prop("box").frame(readAt);
+      return { success: true, value: { ...preparedMotion.of([]), end: 1 } };
+    };
+    const writer: IAutoMovieMotionHumanTemplate = () => ({
+      success: true,
+      value: { ...preparedMotion.of([slide]), end: 1 },
+    });
+    new HumanPerformanceState({
+      seed: "prepare-again-prop-track-opening",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      props: [box],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({ name: "look", template: reader, params: {} })
+        .play({ name: "slide", template: writer, params: {} }).node,
+    });
+    return calls;
+  }
+  assert.equal(readerCalls(0.5), 1, "a read before the track opens must not settle again");
+  assert.equal(readerCalls(1), 2, "a read at the track's opening must settle again");
+  assert.equal(readerCalls(1.5), 2, "a read after the track opens must settle again");
 });
 
 test("independent overlays skip settlement re-preparation when their carrier is unchanged", async (): Promise<void> => {

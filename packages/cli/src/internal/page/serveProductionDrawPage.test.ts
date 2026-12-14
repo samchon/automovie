@@ -109,6 +109,7 @@ describe("serveProductionDrawPage", () => {
       assert.deepEqual(routes, [
         "/__automovie/human-skin/prepare",
         "/__automovie/human-skin",
+        "/__automovie/motion",
         "/__automovie/frame",
       ]);
       assert.ok(page.frameTransport !== undefined);

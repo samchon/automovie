@@ -93,4 +93,18 @@ describe("assertCurve64", () => {
     assert.throws(() => assertCurve64(with_({ parameterDomain: [0, 2] })), /normalized local domain/);
     assert.throws(() => assertCurve64(with_({ qInterval: [1, 1] })), /Invalid path interval/);
   });
+
+  test("refuses a rational control cache whose quotient is not representable", () => {
+    const curve: IAutoMovieCurvePrimitive64 = {
+      type: "bernstein",
+      name: "subnormal",
+      closed: false,
+      unit: "mm",
+      phaseUnit: "normalized",
+      phaseIntervals: [1],
+      // 1 / MIN_VALUE overflows, so the cached control cannot be checked.
+      pieces: [{ primitive: "rationalBezier", degree: 0, homogeneousNumerator: [[1, 0, 0]], weights: [Number.MIN_VALUE], controls: [[1, 0, 0]] }],
+    };
+    assert.throws(() => assertCurve64(curve), /Unresolved rational cache quotient/);
+  });
 });

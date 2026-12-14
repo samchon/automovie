@@ -6,6 +6,7 @@ import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
 import { createFrameTransport } from "./createFrameTransport";
 import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
 import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
+import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
 import { settleProductionPageDependencies } from "./settleProductionPageDependencies";
@@ -53,6 +54,7 @@ export async function serveProductionDrawPage(
         createHumanSkinCachePlugin(props.root, port, {
           ...(skinArchives === undefined ? {} : { skinArchives }),
         }),
+        createMotionTrackPlugin(props.root, port),
         {
           name: "automovie-frame-transport",
           configureServer(devServer: IViteServerMiddlewareHost): void {

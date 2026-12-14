@@ -42,6 +42,9 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
 import { formatHumanRefusal } from "../internal/human-refusal-diagnostics/formatHumanRefusal";
 
+// Cases only read this prepared body. Each action owns its context and plan.
+const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+
 /**
  * Place the knockdown's floor contact at the authored seating event.
  *
@@ -50,7 +53,7 @@ import { formatHumanRefusal } from "../internal/human-refusal-diagnostics/format
  * @evidence contracts/development/testing.md#independent-expectations The declared `seated` event ends the feet's pivots and starts the seat's instantaneous support. The final pose remains lying for the given hold.
  */
 test("records both feet and the seat's witness at the knockdown landing", async () => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.knockdown(
     motionActionContext<IAutoMovieMotionHumanKnockdown.IParams>(body, { hold: 1 }),
   ));
@@ -150,7 +153,7 @@ test.each(["f-small", "m-tall"] as const)(
  */
 describe("sport balance recovery plan", () => {
   test("Start the capture response at the scheduled disturbance cue", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const params: AutoMovieMotionHumanReaction.IBalanceRecovery = {
       impulse: { x: 0, y: 0, z: 5 },
       wait: 0.2,
@@ -215,7 +218,7 @@ describe("sport balance recovery plan", () => {
  */
 describe("reaction perturbation plan", () => {
   test("A small push is absorbed over the planted feet, and a fall it cannot produce refuses", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const push: IAutoMovieMotionHumanImpulse = {
       kind: "impulse",
       subject: "a",
@@ -265,7 +268,7 @@ describe("reaction perturbation plan", () => {
  */
 describe("AutoMovieMotionHumanReaction.flinch", () => {
   test("Flinch on the startle's clock", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     // The startle comes from a mark on a prop before the face.
     const source: IAutoMovieMotionHumanProp = {
       subject: "source",
@@ -330,7 +333,7 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
 async function facing<P extends object>(
   params: P,
 ): Promise<IAutoMovieMotionHumanActionContext<P>> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await BODY;
   const partner = motionActionContext(body, {}, {
     subject: "b",
     at: { x: 0, y: 0, z: 0.45 },
@@ -362,6 +365,30 @@ function shape(motion: IAutoMovieMotionHumanPrepared): unknown {
 function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTargetPerson {
   return { kind: "person", subject: "b", region };
 }
+
+/**
+ * A trunk give with no contact named leans along the performer's heading: a
+ * pull carries the chest forward, ahead of where it entered, and a push back
+ * behind it, at the held peak (`stroke`). The performer enters facing `+Z`.
+ */
+test("a targetless trunk give carries the chest forward toward and back away", async () => {
+  const body: IAutoMovieMotionHumanBody = await BODY;
+  const display = motionActionContext.prepareDisplay(body);
+  const chest = (way: "away" | "toward"): { entered: number; held: number } => {
+    const context = motionActionContext(body, { part: "trunk" as const, way }, { seed: "trunk-give-way" });
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.give(context));
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const z = (t: number): number =>
+      display(read(t, [], undefined, context.entry.posture)).bones[AutoMovieCoreBoneIndex.chest]!.worldPosition.z;
+    const stroke: number | undefined = plan.events.find(({ name }) => name === "stroke")?.time;
+    assert.ok(stroke !== undefined, `the ${way} give names its held peak`);
+    return { entered: z(0), held: z(stroke) };
+  };
+  const toward = chest("toward");
+  assert.ok(toward.held > toward.entered + 0.01, `toward: the chest at ${toward.held} m from ${toward.entered} m`);
+  const away = chest("away");
+  assert.ok(away.held < away.entered - 0.01, `away: the chest at ${away.held} m from ${away.entered} m`);
+});
 
 /**
  * The stage fight's reactions and evasions are rows of the give, the touch,
@@ -534,7 +561,7 @@ describe("AutoMovieMotionHumanReaction.stagger", () => {
 
 describe("combat guard preservation across reactions", () => {
   test("guard -> balanceRecovery and guard -> perturb absorb keep raised weapon arms without attention-pose regression", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const sword: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "sword",
       requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "armingSword" })),

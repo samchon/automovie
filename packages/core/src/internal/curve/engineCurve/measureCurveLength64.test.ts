@@ -23,6 +23,38 @@ describe("measureCurveLength64", () => {
     assert.ok(measured.differenceMm < 1e-12);
   });
 
+  test("reads the ends, then an eight- and a sixteen-node rule inside one panel, each ascending", () => {
+    const reads: number[] = [];
+    const measured = requireGeometryValue(measureCurveLength64([{
+      domain: { start: 0, end: 1 },
+      derivative: (t: number): AutoMovieVector3Tuple => {
+        reads.push(t);
+        return [1, 0, 0];
+      },
+    }]));
+    assert.ok(Math.abs(measured.lengthMm - 1) <= 1e-12 && measured.differenceMm <= 1e-12);
+    assert.equal(reads.length, 2 + 8 + 16);
+    assert.deepEqual(reads.slice(0, 2), [0, 1]);
+    for (const rule of [reads.slice(2, 10), reads.slice(10)])
+      assert.ok(rule.every((t: number, k: number): boolean => t > 0 && t < 1 && (k === 0 || t > rule[k - 1]!)), `${rule}`);
+    assert.ok(Math.abs(requireGeometryValue(measureCurveLength64([constant(0, 1, [1, 0, 0])], 1024)).lengthMm - 1) <= 1e-12);
+  });
+
+  test("integrates a degree-fifteen speed exactly and a zero speed as zero", () => {
+    const fifteen = requireGeometryValue(measureCurveLength64([{ domain: { start: 0, end: 1 }, derivative: (t: number): AutoMovieVector3Tuple => [t ** 15, 0, 0] }]));
+    assert.ok(Math.abs(fifteen.lengthMm - 1 / 16) <= 1e-12 && fifteen.differenceMm <= 1e-12);
+    assert.deepEqual(requireGeometryValue(measureCurveLength64([constant(0, 1, [0, 0, 0])])), { lengthMm: 0, differenceMm: 0 });
+  });
+
+  test("refuses a chart too narrow for its quadrature nodes and rethrows the derivative's own exception", () => {
+    assert.match(readGeometryRefusal(measureCurveLength64([constant(1, 1 + Number.EPSILON, [1, 0, 0])])), /nodes are not representable/);
+    const original: Error = new Error("source stopped");
+    assert.throws(
+      () => measureCurveLength64([{ domain: { start: 0, end: 1 }, derivative: (): never => { throw original; } }]),
+      (error: unknown): boolean => error === original,
+    );
+  });
+
   test("refuses no pieces, a nonincreasing or overflowing domain and bad subdivisions", () => {
     assert.match(readGeometryRefusal(measureCurveLength64([])), /original piece/);
     assert.match(

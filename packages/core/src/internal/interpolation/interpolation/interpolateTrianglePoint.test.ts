@@ -49,5 +49,12 @@ describe("interpolateTrianglePoint", () => {
       () => interpolateTrianglePoint(triangle, [0.5, 0.4, 0]),
       /Triangle seating weights need a represented unit-sum enclosure/,
     );
+    for (const weights of [[0, 0, 0], [1, 1, 1], [-1, 1, 1]])
+      assert.throws(() => interpolateTrianglePoint(triangle, weights), /seating/);
+  });
+
+  test("seats a corner of the largest finite triangle without overflow", () => {
+    const max: IAutoMovieVector3 = { x: Number.MAX_VALUE, y: 0, z: 0 };
+    assert.equal(interpolateTrianglePoint([max, max, max], [1, 0, 0]).x, Number.MAX_VALUE);
   });
 });

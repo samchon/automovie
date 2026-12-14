@@ -70,4 +70,35 @@ describe("transformPosture", () => {
       root: { x: 0, y: 1.5, z: 0 },
     });
   });
+
+  test("applies the transform to full and selective reads, each read once", () => {
+    const rest: IAutoMovieMotionHumanPosture = at(0);
+    let full: number = 0;
+    let selective: number = 0;
+    let prepared: number = 0;
+    const plan: Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> = {
+      posture: () => {
+        ++full;
+        return rest;
+      },
+      preparePosture: () => {
+        ++prepared;
+        return () => {
+          ++selective;
+          return rest;
+        };
+      },
+    };
+    const raised = transformPosture(plan, lift);
+    assert.equal(raised.posture(2).root.y, 3);
+    const read = raised.preparePosture!(["root"]);
+    assert.equal(prepared, 1);
+    for (const t of [1, 0, 1]) assert.equal(read(t).root.y, 1 + t);
+    assert.deepEqual([full, selective, prepared], [1, 3, 1]);
+  });
+
+  test("keeps a plan without selective reads without one", () => {
+    const transformed = transformPosture({ posture: () => at(0) }, (posture) => posture);
+    assert.ok(!("preparePosture" in transformed));
+  });
 });

@@ -204,10 +204,10 @@ export function prepareKeyedHumanArmTransports(
               !same(arm[k]!, before[a]![k]!),
           ),
       );
-      const evaluation: IHumanArmTrajectoryModelEvaluation = read.evaluate(x, {
-        reading,
-        laid: changed,
-      });
+      const evaluation: IHumanArmTrajectoryModelEvaluation =
+        changed.some((laid: boolean): boolean => laid)
+          ? read.evaluate(x, { reading, laid: changed })
+          : reading;
       if (evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return { x, evaluation };
       reading = evaluation;

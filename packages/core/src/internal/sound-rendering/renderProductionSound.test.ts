@@ -15,6 +15,7 @@ import { joinDialogueVisemes } from "../dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes } from "../dialogue-visemes/phonemesToVisemes";
 import { deriveInteriorAcousticResponse } from "../interior-acoustics/deriveInteriorAcousticResponse";
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
+import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { deriveSoundPropagation } from "../sound-propagation/deriveSoundPropagation";
 import { namedFacts } from "../test/archetypes/namedFacts";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
@@ -771,12 +772,9 @@ describe("renderProductionSound", (): void => {
         ...(loudness === undefined ? {} : { loudness }),
       });
     }
-    function placedLoudness(pcm: Float32Array): number | null {
-      const meter: IAutoMovieLoudnessMeter =
-        createLoudnessMeter(2);
-      meter.push(pcm);
-      return meter.measure().integratedLufs;
-    }
+    // The integrated loudness alone, without a true-peak pass nothing reads.
+    const placedLoudness: (pcm: Float32Array) => number | null =
+      measureIntegratedLoudness;
 
     const quiet: IAutoMovieRenderedProductionSound = mix(tone(3, -31));
     const quietLevelled: number | null = placedLoudness(quiet.pcm);

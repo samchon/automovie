@@ -371,6 +371,9 @@ export namespace MotionInventory {
       holdHandles: "holdHandles",
     },
     AutoMovieMotionHumanCarrying: {
+      slideOnSurface: "slideOnSurface",
+      liftTwoHand: "liftTwoHand",
+      setDownTwoHand: "setDownTwoHand",
       turn: "turn",
       carryBox: "carryBox",
       carryTray: "carryTray",
@@ -407,6 +410,9 @@ export namespace MotionInventory {
       drill: "drillDrill",
     },
     AutoMovieMotionHumanEveryday: {
+      seatedHold: "seatedHold",
+      patSurface: "patSurface",
+      overShoulderGlance: "overShoulderGlance",
       leanOn: "leanOn",
       brace: "brace",
       kneel: "kneel",
@@ -460,6 +466,8 @@ export namespace MotionInventory {
       regrasp: "regrasp",
     },
     AutoMovieMotionHumanFencing: {
+      armedTravel: "armedTravel",
+      dropWeapon: "dropWeapon",
       guard: "fencingGuard",
       cut: "fencingCut",
       thrust: "thrust",

@@ -10,6 +10,33 @@ const near = (actual: readonly number[], expected: readonly number[]): void => {
 };
 
 describe("polynomialUnitRoots", () => {
+  test("keeps a tangency single at extreme coefficient scales", () => {
+    // (1 - 5x)^2 has a double root at 1/5 whatever power of two multiplies it.
+    for (const scale of [2 ** -500, 2 ** 500]) {
+      const tangent: number[] = polynomialUnitRoots([scale, -10 * scale, 25 * scale]);
+      assert.equal(tangent.length, 1);
+      assert.ok(Math.abs(tangent[0]! - 0.2) <= 1e-12);
+    }
+  });
+
+  test("separates two roots 2^-22 apart and finds none just above the tangency", () => {
+    const shift: number = 2 ** -23;
+    // 25x^2 - 10x + 1 - shift^2 = (5x - 1 - shift)(5x - 1 + shift).
+    const split: number[] = polynomialUnitRoots([1 - shift ** 2, -10, 25]);
+    assert.equal(split.length, 2);
+    assert.ok(Math.abs(split[0]! - (1 - shift) / 5) <= 1e-12 && Math.abs(split[1]! - (1 + shift) / 5) <= 1e-12);
+    assert.deepEqual(polynomialUnitRoots([1 + shift ** 2, -10, 25]), []);
+  });
+
+  test("finds the half of a linear and of a pure quadratic", () => {
+    for (const coefficients of [[-1, 2], [-0.25, 0, 1]]) {
+      const roots: number[] = polynomialUnitRoots(coefficients);
+      assert.equal(roots.length, 1);
+      assert.ok(Math.abs(roots[0]! - 0.5) <= 1e-12);
+    }
+    assert.deepEqual(polynomialUnitRoots([0, 0, 0]), []);
+  });
+
   test("finds two simple roots", () => {
     // (x - 1/4)(x - 3/4) = x^2 - x + 3/16.
     near(polynomialUnitRoots([3 / 16, -1, 1]), [0.25, 0.75]);

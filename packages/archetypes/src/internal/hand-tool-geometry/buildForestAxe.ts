@@ -34,17 +34,31 @@ export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): vo
     AutoMovieCoreVector3.create(0, edge / 2, head / 2 - shaft),
     { color: "#6c7076", share: d.headMass / d.mass },
   );
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
+  const face: ReturnType<typeof AutoMovieArchetypeFrame.facing> =
+    AutoMovieArchetypeFrame.facing(
       AutoMovieCoreVector3.create(0, edge / 2, head - shaft),
       AutoMovieCoreVector3.create(0, 0, 1),
       AutoMovieCoreVector3.create(0, 1, 0),
+    );
+  for (const id of ["face", "edge", "strike"] as const)
+    builder.affordance({
+      id,
+      kind: "surface",
+      direction: "normal",
+      frame: face,
+      extent: null,
+      width: edge,
+    });
+  builder.affordance({
+    id: "point",
+    kind: "surface",
+    direction: "along",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
-    width: edge,
   });
   builder.rod(
     "shaft",
@@ -53,18 +67,30 @@ export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): vo
     AutoMovieCoreVector3.create(0, length, 0),
     { color: "#b98d5b", share: handle / d.mass },
   );
+  const middle: ReturnType<typeof AutoMovieArchetypeFrame.facing> =
+    AutoMovieArchetypeFrame.facing(
+      AutoMovieCoreVector3.create(0, (edge + length) / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
+    );
+  const aperture: number = 2 * shaft;
   builder.affordance({
     id: "shaft",
     kind: "bar",
     symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, (edge + length) / 2, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
+    frame: middle,
     extent: null,
     grip: "two-hand",
-    aperture: 2 * shaft,
+    aperture,
     length: length - edge,
+  });
+  builder.affordance({
+    id: "grip",
+    kind: "handle",
+    symmetry: "round",
+    frame: middle,
+    extent: null,
+    grip: "power",
+    aperture,
   });
 }

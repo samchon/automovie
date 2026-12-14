@@ -4,11 +4,14 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, at, counter, object, person, scene, sheathed }: typeof SceneBuild =
+const { act, at, counter, object, person, scene, sheathed, to }: typeof SceneBuild =
   SceneBuild;
 
 /** A fencing advance and retreat, metres: under the stage footwork's cap of 0.23 of the stature, as the sabre bout plays it. */
 const STEP: number = 0.35;
+
+/** Mac returns to his opening mark after recovering his balance. */
+const MAC_MARK: number = 0.52;
 
 /** The combat scenes of the lexicon's blade, stage-fight and firearm families. */
 export const SCENES_FIGHT: readonly IScene[] = [
@@ -54,7 +57,8 @@ export const SCENES_FIGHT: readonly IScene[] = [
           },
           { anchor: "wind" },
         ),
-        act("fencingGuard", { blade: "swordR", guard: "ox", duration: 1 }),
+        // Hold the mark through the partner's feint and reply before retreating.
+        act("fencingGuard", { blade: "swordR", guard: "ox", duration: 4 }),
         act("stageBladeFootwork", { style: "fencing", direction: "back", distance: STEP }),
       ]),
       person("blu", "m2", 0, 2.2, 180, [
@@ -108,20 +112,34 @@ export const SCENES_FIGHT: readonly IScene[] = [
     "bar-fight",
     [
       person("joe", "m2", 0, 0, 0, [
-        act("grab", { target: at("mac", "upperArmRight") }, { anchor: "grab" }),
+        act(
+          "grab",
+          { hand: "left", target: at("mac", "upperArmRight") },
+          { anchor: "grab" },
+        ),
         act("headlock", { partner: "mac" }),
-        act("shove", { target: at("mac", "sternum") }, { anchor: "shove" }),
-        act("slap", { target: at("mac", "jawLeft") }, { anchor: "slap" }),
+        // Mac steps away at contact. Watch him recover and return to his mark.
+        act(
+          "shove",
+          { hand: "right", target: at("mac", "sternum"), hold: 0 },
+          { anchor: "shove" },
+        ),
+        act("look", { target: at("mac", "face"), duration: 4 }),
+        act(
+          "slap",
+          { hand: "right", target: at("mac", "cheekLeft") },
+          { anchor: "slap" },
+        ),
         act(
           "clubSwing",
           { target: at("mac", "shoulderLeft") },
           { anchor: "swing" },
         ),
       ]),
-      person("mac", "m1", 0, 0.52, 180, [
+      person("mac", "m1", 0, MAC_MARK, 180, [
         act(
           "grabbed",
-          { target: at("joe", "palmRight") },
+          { target: at("joe", "palmLeft") },
           { sync: { of: "grab" } },
         ),
         act(
@@ -129,13 +147,14 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { target: at("joe", "palmRight") },
           { sync: { of: "shove" } },
         ),
+        act("walk", { to: to(0, MAC_MARK), face: 180, pace: "fast" }),
         act(
           "slapped",
           { target: at("joe", "palmRight") },
           { sync: { of: "slap" } },
         ),
         act("duck", {}, { sync: { of: "swing", offset: -0.2 } }),
-        act("dodge", { length: 0.3 }),
+        act("dodge", { length: 0.14 }),
       ]),
       person("ned", "f1", 2, 1, 270, [act("startle"), act("diveForCover")]),
     ],

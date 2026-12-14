@@ -9,6 +9,7 @@ import type {
 
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { PHASE_END_HINT } from "../phase-clock/PHASE_END_HINT";
 import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
@@ -63,7 +64,7 @@ export function stepToward<Instant extends string>(
         unit: "seconds",
       },
       reason: `the steps take ${plan.end.toFixed(3)} s, but ${props.start} to ${props.end} lasts ${(end - start).toFixed(3)} s`,
-      fix: "lengthen the window to the steps' seconds or step to a nearer target",
+      fix: end === start ? PHASE_END_HINT : "lengthen the window to the steps' seconds or step to a nearer target",
     }], start, target.position), requested, walked);
   return withContactWarnings(
     prepareHumanWalk(context, plan, route, start, props.phases.end),

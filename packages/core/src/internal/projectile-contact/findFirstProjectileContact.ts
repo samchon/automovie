@@ -15,6 +15,8 @@ import { prepareProjectileDragFlight } from "../projectile-flight/prepareProject
 import { prepareProjectileDragSearch } from "../projectile-flight/prepareProjectileDragSearch";
 import type { IFirstProjectileContactPlaneCollider } from "./IFirstProjectileContactPlaneCollider";
 import { firstFixedRoundContact } from "./firstFixedRoundContact";
+import { prepareFirstProjectileContactAdjacent } from "./prepareFirstProjectileContactAdjacent";
+import { preparePlaneCrossing } from "./preparePlaneCrossing";
 import { preparePlaneFirstContact } from "./preparePlaneFirstContact";
 import { prepareProjectileContactFrame } from "./prepareProjectileContactFrame";
 import { prepareProjectileContactSpeed } from "./prepareProjectileContactSpeed";
@@ -157,13 +159,38 @@ export function findFirstProjectileContact(
     "'",
   );
 
-  const fastest = prepareProjectileContactSpeed(
+  // A capsule contains its leading sphere at every attitude. A confirmed
+  // plane crossing by that sphere therefore bounds the entire mixed scan,
+  // including a spinning tail. Keep the original collider order and check
+  // the witness with the displayed position in case projection rounded it
+  // onto the wrong side. An initial departure needs its full search.
+  let window: IAutoMovieProjectileFirstContact.ISpan = span;
+  if (ballistic !== undefined) {
+    const above: (x: number) => number = prepareFirstProjectileContactAdjacent(1);
+    const below: (x: number) => number = prepareFirstProjectileContactAdjacent(-1);
+    for (const collider of colliders) {
+      if (
+        collider.plane === undefined ||
+        collider.id === options.departing ||
+        collider.distance === undefined
+      ) continue;
+      const at: number = preparePlaneCrossing(
+        projectile, collider.plane, options.radius, above, below,
+      )(span.start, window.end);
+      if (at <= span.start || at >= window.end) continue;
+      const end: number = Math.min(above(at), window.end);
+      const point: IAutoMovieVector3 = ballistic.position(end);
+      if (collider.distance(point, point, end) <= options.radius)
+        window = { start: span.start, end };
+    }
+  }
+  const fastest: ReturnType<typeof prepareProjectileContactSpeed> = prepareProjectileContactSpeed(
     flown,
     options,
     ballistic?.velocity,
-    span,
+    window,
   );
-  const step: number = readProjectileContactStep(span, options, fastest(span));
+  const step: number = readProjectileContactStep(window, options, fastest(window));
 
   // The same resolver sees the fixed and opaque candidates. A drag-free
   // sphere's geometry needs only its centre at each of those scan instants.
@@ -242,7 +269,7 @@ export function findFirstProjectileContact(
         },
       ),
       step,
-    })(span.start, span.end);
+    })(window.start, window.end);
   const first: IAutoMovieResolveContactEvents.IEvent | undefined = events[0];
   function finish(hit: IAutoMovieHit | null): IAutoMovieHit | null {
     if (retain !== undefined && search !== undefined)

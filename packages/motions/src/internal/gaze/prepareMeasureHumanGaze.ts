@@ -17,12 +17,12 @@ export function prepareMeasureHumanGaze(
     IAutoMovieMotionHumanLook.IMeasure,
     "target" | "recruit" | "cue"
   >,
+  read: IGaze = gaze(context, props.recruit ?? "auto", props.cue !== undefined),
 ): (
   t: number,
   posture?: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieResult<IAutoMovieMotionHumanLook.IMeasured, IAutoMovieMotionError, null> {
   const cued: boolean = props.cue !== undefined;
-  const read: IGaze = gaze(context, props.recruit ?? "auto", cued);
   const shift: ReturnType<typeof prepareShift> = prepareShift(
     context,
     props,

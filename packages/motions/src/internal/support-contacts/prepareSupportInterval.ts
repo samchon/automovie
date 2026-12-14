@@ -72,6 +72,7 @@ export function prepareSupportInterval(
   floor: Floor = prepareHumanFloorRestHeight(body),
   station?: ReturnType<typeof prepareSupportStationInterval>,
   keys?: readonly IKey[],
+  floorShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(body),
 ): (a: IKey, b: IKey, place: SupportContactPlace) => IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> {
   const demand: Set<AutoMovieHumanLimb> = new Set<AutoMovieHumanLimb>();
   // The plan fixes the chain sets up front. A standalone interval can
@@ -122,21 +123,24 @@ export function prepareSupportInterval(
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
   const form: SupportContactForm = prepareSupportContactForm(body, false);
-  const floorShapes: ReturnType<typeof prepareBodyFloorShapes> =
-    prepareBodyFloorShapes(body);
   const segBoneIndices: readonly number[] = floorShapes.segments.map(
     ({ bone }): number => AutoMovieCoreBoneIndex[bone],
   );
-  function segmentMinY(segIdx: number, bones: IAutoMovieResolvedBones): number {
+  function segmentMinY(segIdx: number, bones: IAutoMovieResolvedBones, limit: number): number {
     const bone: IAutoMovieResolvedBone | undefined = bones[segBoneIndices[segIdx]!];
     if (bone === undefined) return Infinity;
     const py: number = bone.worldPosition.y;
+    // A rigid turn preserves the furthest point's distance to the bone.
+    // Keep the exact test at the boundary, including its rounding reserve.
+    const segment = floorShapes.segments[segIdx]!;
+    if (py - segment.extent > limit + AutoMovieCoreFilmTolerance.REFINEMENT)
+      return Infinity;
     const { x: rx, y: ry, z: rz, w: rw } = bone.worldRotation;
     const rm10: number = 2 * (rx * ry + rw * rz);
     const rm11: number = 1 - 2 * (rx * rx + rz * rz);
     const rm12: number = 2 * (ry * rz - rw * rx);
     let minY: number = Infinity;
-    const shapes = floorShapes.segments[segIdx]!.shapes;
+    const shapes = segment.shapes;
     for (let s: number = 0; s < shapes.length; ++s) {
       const shape = shapes[s]!;
       const coords: Float64Array | undefined = shape.hullCoords;
@@ -160,11 +164,9 @@ export function prepareSupportInterval(
           bone.worldPosition,
           AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, t),
         );
-        const rotation = AutoMovieCoreQuaternion.multiply(
-          bone.worldRotation,
-          sr,
-        );
-        const y: number = shape.bounds(centre, rotation).min.y;
+        const y: number = shape.radius === undefined
+          ? shape.bounds(centre, AutoMovieCoreQuaternion.multiply(bone.worldRotation, sr)).min.y
+          : centre.y - shape.radius;
         if (y < minY) minY = y;
       }
     }
@@ -173,7 +175,7 @@ export function prepareSupportInterval(
   const minima = (bones: IAutoMovieResolvedBones): number[] => {
     let minY: number = Infinity;
     for (let i: number = 0; i < segBoneIndices.length; ++i) {
-      const y: number = segmentMinY(i, bones);
+      const y: number = segmentMinY(i, bones, minY);
       if (y < minY) minY = y;
     }
     return [minY];
@@ -187,7 +189,7 @@ export function prepareSupportInterval(
     const bones: IAutoMovieResolvedBones = allBonesReader(posture, project);
     const low: number[] = [];
     for (let i: number = 0; i < segBoneIndices.length; ++i)
-      if (segmentMinY(i, bones) < 0.3) low.push(i);
+      if (segmentMinY(i, bones, 0.3) < 0.3) low.push(i);
     cached = low;
     lowSegsByPosture.set(posture, cached);
     return cached;
@@ -204,7 +206,7 @@ export function prepareSupportInterval(
     return (bones: IAutoMovieResolvedBones): number[] => {
       let minY: number = Infinity;
       for (let i: number = 0; i < ordered.length; ++i) {
-        const y: number = segmentMinY(ordered[i]!, bones);
+        const y: number = segmentMinY(ordered[i]!, bones, minY);
         if (y < minY) minY = y;
       }
       return [minY];

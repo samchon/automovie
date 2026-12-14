@@ -9,13 +9,13 @@ import assert from "node:assert/strict";
 
 import { SCENE_CHARIOT_DRIVE } from "../scenes/data/SCENE_CHARIOT_DRIVE";
 import { FILM_FPS } from "../takes/FILM_FPS";
-import type { checkSceneTakes } from "./checkSceneTakes";
+import { checkSceneTakes } from "./checkSceneTakes";
 import { requireSceneResult } from "./requireSceneResult";
 
 /** Check the driver, team and both wheel paths at every film frame. */
 export const checkChariotDrive: checkSceneTakes.IReader = {
   scene: SCENE_CHARIOT_DRIVE.id,
-  takes: SCENE_CHARIOT_DRIVE.takes.map((_, index: number): number => index),
+  takes: checkSceneTakes.list([SCENE_CHARIOT_DRIVE.id]).map(({ index }) => index),
   read({ performance }): void {
     const deck: ReturnType<typeof performance.site> = performance.site("chariot", "floor");
     const wheels: ReturnType<typeof performance.state> = performance.state("chariot");

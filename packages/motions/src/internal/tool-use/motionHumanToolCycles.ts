@@ -27,6 +27,8 @@ import { mapPreparedHumanPlan } from "../action-preparation/mapPreparedHumanPlan
 import { prepareHumanArmMoveMove } from "../arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
+import { ENVELOPE } from "../arm-trajectory/human-arm-trajectory-model/ENVELOPE";
+import { UNIT } from "../arm-trajectory/human-arm-trajectory-model/UNIT";
 import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -52,6 +54,7 @@ import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { DOWN as PALM } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
@@ -253,59 +256,6 @@ export function motionHumanToolCycles(
         fit,
       });
 
-  // The clock: reach, the cycles, return.
-  const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-    prepareHumanArmTargetOrigin(
-      body,
-      side,
-      "grip",
-    )(
-      preparePoseBones(body, [side === "left" ? "leftHand" : "rightHand"])(
-        context.entry.pose,
-      ),
-      { origin: context.entry.posture.root, yaw },
-    );
-  // The reach brings the tool's face onto the work: aimed at the face's
-  // own width where the tool declares one, else the timing law's rule for
-  // a target of no measured width (`prepareMotionHumanTiming`).
-  const travel: number = prepareMotionHumanTiming({
-    solid: true,
-    width: context
-      .prop(subject)
-      .prop.affordances?.find(
-        (a: IAutoMovieAffordance): boolean => a.id === "face",
-      )?.width,
-  })(
-    AutoMovieCoreVector3.length(
-      AutoMovieCoreVector3.subtract(
-        pose.grip,
-        prepareHumanArmTargetPoint(origin)(context.entry.posture),
-      ),
-    ),
-  );
-  const timed: ReturnType<typeof useToolClock> = useToolClock(
-    {
-      kind,
-      work,
-      travel,
-      cycles,
-      modifiers,
-    },
-    context.offset,
-  );
-  if (!timed.success) return withContactWarnings(timed, admitted, manner, custody, faceSite, gripSite, task);
-  const clock: IAutoMovieMotionClock = timed.value;
-  const duration: number = clock.end;
-  const ready: number = clock.time("ready");
-  const recover: number = clock.time("recover");
-  const strokePeriod: number = (recover - ready) / cycles;
-  const phaseAt: (t: number) => number = prepareToolWorkPhase(
-    ready,
-    recover,
-    strokePeriod,
-    0.5,
-  );
-
   // The turning works: a hammer's head rises about the wrist, the axis
   // across the body; a screwdriver turns about its own line through the
   // work point.
@@ -336,6 +286,77 @@ export function motionHumanToolCycles(
     left,
   });
   const edge: ReturnType<typeof cycle> = cycle(0.5);
+
+  // The clock: reach, the cycles, return.
+  const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    prepareHumanArmTargetOrigin(
+      body,
+      side,
+      "grip",
+    )(
+      preparePoseBones(body, [side === "left" ? "leftHand" : "rightHand"])(
+        context.entry.pose,
+      ),
+      { origin: context.entry.posture.root, yaw },
+    );
+  // The reach brings the tool's face onto the work: aimed at the face's
+  // own width where the tool declares one, else the timing law's rule for
+  // a target of no measured width (`prepareMotionHumanTiming`).
+  const start: IAutoMovieVector3 = prepareHumanArmTargetPoint(origin)(
+    context.entry.posture,
+  );
+  const distance: number = AutoMovieCoreVector3.distance(
+    kind === "stir" ? edge.grip : pose.grip,
+    start,
+  );
+  const aimed: number = prepareMotionHumanTiming({
+    solid: true,
+    width: context
+      .prop(subject)
+      .prop.affordances?.find(
+        (a: IAutoMovieAffordance): boolean => a.id === "face",
+      )?.width,
+  })(distance);
+  // A stirrer can turn a long way while its grip barely moves. Bound the
+  // working point's travel by wrist translation plus its arc about the wrist.
+  // Minimum-jerk transport peaks at 15/8 of its mean speed.
+  let travel: number = aimed;
+  if (kind === "stir") {
+    const entry: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      humanFrameTurn(yaw),
+      origin.rotation,
+    );
+    const translation: number = AutoMovieCoreVector3.distance(
+      placed(start, entry).point,
+      placed(edge.grip, edge.rotation).point,
+    );
+    const arc: number = AutoMovieCoreVector3.length(contact) *
+      AutoMovieCoreQuaternion.angle(entry, edge.rotation);
+    travel = Math.max(aimed, UNIT * (translation + arc) / ENVELOPE);
+  }
+  const timed: ReturnType<typeof useToolClock> = useToolClock(
+    {
+      kind,
+      work,
+      travel,
+      cycles,
+      modifiers,
+    },
+    context.offset,
+  );
+  if (!timed.success) return withContactWarnings(timed, admitted, manner, custody, faceSite, gripSite, task);
+  const clock: IAutoMovieMotionClock = timed.value;
+  const duration: number = clock.end;
+  const ready: number = clock.time("ready");
+  const recover: number = clock.time("recover");
+  const strokePeriod: number = (recover - ready) / cycles;
+  const phaseAt: (t: number) => number = prepareToolWorkPhase(
+    ready,
+    recover,
+    strokePeriod,
+    0.5,
+  );
+
   // Experts vary a tool stroke's amplitude less than novices (Bril et al.
   // 2010, J Exp Psychol Hum Percept Perform 36:825). Each interior stroke
   // edge draws its own scale from the performer's path skill on its own

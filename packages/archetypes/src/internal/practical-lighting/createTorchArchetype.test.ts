@@ -52,11 +52,12 @@ describe("createTorchArchetype models", (): void => {
   const MAGLITE: string = "Maglite 2-Cell and 3-Cell D LED";
 
   test("draws one of Maglite's two torches whole for every seed", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createTorchArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
-        { name: "torch length", minimum: 0.254, maximum: 0.313, source: MAGLITE, measure: (s) => archetypeExtent(requireArchetypeFixture(createTorchArchetype({}, s)), "y").size },
-        { name: "torch mass", minimum: 0.674, maximum: 0.856, source: MAGLITE, measure: (s) => requireArchetypeFixture(createTorchArchetype({}, s)).body.mass },
-      ]),
+      archetypeBandSweep.measure([
+        { name: "torch length", minimum: 0.254, maximum: 0.313, source: MAGLITE, measure: (sample: Sample): number => archetypeExtent(sample, "y").size },
+        { name: "torch mass", minimum: 0.674, maximum: 0.856, source: MAGLITE, measure: (sample: Sample): number => sample.body.mass },
+      ], (seed: number): Sample => requireArchetypeFixture(createTorchArchetype({}, seed))),
       [],
     );
   });

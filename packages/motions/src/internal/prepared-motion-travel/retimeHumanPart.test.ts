@@ -5,10 +5,32 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { preparedLimbTrack } from "../test/motions/preparedLimbTrack";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { retimeHumanPart } from "./retimeHumanPart";
+
+test("keeps the wrist on the arm's clock through a delayed and stretched contact", (): void => {
+  const part = prepareHumanPart({
+    tracks: [{
+      ...preparedLimbTrack("rightArm", 0, 1),
+      wrist: {
+        times: [0, 1],
+        width: 3,
+        degree: 1,
+        coefficients: [0, -40, 0, 20, 0, 0],
+      },
+    }],
+  });
+  const [arm] = requireMotionValue(retimeHumanPart(part, {
+    offset: 3, scale: 2, sourceEnd: 1, targetEnd: 5,
+  })).tracks;
+  assert.ok(arm?.type === "limb" && arm.wrist !== undefined);
+  assert.deepEqual(arm.wrist.times, arm.position.times);
+  assert.deepEqual(prepareReadPreparedVector(arm.wrist)(4), { x: -20, y: 10, z: 0 });
+});
 
 test("moves prepared track times and refuses scaling a gravity launch", (): void => {
   const joint: IAutoMovieMotionHumanPreparedJoint = prepareHumanJointTrack({

@@ -35,4 +35,22 @@ describe("findVehicleCrossings", () => {
     );
     assert.deepEqual(reads, [0, 1, 2]);
   });
+
+  test("finds the entering and leaving crossings using prepared edge values", () => {
+    const signal = (seconds: number): number =>
+      (seconds - 1.5) * (4.5 - seconds);
+    const edges = [0, 2, 4, 6];
+    const edgeReads: number[] = [];
+    const interior = (seconds: number): number => {
+      assert.ok(!edges.includes(seconds));
+      return signal(seconds);
+    };
+    const crossings = findVehicleCrossings(interior, edges, (index) => {
+      edgeReads.push(index);
+      return signal(edges[index]!);
+    });
+
+    assert.deepEqual(crossings, [1.5, 4.500000000000001]);
+    assert.deepEqual(edgeReads, [0, 1, 2, 3]);
+  });
 });

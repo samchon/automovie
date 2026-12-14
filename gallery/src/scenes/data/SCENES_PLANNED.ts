@@ -1151,7 +1151,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
 function heavyHaul(): IScene {
   const load = 12;
   const cargo = ArchetypeRegistry.build("createBox", { load });
-  const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley" });
+  const trolleyParams = { handleHeight: 1 };
+  const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley", ...trolleyParams });
   // Use the upper end of the door model's mass and opening force bands.
   const doorParams = { mass: 45, force: 22.2 };
   const door = ArchetypeRegistry.requireValue(
@@ -1213,10 +1214,10 @@ function heavyHaul(): IScene {
       ]),
     ],
     [
-      object("cart", "createCart", "trolley", 0, 0),
+      object("cart", "createCart", "trolley", 0, 0, 0, 0, trolleyParams),
       { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { load }), mounted: mount("cart", "load") },
-      object("skid", "createSled", undefined, 2.05, -0.08, 180, 0, { model: "Slice", spacing: 0.45 }),
-      { ...object("skid-crate", "createBox", undefined, 2.05, -0.08), mounted: mount("skid", "deck") },
+      object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, { model: "Slice", spacing: 0.45 }),
+      { ...object("skid-crate", "createBox", undefined, 2.05, -0.25), mounted: mount("skid", "deck") },
       { ...object("door", "createDoor", "hinged", doorX, doorZ, 0, 0, doorParams), fixed: true },
     ],
   );

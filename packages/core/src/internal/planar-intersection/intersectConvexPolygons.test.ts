@@ -28,6 +28,21 @@ describe("intersectConvexPolygons", () => {
     assert.deepEqual(sorted(result), ["1,1", "1,2", "2,1", "2,2"]);
   });
 
+  test("keeps the subject's winding and starting corner", () => {
+    const square = (low: number, high: number): P[] => [[low, low], [high, low], [high, high], [low, high]];
+    assert.deepEqual(intersectConvexPolygons(square(0, 2), square(1, 3)), square(1, 2));
+    // A clockwise subject yields the overlap clockwise, of signed area -1.
+    assert.equal(area(intersectConvexPolygons([...square(0, 2)].reverse(), square(1, 3))), -1);
+  });
+
+  test("reduces a corner contact to its point and clips far from the origin", () => {
+    const square = (low: number, high: number): P[] => [[low, low], [high, low], [high, high], [low, high]];
+    assert.deepEqual(intersectConvexPolygons(square(0, 1), square(1, 2)), [[1, 1]]);
+    const far: number = 1e12;
+    const translated: P[] = intersectConvexPolygons(square(far + 0.5, far + 2), square(far, far + 1));
+    assert.deepEqual(sorted(translated.map(([x, y]: P): P => [x - far, y - far])), sorted(square(0.5, 1)));
+  });
+
   test("keeps a contained subject and empties a disjoint one or a degenerate boundary", () => {
     const inner: P[] = [[1, 1], [2, 1], [1.5, 2]];
     assert.deepEqual(sorted(intersectConvexPolygons(inner, [[0, 0], [4, 0], [4, 4], [0, 4]])), sorted(inner));

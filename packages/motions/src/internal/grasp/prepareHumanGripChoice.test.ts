@@ -150,6 +150,40 @@ function inWrist(
 }
 
 describe("motionHumanGripChoice", () => {
+  test("seats a driven rod at either grip socket before ranking wrist turns", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    for (const side of ["left", "right"] as const) {
+      const site: "right" | "left" = side === "left" ? "right" : "left";
+      const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+        body,
+        {},
+        {
+          at: { x: side === "left" ? -at.x : at.x, y: 0, z: 0 },
+          props: [prop],
+        },
+      );
+      const cartonProp: ReturnType<typeof context.prop> = context.prop("carton");
+      const target: IAutoMovieMotionHumanGrasp.ITarget = requireMotionValue(
+        prepareHumanGraspTargetModel(cartonProp.prop, site, context.offset),
+      ).at(cartonProp.frame(context.offset));
+      const wrist: IAutoMovieMotionHumanHand.IWrist = requireMotionValue(
+        prepareHumanGripChoice(context, {
+          prop: "carton",
+          site,
+          side,
+          socket: true,
+          time: 0,
+        }),
+      ).wrist;
+      const socket: IAutoMovieVector3 =
+        body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"].point;
+      const placed: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
+        position: wrist.point,
+        rotation: wrist.rotation,
+      })(socket);
+      assert.ok(AutoMovieCoreVector3.distance(placed, target.point) < 1e-12);
+    }
+  });
   const at: IAutoMovieVector3 = { x: 0.57, y: 0, z: 0 };
   const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "carton",

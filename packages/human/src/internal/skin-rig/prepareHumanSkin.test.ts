@@ -24,6 +24,8 @@ import { AutoMovieHumanPreparedSkin } from "../../skeleton/AutoMovieHumanPrepare
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import type { IHumanSkinTube } from "../test/skin-rig/IHumanSkinTube";
+import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanJawAngles } from "./humanJawAngles";
@@ -158,6 +160,15 @@ function syntheticMesh(
 }
 
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
+  let skin: IAutoMovieHumanPreparedSkin | undefined;
+  function prepareSyntheticSkin(): IAutoMovieHumanPreparedSkin {
+    return skin ??= prepareHumanSkin(
+      syntheticMesh(),
+      createHumanSkinTubeFrames(),
+      createHumanSkinTubeFace(),
+    );
+  }
+
   /**
    * @evidence contracts/development/common.md#meaningful-documentation A trim may drop every triangle at a construction point. That point has no material address on the surviving surface.
    * @evidence contracts/development/testing.md#behavioral-verification Prepare identical triangles with and without an unused point inserted between two seam copies. Verify the indexed surface, material coordinates and deformed positions after a jaw turn.
@@ -393,11 +404,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("zero pose reproduces exact rest mesh and mirrored poses preserve exact bilateral symmetry", (): void => {
-    const prepared = prepareHumanSkin(
-      syntheticMesh(1),
-      createHumanSkinTubeFrames(1),
-      createHumanSkinTubeFace(1),
-    );
+    const prepared: IAutoMovieHumanPreparedSkin = prepareSyntheticSkin();
     const inst = prepared.instantiate();
     const restOut = inst.positions();
     for (let i: number = 0; i < restOut.length; ++i) {
@@ -535,11 +542,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("upper lip and lower lip keep distinct weights and separate when jaw opens", (): void => {
-    const prepared = prepareHumanSkin(
-      syntheticMesh(1),
-      createHumanSkinTubeFrames(1),
-      createHumanSkinTubeFace(1),
-    );
+    const prepared: IAutoMovieHumanPreparedSkin = prepareSyntheticSkin();
     const inst = prepared.instantiate();
     // vertex 28 = upperLip, vertex 29 = lowerLip, vertex 30 = chin
     const restPos = Float64Array.from(inst.positions());
@@ -566,11 +569,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("a viseme's weight moves the joints its viseme binds, in place of their channels", (): void => {
-    const prepared = prepareHumanSkin(
-      syntheticMesh(1),
-      createHumanSkinTubeFrames(1),
-      createHumanSkinTubeFace(1),
-    );
+    const prepared: IAutoMovieHumanPreparedSkin = prepareSyntheticSkin();
     const flexion = (weights: Record<string, number>): number => {
       const inst = prepared.instantiate();
       assert.equal(inst.patch({ expressionWeights: weights }).success, true);
@@ -699,11 +698,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
    * @evidence contracts/development/testing.md#independent-expectations A copied pose retains its scale when the input changes. A zero axis violates the positive scale contract.
    */
   test("copies helper scale and refuses a collapsed axis without changing the pose", (): void => {
-    const instance: IAutoMovieHumanSkinInstance = prepareHumanSkin(
-      syntheticMesh(),
-      createHumanSkinTubeFrames(),
-      createHumanSkinTubeFace(),
-    ).instantiate();
+    const instance: IAutoMovieHumanSkinInstance = prepareSyntheticSkin().instantiate();
     const helper: IAutoMovieHelperPose = {
       bone: "tongueTip",
       flexion: null,
@@ -877,11 +872,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
      * @evidence contracts/development/testing.md#independent-expectations At a triangle corner the barycentric interpolation must match the directly skinned vertex within one nanometre.
      */
     test(`${method} skins every located vertex onto its posed and expressed position`, (): void => {
-      const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-        createHumanSkinTubeMesh(),
-        createHumanSkinTubeFrames(),
-        { ...createHumanSkinTubeFace(), method },
-      );
+      // The default preparation skins by dual quaternions.
+      const prepared: IAutoMovieHumanPreparedSkin =
+        method === "dual-quaternion"
+          ? prepareHumanSkinTube(true).skin
+          : prepareHumanSkin(
+              createHumanSkinTubeMesh(),
+              createHumanSkinTubeFrames(),
+              { ...createHumanSkinTubeFace(), method },
+            );
       const undriven: IAutoMovieMeshMorphTarget | undefined = (
         prepared.bodyMesh.targets ?? []
       ).find(
@@ -1056,22 +1055,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // physical aliases kept theirs.
     // Integer values hash exactly. Round normals and deltas to 1e-9 and weights
     // to 1e-7 before hashing.
-    const tube: ReturnType<typeof createHumanSkinTubeMesh> =
-      createHumanSkinTubeMesh();
-    const rest: number[] = Array.from(tube.positions);
+    const rest: number[] = Array.from(createHumanSkinTubeMesh().positions);
     const face: ReturnType<typeof createHumanSkinTubeFace> =
       createHumanSkinTubeFace();
-    const progress: string[] = [];
-    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-      tube,
-      createHumanSkinTubeFrames(),
-      {
-        ...face,
-        onContactProgress: (part: string): void => {
-          progress.push(part);
-        },
-      },
-    );
+    const { skin: prepared, progress }: IHumanSkinTube = prepareHumanSkinTube(true);
     // The incisor pair is symmetric. Its midpoint lies on the midline
     // at either central incisor's sagittal edge, in millimetres.
     const incisor: IAutoMovieHumanToothPlacement = face.mouth.teeth.find(

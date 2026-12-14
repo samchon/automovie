@@ -3,9 +3,13 @@ import { test } from "vitest";
 import type {
   IAutoMoviePlantingChild,
   IAutoMoviePlantingDomain,
+  IAutoMoviePlantingFoliage,
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
+import { growPlanting } from "../planting-growth/growPlanting";
+import { hasViolation } from "../test/archetypes/hasViolation";
+import { plantingRecipe } from "../test/render/plantingRecipe";
 import { validatePlantingDomain } from "./validatePlantingDomain";
 
 const child: IAutoMoviePlantingChild = {
@@ -297,6 +301,21 @@ test("counts no worst case for an out-of-range depth or without foliage", () => 
     validatePlantingDomain({ domain: recipe({ foliage: null, budget: { maxBranches: 2, maxLeaves: 0 } }) }),
     { success: true, value: null },
   );
+});
+
+test("admits the fern's onset just short of starving its deepest level and refuses exactly the leaf cap growth would throw at", () => {
+  assert.ok(validatePlantingDomain({ domain: plantingRecipe({ growth: { stage: 1, onset: 0.49 } }) }).success);
+  const eight: IAutoMoviePlantingFoliage = { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 };
+  assert.ok(validatePlantingDomain({ domain: plantingRecipe({ foliage: eight, budget: { maxBranches: 64, maxLeaves: 8 } }) }).success);
+  const outgrown: IAutoMoviePlantingDomain = plantingRecipe({ foliage: eight, budget: { maxBranches: 64, maxLeaves: 2 } });
+  assert.ok(hasViolation(validatePlantingDomain({ domain: outgrown }), "range", "$input.budget.maxLeaves"));
+  assert.throws(() => growPlanting(outgrown), { message: /exceeded its declared cap of 2 leaves/ });
+});
+
+test("refuses an absurd depth without walking it, and a fractional cap without also calling it outgrown", () => {
+  assert.equal(validatePlantingDomain({ domain: plantingRecipe({ ...structure({ levels: Number.MAX_SAFE_INTEGER }), budget: { maxBranches: 1, maxLeaves: 0 } }) }).success, false);
+  const fractional: IAutoMovieConstraintValidation = validatePlantingDomain({ domain: plantingRecipe({ budget: { maxBranches: 3.5, maxLeaves: 8 } }) });
+  assert.ok(!fractional.success && fractional.errors.every((item): boolean => item.kind !== "range"));
 });
 
 test("refuses caps outside their own integer ranges", () => {

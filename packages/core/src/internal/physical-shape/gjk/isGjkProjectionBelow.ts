@@ -1,5 +1,8 @@
 import { powBinary64 } from "../../binary64/binary64Operations";
 
+const FILTER_MAX: number = powBinary64(2, 450);
+const FILTER_MIN: number = powBinary64(2, -450);
+
 /**
  * Discard a point projection only when its original directed sum cannot win.
  *
@@ -22,8 +25,8 @@ export function isGjkProjectionBelow(
 ): boolean {
   const magnitude: number = Math.abs(x) + Math.abs(y) + Math.abs(z);
   return (
-    magnitude >= powBinary64(2, -450) &&
-    magnitude <= powBinary64(2, 450) &&
+    magnitude >= FILTER_MIN &&
+    magnitude <= FILTER_MAX &&
     nearest + magnitude * (16 * Number.EPSILON) < maximum
   );
 }

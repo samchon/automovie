@@ -26,19 +26,19 @@ function diagonal(bars: Bars): number {
   return Math.hypot(high.y - low.y, high.z - low.z) - archetypeExtent(bars, "y", ["lowBar"]).size;
 }
 
-function band(name: string, range: readonly [number, number], measure: (bars: Bars) => number) {
-  return { name, minimum: range[0], maximum: range[1], source: "FIG apparatus norms", measure: (s: number): number => measure(requireArchetypeFixture(createUnevenBarsArchetype({}, s))) };
+function band(name: string, range: readonly [number, number], measure: (bars: Bars) => number): archetypeBandSweep.IRow<Bars> {
+  return { name, minimum: range[0], maximum: range[1], source: "FIG apparatus norms", measure };
 }
 
 describe("createUnevenBarsArchetype", (): void => {
   test("draws the bar tops, length and inner diagonal across the norms", (): void => {
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         band("low bar top", LOW, (b) => archetypeExtent(b, "y", ["lowBar"]).high),
         band("high bar top", HIGH, (b) => archetypeExtent(b, "y", ["highBar"]).high),
         band("bar length", LENGTH, (b) => archetypeExtent(b, "x", ["lowBar"]).size),
         band("inner diagonal", DIAGONAL, diagonal),
-      ]),
+      ], (seed: number): Bars => requireArchetypeFixture(createUnevenBarsArchetype({}, seed))),
       [],
     );
   });

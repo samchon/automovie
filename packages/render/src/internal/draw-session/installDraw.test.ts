@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import { describe, test } from "vitest";
+import { PerspectiveCamera, Scene } from "three";
 
 import {
   AutoMovieRenderDraw,
@@ -11,6 +12,32 @@ import {
 } from "../../index";
 
 describe("installDraw", (): void => {
+  test("prepares inspection once during description and releases a refused mount before WebGL", async (): Promise<void> => {
+    const events: string[] = [];
+    const target: IAutoMovieRenderDrawGlobal = {
+      __automovieMotionProgress(event): void {
+        if (event.type === "stage") events.push(event.stage);
+      },
+    };
+    AutoMovieRenderDraw.installAutoMovieDraw(() => ({
+      film: {
+        create: async (): Promise<IAutoMovieRenderDrawScene> => ({
+          scene: new Scene(), camera: new PerspectiveCamera(),
+          width: 4, height: 4, fps: 24, durationSeconds: 1,
+          seek: async (): Promise<void> => {},
+          prepareInspection(mode: "draw" | "preflight"): void {
+            events.push(mode);
+            throw new Error("verdict refused");
+          },
+          dispose(): void { events.push("disposed"); },
+        }),
+      },
+    }), target);
+    await assert.rejects(target.__automovieDraw!.describe(), /verdict refused/u);
+    await assert.rejects(target.__automovieDraw!.describe(), /verdict refused/u);
+    assert.deepEqual(events, ["create", "inspection", "draw", "disposed"]);
+  });
+
   test("leaves an unused draw page unprepared, even after it is hidden", (): void => {
     let offers: number = 0;
     let hide: (() => void) | undefined;

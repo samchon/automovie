@@ -44,6 +44,7 @@ export async function runRenderDraft(
       module: options.module,
       backend: options.backend,
       timeout: options.timeout,
+      ...(options.supersample === undefined ? {} : { supersample: options.supersample }),
     },
   );
   let stage: string | undefined;

@@ -199,6 +199,7 @@ export async function runCaptureCommand(
       module,
       backend: options.backend,
       timeout: options.timeout,
+      ...(options.supersample === undefined ? {} : { supersample: options.supersample }),
       env: props.env,
       ...(observe === undefined ? {} : { observe }),
     });

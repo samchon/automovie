@@ -10,6 +10,15 @@ describe("subdivisionVertexMask", () => {
     assert.deepEqual(subdivisionVertexMask([2, 0, 2, 0], 4), { vertex: 0.75, edges: [0.125, 0, 0.125, 0], faces: [0, 0, 0, 0] });
   });
 
+  test("treats one sharp edge as a dart and keeps a boundary crease and a corner on an open fan", () => {
+    const smooth = { vertex: 0.5, edges: [1 / 16, 1 / 16, 1 / 16, 1 / 16], faces: [1 / 16, 1 / 16, 1 / 16, 1 / 16] };
+    assert.deepEqual(subdivisionVertexMask([3, 0, 0, 0], 4), smooth);
+    // Two boundary edges at sharpness 10 around two faces: the crease mask.
+    assert.deepEqual(subdivisionVertexMask([10, 0, 10], 2), { vertex: 0.75, edges: [0.125, 0, 0.125], faces: [0, 0] });
+    // Three sharp edges keep the vertex where it is.
+    assert.deepEqual(subdivisionVertexMask([10, 10, 10], 2), { vertex: 1, edges: [0, 0, 0], faces: [0, 0] });
+  });
+
   test("blends a decaying crease into the smooth rule by the mean sharpness that reaches zero", () => {
     // Crease (3/4, 1/8, 0) and smooth (1/2, 1/16, 1/16) masks, each weighted one half.
     assert.deepEqual(subdivisionVertexMask([0.5, 0, 0.5, 0], 4), {

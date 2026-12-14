@@ -33,8 +33,8 @@ export namespace AutoMovieArchetypeStageMaceProp {
 
   /**
    * The stage weapon props' shared affordance ids, documented on
-   * `AutoMovieArchetypeStageWeaponProp.Affordance`. This producer builds only
-   * the shaft's `grip`.
+   * `AutoMovieArchetypeStageWeaponProp.Affordance`. This form supplies
+   * `grip`, `point` and `strike`.
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 

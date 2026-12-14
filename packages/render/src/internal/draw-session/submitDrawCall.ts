@@ -63,7 +63,8 @@ export async function submitDrawCall(
     call.background === "transparent" ? "transparent" : undefined;
 
   // The supersampled surface keeps marks at the requested output-pixel width.
-  const factor: number = shade === "beauty" ? SUPERSAMPLE : 1;
+  const beautyScale: 1 | 2 = call.supersample ?? SUPERSAMPLE;
+  const factor: number = shade === "beauty" ? beautyScale : 1;
   const width: number = call.width * factor;
   const height: number = call.height * factor;
   function configureRaster(hookCanReadCanvas: boolean): void {
@@ -144,7 +145,7 @@ export async function submitDrawCall(
           scene,
           call.seconds,
           delivery ? "delivery" : "capture",
-          { renderer, factor: SUPERSAMPLE },
+          { renderer, factor: beautyScale },
           picture.byShot,
           placed,
           clearMouths,

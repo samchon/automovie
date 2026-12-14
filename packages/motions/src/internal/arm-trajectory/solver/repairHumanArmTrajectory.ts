@@ -57,11 +57,13 @@ export function repairHumanArmTrajectory(
     }
     return worst;
   };
-  const hasClearanceObstruction = (ev: IEvaluation): boolean =>
-    clearanceViolation(ev) > HUMAN_ARM_TRAJECTORY_TOLERANCE;
-
   type IWindow = { from: number; to: number };
   let omplTried: boolean = false;
+  // Only the initial path gets a compact repair pass. The fallback may
+  // revisit it when no arc improved the path. Keep the attempted widths
+  // within this solve so the same endpoints and seed are never solved twice.
+  const attempted: Set<2 | 4 | "span"> = new Set();
+  let fullAttempted: boolean = false;
   const runLocalWindows = (
     startX: readonly (readonly number[])[][],
     startEval: IEvaluation,
@@ -72,6 +74,8 @@ export function repairHumanArmTrajectory(
       ? startEval.failing
       : startEval.obstructed;
     for (const mode of modes) {
+      if (startEval === initialEvaluation && (fullAttempted || attempted.has(mode)))
+        continue;
       const windows: IWindow[] = [];
       if (mode === "span") {
         windows.push({ from: 0, to: fine.n - 1 });
@@ -94,10 +98,19 @@ export function repairHumanArmTrajectory(
       )
         continue;
 
+      const full: boolean =
+        windows.length === 1 &&
+        windows[0]!.from === 0 &&
+        windows[0]!.to === fine.n - 1;
+      if (startEval === initialEvaluation) {
+        attempted.add(mode);
+        fullAttempted = full;
+      }
       const x: number[][][] = startX.map(
         (arm: readonly (readonly number[])[]): number[][] =>
           arm.map((q: readonly number[]): number[] => [...q]),
       );
+      const changed: boolean[] = new Array<boolean>(fine.n).fill(false);
       let complete: boolean = true;
       for (const { from, to } of windows) {
         const selected: number[] = Array.from(
@@ -166,21 +179,22 @@ export function repairHumanArmTrajectory(
           complete = false;
           break;
         }
-        for (let a: number = 0; a < x.length; ++a)
-          for (let k: number = from + 1; k < (open ? to + 1 : to); ++k)
+        for (let k: number = from + 1; k < (open ? to + 1 : to); ++k) {
+          changed[k] = true;
+          for (let a: number = 0; a < x.length; ++a)
             x[a]![k] = answer.x[a]![k - from]!;
+        }
       }
       // Widening a window that already covers the whole action would
       // repeat the same solve with the same end conditions and seed.
-      const full: boolean =
-        windows.length === 1 &&
-        windows[0]!.from === 0 &&
-        windows[0]!.to === fine.n - 1;
       if (!complete) {
         if (full) break;
         continue;
       }
-      const checked: IEvaluation = trajectory.read.evaluate(x);
+      const checked: IEvaluation = trajectory.read.evaluate(x, {
+        reading: startEval,
+        laid: changed,
+      });
       if (
         (pace ? checked.worst : checked.placement).value <=
         HUMAN_ARM_TRAJECTORY_TOLERANCE
@@ -215,7 +229,7 @@ export function repairHumanArmTrajectory(
   const MAX_ARC_POLISH_WINDOW: number = 48;
   let baseX: readonly (readonly number[])[][] = trajectory.read.x;
   let evaluation: IEvaluation = initialEvaluation;
-  if (!pace && hasClearanceObstruction(initialEvaluation)) {
+  if (!pace && initialClearance > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
     const pins: number[] = [0];
     for (let k: number = 1; k < fine.n - 1; ++k)
       if (fine.sites.some((sites) => sites[k] !== undefined)) pins.push(k);
@@ -235,9 +249,10 @@ export function repairHumanArmTrajectory(
       if (obstructed) spanWindows.push({ from: p0, to: p1 });
     }
     if (spanWindows.length > 0) {
-      const candidateX: number[][][] = trajectory.read.x.map((arm) =>
-        arm.map((q) => [...q]),
+      const candidateX: number[][][] = trajectory.read.x.map(
+        (arm: number[][]): number[][] => arm.map((q: number[]): number[] => [...q]),
       );
+      const changed: boolean[] = new Array<boolean>(fine.n).fill(false);
       let anyImproved: boolean = false;
       let allSpansCleared: boolean = true;
       let clearedApproach:
@@ -423,15 +438,20 @@ export function repairHumanArmTrajectory(
         if (chosen !== undefined) {
           anyImproved = true;
           if (from === 0) clearedApproach = { times: local.times, x: chosen };
-          for (let a: number = 0; a < candidateX.length; ++a)
-            for (let k: number = from + 1; k < (open ? to + 1 : to); ++k)
+          for (let k: number = from + 1; k < (open ? to + 1 : to); ++k) {
+            changed[k] = true;
+            for (let a: number = 0; a < candidateX.length; ++a)
               candidateX[a]![k] = chosen[a]![k - from]!;
+          }
         } else {
           allSpansCleared = false;
         }
       }
       if (anyImproved) {
-        const checked: IEvaluation = trajectory.read.evaluate(candidateX);
+        const checked: IEvaluation = trajectory.read.evaluate(candidateX, {
+          reading: initialEvaluation,
+          laid: changed,
+        });
         if (checked.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
           return { reading: { x: candidateX, evaluation: checked } };
         if (

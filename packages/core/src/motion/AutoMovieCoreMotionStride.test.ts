@@ -812,3 +812,46 @@ function distanceClock(props: IAutoMovieMotionCycle.IDistance) {
   assert.ok(prepared.success);
   return prepared.value;
 }
+
+describe("AutoMovieCoreMotionStride.preparePlan over metachronal footfalls", (): void => {
+  const pairs: readonly AutoMovieCoreMotionCycle.IMetachronalPair[] = [
+    { left: "L1", right: "R1" },
+    { left: "L2", right: "R2" },
+    { left: "L3", right: "R3" },
+    { left: "L4", right: "R4" },
+    { left: "L5", right: "R5" },
+  ];
+  const gaits = [
+    { name: "one pair", phases: [0, 0.5], lag: 0.5, duty: 0.5, planted: 1 },
+    { name: "trot", phases: [0.5, 0, 0, 0.5], lag: 0.5, duty: 0.5, planted: 2 },
+    { name: "tripod", phases: [0, 0.5, 0.5, 0, 0, 0.5], lag: 0.5, duty: 0.5, planted: 3 },
+    { name: "tetrapod", phases: [0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5], lag: 0.5, duty: 0.5, planted: 4 },
+    { name: "wave", phases: [0.5, 0, 0.375, 0.875, 0.25, 0.75, 0.125, 0.625, 0, 0.5], lag: 0.125, duty: 0.75, planted: undefined },
+  ] as const;
+  for (const { name, phases, lag, duty, planted } of gaits)
+    test(`${name} owns planted supports at touchdown, lift and cycle wrap`, (): void => {
+      const timing = AutoMovieCoreMotionCycle.metachronal({ pairs: pairs.slice(0, phases.length / 2), lag, duty });
+      assert.ok(timing.success);
+      const cycle: IAutoMovieMotionCycle.IPlanned = preparedClock({ name, start: -1, frequency: 1, footfalls: timing.value });
+      const footfalls = cycle.footfalls(0);
+      assert.equal(footfalls.length, phases.length);
+      const plans: IAutoMovieMotionStride.IPlan[] = footfalls.map((footfall, index: number): IAutoMovieMotionStride.IPlan => {
+        const pair: AutoMovieCoreMotionCycle.IMetachronalPair = pairs[Math.floor(index / 2)]!;
+        assert.equal(footfall.effector, index % 2 === 0 ? pair.left : pair.right);
+        const plan: IAutoMovieMotionStride.IPlan = planned({ carrier: (t: number): IAutoMovieTransform => frame(0, 0, t, 0), cycle, footfall, mount: { x: 0, y: 0, z: 0 }, lift: 0.1, start: 0, end: 1 });
+        const stance = plan.stances.find((entry): boolean => entry.index === 1);
+        assert.ok(stance);
+        assert.ok(nclose(stance.start, phases[index]!, 1e-12));
+        assert.ok(nclose(stance.end, phases[index]! + duty, 1e-12));
+        return plan;
+      });
+      for (let step: number = 0; step <= 32; ++step) {
+        const time: number = step / 32;
+        // This grid covers every transition and both neighboring intervals.
+        const expected: boolean[] = phases.map((phase: number): boolean => (time - phase + 1) % 1 < duty);
+        const actual: boolean[] = plans.map((plan: IAutoMovieMotionStride.IPlan): boolean => plan.sample(time).planted);
+        assert.deepEqual(actual, expected, `film second ${time}`);
+        if (planted !== undefined) assert.equal(actual.filter(Boolean).length, planted);
+      }
+    });
+});

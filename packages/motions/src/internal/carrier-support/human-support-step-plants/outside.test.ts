@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISurface } from "./ISurface";
 import { outside } from "./outside";
+import { StepPlantsFixture } from "../../test/motions/StepPlantsFixture";
 
 /** An unrotated deck 0.6 m wide and 1.2 m deep about the origin. */
 const DECK: ISurface = {
@@ -55,5 +57,24 @@ describe("outside", () => {
       ),
       0,
     );
+  });
+});
+
+describe("outside on a quarter-turned deck", () => {
+  const { ROUNDING, TREAD } = StepPlantsFixture;
+  /** A 0.2 m long sole straddling the deck's front edge at 0.25 m. */
+  const sole: IAutoMovieVector3[] = [0.2, 0.4].map((z) =>
+    AutoMovieCoreVector3.add(TREAD.origin, AutoMovieCoreQuaternion.rotateVector(TREAD.rotation, { x: 0, y: 0, z })),
+  );
+  const deck: ISurface = { ...TREAD, depth: 0.5 };
+
+  test("clears an overlapping sole past the edge the step heads for", () => {
+    assert.ok(Math.abs(outside(deck, sole, true) - (0.25 - 0.2)) <= ROUNDING);
+    assert.ok(Math.abs(outside(deck, sole, false) - (-0.25 - 0.4)) <= ROUNDING);
+  });
+
+  test("leaves a clear sole and an unbounded deck alone", () => {
+    assert.equal(outside({ ...deck, depth: 0.3 }, sole, true), 0);
+    assert.equal(outside({ ...deck, depth: Infinity }, sole, true), 0);
   });
 });

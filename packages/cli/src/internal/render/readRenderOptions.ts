@@ -1,6 +1,7 @@
 import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
 import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
+import { readSupersample } from "../page/readSupersample";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import { RENDER_DRAFT_OPTIONS } from "./RENDER_DRAFT_OPTIONS";
 import { RENDER_DRAFT_SWITCHES } from "./RENDER_DRAFT_SWITCHES";
@@ -81,6 +82,7 @@ export function readRenderOptions(
     out: taken.get("out") ?? null,
     backend,
     timeout: readPageTimeout(taken.get("timeout-ms"), "Render"),
+    ...readSupersample(taken.get("supersample")),
     request,
     background,
     checkpoint,

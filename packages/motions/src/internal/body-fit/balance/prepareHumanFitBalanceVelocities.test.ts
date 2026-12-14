@@ -65,6 +65,22 @@ describe("prepareHumanFitBalanceVelocities", async () => {
     assert.ok(close(v!, { x: moved.mass / body.massModel.mass, y: 0, z: 0 }));
   });
 
+  test("keeps empty, partial and whole-body columns in motion order", () => {
+    const moved: typeof segments[number] = segments[0]!;
+    const linear: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const angular: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const velocities: IAutoMovieVector3[] = prepareHumanFitBalanceVelocities(
+      body, [[], [moved.bone], null],
+    )(bones, [
+      { linear, angular, moves: [] },
+      { linear, angular, moves: [moved.bone] },
+      { linear, angular, moves: null },
+    ]);
+    assert.deepEqual(velocities[0], angular);
+    assert.ok(close(velocities[1]!, { x: 0, y: moved.mass / body.massModel.mass, z: 0 }));
+    assert.ok(close(velocities[2]!, linear));
+  });
+
   test("returns no column without motions", () => {
     assert.deepEqual(prepareHumanFitBalanceVelocities(body, [])(bones, []), []);
   });

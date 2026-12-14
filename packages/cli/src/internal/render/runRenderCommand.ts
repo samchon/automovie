@@ -102,6 +102,7 @@ export async function runRenderCommand(
             JSON.stringify([
               options.module,
               options.backend,
+              options.supersample ?? 2,
               props.env.CHROME_PATH ?? null,
               await readProductionSdkIdentity(root, "process"),
             ]),
@@ -133,6 +134,7 @@ export async function runRenderCommand(
               module: options.module,
               backend: options.backend,
               timeout: options.timeout,
+              ...(options.supersample === undefined ? {} : { supersample: options.supersample }),
               env: props.env,
               // One host serves every session of the render; reuse its
               // prepared skins instead of re-reading them per session.

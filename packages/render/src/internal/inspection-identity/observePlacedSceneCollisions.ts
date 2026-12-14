@@ -2,8 +2,13 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { IPersistentCollisionWorld } from "../collision-inspection/IPersistentCollisionWorld";
 import type { IRigidPairCacheEntry } from "../collision-inspection/IRigidPairCacheEntry";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
+import { createPersistentCollisionWorld } from "../collision-inspection/createPersistentCollisionWorld";
+import { observePersistentLayerCollisions } from "../collision-inspection/observePersistentLayerCollisions";
+import { syncPersistentCollisionWorld } from "../collision-inspection/syncPersistentCollisionWorld";
+import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import type { IObserveLayerSettled } from "./IObserveLayerSettled";
 import { LIMIT_KINDS } from "./LIMIT_KINDS";
 import { observeLayer } from "./observeLayer";
@@ -23,6 +28,7 @@ export function observePlacedSceneCollisions(
     collectCollisionParts,
   onSettled?: (settled: IObserveLayerSettled) => void,
   pairCache?: Map<string, IRigidPairCacheEntry>,
+  cache?: IFilmProductionCollisionCache,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
@@ -38,6 +44,33 @@ export function observePlacedSceneCollisions(
         "Placed collision layers need distinct nonempty identities",
       );
     layers.add(layer.id);
+    // Only settled samples supply a cache. Explicit replacement parts and
+    // ownership overrides retain their source's full collection semantics.
+    if (cache !== undefined) {
+      let world: IPersistentCollisionWorld | undefined = cache.worlds.get(layer.id);
+      let replaced: boolean = false;
+      if (layer.opaque !== undefined)
+        for (const parts of layer.opaque.values())
+          if (parts.length !== 0) {
+            replaced = true;
+            break;
+          }
+      if (!layer.ownership?.size && !replaced) {
+        if (world === undefined || world.root !== layer.root ||
+            !syncPersistentCollisionWorld(world, layer.opaque))
+          world = createPersistentCollisionWorld(layer.root, layer.id, cache.readings, layer.opaque);
+        if (!world.unsupportedForPersistent) {
+          cache.worlds.set(layer.id, world);
+          const observed: ReturnType<typeof observePersistentLayerCollisions> =
+            observePersistentLayerCollisions(world, props, layer);
+          for (const finding of observed.result.findings) findings.push(finding);
+          for (const row of observed.result.coverage) coverage.push(row);
+          onSettled?.(observed.settled);
+          continue;
+        }
+      }
+      cache.worlds.delete(layer.id);
+    }
     observeLayer(
       props,
       layer,
@@ -49,6 +82,9 @@ export function observePlacedSceneCollisions(
       pairCache,
     );
   }
+  if (cache !== undefined)
+    for (const id of cache.worlds.keys())
+      if (!layers.has(id)) cache.worlds.delete(id);
   if (props.spent !== undefined)
     for (const kind of LIMIT_KINDS) {
       const limit: number | undefined = props.limits[kind];

@@ -44,10 +44,16 @@ describe("assignMinimumCost", () => {
     assert.deepEqual(assignMinimumCost([[4, 1, 3], [2, 0, 5], [3, 2, 2]]), [1, 0, 2]);
   });
 
+  test("gives a wide table's rows their cheapest distinct columns", () => {
+    // Row 1 doubles row 0, so row 1 takes the cheapest column and row 0 the next.
+    assert.deepEqual(assignMinimumCost([[1, 2, 3], [2, 4, 6]]), [1, 0]);
+  });
+
   test("returns nothing for no rows and refuses tall or ragged tables", () => {
     assert.deepEqual(assignMinimumCost([]), []);
-    assert.throws(() => assignMinimumCost([[1], [2]]));
+    assert.throws(() => assignMinimumCost([[1], [2]]), /cannot take distinct columns/);
     assert.throws(() => assignMinimumCost([[1, 2], [3]]));
+    assert.throws(() => assignMinimumCost([[1, 2, 3], [4, 5]]), /row 1 has 2 columns, 3 expected/);
   });
 
   test("throws when reduced costs overflow", () => {

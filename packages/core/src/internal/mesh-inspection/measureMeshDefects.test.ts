@@ -48,6 +48,34 @@ describe("measureMeshDefects", () => {
     assert.equal(measureMeshDefects({ positions, indices: [0, 1, 2] }, { sliver: 2 }).length, 3);
   });
 
+  test("reads the same sliver and open edges from typed buffers, any scale and a collinear triangle", () => {
+    const defects = [
+      { kind: "sliver", vertices: [0, 1, 2] },
+      { kind: "open", vertices: [0, 1] },
+      { kind: "open", vertices: [1, 2] },
+      { kind: "open", vertices: [2, 0] },
+    ];
+    assert.deepStrictEqual(
+      measureMeshDefects({ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), indices: new Uint16Array([0, 1, 2]) }, { sliver: 1.5 }),
+      defects,
+    );
+    // The aspect is dimensionless, so legs of 1e160 or 1e-180 keep it at 2.
+    for (const [edge, weld] of [[1e160, 1e9], [1e-180, 1e200]] as const)
+      assert.deepStrictEqual(measureMeshDefects({ positions: [0, 0, 0, edge, 0, 0, 0, edge, 0], indices: null }, { weld, sliver: 1.5 }), defects);
+    // A collinear triangle has infinite aspect, still a sliver.
+    assert.deepStrictEqual(measureMeshDefects({ positions: [0, 0, 0, 1, 0, 0, 2, 0, 0], indices: null }, { sliver: 3 }), defects);
+    assert.deepStrictEqual(measureMeshDefects({ positions: [], indices: [] }), []);
+  });
+
+  test("refuses a used vertex whose weld cell overflows and an option at or below zero", () => {
+    const triangle: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    assert.throws(() => measureMeshDefects({ positions: [Number.MAX_VALUE, ...triangle.slice(1)], indices: [0, 1, 2] }), /has no lattice cell/);
+    assert.throws(() => measureMeshDefects({ positions: triangle, indices: [3, 1, 2] }), /at corner 0/);
+    for (const invalid of [0, -1])
+      for (const options of [{ weld: invalid }, { sliver: invalid }])
+        assert.throws(() => measureMeshDefects({ positions: triangle, indices: [0, 1, 2] }, options), /is not a positive/);
+  });
+
   test("refuses malformed buffers, options and indices", () => {
     assert.throws(() => measureMeshDefects({ positions: [0, 0, 0, 1], indices: null }), /whole xyz triples/);
     assert.throws(() => measureMeshDefects({ positions: CUBE, indices: [0, 1] }), /not in threes/);

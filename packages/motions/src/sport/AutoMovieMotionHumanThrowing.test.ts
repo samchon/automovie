@@ -70,6 +70,9 @@ import {
   stockCourtBall,
 } from "../internal/test/motions/stockCourtBall";
 
+// Cases only read this prepared body. Each action owns its context and plan.
+const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+
 const RADIUS: number = 0.085;
 
 function ball(side: "left" | "right"): IAutoMovieMotionHumanProp {
@@ -188,13 +191,13 @@ function reception(
 }
 
 /*
- * The catcher's give, seconds from contact to secured, at a skill and seed.
+ * Place a throw and its reception once for each independent delivery.
  */
-function give(
+function receive(
   body: IAutoMovieMotionHumanBody,
   seed: string,
   level: IAutoMovieProficiency.Level,
-): number {
+): IAutoMovieMotionHumanSegment {
   const target: IAutoMovieVector3 = { x: 0, y: body.measure.chestHeight, z: 4 };
   const performance: IAutoMovieMotionHumanPerformance.IView =
     new AutoMovieMotionHumanPerformance({
@@ -232,17 +235,21 @@ function give(
           }),
         ).node,
     });
-  const caught: IAutoMovieMotionHumanSegment = performance
-    .segments("b")
+  return performance.segments("b")
     .find((s: IAutoMovieMotionHumanSegment): boolean => s.name === "catchObject")!;
-  const at = (name: string): number =>
-    caught.motion.events.find((e) => e.name === name)!.time;
+}
+
+/** Seconds the receiver gives with the arriving ball. */
+function give(motion: IAutoMovieMotionHumanPrepared): number {
+  function at(name: string): number {
+    return motion.events.find((e: IAutoMovieMotionHumanPrepared["events"][number]): boolean => e.name === name)!.time;
+  }
   return at("secured") - at("contact");
 }
 
 describe("AutoMovieMotionHumanThrowing", () => {
   test("a styled throw replays its seed and varies by another", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const first: IThrown = perform(body, "s1", "trained");
     assert.deepEqual(perform(body, "s1", "trained"), first, "one seed replays");
     const second: IThrown = perform(body, "s2", "trained");
@@ -254,7 +261,7 @@ describe("AutoMovieMotionHumanThrowing", () => {
   });
 
   test("a novice's release angle and time spread wider than an elite's", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const novice: IThrown[] = SEEDS.map((seed) => perform(body, seed, "novice"));
     const elite: IThrown[] = SEEDS.map((seed) => perform(body, seed, "elite"));
     for (const [name, read] of [
@@ -272,17 +279,31 @@ describe("AutoMovieMotionHumanThrowing", () => {
   });
 
   test("a catch's give replays its seed, varies by another, and spreads wider for a novice", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const first: number = give(body, "s1", "trained");
-    assert.equal(give(body, "s1", "trained"), first, "one seed replays");
-    assert.notEqual(give(body, "s2", "trained"), first, "another seed gives otherwise");
-    const novice: number = spread(SEEDS.map((seed) => give(body, seed, "novice")));
-    const elite: number = spread(SEEDS.map((seed) => give(body, seed, "elite")));
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    const first: number = give(receive(body, "s1", "trained").motion);
+    assert.equal(give(receive(body, "s1", "trained").motion), first, "one seed replays");
+    assert.notEqual(give(receive(body, "s2", "trained").motion), first, "another seed gives otherwise");
+    // The delivery and occurrence draw are independent of the receiver's
+    // proficiency. Hold them fixed and replan only the receiver for the elite.
+    const noviceTimes: number[] = [];
+    const eliteTimes: number[] = [];
+    const target: IAutoMovieVector3 = { x: 0, y: body.measure.chestHeight, z: 4 };
+    for (const seed of SEEDS) {
+      const caught: IAutoMovieMotionHumanSegment = receive(body, seed, "novice");
+      noviceTimes.push(give(caught.motion));
+      eliteTimes.push(give(requireMotionValue(reception({
+        ...caught.context,
+        skill: motionActionContext.skill(1, seed),
+        params: { target },
+      }))));
+    }
+    const novice: number = spread(noviceTimes);
+    const elite: number = spread(eliteTimes);
     assert.ok(novice > elite, `give time: novice ${novice} against elite ${elite}`);
   });
 
   test("an unnamed throwing hand is the performer's dominant hand", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const left: IThrown = perform(body, "s1", "trained", "left");
     const right: IThrown = perform(body, "s1", "trained", "right");
     assert.ok(
@@ -320,7 +341,7 @@ describe("sport stride ball display", () => {
    * @evidence contracts/development/testing.md#independent-expectations Uses the authored stride and heading, the material offset in the entered wrist, the authored world point and the film contact tolerances.
    */
   test("Display a single-stride sports-ball delivery as played in a film", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "tennis",
@@ -549,7 +570,7 @@ describe("sport styled ball display", () => {
    * @evidence contracts/development/testing.md#independent-expectations Uses authored world targets, each style's stated angle, time and skill ranges read in closed form at the trained level's smoothstep share, the variation's two-spread truncation and style share, side and shoulder relations, the shared film tolerances and sampled displayed positions.
    */
   test("Read the released sports ball and planted thrower through the film display", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "tennis",
@@ -810,7 +831,7 @@ describe("throwing release drop", () => {
   test("A performer picks up a basketball, stands still, then opens the holding hand", async () => {
     const actor: IAutoMovieMotionHumanPerformer = {
       subject: "a",
-      body: await humanFixtureBody("m-average"),
+      body: await BODY,
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
       proficiency: { type: "level", level: "elite" },
@@ -906,7 +927,7 @@ describe("sport throwing template plan", () => {
    * 4. The seed replays the launch and the posture reads independently of order.
    */
   test("Synchronize the planned arm delivery, ball custody and release cue", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const options: motionActionContext.IOptions = {
       offset: 4,
       seed: "sports-throw",
@@ -1085,7 +1106,7 @@ describe("sport throwing a held prop", () => {
    * @evidence contracts/development/testing.md#independent-expectations The angle range is the documented overarm style's, and the heading is computed in the test from the launch point and the target.
    */
   test("Throw a held bottle overarm at a point, and refuse what no planted delivery composes", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const body: IAutoMovieMotionHumanBody = await BODY;
     const identity = { x: 0, y: 0, z: 0, w: 1 };
     const bottle: IAutoMovieMotionHumanProp = {
       subject: "bottle",

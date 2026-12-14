@@ -4,6 +4,17 @@ import { evaluatePeriodicBSpline } from "./evaluatePeriodicBSpline";
 import { interpolatePeriodicBSpline } from "./interpolatePeriodicBSpline";
 
 describe("interpolatePeriodicBSpline", () => {
+  it("centres the controls of a centred ellipse and reads knot i by the 1-4-1 rule", () => {
+    const n: number = 8;
+    const c: number[] = interpolatePeriodicBSpline(
+      Array.from({ length: n }, (_, m: number): [number, number] => [3 * Math.cos((2 * Math.PI * m) / n), 2 * Math.sin((2 * Math.PI * m) / n)]),
+    );
+    assert.ok(Math.abs(c.slice(0, n).reduce((s: number, x: number): number => s + x, 0) / n) <= 1e-12);
+    const knot = evaluatePeriodicBSpline(c, n, (2 * Math.PI * 3) / n);
+    assert.ok(Math.abs(knot[0] - (c[2]! + 4 * c[3]! + c[4]!) / 6) <= 1e-12);
+    assert.ok(Math.abs(knot[1] - (c[n + 2]! + 4 * c[n + 3]! + c[n + 4]!) / 6) <= 1e-12);
+  });
+
   it("passes through every sample at its knot phase to rounding", () => {
     const n: number = 12;
     const samples: [number, number][] = Array.from({ length: n }, (_, m) => {

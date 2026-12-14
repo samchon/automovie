@@ -112,11 +112,11 @@ export namespace AutoMovieArchetypePolearm {
    *
    * - `shaft`: the shaft as one bar for both hands, taken from the `-Z` side, its
    *   length along `+Y`.
-   * - `tip`: the upper end, a spear's point, facing up along the weapon.
+   * - `tip`, `point`: the upper end for prop flight and held animation respectively.
    * - `butt`: the lower end, facing down.
    * - `grip`: a lance's sling at the shaft's midpoint, taken from the `-Z` side.
    */
-  export type Affordance = "shaft" | "tip" | "butt" | "grip";
+  export type Affordance = "shaft" | "tip" | "point" | "butt" | "grip";
 
   /**
    * The free dimensions, metres unless stated:

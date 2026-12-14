@@ -20,6 +20,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -115,13 +116,36 @@ export function prepareCustodyPush<Instant extends string>(
       fix: "name a set instant at or before the start",
     }, context.offset + set));
 
+  // For a load following the walk, lower the hips below low handles by
+  // one forearm radius so the wrist has room to turn. Keep the walking
+  // feet and bind the load's entry offset on this lowered root.
+  const depth: number = context.body.measure.hipHeight - measured.height;
+  const lower: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> | undefined =
+    props.path === undefined && depth > 0
+      ? AutoMovieMotionHumanTrunk.crouch(context, {
+          phases: props.phases,
+          start: props.set ?? props.start,
+          end: props.release ?? props.end,
+          rise: start - set,
+          fall: 0,
+          depth: depth + context.body.measure.forearmRadius,
+          pitch: 0,
+          legs: [],
+        })
+      : undefined;
+  if (lower?.success === false) return decline(lower);
+  warnings.push(...(lower?.warnings ?? []));
+  const support: IAutoMovieMotionHumanActionContext =
+    lower === undefined
+      ? context
+      : AutoMovieMotionHumanAuthoring.over(context, [lower.value]);
   const lean: number = measured.effort.lean;
   const beneath: ReturnType<typeof preparePushUnderlay> | undefined =
     lean === 0 || props.path === undefined
-      ? preparePushUnderlay(context, motionEnd)
+      ? preparePushUnderlay(support, motionEnd)
       : undefined;
   const courseResult: ReturnType<typeof prepareCourse> = prepareCourse(
-    context,
+    support,
     props,
     {
       start,
@@ -138,7 +162,7 @@ export function prepareCustodyPush<Instant extends string>(
   const leaned: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> | undefined =
     lean === 0
       ? undefined
-      : AutoMovieMotionHumanTrunk.lean(context, {
+      : AutoMovieMotionHumanTrunk.lean(support, {
           phases: props.phases,
           start: props.set ?? props.start,
           end: props.end,
@@ -153,7 +177,7 @@ export function prepareCustodyPush<Instant extends string>(
     lean === 0
       ? beneath!
       : preparePushUnderlay(
-          AutoMovieMotionHumanAuthoring.over(context, [trunk]),
+          AutoMovieMotionHumanAuthoring.over(support, [trunk]),
           motionEnd,
         );
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
@@ -264,10 +288,32 @@ export function prepareCustodyPush<Instant extends string>(
     frame: (): IAutoMovieRigidTransform => openingFrame,
   };
   const gripping: IAutoMovieMotionHumanActionContext = {
-    ...context,
+    ...support,
     prop: (): IAutoMovieMotionHumanPropReader => stopped,
   };
   const hands: IAutoMovieMotionHumanPreparedPart[] = [];
+  // A carrier can travel farther than the walker's shoulder. Bring each
+  // later shoulder back with the carrier to test reach at the opening wrist.
+  // The limb track fits the moving body's wrist and elbow at each key.
+  type Shoulder = (read: ReturnType<typeof prepareFrameHumanBone>) => IAutoMovieVector3;
+  let later: Shoulder[] | undefined;
+  function shoulders(bone: AutoMovieHumanoidBone): IAutoMovieVector3[] {
+    if (keys.length < 2) return [];
+    if (later === undefined) {
+      const world: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+        AutoMovieCoreRigidTransform.preparePoint(openingFrame);
+      later = keys.slice(1).map((key: IContactKey): Shoulder => {
+        const pose: IAutoMovieSkeletonPoseResolution.IReading =
+          context.body.poseResolution.read(key.pose);
+        const point: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
+          AutoMovieCoreRigidTransform.prepareLocalPoint(key.frame);
+        return (read): IAutoMovieVector3 => world(point(read(pose).position));
+      });
+    }
+    const read: ReturnType<typeof prepareFrameHumanBone> =
+      prepareFrameHumanBone(context.body, bone);
+    return later.map((at: Shoulder): IAutoMovieVector3 => at(read));
+  }
   for (const [index, { side, site }] of props.handles.entries()) {
     const handle: IAutoMovieAffordance = measured.reader.prop.affordances!
       .find(({ id }: IAutoMovieAffordance): boolean => id === site)!;
@@ -280,6 +326,9 @@ export function prepareCustodyPush<Instant extends string>(
         site,
         side,
         posture: openingKey.posture,
+        ...(handle.length === undefined
+          ? {}
+          : { socket: true, shoulders: shoulders(`${side}UpperArm`) }),
         time: openingKey.time,
       });
     if (!chosenResult.success) return decline(chosenResult);
@@ -438,6 +487,7 @@ export function prepareCustodyPush<Instant extends string>(
     }));
   }
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+    ...(lower === undefined ? [] : [lower.value]),
     trunk,
     prepareHumanPart({
       inputs: course.input === undefined ? [input] : [course.input, input],

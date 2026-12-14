@@ -75,6 +75,13 @@ test("solves a flowing feature at the step of its shot second", () => {
   assert.deepEqual(frame.spray.particles.map((particle) => particle.index), [0, 1]);
 });
 
+test("tops the frame's surface at the frame's own deepest water", () => {
+  // The bed and the lattice origin are both at zero height.
+  const frame: IAutoMovieWaterFeatureFrame = lowerWaterFeature({ feature: feature("simulated"), domain: dam, time: 0.1 });
+  assert.ok(frame.surface.bounds !== null);
+  assert.equal(frame.surface.bounds.max.y, Math.max(...frame.state.depth));
+});
+
 test("reads step zero for a static feature at any second", () => {
   const frame = lowerWaterFeature({ feature: feature("static"), domain: dam, time: 0.5 });
   assert.equal(frame.state.step, 0);

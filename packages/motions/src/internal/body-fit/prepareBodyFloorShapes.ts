@@ -1,4 +1,4 @@
-import { AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -15,6 +15,7 @@ import { prepareCandidates } from "../body-kinematics/prepare-human-floor-readin
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readHumanBone } from "../body-kinematics/readHumanBone";
+import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
 
 /**
  * Prepare stage-owned rest collider shape evaluators and kinematics readers
@@ -27,8 +28,9 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
   posing: IHumanPoseBones;
   segments: readonly {
     bone: AutoMovieHumanoidBone;
+    extent: number;
     shapes: readonly {
-      sphere: boolean;
+      radius: number | undefined;
       transform: IAutoMovieRigidTransform;
       hullCoords: Float64Array | undefined;
       bounds: (
@@ -54,6 +56,14 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
     )
     .map(({ bone, shapes }) => ({
       bone: bone as AutoMovieHumanoidBone,
+      extent: shapes.reduce((extent: number, shape: IAutoMoviePhysicalShape): number => {
+        const bound: ReturnType<typeof HumanColliderBound> = HumanColliderBound(shape);
+        return Math.max(
+          extent,
+          AutoMovieCoreVector3.length(shape.transform.position) +
+            AutoMovieCoreVector3.length(bound.centre) + bound.radius,
+        );
+      }, 0),
       shapes: shapes.map((shape: IAutoMoviePhysicalShape) => {
         let hullCoords: Float64Array | undefined;
         if (shape.kind === "hull") {
@@ -67,12 +77,14 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
           }
         }
         return {
-          sphere: shape.kind === "sphere",
+          radius: shape.kind === "sphere" ? shape.radius : undefined,
           transform: shape.transform,
           hullCoords,
           bounds: AutoMovieCorePhysics.preparePhysicalShapeBoundsFromFrame(shape),
           candidates:
-            shape.kind === "hull" ? undefined : prepareCandidates(shape),
+            shape.kind === "hull" || shape.kind === "sphere"
+              ? undefined
+              : prepareCandidates(shape),
         };
       }),
     }));

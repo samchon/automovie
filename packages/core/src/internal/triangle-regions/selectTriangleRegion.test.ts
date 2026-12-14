@@ -74,4 +74,25 @@ describe("selectTriangleRegion", () => {
   ])
     refused(`source ${broken}`, broken, [0, 1, 2], "region");
   });
+
+  test("selects a face at the largest safe vertex ordinals", () => {
+    const highest: number = Number.MAX_SAFE_INTEGER;
+    const boundary: number[] = [highest - 2, highest - 1, highest];
+    const result = selectTriangleRegion({ indices: boundary, boundary });
+    assert.ok(result.success);
+    assert.deepStrictEqual(result.value, [0]);
+  });
+
+  test("names the refused input for a negative source or boundary index", () => {
+    for (const [input, path] of [
+      [{ indices: [-1, 1, 2], boundary: [0, 1, 2] }, "$input.indices"],
+      [{ indices: [0, 1, 2], boundary: [0, 1, -1] }, "$input.boundary"],
+    ] as const) {
+      const result = selectTriangleRegion({ indices: [...input.indices], boundary: [...input.boundary] });
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.equal(result.errors[0]?.path, path);
+      assert.match(result.errors[0]!.reason, /nonnegative indices/);
+    }
+  });
 });

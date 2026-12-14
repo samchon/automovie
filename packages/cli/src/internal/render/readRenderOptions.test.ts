@@ -6,6 +6,16 @@ import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTyp
 import { readRenderOptions } from "./readRenderOptions";
 
 describe("readRenderOptions", () => {
+  test("accepts only one or two samples per side", () => {
+    for (const value of ["1", "2", "0", "1.5", "3"]) {
+      function read(): AutoMovieCliRenderTypes.Options {
+        return readRenderOptions(new Map([["module", "subjects.ts"], ["supersample", value]]));
+      }
+      if (value === "1" || value === "2") assert.equal(read().supersample, Number(value));
+      else assert.throws(read, /supersample/u);
+    }
+  });
+
   test("uses the GPU and the normal scene when given only a module", () => {
     const expected: AutoMovieCliRenderTypes.Options = {
       module: "scene.ts",
@@ -33,6 +43,7 @@ describe("readRenderOptions", () => {
       ["out", "media/out"],
       ["backend", "software"],
       ["timeout-ms", "600000"],
+      ["supersample", "1"],
       ["background", "transparent"],
       ["checkpoint-dir", "media/cache"],
       ["checkpoint-identity", identity],
@@ -43,6 +54,7 @@ describe("readRenderOptions", () => {
       out: "media/out",
       backend: "software",
       timeout: 600_000,
+      supersample: 1,
       background: "transparent",
       checkpoint: { directory: "media/cache", identity },
       request: new Map([["subject", "starter"], ["at", "1"]]),

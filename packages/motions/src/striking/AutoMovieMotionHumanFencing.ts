@@ -9,6 +9,9 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanWeapon } from "../authoring/AutoMovieMotionHumanWeapon";
+import { AutoMovieMotionHumanHousehold } from "../daily/AutoMovieMotionHumanHousehold";
+import { AutoMovieMotionHumanLocomotion } from "../locomotion/AutoMovieMotionHumanLocomotion";
+import { prepareHeldTravel } from "../internal/locomotion/prepareHeldTravel";
 import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
 
 /**
@@ -31,6 +34,34 @@ import { withContactWarnings } from "../internal/partner-contact/withContactWarn
  *   phrases.
  */
 export namespace AutoMovieMotionHumanFencing {
+  /** Travel with a named stage prop held throughout the gait. */
+  export interface IArmedTravel extends AutoMovieMotionHumanLocomotion.ITravel {
+    prop: string;
+  }
+
+  /**
+   * Cross the stage with the entered grip. The gait places the feet and
+   * the performance carries the held arm and prop until release.
+   * A missing grip refuses before the route is prepared.
+   * @mechanics delegated
+   */
+  export function armedTravel(
+    context: IAutoMovieMotionHumanActionContext<IArmedTravel>,
+  ): ReturnType<typeof AutoMovieMotionHumanLocomotion.travel> {
+    return prepareHeldTravel(context);
+  }
+
+  /**
+   * Let go of the stage prop at `dropped`. The prop inherits the displayed
+   * hand velocity and the hand relaxes over the opening interval.
+   * @mechanics delegated
+   */
+  export function dropWeapon(
+    context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IDropObject>,
+  ): ReturnType<typeof AutoMovieMotionHumanHousehold.dropObject> {
+    return AutoMovieMotionHumanHousehold.dropObject(context);
+  }
+
   /**
    * Take a named guard and hold it.
    *

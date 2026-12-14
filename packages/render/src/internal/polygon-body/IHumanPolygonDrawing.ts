@@ -2,12 +2,15 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { Object3D } from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
 
 /** A polygon drawing with access to the admitted bone and placement data. */
 export interface IHumanPolygonDrawing extends AutoMovieRenderHumanPolygon.IDrawing {
+  readonly opaque: Map<Object3D, readonly never[]>;
+
   /** Front-to-back extent of the uncompressed chest pivot ring in metres. */
   readonly chestDepth: number;
 

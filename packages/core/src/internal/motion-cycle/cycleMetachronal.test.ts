@@ -35,4 +35,12 @@ describe("cycleMetachronal", () => {
     ].map((r) => (r.success ? "ok" : `${r.type}:${r.axis}`));
     assert.deepEqual(kinds, ["pairs:pairs", "pairs:pairs[0]", "pairs:pairs[1].right", "duty:duty", "lag:lag", "lag:opposition"]);
   });
+  test("names a repeated effector at its second slot within a pair and across pairs, at most once", () => {
+    const within = cycleMetachronal({ pairs: [{ left: "L1", right: "L1" }], duty: 0.5, lag: 0.5 });
+    assert.ok(!within.success);
+    assert.deepEqual([within.type, within.axis], ["pairs", "pairs[0].right"]);
+    const across = cycleMetachronal({ pairs: [{ left: "L1", right: "R1" }, { left: "L2", right: "R2" }, { right: "L1" }], duty: 0.5, lag: 0.5 });
+    assert.ok(!across.success);
+    assert.deepEqual([across.type, across.axis, across.value, across.feasible], ["pairs", "pairs[2].right", 2, { type: "range", minimum: null, maximum: 1, unit: "occurrences" }]);
+  });
 });

@@ -11,6 +11,10 @@ describe("multiplyUint32", () => {
     assert.deepEqual(multiplyUint32(0x10000, 0x10000), [1, 0]);
   });
 
+  test("gives zero words for a zero factor", () => {
+    assert.deepEqual(multiplyUint32(0xd2511f53, 0), [0, 0]);
+  });
+
   test("forms the largest product exactly", () => {
     // (2^32 - 1)^2 = 2^64 - 2^33 + 1.
     assert.deepEqual(multiplyUint32(0xffffffff, 0xffffffff), [0xfffffffe, 1]);

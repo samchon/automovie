@@ -63,6 +63,9 @@ export namespace AutoMovieCliCaptureTypes {
     /** Milliseconds per readiness, subject or draw operation of a drawn subject. */
     timeout: number;
 
+    /** Native beauty samples per side, defaulting to two. */
+    supersample?: 1 | 2;
+
     /** The role and root path a drawn capture seals for comparison, or null. */
     worldRoot: IWorldRootQuery | null;
 

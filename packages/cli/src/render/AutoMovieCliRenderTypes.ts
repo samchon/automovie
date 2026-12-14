@@ -19,6 +19,9 @@ export namespace AutoMovieCliRenderTypes {
     /** Milliseconds per readiness, subject or draw operation. */
     timeout: number;
 
+    /** Native beauty samples per side, defaulting to two. */
+    supersample?: 1 | 2;
+
     /** `scene` for the film, `transparent` for a straight-alpha layer. */
     background: "scene" | "transparent";
 

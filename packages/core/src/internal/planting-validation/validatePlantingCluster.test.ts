@@ -52,6 +52,10 @@ test("refuses member and attempt counts outside their integer ranges", () => {
   assert.deepEqual(refusals(bed({ count: 2.5 })), [
     ["type", "$input.count", "member count must be an integer within [1, 10000]"],
   ]);
+  assert.deepEqual(refusals(bed({ count: 10_001, attempts: 0 })), [
+    ["type", "$input.count", "member count must be an integer within [1, 10000]"],
+    ["type", "$input.attempts", "placement attempts must be an integer within [1, 64]"],
+  ]);
 });
 
 test("refuses a negative extent or spacing and a fractional seed", () => {

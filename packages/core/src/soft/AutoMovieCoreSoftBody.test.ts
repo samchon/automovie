@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
-import type { IAutoMovieResolvedBone, IAutoMovieSoftAnchor, IAutoMovieSoftBodyBoundarySample, IAutoMovieSoftBodyDomain, IAutoMovieSoftSkin, IAutoMovieConstraintValidation, IAutoMovieWearableSoftFrame } from "@automovie/interface";
+import type { IAutoMovieIndexedSoftCloth, IAutoMovieResolvedBone, IAutoMovieSoftAnchor, IAutoMovieSoftBodyBoundarySample, IAutoMovieSoftBodyDomain, IAutoMovieSoftSkin, IAutoMovieConstraintValidation, IAutoMovieVector3, IAutoMovieWearableSoftFrame } from "@automovie/interface";
 import { describe, test } from "vitest";
+import { AutoMovieCoreGeometry } from "../geometry/AutoMovieCoreGeometry";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
+import { sewnSoftPanel } from "../internal/test/engine/sewnSoftPanel";
 import { softPanel } from "../internal/test/engine/softPanel";
 import { test12ValuesClose } from "../internal/test/engine/test12ValuesClose";
 import { wearableSoftBodyTestActorFrame as actorFrame } from "../internal/test/engine/wearableSoftBodyTestActorFrame";
@@ -877,5 +879,67 @@ describe("AutoMovieCoreSoftBody wearable boundaries", (): void => {
             zeroRadius: true,
           }, "the lower moving-boundary solver refuses incomplete and foreign records");
     }
+  });
+});
+
+describe("AutoMovieCoreSoftBody.softBodyRestConfiguration", (): void => {
+  test("publishes the configuration the solve starts from, including anchor and named-state poses", (): void => {
+    const plain: IAutoMovieSoftBodyDomain = softPanel({ columns: 4, rows: 3 });
+    const gathered: IAutoMovieSoftBodyDomain = softPanel({
+      columns: 4,
+      rows: 3,
+      overrides: {
+        id: "gathered",
+        anchors: [{ id: "left", particle: 0, position: { x: 2, y: 1, z: 0 } }],
+        states: [{ id: "drawn", anchors: [{ anchor: "left", position: { x: -3, y: 1, z: 0.5 } }] }],
+      },
+    });
+    const start = (input: IAutoMovieSoftBodyDomain, state?: string): number[] => AutoMovieCoreSoftBody.prepareSimulateSoftBody(input, state)(0).positions;
+    assert.deepEqual(AutoMovieCoreSoftBody.softBodyRestConfiguration(plain), start(plain));
+    assert.deepEqual(AutoMovieCoreSoftBody.softBodyRestConfiguration(gathered), start(gathered));
+    assert.deepEqual(AutoMovieCoreSoftBody.softBodyRestConfiguration(gathered, "drawn"), start(gathered, "drawn"));
+    assert.equal(AutoMovieCoreSoftBody.softBodyRestConfiguration(gathered)[0], 2);
+    assert.equal(AutoMovieCoreSoftBody.softBodyRestConfiguration(gathered, "drawn")[0], -3);
+    assert.throws(() => AutoMovieCoreSoftBody.softBodyRestConfiguration(gathered, "shut"), {
+      message: /does not declare a named state "shut"/,
+    });
+  });
+});
+
+describe("AutoMovieCoreSoftBody indexed cloth through geometry", (): void => {
+  test("holds a gripped index with its load, replays after rewind and keeps the material rims", (): void => {
+    const panel: IAutoMovieIndexedSoftCloth = sewnSoftPanel();
+    const surface = AutoMovieCoreSoftBody.prepareSoftBodySurfaceGeometry(panel);
+    const rest = AutoMovieCoreSoftBody.prepareSimulateSoftBody(panel)(1);
+    const rims = AutoMovieCoreGeometry.measureMeshPieces(surface(rest).mesh, true)[0]?.boundaryCycles;
+    assert.equal(rims?.length, 3, "outer rim and two inner rims");
+
+    const boundary: IAutoMovieSoftBodyBoundarySample = {
+      step: 1,
+      capsules: [],
+      anchors: [{ particle: 0, position: { x: 0, y: 0.5, z: 0 } }],
+    };
+    const run = AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries(panel)({ step: 0, anchors: [], capsules: [] });
+    let load: IAutoMovieVector3 | undefined;
+    run.advance(
+      boundary,
+      {
+        step: (_step, _positions, _velocities, loads): void => {
+          load = loads[0];
+        },
+      },
+      true,
+    );
+    const held = run.read();
+    assert.ok(load !== undefined && Math.hypot(load.x, load.y, load.z) > 0);
+    assert.equal(held.positions[1], 0.5);
+    assert.equal(held.velocities[1], 0);
+    run.rewind();
+    run.advance(boundary);
+    assert.deepEqual(run.read(), held);
+
+    const moved = surface(held);
+    assert.deepEqual(moved.mesh.indices, panel.indices);
+    assert.equal(moved.mesh.positions[3 * rims![0]![0]! + 1], 0.5);
   });
 });

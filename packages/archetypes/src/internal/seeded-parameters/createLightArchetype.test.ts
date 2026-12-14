@@ -19,7 +19,9 @@ function light(kind: AutoMovieArchetypeLight.IParams["kind"], seed: number) {
   return requireArchetypeFixture(AutoMovieArchetypeLight.create({ kind }, seed));
 }
 
-function row(name: string, minimum: number, maximum: number, source: string, measure: (seed: number) => number): archetypeBandSweep.IRow {
+type Samples = Readonly<Record<"candle" | "fireTorch" | "pendant" | "tableLamp" | "floorLamp" | "lantern", NonNullable<ReturnType<typeof AutoMovieArchetypeLight.create>["value"]>>>;
+
+function row(name: string, minimum: number, maximum: number, source: string, measure: (samples: Samples) => number): archetypeBandSweep.IRow<Samples> {
   return { name, minimum, maximum, source, measure };
 }
 
@@ -30,27 +32,27 @@ function near(actual: number, expected: number, label: string, tolerance: number
 describe("createLightArchetype", (): void => {
   test("keeps every light inside its cited dimensions over 200 seeds", (): void => {
     assert.deepEqual(
-      archetypeBandSweep([
-        row("taper length", 0.25, 0.26, "IKEA VINTERFINT and KLOKHET tapers", (s) => archetypeExtent(light("candle", s), "y").size),
-        row("torch length", 16 * INCH, 24 * INCH, "fire-performance torches, 16 to 24 in", (s) => archetypeExtent(light("fireTorch", s), "y").size),
-        row("torch shaft", 0.03, 0.04, "Kong and Lowe 2005", (s) => light("fireTorch", s).affordance("grip").aperture!),
-        row("torch mass", 0.205, 0.265, "fire-performance torches", (s) => light("fireTorch", s).body.mass),
-        row("pendant drop", 4 * FOOT + 22 * INCH, 4 * FOOT + 22 * INCH, "IKEA SKURUP, cord and shade", (s) => -archetypeExtent(light("pendant", s), "y").low),
-        row("pendant shade", 15 * INCH, 15 * INCH, "IKEA SKURUP", (s) => archetypeExtent(light("pendant", s), "x", ["shade"]).size),
+      archetypeBandSweep.measure([
+        row("taper length", 0.25, 0.26, "IKEA VINTERFINT and KLOKHET tapers", (samples: Samples): number => archetypeExtent(samples.candle, "y").size),
+        row("torch length", 16 * INCH, 24 * INCH, "fire-performance torches, 16 to 24 in", (samples: Samples): number => archetypeExtent(samples.fireTorch, "y").size),
+        row("torch shaft", 0.03, 0.04, "Kong and Lowe 2005", (samples: Samples): number => samples.fireTorch.affordance("grip").aperture!),
+        row("torch mass", 0.205, 0.265, "fire-performance torches", (samples: Samples): number => samples.fireTorch.body.mass),
+        row("pendant drop", 4 * FOOT + 22 * INCH, 4 * FOOT + 22 * INCH, "IKEA SKURUP, cord and shade", (samples: Samples): number => -archetypeExtent(samples.pendant, "y").low),
+        row("pendant shade", 15 * INCH, 15 * INCH, "IKEA SKURUP", (samples: Samples): number => archetypeExtent(samples.pendant, "x", ["shade"]).size),
         ...(
           [
             ["tableLamp", 0.41, 0.15, 0.19, 0.15, 0.62 + 0.19],
             ["floorLamp", 1.53, 0.29, 0.42, 0.31, 3.06 + 0.49],
           ] as const
-        ).flatMap(([kind, overall, base, shade, height, mass]): archetypeBandSweep.IRow[] => {
+        ).flatMap(([kind, overall, base, shade, height, mass]): archetypeBandSweep.IRow<Samples>[] => {
           const source: string = `IKEA RINGSTA/SKAFTET ${kind}`;
           return [
-            row(`${kind} overall`, overall, overall, source, (s) => archetypeExtent(light(kind, s), "y").size),
-            row(`${kind} base`, base, base, source, (s) => archetypeExtent(light(kind, s), "x", ["base"]).size),
-            row(`${kind} shade`, shade, shade, source, (s) => archetypeExtent(light(kind, s), "x", ["shade"]).size),
-            row(`${kind} shade height`, height, height, source, (s) => archetypeExtent(light(kind, s), "y", ["shade"]).size),
-            row(`${kind} grip`, shade, shade, source, (s) => light(kind, s).affordance("grip").aperture!),
-            row(`${kind} mass`, mass, mass, source, (s) => light(kind, s).body.mass),
+            row(`${kind} overall`, overall, overall, source, (samples: Samples): number => archetypeExtent(samples[kind], "y").size),
+            row(`${kind} base`, base, base, source, (samples: Samples): number => archetypeExtent(samples[kind], "x", ["base"]).size),
+            row(`${kind} shade`, shade, shade, source, (samples: Samples): number => archetypeExtent(samples[kind], "x", ["shade"]).size),
+            row(`${kind} shade height`, height, height, source, (samples: Samples): number => archetypeExtent(samples[kind], "y", ["shade"]).size),
+            row(`${kind} grip`, shade, shade, source, (samples: Samples): number => samples[kind].affordance("grip").aperture!),
+            row(`${kind} mass`, mass, mass, source, (samples: Samples): number => samples[kind].body.mass),
           ];
         }),
         ...(
@@ -62,10 +64,17 @@ describe("createLightArchetype", (): void => {
             ["lantern globe", "x", ["globe"], "size", 2 + 13 / 16],
           ] as const
         ).map(([name, axis, parts, end, inches]) =>
-          row(name, inches * INCH, inches * INCH, LANTERN, (s) => archetypeExtent(light("lantern", s), axis, parts === undefined ? undefined : [...parts])[end]),
+          row(name, inches * INCH, inches * INCH, LANTERN, (samples: Samples): number => archetypeExtent(samples.lantern, axis, parts === undefined ? undefined : [...parts])[end]),
         ),
-        row("lantern mass", 2 * POUND, 2 * POUND, LANTERN, (s) => light("lantern", s).body.mass),
-      ]),
+        row("lantern mass", 2 * POUND, 2 * POUND, LANTERN, (samples: Samples): number => samples.lantern.body.mass),
+      ], (seed: number): Samples => ({
+        candle: light("candle", seed),
+        fireTorch: light("fireTorch", seed),
+        pendant: light("pendant", seed),
+        tableLamp: light("tableLamp", seed),
+        floorLamp: light("floorLamp", seed),
+        lantern: light("lantern", seed),
+      })),
       [],
     );
   });

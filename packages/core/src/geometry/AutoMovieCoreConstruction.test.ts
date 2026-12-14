@@ -79,6 +79,16 @@ function normalCurvature(
 }
 
 describe("AutoMovieCoreConstruction.realize", (): void => {
+  const assembly: ReturnType<typeof ConstructionShapes.assembly> =
+    ConstructionShapes.assembly(1, "left");
+  let plainAssembly: IAutoMovieConstructionRealization.IRealization | undefined;
+  function unfilled(): IAutoMovieConstructionRealization.IRealization {
+    return plainAssembly ??= AutoMovieCoreConstruction.realize(
+      { name: "made.left", root: assembly, fills: [] },
+      { chord: 1e-4 },
+    );
+  }
+
   /**
    * A `continue` node realizes its part's end on its host's end: the two faces
    * share one ring, and the skin runs across it with equal value, slope and
@@ -162,14 +172,14 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
     ): IAutoMovieConstructionRealization.IRealization {
       return AutoMovieCoreConstruction.realize(
         {
-          name: "made.fill",
-          root: ConstructionShapes.assembly(1, "left"),
+          name: "made.left",
+          root: assembly,
           fills,
         },
         { chord: 1e-4 },
       );
     }
-    const plain: IAutoMovieConstructionRealization.IRealization = realize([]);
+    const plain: IAutoMovieConstructionRealization.IRealization = unfilled();
     const p: number[] = plain.mesh.positions;
     const v: number = Math.floor(p.length / 6);
     const point: [number, number, number] = [
@@ -1020,10 +1030,7 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
         { chord: 1e-4 * k },
       );
     }
-    const left: IAutoMovieConstructionRealization.IRealization = realize(
-      1,
-      "left",
-    );
+    const left: IAutoMovieConstructionRealization.IRealization = unfilled();
     const right: IAutoMovieConstructionRealization.IRealization = realize(
       1,
       "right",

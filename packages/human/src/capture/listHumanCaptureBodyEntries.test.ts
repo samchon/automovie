@@ -11,19 +11,16 @@ import type {
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { prepareHumanSkin } from "../internal/skin-rig/prepareHumanSkin";
-import { createHumanSkinTubeFace } from "../internal/test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../internal/test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSkinTubeMesh";
+import { prepareHumanSkinTube } from "../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 
+function prepareTube(): IAutoMovieHumanPreparedSkin {
+  return prepareHumanSkinTube(false).skin;
+}
+
 test("combined limit poses use each side's own clinical endpoint", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    { ...createHumanSkinTubeFace(), contact: false },
-  );
+  const prepared: IAutoMovieHumanPreparedSkin = prepareTube();
   const bones: IAutoMovieBone[] = structuredClone(prepared.skeleton.bones);
   for (const bone of bones) {
     if (bone.bone === "leftUpperArm") bone.constraint!.abduction!.max = 156;
@@ -79,11 +76,7 @@ test("combined limit poses use each side's own clinical endpoint", (): void => {
  * @evidence contracts/development/testing.md#independent-expectations The trunk frame comes from the hips and the hip joints, which no arm pose moves. Within 45 degrees of overhead, the frontal and sagittal angles measure the arm's lean, and an angle past overhead is unwrapped beyond 180 degrees, so an arm crossed over the head reads as more than the limit. The limit is the skeleton's own abduction and flexion maximum, with two degrees for the bone axes, far below the 16 to 35 degree crossings this guards against.
  */
 test("no capture pose raises a humerus past its clinical shoulder limit", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    { ...createHumanSkinTubeFace(), contact: false },
-  );
+  const prepared: IAutoMovieHumanPreparedSkin = prepareTube();
   const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
   const limits: Record<"abduction" | "flexion", number> = {
     abduction: Math.max(
@@ -139,11 +132,7 @@ test("no capture pose raises a humerus past its clinical shoulder limit", (): vo
 
 /** Submit all combinations and sweep entries to the same admission check as the capture subject. */
 test("the prepared skin admits every whole-body pose, including the spread thumb", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    { ...createHumanSkinTubeFace(), contact: false },
-  );
+  const prepared: IAutoMovieHumanPreparedSkin = prepareTube();
   const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
   try {
     const refused: string[] = [];

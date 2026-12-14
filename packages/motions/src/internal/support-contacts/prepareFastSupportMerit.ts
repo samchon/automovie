@@ -92,7 +92,7 @@ export function prepareFastSupportMerit(
     bears: number[];
     shapes: Array<{
       index: number;
-      sphere: boolean;
+      radius: number | undefined;
       transform: (typeof allSegments)[number]["shapes"][number]["transform"];
       hullCoords: Float64Array | undefined;
       bounds: (typeof allSegments)[number]["shapes"][number]["bounds"];
@@ -208,7 +208,7 @@ export function prepareFastSupportMerit(
       const bearCount: number = bears.length;
       const shapes = seg.shapes;
       for (let j: number = 0; j < shapes.length; ++j) {
-        const { index, sphere, transform, hullCoords, bounds, candidates } = shapes[j]!;
+        const { index, radius, transform, hullCoords, bounds, candidates } = shapes[j]!;
         AutoMovieCoreQuaternion.rotateVectorInto(
           poseRot,
           transform.position,
@@ -218,7 +218,13 @@ export function prepareFastSupportMerit(
         const cy: number = posePos.y + scratchRotated.y;
         const cz: number = posePos.z + scratchRotated.z;
         let minY: number;
-        if (candidates === undefined && hullCoords !== undefined) {
+        if (radius !== undefined) {
+          // A sphere has one support, independent of its orientation.
+          minY = cy - radius;
+          heights.push(minY);
+          spots.push({ x: cx, y: cy, z: cz });
+          of.push(index);
+        } else if (hullCoords !== undefined) {
           // Compose quaternion scalars directly and project only Y across
           // flat packed hull vertices; materialize full 3D spots solely for
           // near-floor/penetrating vertices or the lowest bearing witness.
@@ -241,81 +247,54 @@ export function prepareFastSupportMerit(
           const len: number = hullCoords.length;
           minY = Infinity;
           let minO: number = -1;
-          let negCount: number = 0;
+          // Record each penetrating witness while we already have its height.
+          // The first lowest vertex represents a clear bearing hull.
+          const first: number = heights.length;
+          const m00: number = 1 - 2 * qy * qy - 2 * qz * qz;
+          const m01: number = 2 * qx * qy - 2 * qw * qz;
+          const m02: number = 2 * qx * qz + 2 * qw * qy;
+          const m20: number = 2 * qx * qz - 2 * qw * qy;
+          const m21: number = 2 * qy * qz + 2 * qw * qx;
+          const m22: number = 1 - 2 * qx * qx - 2 * qy * qy;
           for (let o: number = 0; o < len; o += 3) {
-            const y: number =
-              cy +
-              m10 * hullCoords[o]! +
-              m11 * hullCoords[o + 1]! +
-              m12 * hullCoords[o + 2]!;
+            const px: number = hullCoords[o]!;
+            const py: number = hullCoords[o + 1]!;
+            const pz: number = hullCoords[o + 2]!;
+            const y: number = cy + m10 * px + m11 * py + m12 * pz;
             if (y < minY) {
               minY = y;
               minO = o;
             }
-            if (y < 0) ++negCount;
-          }
-          // Emit only penetrating vertices (`y < 0`) plus the single lowest
-          // witness of each bearing shape; non-penetrating, non-lowest hull
-          // vertices have zero violation and are inactive in the LM Jacobian.
-          if (negCount > 0 || (bearCount > 0 && minO >= 0)) {
-            const xx: number = 2 * qx * qx;
-            const yy: number = 2 * qy * qy;
-            const zz: number = 2 * qz * qz;
-            const xy: number = 2 * qx * qy;
-            const xz: number = 2 * qx * qz;
-            const yz: number = 2 * qy * qz;
-            const wx: number = 2 * qw * qx;
-            const wy: number = 2 * qw * qy;
-            const wz: number = 2 * qw * qz;
-            const m00: number = 1 - yy - zz;
-            const m01: number = xy - wz;
-            const m02: number = xz + wy;
-            const m20: number = xz - wy;
-            const m21: number = yz + wx;
-            const m22: number = 1 - xx - yy;
-            if (negCount > 0) {
-              for (let o: number = 0; o < len; o += 3) {
-                const px: number = hullCoords[o]!;
-                const py: number = hullCoords[o + 1]!;
-                const pz: number = hullCoords[o + 2]!;
-                const y: number = cy + m10 * px + m11 * py + m12 * pz;
-                if (y < 0) {
-                  heights.push(y);
-                  spots.push({
-                    x: cx + m00 * px + m01 * py + m02 * pz,
-                    y,
-                    z: cz + m20 * px + m21 * py + m22 * pz,
-                  });
-                  of.push(index);
-                }
-              }
-            } else {
-              const px: number = hullCoords[minO]!;
-              const py: number = hullCoords[minO + 1]!;
-              const pz: number = hullCoords[minO + 2]!;
-              heights.push(minY);
+            if (y < 0) {
+              heights.push(y);
               spots.push({
                 x: cx + m00 * px + m01 * py + m02 * pz,
-                y: minY,
+                y,
                 z: cz + m20 * px + m21 * py + m22 * pz,
               });
               of.push(index);
             }
           }
-        } else {
-          let centre: IAutoMovieVector3;
-          if (sphere) {
-            centre = { x: cx, y: cy, z: cz };
-          } else {
-            scratchCentre.x = cx;
-            scratchCentre.y = cy;
-            scratchCentre.z = cz;
-            centre = scratchCentre;
+          if (bearCount > 0 && first === heights.length && minO >= 0) {
+            const px: number = hullCoords[minO]!;
+            const py: number = hullCoords[minO + 1]!;
+            const pz: number = hullCoords[minO + 2]!;
+            heights.push(minY);
+            spots.push({
+              x: cx + m00 * px + m01 * py + m02 * pz,
+              y: minY,
+              z: cz + m20 * px + m21 * py + m22 * pz,
+            });
+            of.push(index);
           }
+        } else {
+          scratchCentre.x = cx;
+          scratchCentre.y = cy;
+          scratchCentre.z = cz;
           const rotation: IAutoMovieQuaternion =
             AutoMovieCoreQuaternion.multiply(poseRot, transform.rotation);
-          const box: IOfBox = bounds(centre, rotation, undefined);
-          const supports: readonly ICandidate[] = candidates!(centre, rotation);
+          const box: IOfBox = bounds(scratchCentre, rotation, undefined);
+          const supports: readonly ICandidate[] = candidates!(scratchCentre, rotation);
           for (let c: number = 0; c < supports.length; ++c) {
             const cand: ICandidate = supports[c]!;
             heights.push(cand.point.y - cand.lift);

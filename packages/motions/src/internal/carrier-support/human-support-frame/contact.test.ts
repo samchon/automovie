@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 
+import { SupportFrameFixture } from "../../test/motions/SupportFrameFixture";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { contact } from "./contact";
@@ -51,5 +52,13 @@ describe("contact", () => {
         },
       ]);
     assert.deepEqual(contact(context, "leftHand"), { kind: "ground" });
+  });
+
+  test("continues a part's declared support and starts an undeclared part on the ground", async () => {
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(await BODY, {});
+    const onCart = { entry: { ...context.entry, supports: [SupportFrameFixture.standingOn("cart")] } };
+    assert.deepEqual(contact(context, "leftHand"), { kind: "ground" });
+    assert.deepEqual(contact(onCart, "leftFoot"), { kind: "prop", subject: "cart" });
+    assert.deepEqual(contact(onCart, "rightFoot"), { kind: "ground" });
   });
 });

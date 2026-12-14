@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { decomposeSingularMatrix } from "./decomposeSingularMatrix";
 
+function near(actual: readonly number[], expected: readonly number[]): void {
+  assert.equal(actual.length, expected.length);
+  actual.forEach((value: number, at: number): void => assert.ok(Math.abs(value - expected[at]!) <= 1e-12, `entry ${at}: ${value}`));
+}
+
 describe("decomposeSingularMatrix", () => {
   const budget = { maxEntries: 100, maxSweeps: 30, orthogonalityTolerance: 1e-12 };
 
@@ -31,6 +36,45 @@ describe("decomposeSingularMatrix", () => {
     const frobenius: number = Math.hypot(...rows.flat());
     assert.ok(Math.abs(Math.hypot(...found.singularValues) - frobenius) <= 1e-12);
     assert.ok(found.relativeReconstructionResidual <= 8e-12);
+  });
+
+  test("gives a diagonal matrix unit columns in one sweep", () => {
+    const found = decomposeSingularMatrix([[3, 0], [0, 4]], { maxEntries: 16, maxSweeps: 30, orthogonalityTolerance: 1e-12 });
+    near(found.singularValues, [4, 3]);
+    near(found.leftColumns[0]!, [0, 1]);
+    near(found.rightColumns[0]!, [0, 1]);
+    assert.equal(found.sweeps, 1);
+  });
+
+  test("reconstructs a tall matrix from its factors and ranks a zero matrix at zero", () => {
+    const rows: number[][] = [[1, 0], [0, 1], [1, 1]];
+    const tall = decomposeSingularMatrix(rows, budget);
+    // A^T A = [[2, 1], [1, 2]] has eigenvalues 3 and 1.
+    near(tall.singularValues, [Math.sqrt(3), 1]);
+    assert.equal(tall.numericalRank, 2);
+    for (const [i, row] of rows.entries())
+      for (const [j, expected] of row.entries()) {
+        const entry: number = tall.singularValues.reduce(
+          (sum: number, value: number, k: number): number => sum + tall.leftColumns[k]![i]! * value * tall.rightColumns[k]![j]!,
+          0,
+        );
+        assert.ok(Math.abs(entry - expected) <= 1e-12, `A[${i}][${j}] ${entry}`);
+      }
+    const same = decomposeSingularMatrix([[1, 1], [1, 1]], budget);
+    near(same.singularValues, [2, 0]);
+    assert.equal(same.numericalRank, 1);
+    const zero = decomposeSingularMatrix([[0, 0], [0, 0]], budget);
+    near(zero.singularValues, [0, 0]);
+    assert.equal(zero.numericalRank, 0);
+  });
+
+  test("names ragged rows, short budgets and an exhausted sweep budget", () => {
+    const tight = { maxEntries: 16, maxSweeps: 30, orthogonalityTolerance: 1e-12 };
+    const rows: number[][] = [[1, 1], [0, 1]];
+    assert.throws(() => decomposeSingularMatrix([[1, 2], [3]], tight), /rectangular rows required/);
+    assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxSweeps: 0 }), /work budgets required/);
+    assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxEntries: 3 }), /work budgets required/);
+    assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxSweeps: 1 }), /sweep budget exhausted/);
   });
 
   test("refuses budgets, ragged rows and empty matrices", () => {

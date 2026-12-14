@@ -4,6 +4,7 @@ import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsSt
 import { ASSEMBLY } from "./ASSEMBLY";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
@@ -15,6 +16,7 @@ import { compareCodeUnits } from "./compareCodeUnits";
 import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
+import { readCollisionIntangible } from "./readCollisionIntangible";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 import { sameMatrix16 } from "./sameMatrix16";
 import { updateDynamicAabbLeaf } from "./updateDynamicAabbLeaf";
@@ -45,6 +47,7 @@ const SCRATCH_ASM_MOTION: THREE.Matrix4 = new THREE.Matrix4();
  */
 export function syncPersistentCollisionWorld(
   world: IPersistentCollisionWorld,
+  opaque?: ICollisionPartLayer["opaque"],
 ): boolean {
   if (world.unsupportedForPersistent) return false;
 
@@ -61,6 +64,9 @@ export function syncPersistentCollisionWorld(
     )
       return false;
     if (snap.visible) {
+      const excluded: boolean = readCollisionIntangible(obj) || opaque?.has(obj) === true;
+      if (excluded !== snap.excluded) return false;
+      if (excluded) continue;
       const children: readonly THREE.Object3D[] = obj.children;
       if (children.length !== snap.childCount) return false;
       for (let c: number = 0; c < snap.childCount; ++c)

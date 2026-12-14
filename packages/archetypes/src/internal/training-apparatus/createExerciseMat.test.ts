@@ -28,11 +28,12 @@ describe("createExerciseMat", (): void => {
 
   test("draws the gym mat across its two read listings, half an inch thick at 2.2 lb", (): void => {
     // Amazon Basics 1/2 in mat: 74 x 24 in, its black variant 73.2 x 24.3 in.
+    type Sample = NonNullable<ReturnType<typeof createExerciseMat>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
-        { name: "gym mat length", minimum: 73.2 * INCH, maximum: 74 * INCH, source: "Amazon Basics", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createExerciseMat({ kind: "gym" }, s)), "z").size },
-        { name: "gym mat width", minimum: 24 * INCH, maximum: 24.3 * INCH, source: "Amazon Basics", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createExerciseMat({ kind: "gym" }, s)), "x").size },
-      ]),
+      archetypeBandSweep.measure([
+        { name: "gym mat length", minimum: 73.2 * INCH, maximum: 74 * INCH, source: "Amazon Basics", measure: (sample: Sample): number => archetypeExtent(sample, "z").size },
+        { name: "gym mat width", minimum: 24 * INCH, maximum: 24.3 * INCH, source: "Amazon Basics", measure: (sample: Sample): number => archetypeExtent(sample, "x").size },
+      ], (seed: number): Sample => requireArchetypeFixture(createExerciseMat({ kind: "gym" }, seed))),
       [],
     );
     const mat = requireArchetypeFixture(createExerciseMat({ kind: "gym" }, 2));

@@ -50,9 +50,18 @@ export function putDownTargetTranslation(
   );
   if (!track.success) return track;
   const carrier: IPutDownTargetTrack | undefined = track.value;
+  // The hip socket travels with the placing body. Its world prediction
+  // before this action is laid includes the preceding action's settling
+  // motion. Only movement relative to that rigid mount moves the aperture.
+  const worn: boolean = aperture !== undefined && carrier === undefined &&
+    receiver.prop.worn?.subject === context.subject &&
+    receiver.prop.worn.bone === "hips" &&
+    receiver.prop.soft === undefined &&
+    context.entry.holds.left !== onto.prop && context.entry.holds.right !== onto.prop;
   const socket: ReturnType<typeof readPutDownTargetWorldSocket> = readPutDownTargetWorldSocket(
     receiver,
     onto.point,
+    worn ? "receiver" : "world",
   );
   const mounts: readonly ReturnType<typeof readPutDownTargetSocketFrame>[] = (carrier?.mounts ?? []).map(
     ({ parent, point }) => readPutDownTargetSocketFrame(parent, point),

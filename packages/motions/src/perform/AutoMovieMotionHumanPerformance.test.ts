@@ -403,6 +403,61 @@ test("keeps a settled preparation refusal out of the published schedule", async 
   assert.equal(result.value.time({ of: "settled-attempt", event: "end" }).success, false);
 });
 
+test("only explicit dependencies carry a refusal through consecutive dropped actions", async (): Promise<void> => {
+  const { state }: Awaited<ReturnType<typeof standingPerformanceState>> = await standingPerformanceState();
+  const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  function refused(
+    name: string,
+    kind: "base" | "reach" | "affordance",
+    axis: string,
+    value: string,
+  ): IAutoMovieMotionHumanPlaying {
+    return {
+      name,
+      anchor: name,
+      params: {},
+      template(): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+        return {
+          success: false,
+          value: null,
+          errors: [toHumanMotionError({
+            kind, axis, value,
+            reason: `Cannot use ${value} for ${name}.`,
+            fix: `Choose a valid ${axis}.`,
+          })],
+        };
+      },
+    };
+  }
+  const stand: IAutoMovieMotionHumanPlaying = {
+    name: "stand",
+    template: AutoMovieMotionHumanEveryday.stand,
+    params: { hold: 0.5, sway: 0 },
+  };
+  const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
+    AutoMovieMotionHumanPerformance.prepare({
+      seed: "independent-refusals",
+      performers: [performer],
+      composition: AutoMovieMotionHumanChain.subject(performer.subject)
+        .play(refused("touch", "reach", "target", "shelf"))
+        .play(refused("sit", "base", "support", "bench"))
+        .play(refused("point", "reach", "target", "window"))
+        .play(refused("open", "affordance", "handle", "drawer"))
+        .play({ ...stand, anchor: "wait" })
+        .sync({ of: "open", event: "contact" })
+        .play({ ...stand, anchor: "leave" })
+        .sync({ of: "wait", event: "end" })
+        .node,
+    });
+  assert.ok(!result.success);
+  const root: IAutoMovieMotionError.IDroppedAction = {
+    performer: performer.subject, act: "open", instance: 1, anchor: "open",
+  };
+  assert.deepEqual(result.errors.map(
+    (error: IAutoMovieMotionError): IAutoMovieMotionError.IDroppedAction | undefined => error.causedBy,
+  ), [undefined, undefined, undefined, undefined, root, root]);
+});
+
 test("collects refusals without publishing an unrealized action or its event", async () => {
   const { state } = await standingPerformanceState();
   const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
@@ -473,6 +528,14 @@ test("collects refusals without publishing an unrealized action or its event", a
   assert.ok(!missingContact.success && missingContact.value === null);
   assert.equal(missingContact.errors[0]?.axis, "of");
   const reach = refused.errors.find(({ kind }) => kind === "reach")!;
+  assert.deepEqual(refused.errors[2]!.causedBy, {
+    performer: performer.subject,
+    act: "unreachable-touch",
+    instance: 1,
+    anchor: "touch",
+  });
+  assert.equal(refused.errors[3]!.causedBy, undefined);
+  assert.equal(refused.errors[4]!.causedBy, undefined);
   assert.equal(reach.performer, performer.subject);
   assert.equal(reach.domain, "motion");
   assert.equal(reach.severity, "error");
