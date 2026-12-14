@@ -86,7 +86,7 @@ export namespace AutoMovieMotionHumanTerrain {
    * Scramble onto a ledge over the palms, right knee and left foot.
    *
    * The `handsFree` cue precedes the final transfer onto both feet at
-   * `stance3`. The provisional five-stance sequence lasts four seconds.
+   * `stance3`. The provisional six-stance sequence lasts four seconds.
    *
    * @param context The entry facing the ledge and its reachable top edge.
    * @returns The ledge ascent row of {@link support}.

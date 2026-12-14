@@ -5,6 +5,7 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -62,6 +63,15 @@ export function prepareHand(
       ]),
     )
     .concat(oppositeTransfers)
+    // An implement must meet a launched object at the solved impact frame.
+    .concat(
+      [...person.segments, ...person.overlays].flatMap(
+        ({ motion, offset }: IAutoMovieMotionHumanSegment): number[] =>
+          motion.launches.map(
+            ({ time }: IAutoMovieMotionPropLaunch): number => offset + time,
+          ),
+      ),
+    )
     .filter((time: number): boolean => span.start < time && time < end)
     .sort((a: number, b: number): number => a - b)
     .filter(

@@ -15,11 +15,24 @@ export interface ILegsProps extends Omit<
   /** The disposition of the first contact, already read for its flight. */
   firstOutcome: IAutoMovieProjectileContinue.IOutcome | undefined;
 
+  /** A fixed support under a level launch, up to its edge. */
+  support?: {
+    resistance: number;
+    edge: number;
+    faces: ReadonlySet<string>;
+    receding: ReadonlySet<string>;
+  };
+
   /** The launch's absolute second, when it is placed on a film. */
   launchTime?: number;
 
   meet(
-    ...args: Parameters<IAutoMovieMotionHumanPropOutcome.ILegsProps["meet"]>
+    projectile: IAutoMovieProjectile,
+    base: number,
+    leave?: string,
+    departing?: string,
+    supporting?: ReadonlySet<string>,
+    until?: number,
   ): IAutoMovieMotionHumanPropOutcome.IMeeting | IHumanPropSweepResult | null;
 
   /** Place a later contact once its material response is admitted. */

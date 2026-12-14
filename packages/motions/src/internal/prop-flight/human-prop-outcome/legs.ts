@@ -131,12 +131,16 @@ export function legs(
     base: number,
     leave?: string,
     departing?: string,
+    supporting?: ReadonlySet<string>,
+    until?: number,
   ): IHumanPropSweepResult {
     const result: ReturnType<ILegsProps["meet"]> = props.meet(
       projectile,
       base,
       leave,
       departing,
+      supporting,
+      until,
     );
     return result !== null && "projectile" in result
       ? result
@@ -162,7 +166,8 @@ export function legs(
                   },
                 }),
           };
-    const next: IAutoMovieProjectileContinue.ISegment = humanPropOutcomeShift(
+    let receding: ReadonlySet<string> | undefined;
+    let next: IAutoMovieProjectileContinue.ISegment = humanPropOutcomeShift(
       AutoMovieCorePhysicalProjectile.prepareContinueFlight(
         projectile,
         outcome,
@@ -188,61 +193,86 @@ export function legs(
               ),
             }
           : undefined;
+      const support: ILegsProps["support"] =
+        meeting === props.meeting ? props.support : undefined;
       const met: IAutoMovieMotionHumanPropOutcome.IMeeting | null =
         rolling === undefined
           ? null
-          : meet(rolling, next.start, undefined, meeting.collider).meeting;
+          : meet(
+              rolling,
+              next.start,
+              undefined,
+              meeting.collider,
+              support?.faces,
+              support?.edge,
+            ).meeting;
       const end: number = met === null ? Infinity : next.start + met.hit.time;
-      if (
-        met === null ||
-        end >= next.end ||
-        end <= next.start + HUMAN_PROP_OUTCOME_CONTACT_SECOND
-      ) {
+      if (support !== undefined && support.edge < props.horizon && support.edge < end) {
+        const at: ReturnType<typeof AutoMovieCorePhysicalProjectile.prepareContinued> =
+          AutoMovieCorePhysicalProjectile.prepareContinued(next);
+        const start: number = support.edge;
+        out.push({ start: next.start, segment: next, at, end: start });
+        const state: IAutoMovieProjectileState = at(start);
+        const falling: IAutoMovieProjectile = {
+          origin: state.position,
+          velocity: state.velocity,
+          gravity: projectile.gravity,
+          attitude: projectile.attitude,
+        };
+        next = { kind: "flight", start, projectile: falling };
+        receding = support.receding;
+      } else {
+        if (
+          met === null ||
+          end >= next.end ||
+          end <= next.start + HUMAN_PROP_OUTCOME_CONTACT_SECOND
+        ) {
+          out.push({
+            start: next.start,
+            segment: next,
+            at: AutoMovieCorePhysicalProjectile.prepareContinued(next),
+            end: Infinity,
+          });
+          return complete();
+        }
+        const material: ReturnType<typeof decide> = decide(
+          met.struck,
+          filmSecond(end),
+        );
+        warnings.push(...(material.warnings ?? []));
         out.push({
           start: next.start,
           segment: next,
           at: AutoMovieCorePhysicalProjectile.prepareContinued(next),
-          end: Infinity,
+          end,
+          ...(material.success ? { contact: props.settle(met, rolling!, next.start, material.value) } : {}),
         });
-        return complete();
+        if (!material.success) return decline(material);
+        // The contact goes on as a flight under the prop's own gravity from
+        // the roll's state there, a ball turning as it rolled: its contact
+        // point at rest on the ground, `w = n x v / r`.
+        const state: IAutoMovieProjectileState =
+          AutoMovieCorePhysicalProjectile.prepareContinued(next)(end);
+        if (props.sphereRadius !== undefined)
+          spin = AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.cross(
+              AutoMovieCoreVector3.normalize(meeting.hit.normal!),
+              state.velocity,
+            ),
+            1 / props.sphereRadius,
+          );
+        const { flight: _earlier, ...launch }: IAutoMovieProjectile =
+          props.projectile;
+        projectile = {
+          ...launch,
+          origin: state.position,
+          velocity: state.velocity,
+        };
+        meeting = { ...met, hit: { ...met.hit, time: 0 } };
+        base = end;
+        decided = material.value;
+        continue;
       }
-      const material: ReturnType<typeof decide> = decide(
-        met.struck,
-        filmSecond(end),
-      );
-      warnings.push(...(material.warnings ?? []));
-      out.push({
-        start: next.start,
-        segment: next,
-        at: AutoMovieCorePhysicalProjectile.prepareContinued(next),
-        end,
-        ...(material.success ? { contact: props.settle(met, rolling!, next.start, material.value) } : {}),
-      });
-      if (!material.success) return decline(material);
-      // The contact goes on as a flight under the prop's own gravity from
-      // the roll's state there, a ball turning as it rolled: its contact
-      // point at rest on the ground, `w = n x v / r`.
-      const state: IAutoMovieProjectileState =
-        AutoMovieCorePhysicalProjectile.prepareContinued(next)(end);
-      if (props.sphereRadius !== undefined)
-        spin = AutoMovieCoreVector3.scale(
-          AutoMovieCoreVector3.cross(
-            AutoMovieCoreVector3.normalize(meeting.hit.normal!),
-            state.velocity,
-          ),
-          1 / props.sphereRadius,
-        );
-      const { flight: _earlier, ...launch }: IAutoMovieProjectile =
-        props.projectile;
-      projectile = {
-        ...launch,
-        origin: state.position,
-        velocity: state.velocity,
-      };
-      meeting = { ...met, hit: { ...met.hit, time: 0 } };
-      base = end;
-      decided = material.value;
-      continue;
     }
 
     // A gravity-return height applies only when acceleration presses inward.
@@ -272,6 +302,7 @@ export function legs(
       next.start,
       outcome.kind === "pass" ? meeting.collider : undefined,
       outcome.kind === "bounce" ? meeting.collider : undefined,
+      receding,
     );
     const end: number = met === null ? Infinity : next.start + met.hit.time;
 

@@ -44,9 +44,9 @@ const CHARGE_MOUNT: number = 5;
 const CHARGE_RIDE: number = 34;
 
 /**
- * The film second of the trumpet cue and the riders' inert prop display.
+ * Cue the display during the final gallop, before the route ends.
  */
-const CHARGE_CUE: number = 31;
+const CHARGE_CUE: number = 28;
 
 /** The partner dance's tempo, beats a minute: the dance law's default `BPM`. */
 const DANCE_BPM: number = 120;

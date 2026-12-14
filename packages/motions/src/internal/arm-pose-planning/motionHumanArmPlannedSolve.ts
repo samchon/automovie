@@ -147,7 +147,7 @@ export function motionHumanArmPlannedSolve(
           carry.grasp === undefined &&
           carry.perceived === undefined,
       )
-        ? independent(laid)
+        ? independent(laid, keep)
         : undefined;
     if (separate !== undefined) solved = separate;
     else {
@@ -225,6 +225,7 @@ export function motionHumanArmPlannedSolve(
    */
   function independent(
     trajectory: IAdmittedHumanArmTrajectory,
+    keep: (state: IAutoMovieMotionHumanArmTrajectory.IState) => void,
   ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
     const outside: symbol = Symbol();
     const completed = new Set(
@@ -267,7 +268,7 @@ export function motionHumanArmPlannedSolve(
         tracks.push(result.value[0]!);
       }
       const certified: ReturnType<typeof certifyHumanArmTracks> =
-        certifyHumanArmTracks(trajectory.read.context, tracks);
+        certifyHumanArmTracks(trajectory.read.context, tracks, keep);
       if (certified !== undefined) warnings.push(...notes);
       return certified;
     } catch (error: unknown) {

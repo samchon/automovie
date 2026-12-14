@@ -7,7 +7,7 @@ import { humanSupportContactsOn } from "./humanSupportContactsOn";
 
 export function createScramble(): IAutoMovieMotionHumanSupport.IPreset {
   /**
-   * The knee pad bears inside the top rather than on its edge. All three bearing
+   * The knee pad bears inside the top rather than on its edge. All four bearing
    * phases share the same place so the knee stays down through hand release.
    */
   const rightKnee: IAutoMovieMotionHumanSupport.IContact =
@@ -47,12 +47,20 @@ export function createScramble(): IAutoMovieMotionHumanSupport.IPreset {
         event: "handsFree",
       },
       {
+        // Keep the knee loaded through the release instant before rising.
+        contacts: [rightKnee, humanSupportContactsOn("leftFoot", 0.5)],
+        prefer: HUMAN_SUPPORT_SCRAMBLE_HALF_KNEEL,
+        free: ["leftHand", "rightHand"],
+        duration: 0.125,
+        event: "rise",
+      },
+      {
         contacts: [
           humanSupportContactsOn("leftFoot", 0.5),
           humanSupportContactsOn("rightFoot", 0.5),
         ],
         prefer: GET_UP_POSES.stood,
-        duration: 0.75,
+        duration: 0.625,
         event: "stance3",
       },
     ],
