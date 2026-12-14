@@ -31,6 +31,7 @@ import type { IPreparedStrokeLean } from "../../balance-reading/IPreparedStrokeL
 import { prepareHumanLeanInto } from "../../balance-reading/prepareHumanLeanInto";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { readBalanceWindow } from "../../law/human-physics/readBalanceWindow";
@@ -350,6 +351,16 @@ export function prepareOperatePlan(
     route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings },
   );
   const adjusted: IAutoMovieMotionHumanPrimitive | undefined = correction?.value ?? reachLean;
+  const envelope: (t: number) => number = clock.envelope(
+    ["start", "ready"],
+    ["relax", "end"],
+  );
+  const relaxedContact = humanHandPrepareOffset(
+    body,
+    side,
+    surface,
+    "relaxed",
+  )().point;
   const stroke: IAutoMovieMotionHumanArmPhrase.IStrokeProps & IPlanStroke = {
     body,
     clock,
@@ -365,12 +376,35 @@ export function prepareOperatePlan(
             : { kind: "ground" },
     },
     // The part read at the write's own second: a moving part is
-    // intercepted where it is, from the ready pose on.
+    // intercepted where it is, from the ready pose on. Blend the hand
+    // contact offset from the relaxed entry shape as the fingers shape
+    // so the wrist leaves and returns cleanly to the entry arm pose.
     path: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
       ratio: number,
-    ): IAutoMovieMotionHumanArmTarget.ITarget => target(posture, ratio, t),
+    ): IAutoMovieMotionHumanArmTarget.ITarget => {
+      const placed: IAutoMovieMotionHumanArmTarget.ITarget = target(
+        posture,
+        ratio,
+        t,
+      );
+      const w: number = Math.min(1, Math.max(0, envelope(t)));
+      if (w >= 1 || placed.offset !== undefined) return placed;
+      const shapeContact = humanHandPrepareOffset(
+        body,
+        side,
+        placed.surface,
+        placed.shape,
+      )().point;
+      return {
+        ...placed,
+        offset: AutoMovieEngineVector3.prepareLerp(
+          relaxedContact,
+          shapeContact,
+        )(w),
+      };
+    },
   };
   function compose(
     arm: IAutoMovieMotionHumanPrimitive,
@@ -382,9 +416,15 @@ export function prepareOperatePlan(
       primitives: [...(adjusted === undefined ? [] : [adjusted]), arm],
     });
   }
-  const composed: ReturnType<typeof composeMotionHumanAction> = compose(
-    humanArmPhraseStroke(stroke),
-  );
+  const strokePrimitive: IAutoMovieMotionHumanPrimitive =
+    humanArmPhraseStroke(stroke);
+  const composed: ReturnType<typeof composeMotionHumanAction> = compose({
+    ...strokePrimitive,
+    write: (posture, t, before, projection, evaluation) =>
+      envelope(t) <= 0
+        ? posture
+        : strokePrimitive.write(posture, t, before, projection, evaluation),
+  });
   planning = false;
   if (pitchErrors.length !== 0) return withContactWarnings({
     success: false, value: null,
