@@ -269,15 +269,16 @@ export function act(
   }
 
   const second: AutoMovieHumanSide = first === "right" ? "left" : "right";
+  const partnerPalm: boolean = partnerContact && (p.effector ?? "palm") === "palm";
   const shoulderPalm: boolean =
-    partnerContact &&
-    form.lift > 0 &&
-    (p.effector ?? "palm") === "palm" &&
+    partnerPalm &&
     (partner?.region === "shoulderLeft" || partner?.region === "shoulderRight");
   const armPalm: boolean =
-    partnerContact && kind === "squeeze" &&
-    (p.effector ?? "palm") === "palm" &&
+    partnerPalm &&
     (partner?.region === "upperArmLeft" || partner?.region === "upperArmRight");
+  const restingPalm: boolean =
+    (kind === "hold" || kind === "press") && (shoulderPalm || armPalm);
+  const liftedPalm: boolean = shoulderPalm && form.lift > 0;
   const clearance: number = AutoMovieMotionHumanFrame.distance(
     context,
     "hand",
@@ -307,7 +308,7 @@ export function act(
     // Keep the partner's surface normal, but orient the fingers from
     // the reaching body. Following a facing partner's tangent can put
     // the wrist across the shoulder or the palm through the upper arm.
-    if (shoulderPalm || armPalm) {
+    if (restingPalm || liftedPalm || (armPalm && kind === "squeeze")) {
       goal.target = {
         type: "aimed",
         at: on,
@@ -503,10 +504,16 @@ export function act(
   // frontal torso touches at their own lift so approach/withdrawal stays clear
   // of the performer's own chest at close standoff.
   const lateralPartner: boolean =
-    shoulderPalm || (partnerContact && p.tangent === "across");
+    liftedPalm || restingPalm || (partnerContact && p.tangent === "across");
   const approachHeight: number = lateralPartner
     ? Math.max(lift, context.body.measure.hand / 2)
     : lift;
+  // A stationary palm has no stroke to carry it clear. Reach inserts
+  // the two normal legs around the dwell. On each journey the free
+  // transport is at most travel + height, followed or preceded by the
+  // height of the normal leg itself.
+  const journey: number =
+    travel + (restingPalm ? 2 * approachHeight : approachHeight);
   const raised: IAutoMovieMotionHumanEffectorGoal | undefined =
     partnerContact && lift > 0 && stroke?.type === "between"
       ? lateralPartner
@@ -530,7 +537,7 @@ export function act(
           name: "approach",
           // The raised hand must line up with the contact before descent.
           length: lateralPartner
-            ? { type: "aimed", reach: travel + approachHeight, target: 0 }
+            ? { type: "aimed", reach: journey, target: 0 }
             : { type: "transport", reach: travel },
           event: false,
         },
@@ -546,7 +553,7 @@ export function act(
         {
           name: "relax",
           length: lateralPartner
-            ? { type: "aimed", reach: travel + approachHeight, target: 0 }
+            ? { type: "aimed", reach: journey, target: 0 }
             : { type: "transport", reach: travel },
         },
       ],
@@ -598,10 +605,12 @@ export function act(
           ? [
               {
                 type: "goal",
-                goal,
+                goal: restingPalm
+                  ? { ...goal, setback: approachHeight, retreat: approachHeight }
+                  : goal,
                 start: "strokeStart",
                 end: "relax",
-                ...((side === first && exact) || ownPalm ? { touch: true as const } : {}),
+                ...((side === first && exact) || ownPalm || restingPalm ? { touch: true as const } : {}),
               },
             ]
           : [
