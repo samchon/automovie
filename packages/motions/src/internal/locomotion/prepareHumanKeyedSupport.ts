@@ -911,9 +911,17 @@ export function prepareHumanKeyedSupport<Instant extends string>(
           )
         : plantFoot();
       function plantFoot(): ReturnType<typeof prepareHumanLimbTrackResult> {
+        const footIndex: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+        const hipIndex: number = AutoMovieEngineBoneIndex[`${side}UpperLeg`];
+        const chainConstants = body.chains[`${side}Leg`];
+        const maxReach: number =
+          chainConstants === undefined
+            ? Infinity
+            : AutoMovieEngineVector3.length(chainConstants.lowerOffset) +
+              AutoMovieEngineVector3.length(chainConstants.effectorOffset);
         const foot: IAutoMovieResolvedBone = frames(
           resolve(within[0]!.posture).pose,
-        )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        )[footIndex]!;
         return prepareHumanLimbTrackResult({
           body,
           limb: `${side}Leg`,
@@ -921,15 +929,34 @@ export function prepareHumanKeyedSupport<Instant extends string>(
           end: contact.end,
           command: "AutoMovieMotionHumanBase.support",
           ...(context.work === undefined ? {} : { work: context.work }),
-          keys: within.map(({ time, type, posture }: IKey): IHumanLimbKey => ({
-            type,
-            time,
-            goal: {
-              ...goalAt(posture, foot.worldPosition, foot.worldRotation, true),
-              rotation: foot.worldRotation,
-            },
-            pose: resolve(posture).pose,
-          })),
+          keys: within.map(({ time, type, posture }: IKey): IHumanLimbKey => {
+            const pose = resolve(posture).pose;
+            let point: IAutoMovieVector3 = foot.worldPosition;
+            let rotation = foot.worldRotation;
+            if (maxReach < Infinity) {
+              const resolved: IAutoMovieResolvedBones = frames(pose);
+              const hipPos: IAutoMovieVector3 = resolved[hipIndex]!.worldPosition;
+              if (AutoMovieEngineVector3.distance(hipPos, point) > maxReach - 1e-4) {
+                const fitted: IAutoMovieResolvedBone = resolved[footIndex]!;
+                if (
+                  AutoMovieEngineVector3.distance(fitted.worldPosition, point) <=
+                  AutoMovieEngineFilmTolerance.SITE
+                ) {
+                  point = fitted.worldPosition;
+                  rotation = fitted.worldRotation;
+                }
+              }
+            }
+            return {
+              type,
+              time,
+              goal: {
+                ...goalAt(posture, point, rotation, true),
+                rotation,
+              },
+              pose,
+            };
+          }),
         });
       }
       warnings.push(...(plantedTrack.warnings ?? []));
