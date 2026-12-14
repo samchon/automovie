@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IMorphRegion } from "./IMorphRegion";
+import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
+import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
 /**
  * Split an indexed mesh into one static piece and one piece per morph region,
@@ -36,14 +39,30 @@ import type { IMorphRegion } from "./IMorphRegion";
  * and copies only surviving entries otherwise. GPU expansion happens later.
  */
 export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
+  const buffers: IPreparedMeshBuffers | undefined =
+    readPreparedMeshBuffers(mesh);
+  const rawIndices: Uint16Array | Uint32Array | readonly number[] | null =
+    buffers?.indices !== undefined ? buffers.indices : mesh.indices;
   const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
   if (
-    mesh.indices === null ||
+    rawIndices === null ||
     (targets.length === 0 && mesh.contact === undefined)
   )
     return [mesh];
-  const indices: readonly number[] = mesh.indices;
-  const vertexCount: number = mesh.positions.length / 3;
+  const rawPositions: Float32Array | readonly number[] =
+    buffers?.positions ?? mesh.positions;
+  const rawNormals: Float32Array | readonly number[] | null =
+    buffers?.normals !== undefined ? buffers.normals : mesh.normals;
+  const rawUvs: Float32Array | readonly number[] | null =
+    buffers?.uvs !== undefined ? buffers.uvs : mesh.uvs;
+  const rawColors: Float32Array | readonly number[] | undefined =
+    buffers?.colors !== undefined ? buffers.colors : mesh.colors;
+  const rawReliefWeights: Float32Array | readonly number[] | undefined =
+    buffers?.reliefWeights !== undefined
+      ? buffers.reliefWeights
+      : mesh.reliefWeights;
+  const indices: Uint16Array | Uint32Array | readonly number[] = rawIndices;
+  const vertexCount: number = rawPositions.length / 3;
   const triangleCount: number = indices.length / 3;
 
   // Targets meeting at a vertex, or on a triangle, share a region.
@@ -128,33 +147,42 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   for (let f: number = 0; f < triangleCount; ++f)
     order[fill[pieceOfTriangle[f]!]!++] = f;
 
-  const normals: readonly number[] = mesh.normals ?? areaWeightedNormals(mesh);
+  const normals: Float32Array | readonly number[] =
+    rawNormals ??
+    (rawPositions instanceof Float32Array
+      ? areaWeightedNormalsFloat32(rawPositions, indices)
+      : areaWeightedNormals(rawPositions, indices));
+  const typedIndices: boolean =
+    indices instanceof Uint16Array || indices instanceof Uint32Array;
   const local: Int32Array = new Int32Array(vertexCount).fill(-1);
+  const keptWorkspace: Int32Array = new Int32Array(vertexCount);
   const pieces: IMorphRegion[] = [];
   for (let piece: number = 0; piece < pieceCount; ++piece) {
     if (start[piece] === start[piece + 1]) continue;
-    const kept: number[] = [];
-    const pieceIndices: number[] = new Array<number>(
-      3 * (start[piece + 1]! - start[piece]!),
-    );
+    let keptCount: number = 0;
+    const triangleSpan: number = start[piece + 1]! - start[piece]!;
     for (let at: number = start[piece]!; at < start[piece + 1]!; ++at) {
       const f: number = order[at]!;
       for (let k: number = 0; k < 3; ++k) {
         const v: number = indices[3 * f + k]!;
         if (local[v] === -1) {
-          local[v] = kept.length;
-          kept.push(v);
+          local[v] = keptCount;
+          keptWorkspace[keptCount++] = v;
         }
       }
     }
+    const kept: Int32Array = keptWorkspace.subarray(0, keptCount);
     // Order a moving piece by source index so a sparse accessor stays
     // increasing without reordering or duplicating either delta buffer.
     if (piece % offset !== 0) {
       kept.sort((a: number, b: number): number => a - b);
-      kept.forEach((v: number, i: number): void => {
-        local[v] = i;
-      });
+      for (let i: number = 0; i < keptCount; ++i) local[kept[i]!] = i;
     }
+    const pieceIndices: Uint16Array | Uint32Array | number[] = typedIndices
+      ? keptCount <= 65536
+        ? new Uint16Array(3 * triangleSpan)
+        : new Uint32Array(3 * triangleSpan)
+      : new Array<number>(3 * triangleSpan);
     let corner: number = 0;
     for (let at: number = start[piece]!; at < start[piece + 1]!; ++at) {
       const face: number = order[at]!;
@@ -173,7 +201,11 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
       }
     const region: IMorphRegion = gatherPiece(
       mesh,
+      rawPositions,
       normals,
+      rawUvs,
+      rawColors,
+      rawReliefWeights,
       kept,
       pieceIndices,
       pieceTargets,
@@ -181,52 +213,89 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
     if (sources.length > 0 && sources.length < targets.length)
       region.sourceTargets = sources;
     pieces.push(region);
-    for (const v of kept) local[v] = -1;
+    for (let i: number = 0; i < keptCount; ++i) local[kept[i]!] = -1;
   }
   return pieces;
 }
 
 function gatherPiece(
   mesh: IAutoMovieMesh,
-  normals: readonly number[],
-  kept: readonly number[],
-  indices: number[],
+  rawPositions: Float32Array | readonly number[],
+  normals: Float32Array | readonly number[],
+  rawUvs: Float32Array | readonly number[] | null,
+  rawColors: Float32Array | readonly number[] | undefined,
+  rawReliefWeights: Float32Array | readonly number[] | undefined,
+  kept: Int32Array,
+  indices: Uint16Array | Uint32Array | number[],
   targets: IAutoMovieMeshMorphTarget[],
 ): IMorphRegion {
-  const piece: IMorphRegion = {
-    sourceVertices: Int32Array.from(kept),
-    positions: gather(mesh.positions, kept, 3),
-    normals: gather(normals, kept, 3),
-    uvs: mesh.uvs === null ? null : gather(mesh.uvs, kept, 2),
-    indices,
-    skin:
-      mesh.skin === null
-        ? null
-        : {
-            ...mesh.skin,
-            boneIndices: gather(
-              mesh.skin.boneIndices,
-              kept,
-              mesh.skin.influences ?? 4,
-            ),
-            weights: gather(
-              mesh.skin.weights,
-              kept,
-              mesh.skin.influences ?? 4,
-            ),
-          },
+  const pieceBuffers: IPreparedMeshBuffers = {};
+  const skin: IAutoMovieMesh["skin"] =
+    mesh.skin === null
+      ? null
+      : {
+          ...mesh.skin,
+          boneIndices:
+            mesh.skin.boneIndices instanceof Uint16Array
+              ? gatherUint16(
+                  mesh.skin.boneIndices,
+                  kept,
+                  mesh.skin.influences ?? 4,
+                )
+              : gather(
+                  mesh.skin.boneIndices,
+                  kept,
+                  mesh.skin.influences ?? 4,
+                ),
+          weights:
+            mesh.skin.weights instanceof Float32Array
+              ? gatherFloat32(
+                  mesh.skin.weights,
+                  kept,
+                  mesh.skin.influences ?? 4,
+                )
+              : gather(mesh.skin.weights, kept, mesh.skin.influences ?? 4),
+        };
+  const draft: Partial<IMorphRegion> = {
+    sourceVertices: kept.slice(),
+    skin,
   };
-  if (mesh.colors !== undefined) piece.colors = gather(mesh.colors, kept, 3);
-  if (mesh.reliefWeights !== undefined)
-    piece.reliefWeights = gather(mesh.reliefWeights, kept, 1);
+  if (rawPositions instanceof Float32Array)
+    pieceBuffers.positions = gatherFloat32(rawPositions, kept, 3);
+  else draft.positions = gather(rawPositions, kept, 3);
+  if (normals instanceof Float32Array)
+    pieceBuffers.normals = gatherFloat32(normals, kept, 3);
+  else draft.normals = gather(normals, kept, 3);
+  if (rawUvs === null) draft.uvs = null;
+  else if (rawUvs instanceof Float32Array)
+    pieceBuffers.uvs = gatherFloat32(rawUvs, kept, 2);
+  else draft.uvs = gather(rawUvs, kept, 2);
+  if (rawColors !== undefined) {
+    if (rawColors instanceof Float32Array)
+      pieceBuffers.colors = gatherFloat32(rawColors, kept, 3);
+    else draft.colors = gather(rawColors, kept, 3);
+  }
+  if (rawReliefWeights !== undefined) {
+    if (rawReliefWeights instanceof Float32Array)
+      pieceBuffers.reliefWeights = gatherFloat32(rawReliefWeights, kept, 1);
+    else draft.reliefWeights = gather(rawReliefWeights, kept, 1);
+  }
+  if (indices instanceof Uint16Array || indices instanceof Uint32Array)
+    pieceBuffers.indices = indices;
+  else draft.indices = indices;
   if (mesh.physicalVertices !== undefined) {
     const vertices: readonly (number | null)[] = mesh.physicalVertices.vertices;
-    piece.physicalVertices = {
+    const mapped: (number | null)[] = new Array<number | null>(kept.length);
+    for (let i: number = 0; i < kept.length; ++i)
+      mapped[i] = vertices[kept[i]!] ?? null;
+    draft.physicalVertices = {
       sources: mesh.physicalVertices.sources,
-      vertices: kept.map((v: number): number | null => vertices[v] ?? null),
+      vertices: mapped,
     };
   }
-  if (targets.length !== 0) piece.targets = targets;
+  if (targets.length !== 0) draft.targets = targets;
+  const piece: IMorphRegion = draft as IMorphRegion;
+  attachPreparedMeshBuffers(piece, pieceBuffers);
   return piece;
 }
 
@@ -250,15 +319,53 @@ function forEachMoved(
 function restrictTarget(
   target: IAutoMovieMeshMorphTarget,
   local: Int32Array,
-  kept: readonly number[],
+  kept: Int32Array,
 ): IAutoMovieMeshMorphTarget | undefined {
   const source: readonly number[] | Uint32Array | null = target.indices ?? null;
   if (source === null)
     return {
       ...target,
-      positions: gather(target.positions, kept, 3),
-      normals: target.normals === null ? null : gather(target.normals, kept, 3),
+      positions: gatherMorph(target.positions, kept),
+      normals:
+        target.normals === null ? null : gatherMorph(target.normals, kept),
     };
+  if (source instanceof Uint32Array) {
+    const rawIndices: Uint32Array = new Uint32Array(source.length);
+    let outCount: number = 0;
+    let entries: Int32Array | undefined;
+    for (let k: number = 0; k < source.length; ++k) {
+      const v: number = local[source[k]!]!;
+      if (v === -1) continue;
+      if (k !== outCount) {
+        if (entries === undefined) {
+          entries = new Int32Array(source.length);
+          for (let i: number = 0; i < outCount; ++i) entries[i] = i;
+        }
+        entries[outCount] = k;
+      }
+      rawIndices[outCount++] = v;
+    }
+    if (outCount === 0) return undefined;
+    if (outCount === source.length) return { ...target, indices: rawIndices };
+    const indices: Uint32Array = rawIndices.slice(0, outCount);
+    if (entries === undefined) {
+      const length: number = 3 * outCount;
+      return {
+        ...target,
+        indices,
+        positions: target.positions.slice(0, length),
+        normals: target.normals?.slice(0, length) ?? null,
+      };
+    }
+    const used: Int32Array = entries.subarray(0, outCount);
+    return {
+      ...target,
+      indices,
+      positions: gatherMorph(target.positions, used),
+      normals:
+        target.normals === null ? null : gatherMorph(target.normals, used),
+    };
+  }
   const indices: number[] = [];
   // Keep the identity prefix implicit until a surviving entry crosses
   // a gap. A target retained in full needs no second index list.
@@ -289,22 +396,60 @@ function restrictTarget(
   return {
     ...target,
     indices,
-    positions: gather(target.positions, entries, 3),
+    positions: gatherMorph(target.positions, entries),
     normals:
-      target.normals === null ? null : gather(target.normals, entries, 3),
+      target.normals === null ? null : gatherMorph(target.normals, entries),
   };
+}
+
+function gatherMorph(
+  source: number[] | Float32Array,
+  kept: ArrayLike<number>,
+): number[] | Float32Array {
+  return source instanceof Float32Array
+    ? gatherFloat32(source, kept, 3)
+    : gather(source, kept, 3);
+}
+
+function gatherFloat32(
+  source: ArrayLike<number>,
+  kept: ArrayLike<number>,
+  size: number,
+): Float32Array {
+  const out: Float32Array = new Float32Array(kept.length * size);
+  for (let i: number = 0; i < kept.length; ++i) {
+    const src: number = kept[i]! * size;
+    const dst: number = i * size;
+    for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+  }
+  return out;
+}
+
+function gatherUint16(
+  source: ArrayLike<number>,
+  kept: ArrayLike<number>,
+  size: number,
+): Uint16Array {
+  const out: Uint16Array = new Uint16Array(kept.length * size);
+  for (let i: number = 0; i < kept.length; ++i) {
+    const src: number = kept[i]! * size;
+    const dst: number = i * size;
+    for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+  }
+  return out;
 }
 
 function gather(
   source: ArrayLike<number>,
-  kept: readonly number[],
+  kept: ArrayLike<number>,
   size: number,
 ): number[] {
   const out: number[] = new Array<number>(kept.length * size);
-  kept.forEach((v: number, i: number): void => {
-    for (let a: number = 0; a < size; ++a)
-      out[i * size + a] = source[v * size + a]!;
-  });
+  for (let i: number = 0; i < kept.length; ++i) {
+    const src: number = kept[i]! * size;
+    const dst: number = i * size;
+    for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+  }
   return out;
 }
 
@@ -312,9 +457,10 @@ function gather(
  * Unit vertex normals summed from unnormalized triangle normals, as `three.js`
  * `BufferGeometry.computeVertexNormals` gives an indexed geometry.
  */
-function areaWeightedNormals(mesh: IAutoMovieMesh): number[] {
-  const p: readonly number[] = mesh.positions;
-  const indices: readonly number[] = mesh.indices!;
+function accumulateAreaWeightedNormals(
+  p: ArrayLike<number>,
+  indices: ArrayLike<number>,
+): Float64Array {
   const sum: Float64Array = new Float64Array(p.length);
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = 3 * indices[i]!;
@@ -335,7 +481,30 @@ function areaWeightedNormals(mesh: IAutoMovieMesh): number[] {
       sum[v + 2] = sum[v + 2]! + nz;
     }
   }
+  return sum;
+}
+
+function areaWeightedNormals(
+  p: ArrayLike<number>,
+  indices: ArrayLike<number>,
+): number[] {
+  const sum: Float64Array = accumulateAreaWeightedNormals(p, indices);
   const out: number[] = new Array<number>(p.length);
+  for (let v: number = 0; v < p.length; v += 3) {
+    const length: number = Math.hypot(sum[v]!, sum[v + 1]!, sum[v + 2]!) || 1;
+    out[v] = sum[v]! / length;
+    out[v + 1] = sum[v + 1]! / length;
+    out[v + 2] = sum[v + 2]! / length;
+  }
+  return out;
+}
+
+function areaWeightedNormalsFloat32(
+  p: ArrayLike<number>,
+  indices: ArrayLike<number>,
+): Float32Array {
+  const sum: Float64Array = accumulateAreaWeightedNormals(p, indices);
+  const out: Float32Array = new Float32Array(p.length);
   for (let v: number = 0; v < p.length; v += 3) {
     const length: number = Math.hypot(sum[v]!, sum[v + 1]!, sum[v + 2]!) || 1;
     out[v] = sum[v]! / length;

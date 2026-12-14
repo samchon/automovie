@@ -10,10 +10,12 @@ import * as THREE from "three";
 import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
 import type { IMorphRegion } from "./IMorphRegion";
 import type { IOwnedResource } from "./IOwnedResource";
+import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { buildSparseMorphLayout } from "./buildSparseMorphLayout";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { readGeometryPhysicalVertices } from "./readGeometryPhysicalVertices";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { writeOwnedGeometryPhysicalVertices } from "./writeOwnedGeometryPhysicalVertices";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";
 
@@ -71,32 +73,69 @@ export function buildGeometry(
       } else mesh = geometry.mesh;
       if (mesh.sourceVertices !== undefined)
         geo.userData.automovieSourceVertices = mesh.sourceVertices;
+      // Prefer private typed buffers attached by archive decode or morph-region
+      // splitting so static attributes upload by reference without triggering
+      // lazy number[] boxing or typed BufferAttribute subclass copies.
+      const buffers: IPreparedMeshBuffers | undefined =
+        readPreparedMeshBuffers(mesh);
+      const positions: Float32Array | readonly number[] =
+        buffers?.positions ?? mesh.positions;
+      const normals: Float32Array | readonly number[] | null =
+        buffers?.normals !== undefined ? buffers.normals : mesh.normals;
+      const uvs: Float32Array | readonly number[] | null =
+        buffers?.uvs !== undefined ? buffers.uvs : mesh.uvs;
+      const colors: Float32Array | readonly number[] | undefined =
+        buffers?.colors !== undefined ? buffers.colors : mesh.colors;
+      const reliefWeights: Float32Array | readonly number[] | undefined =
+        buffers?.reliefWeights !== undefined
+          ? buffers.reliefWeights
+          : mesh.reliefWeights;
+      const indices: Uint16Array | Uint32Array | number[] | null =
+        buffers?.indices !== undefined ? buffers.indices : mesh.indices;
       geo.setAttribute(
         "position",
-        new THREE.Float32BufferAttribute(mesh.positions, 3),
+        positions instanceof Float32Array
+          ? new THREE.BufferAttribute(positions, 3)
+          : new THREE.Float32BufferAttribute(positions, 3),
       );
-      if (mesh.normals !== null)
+      if (normals !== null)
         geo.setAttribute(
           "normal",
-          new THREE.Float32BufferAttribute(mesh.normals, 3),
+          normals instanceof Float32Array
+            ? new THREE.BufferAttribute(normals, 3)
+            : new THREE.Float32BufferAttribute(normals, 3),
         );
       // One UV set, deliberately. `three.js` reads a map's `channel` to pick
       // between `uv`, `uv1`, `uv2` and `uv3`, and the artifact admits `texCoord` 0
       // alone (`validateModel`), so a mirrored `uv1` would be a second copy of the
       // same buffer that no material could ever address.
-      if (mesh.uvs !== null)
-        geo.setAttribute("uv", new THREE.Float32BufferAttribute(mesh.uvs, 2));
-      if (mesh.colors !== undefined)
+      if (uvs !== null)
+        geo.setAttribute(
+          "uv",
+          uvs instanceof Float32Array
+            ? new THREE.BufferAttribute(uvs, 2)
+            : new THREE.Float32BufferAttribute(uvs, 2),
+        );
+      if (colors !== undefined)
         geo.setAttribute(
           "color",
-          new THREE.Float32BufferAttribute(mesh.colors, 3),
+          colors instanceof Float32Array
+            ? new THREE.BufferAttribute(colors, 3)
+            : new THREE.Float32BufferAttribute(colors, 3),
         );
-      if (mesh.reliefWeights !== undefined)
+      if (reliefWeights !== undefined)
         geo.setAttribute(
           "reliefWeight",
-          new THREE.Float32BufferAttribute(mesh.reliefWeights, 1),
+          reliefWeights instanceof Float32Array
+            ? new THREE.BufferAttribute(reliefWeights, 1)
+            : new THREE.Float32BufferAttribute(reliefWeights, 1),
         );
-      if (mesh.indices !== null) geo.setIndex(mesh.indices);
+      if (indices !== null)
+        geo.setIndex(
+          indices instanceof Uint16Array || indices instanceof Uint32Array
+            ? new THREE.BufferAttribute(indices, 1)
+            : indices,
+        );
       // A mesh binds through one skin or the other, never both.
       const influences:
         | (Pick<IAutoMovieMeshSkin, "boneIndices" | "weights"> & {
@@ -106,7 +145,7 @@ export function buildGeometry(
       if (influences !== null) {
         const stride: number = influences.influences ?? 4;
         if (stride === 8) {
-          const vertices: number = mesh.positions.length / 3;
+          const vertices: number = positions.length / 3;
           const idx0: Uint16Array = new Uint16Array(vertices * 4);
           const idx1: Uint16Array = new Uint16Array(vertices * 4);
           const w0: Float32Array = new Float32Array(vertices * 4);
@@ -121,10 +160,10 @@ export function buildGeometry(
               w1[dst + k] = influences.weights[src + 4 + k]!;
             }
           }
-          geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(idx0, 4));
-          geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(w0, 4));
-          geo.setAttribute("skinIndex1", new THREE.Uint16BufferAttribute(idx1, 4));
-          geo.setAttribute("skinWeight1", new THREE.Float32BufferAttribute(w1, 4));
+          geo.setAttribute("skinIndex", new THREE.BufferAttribute(idx0, 4));
+          geo.setAttribute("skinWeight", new THREE.BufferAttribute(w0, 4));
+          geo.setAttribute("skinIndex1", new THREE.BufferAttribute(idx1, 4));
+          geo.setAttribute("skinWeight1", new THREE.BufferAttribute(w1, 4));
         } else {
           // A typed binding uploads in place: the base attribute stores its
           // array by reference, exactly the dtype the shader contract reads,
@@ -148,14 +187,14 @@ export function buildGeometry(
         // position deltas in RGBA32F and optional nonzero normal deltas in
         // RGBA16F, without populating Three's dense morphAttributes.
         const layout: ISparseMorphLayout = own(
-          buildSparseMorphLayout(mesh.targets, mesh.positions.length / 3),
+          buildSparseMorphLayout(mesh.targets, positions.length / 3),
         );
         geo.userData.automovieMorphLayout = layout;
         geo.addEventListener("dispose", layout.dispose);
         if (mesh.sourceTargets !== undefined)
           geo.userData.automovieSourceTargets = mesh.sourceTargets;
       }
-      if (mesh.normals === null) geo.computeVertexNormals();
+      if (normals === null) geo.computeVertexNormals();
       writeOwnedGeometryPhysicalVertices(geo, mesh.physicalVertices);
       readGeometryPhysicalVertices(geo);
       bindCollisionGeometry(geo);

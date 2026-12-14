@@ -1,0 +1,286 @@
+import type {
+  IAutoMovieConstructionRealization,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieMesh,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/AutoMovieHumanPreparedSkin";
+import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
+import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
+import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
+import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
+import { PREPARED_MESH_BUFFERS } from "./PREPARED_MESH_BUFFERS";
+import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
+import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+import { skinOctahedralNormalDecode } from "./skinOctahedralNormalDecode";
+import { skinOctahedralNormalEncode } from "./skinOctahedralNormalEncode";
+
+describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void => {
+  const mesh: IAutoMovieConstructionRealization.IMesh =
+    createHumanSkinTubeMesh();
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> =
+    createHumanSkinTubeFrames();
+  const face: ReturnType<typeof createHumanSkinTubeFace> =
+    createHumanSkinTubeFace();
+  const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue =
+    face.mouth.tongue;
+  const options: Skin.IPrepareOptions = {
+    ...face,
+    eyePieces: [
+      {
+        name: "eye.globe",
+        positions: [
+          0.092, 1.58, 0.032, 0.08, 1.592, 0.032, 0.068, 1.58, 0.032,
+        ],
+        indices: [0, 1, 2],
+      },
+    ],
+    mouthPieces: [
+      {
+        name: "mouth.teeth.lower",
+        positions: [0.09, 1.52, 0.01, 0.1, 1.52, 0, 0.09, 1.53, -0.01],
+        indices: [0, 1, 2],
+      },
+      {
+        name: "mouth.tongue",
+        positions: [
+          tip / 1000,
+          tipTop / 1000,
+          0,
+          molars / 1000,
+          dorsum / 1000,
+          -0.002,
+          molars / 1000,
+          dorsum / 1000,
+          0.002,
+        ],
+        indices: [0, 1, 2],
+      },
+    ],
+  };
+  const maximumBytes: number = 64 * 1024 * 1024;
+  const identity: string = Skin.identity(mesh, frames, options);
+  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(
+    mesh,
+    frames,
+    options,
+  );
+  const bytes: Uint8Array<ArrayBuffer> = Skin.encode(
+    prepared,
+    identity,
+    maximumBytes,
+  );
+
+  test("decodes into non-enumerable typed buffers without eagerly boxing base attributes", (): void => {
+    const unaligned: Uint8Array = new Uint8Array(bytes.length + 3);
+    unaligned.set(bytes, 3);
+    const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
+      unaligned.subarray(3),
+      identity,
+      bytes.length,
+    );
+    unaligned.fill(0);
+
+    const decodedMeshes: readonly IAutoMovieMesh[] = [
+      decoded.bodyMesh,
+      ...decoded.eyeMeshes.map((eye): IAutoMovieMesh => eye.mesh),
+      ...decoded.mouthMeshes.map((part): IAutoMovieMesh => part.mesh),
+    ];
+    for (const decodedMesh of decodedMeshes) {
+      assert.equal(
+        Object.prototype.propertyIsEnumerable.call(
+          decodedMesh,
+          PREPARED_MESH_BUFFERS,
+        ),
+        false,
+      );
+      const buffers: IPreparedMeshBuffers | undefined =
+        readPreparedMeshBuffers(decodedMesh);
+      assert.ok(buffers !== undefined);
+      assert.ok(buffers.positions instanceof Float32Array);
+      assert.equal(
+        typeof Object.getOwnPropertyDescriptor(decodedMesh, "positions")?.get,
+        "function",
+      );
+      if (buffers.normals !== undefined) {
+        assert.ok(buffers.normals instanceof Float32Array);
+        assert.equal(
+          typeof Object.getOwnPropertyDescriptor(decodedMesh, "normals")?.get,
+          "function",
+        );
+      }
+      if (buffers.indices !== undefined) {
+        assert.ok(buffers.indices instanceof Uint16Array);
+        assert.equal(
+          typeof Object.getOwnPropertyDescriptor(decodedMesh, "indices")?.get,
+          "function",
+        );
+      }
+      for (const target of decodedMesh.targets ?? []) {
+        assert.ok(target.positions instanceof Float32Array);
+        if (target.normals !== null)
+          assert.ok(target.normals instanceof Float32Array);
+        if (target.indices !== undefined && target.indices !== null)
+          assert.ok(target.indices instanceof Uint32Array);
+      }
+    }
+
+    const bodyBuffers: IPreparedMeshBuffers = readPreparedMeshBuffers(
+      decoded.bodyMesh,
+    )!;
+    assert.equal(bodyBuffers.positions!.length, prepared.bodyMesh.positions.length);
+    assert.equal(bodyBuffers.indices!.length, prepared.bodyMesh.indices!.length);
+    assert.ok(decoded.bodyMesh.skin!.boneIndices instanceof Uint16Array);
+    assert.ok(decoded.bodyMesh.skin!.weights instanceof Float32Array);
+  });
+
+  test("preserves public JSON, Array.isArray and mutation invalidation on lazy materialization", (): void => {
+    const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
+      bytes,
+      identity,
+      maximumBytes,
+    );
+    assert.deepEqual(
+      Object.keys(decoded.bodyMesh),
+      Object.keys(prepared.bodyMesh),
+    );
+    const jsonRoundTrip: IAutoMovieMesh = JSON.parse(
+      JSON.stringify(decoded.bodyMesh),
+    ) as IAutoMovieMesh;
+    assert.equal(Array.isArray(jsonRoundTrip.positions), true);
+    assert.equal(Array.isArray(jsonRoundTrip.indices), true);
+    assert.deepEqual(jsonRoundTrip.positions, prepared.bodyMesh.positions);
+    assert.deepEqual(jsonRoundTrip.indices, prepared.bodyMesh.indices);
+
+    const fresh: IAutoMovieHumanPreparedSkin = Skin.decode(
+      bytes,
+      identity,
+      maximumBytes,
+    );
+    const buffers: IPreparedMeshBuffers = readPreparedMeshBuffers(
+      fresh.bodyMesh,
+    )!;
+    assert.ok(buffers.positions instanceof Float32Array);
+    const boxed: number[] = fresh.bodyMesh.positions;
+    assert.equal(Array.isArray(boxed), true);
+    assert.equal(buffers.positions, undefined);
+    assert.equal(
+      Object.getOwnPropertyDescriptor(fresh.bodyMesh, "positions")?.get,
+      undefined,
+    );
+    assert.strictEqual(fresh.bodyMesh.positions, boxed);
+    boxed[0] = 42;
+    assert.equal(fresh.bodyMesh.positions[0], 42);
+
+    const eyeMesh: IAutoMovieMesh = fresh.eyeMeshes[0]!.mesh;
+    const eyeBuffers: IPreparedMeshBuffers = readPreparedMeshBuffers(eyeMesh)!;
+    assert.ok(eyeBuffers.positions instanceof Float32Array);
+    eyeMesh.positions = [1, 2, 3];
+    assert.equal(eyeBuffers.positions, undefined);
+    assert.deepEqual(eyeMesh.positions, [1, 2, 3]);
+  });
+
+  test("decodes sparse-u8-rgb and u8-norm colours directly into Float32Array without boxing", (): void => {
+    const sparseColors: number[] = Array.from(
+      { length: prepared.bodyMesh.positions.length },
+      (_: unknown, i: number): number =>
+        i < 3 ? Math.fround(Math.round(0.4 * 255) / 255) : 1,
+    );
+    const denseColors: number[] = Array.from(
+      { length: prepared.bodyMesh.positions.length },
+      (_: unknown, i: number): number =>
+        Math.fround(((i * 17) % 256) / 255),
+    );
+    for (const colors of [sparseColors, denseColors]) {
+      const tinted: IAutoMovieHumanPreparedSkin = {
+        ...prepared,
+        bodyMesh: { ...prepared.bodyMesh, colors },
+      };
+      const encoded: Uint8Array<ArrayBuffer> = Skin.encode(
+        tinted,
+        identity,
+        maximumBytes,
+      );
+      const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
+        encoded,
+        identity,
+        maximumBytes,
+      );
+      const buffers: IPreparedMeshBuffers = readPreparedMeshBuffers(
+        decoded.bodyMesh,
+      )!;
+      assert.ok(buffers.colors instanceof Float32Array);
+      assert.equal(
+        typeof Object.getOwnPropertyDescriptor(decoded.bodyMesh, "colors")?.get,
+        "function",
+      );
+      assert.equal(buffers.colors.length, colors.length);
+      for (let i: number = 0; i < colors.length; ++i)
+        assert.equal(Object.is(buffers.colors[i], colors[i]), true);
+      assert.deepEqual(Skin.encode(decoded, identity, encoded.length), encoded);
+    }
+  });
+
+  test("decodeOctahedralNormals matches skinOctahedralNormalDecode bit for bit", (): void => {
+    const samples: readonly [number, number, number][] = [
+      [1, 0, 0],
+      [-1, 0, 0],
+      [0, 1, 0],
+      [0, -1, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+      [1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3)],
+      [-0.6, 0.4, -Math.sqrt(1 - 0.36 - 0.16)],
+      [0.25, -0.75, -Math.sqrt(1 - 0.0625 - 0.5625)],
+    ];
+    const encodedPairs: Int16Array = new Int16Array(samples.length * 2 + 4);
+    for (let i: number = 0; i < samples.length; ++i) {
+      const [x, y, z]: [number, number, number] = samples[i]!;
+      const [qx, qy]: [number, number] = skinOctahedralNormalEncode(x, y, z);
+      encodedPairs[2 * i] = qx;
+      encodedPairs[2 * i + 1] = qy;
+    }
+    encodedPairs[samples.length * 2] = -32767;
+    encodedPairs[samples.length * 2 + 1] = 0;
+    encodedPairs[samples.length * 2 + 2] = 0;
+    encodedPairs[samples.length * 2 + 3] = -32767;
+
+    const decoded: Float32Array = decodeOctahedralNormals(encodedPairs);
+    assert.equal(decoded.length, (encodedPairs.length / 2) * 3);
+    for (let v: number = 0; v < encodedPairs.length / 2; ++v) {
+      const expected: [number, number, number] = skinOctahedralNormalDecode(
+        encodedPairs[2 * v]!,
+        encodedPairs[2 * v + 1]!,
+      );
+      assert.equal(Object.is(decoded[3 * v], expected[0]), true);
+      assert.equal(Object.is(decoded[3 * v + 1], expected[1]), true);
+      assert.equal(Object.is(decoded[3 * v + 2], expected[2]), true);
+    }
+  });
+
+  test("attachPreparedMeshBuffers preserves Uint32Array indices and omitted optional keys", (): void => {
+    const meshObject: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: null,
+    };
+    const positions: Float32Array = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const indices: Uint32Array = new Uint32Array([0, 1, 2]);
+    attachPreparedMeshBuffers(meshObject, { positions, indices });
+    assert.equal("colors" in meshObject, false);
+    assert.equal("reliefWeights" in meshObject, false);
+    assert.equal(meshObject.normals, null);
+    assert.equal(meshObject.uvs, null);
+    const attached: IPreparedMeshBuffers = readPreparedMeshBuffers(meshObject)!;
+    assert.strictEqual(attached.positions, positions);
+    assert.strictEqual(attached.indices, indices);
+    assert.deepEqual(meshObject.indices, [0, 1, 2]);
+    assert.equal(attached.indices, undefined);
+  });
+});

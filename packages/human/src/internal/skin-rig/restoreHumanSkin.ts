@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanTongueRest } from "./IHumanTongueRest";
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
@@ -26,7 +27,9 @@ export function restoreHumanSkin(
   rest?: IHumanTongueRest,
 ): IAutoMovieHumanPreparedSkin {
   const { bodyMesh, coordinates, owners }: typeof data = data;
-  if (bodyMesh.indices === null)
+  const bodyIndices: ArrayLike<number> | null =
+    readPreparedMeshBuffers(bodyMesh)?.indices ?? bodyMesh.indices;
+  if (bodyIndices === null)
     throw new Error("A prepared Human skin needs indexed body triangles.");
   function lazyProjection(mesh: IAutoMovieMesh): () => AutoMovieCoreImplicitSkinning.IMeshPlacement {
     let shared: AutoMovieCoreImplicitSkinning.IMeshContact | undefined;
@@ -58,7 +61,7 @@ export function restoreHumanSkin(
     locate: prepareLocateHumanSkinPoint({
       coordinates,
       owners,
-      indices: bodyMesh.indices,
+      indices: bodyIndices,
     }),
     instantiate(): IAutoMovieHumanSkinInstance {
       return createHumanSkinInstance(prepared, contact, strain);

@@ -11,8 +11,10 @@ import { applyExpressionMorphTargets } from "../skeletal-pose/applyExpressionMor
 import { applyMorphWeights } from "../skeletal-pose/applyMorphWeights";
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
+import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 import { buildGeometry } from "./buildGeometry";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
@@ -414,5 +416,131 @@ describe("splitMeshMorphRegions", (): void => {
       normals.filter((value: number): boolean => value !== 0).length,
       1,
     );
+  });
+
+  test("preserves private typed buffers through region splitting into zero-copy geometry upload", (): void => {
+    const plain: IAutoMovieMesh = strip([
+      {
+        name: "a",
+        indices: [0, 7],
+        positions: [0, 0, 0.25, 0, 0, 0.5],
+        normals: [0.25, 0, 0, 0, 0.5, 0],
+      },
+    ]);
+    const colors: Float32Array = new Float32Array(plain.positions.length).fill(1);
+    colors[0] = 0.5;
+    const reliefWeights: Float32Array = new Float32Array(
+      plain.positions.length / 3,
+    ).fill(0.5);
+    const typedMesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: {
+        joints: plain.skin!.joints,
+        boneIndices: Uint16Array.from(plain.skin!.boneIndices),
+        weights: Float32Array.from(plain.skin!.weights),
+      },
+      targets: [
+        {
+          name: "a",
+          indices: Uint32Array.from([0, 7]),
+          positions: Float32Array.from([0, 0, 0.25, 0, 0, 0.5]),
+          normals: Float32Array.from([0.25, 0, 0, 0, 0.5, 0]),
+        },
+      ],
+    };
+    attachPreparedMeshBuffers(typedMesh, {
+      positions: Float32Array.from(plain.positions),
+      normals: Float32Array.from(
+        Array.from({ length: plain.positions.length }, (_: unknown, i: number): number =>
+          i % 3 === 2 ? -1 : 0,
+        ),
+      ),
+      uvs: Float32Array.from(plain.uvs!),
+      colors,
+      reliefWeights,
+      indices: Uint32Array.from(plain.indices!),
+    });
+
+    const pieces: IAutoMovieMesh[] = splitMeshMorphRegions(typedMesh);
+    assert.equal(pieces.length, 2);
+    for (const key of [
+      "positions",
+      "normals",
+      "uvs",
+      "colors",
+      "reliefWeights",
+      "indices",
+    ] as const)
+      assert.equal(
+        typeof Object.getOwnPropertyDescriptor(typedMesh, key)?.get,
+        "function",
+      );
+
+    for (const piece of pieces) {
+      const pieceBuffers = readPreparedMeshBuffers(piece)!;
+      assert.ok(pieceBuffers !== undefined);
+      assert.ok(pieceBuffers.positions instanceof Float32Array);
+      assert.ok(pieceBuffers.normals instanceof Float32Array);
+      assert.ok(pieceBuffers.uvs instanceof Float32Array);
+      assert.ok(pieceBuffers.colors instanceof Float32Array);
+      assert.ok(pieceBuffers.reliefWeights instanceof Float32Array);
+      assert.ok(pieceBuffers.indices instanceof Uint16Array);
+      assert.ok(piece.skin!.boneIndices instanceof Uint16Array);
+      assert.ok(piece.skin!.weights instanceof Float32Array);
+      for (const target of piece.targets ?? []) {
+        assert.ok(target.indices instanceof Uint32Array);
+        assert.ok(target.positions instanceof Float32Array);
+        assert.ok(target.normals instanceof Float32Array);
+      }
+
+      const built = buildGeometry({ type: "mesh", mesh: piece });
+      assert.ok(built.success);
+      const geometry: THREE.BufferGeometry = built.value;
+      try {
+        assert.strictEqual(
+          geometry.getAttribute("position").array,
+          pieceBuffers.positions,
+        );
+        assert.strictEqual(
+          geometry.getAttribute("normal").array,
+          pieceBuffers.normals,
+        );
+        assert.strictEqual(geometry.getAttribute("uv").array, pieceBuffers.uvs);
+        assert.strictEqual(
+          geometry.getAttribute("color").array,
+          pieceBuffers.colors,
+        );
+        assert.strictEqual(
+          geometry.getAttribute("reliefWeight").array,
+          pieceBuffers.reliefWeights,
+        );
+        assert.strictEqual(geometry.getIndex()?.array, pieceBuffers.indices);
+        assert.strictEqual(
+          geometry.getAttribute("skinIndex").array,
+          piece.skin!.boneIndices,
+        );
+        assert.strictEqual(
+          geometry.getAttribute("skinWeight").array,
+          piece.skin!.weights,
+        );
+        for (const key of [
+          "positions",
+          "normals",
+          "uvs",
+          "colors",
+          "reliefWeights",
+          "indices",
+        ] as const)
+          assert.equal(
+            typeof Object.getOwnPropertyDescriptor(piece, key)?.get,
+            "function",
+          );
+      } finally {
+        geometry.dispose();
+      }
+    }
   });
 });

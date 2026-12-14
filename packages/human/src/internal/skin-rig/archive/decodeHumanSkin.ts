@@ -12,9 +12,11 @@ import type { IHumanSkinHeader } from "./IHumanSkinHeader";
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
+import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
+import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
+import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
-import { skinOctahedralNormalDecode } from "./skinOctahedralNormalDecode";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
 
@@ -25,8 +27,10 @@ import { skinTensorType } from "./skinTensorType";
  * once into storage the decoded skin owns — the input view may be unaligned
  * or reused by the caller — and every raw tensor then views that copy in
  * place while packed encodings (`u16-norm`, `oct16`, `snorm16-2`, `u8-norm`,
- * `sparse-u8-rgb`, narrow `U8`/`U16` indices) unpack directly into their
- * runtime arrays with zero intermediate boxing.
+ * `sparse-u8-rgb`, narrow `U8` bone indices) unpack directly into typed arrays
+ * with zero `number[]` boxing. Base mesh attributes ride under
+ * `PREPARED_MESH_BUFFERS` with lazy boxing accessors so public JSON, typia
+ * and structural-equality contracts stay unchanged.
  */
 export function decodeHumanSkin(
   bytes: Uint8Array,
@@ -95,9 +99,9 @@ export function decodeHumanSkin(
       return out;
     }
     if (encoding === "u8-norm") {
-      const out: number[] = new Array<number>(length);
+      const out: Float32Array = new Float32Array(length);
       for (let i: number = 0; i < length; ++i)
-        out[i] = Math.fround(storeBytes[begin + i]! / 255);
+        out[i] = storeBytes[begin + i]! / 255;
       return out;
     }
     if (encoding === "sparse-u8-rgb") {
@@ -112,33 +116,23 @@ export function decodeHumanSkin(
       )
         throw new Error("Invalid prepared skin tensor bounds");
       const vertices: number = total / 3;
-      const out: number[] = new Array<number>(total).fill(1);
+      const out: Float32Array = new Float32Array(total).fill(1);
       let previous: number = -1;
       for (let offset: number = begin; offset < next; offset += 8) {
         const v: number = storeView.getUint32(offset, true);
         if (v >= vertices || v <= previous)
           throw new Error("Invalid prepared skin tensor bounds");
         previous = v;
-        out[3 * v] = Math.fround(storeBytes[offset + 4]! / 255);
-        out[3 * v + 1] = Math.fround(storeBytes[offset + 5]! / 255);
-        out[3 * v + 2] = Math.fround(storeBytes[offset + 6]! / 255);
+        out[3 * v] = storeBytes[offset + 4]! / 255;
+        out[3 * v + 1] = storeBytes[offset + 5]! / 255;
+        out[3 * v + 2] = storeBytes[offset + 6]! / 255;
       }
       return out;
     }
     if (encoding === "oct16") {
       if (length % 2 !== 0)
         throw new Error("Invalid prepared skin tensor bounds");
-      const source: Int16Array = new Int16Array(store, begin, length);
-      const vertices: number = length / 2;
-      const out: number[] = new Array<number>(3 * vertices);
-      for (let v: number = 0; v < vertices; ++v) {
-        const [nx, ny, nz]: [number, number, number] =
-          skinOctahedralNormalDecode(source[2 * v]!, source[2 * v + 1]!);
-        out[3 * v] = nx;
-        out[3 * v + 1] = ny;
-        out[3 * v + 2] = nz;
-      }
-      return out;
+      return decodeOctahedralNormals(new Int16Array(store, begin, length));
     }
     if (encoding === "snorm16-2") {
       const source: Int16Array = new Int16Array(store, begin, length);
@@ -156,12 +150,6 @@ export function decodeHumanSkin(
     if (key === "boneIndices" && tensor.dtype === "U8") {
       const source: Uint8Array = new Uint8Array(store, begin, length);
       const out: Uint16Array = new Uint16Array(length);
-      for (let i: number = 0; i < length; ++i) out[i] = source[i]!;
-      return out;
-    }
-    if (key === "indices" && tensor.dtype === "U16") {
-      const source: Uint16Array = new Uint16Array(store, begin, length);
-      const out: Uint32Array = new Uint32Array(length);
       for (let i: number = 0; i < length; ++i) out[i] = source[i]!;
       return out;
     }
@@ -184,17 +172,17 @@ export function decodeHumanSkin(
   });
   if (used !== store.byteLength || count !== Object.keys(header).length - 1)
     throw new Error("Unconsumed prepared skin data");
-  // The workspace mesh contracts fix the base attribute arrays as `number[]`,
-  // so dense typed views on those attributes box into exact binary32 doubles
-  // when not already unpacked directly into `number[]`. The deformable arrays —
-  // morph deltas, skin weights and indices, contact regions and fields — keep
-  // their typed views or typed arrays with zero boxing.
+  // Attach decoded typed base attributes under PREPARED_MESH_BUFFERS with lazy
+  // boxing accessors so decode and GPU upload allocate zero boxed number[]
+  // arrays while public JSON, typia and structural equality stay unchanged.
+  // Sparse morph target U16 indices widen to Uint32Array to match
+  // IAutoMovieMeshMorphTarget and compactHumanSkin.
   const meshes: IAutoMovieMesh[] = [
     stored.bodyMesh,
     ...stored.eyeMeshes.map((eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh => eye.mesh),
     ...stored.mouthMeshes.map((part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh => part.mesh),
   ];
-  for (const mesh of meshes) boxMeshAttributes(mesh);
+  for (const mesh of meshes) prepareDecodedMesh(mesh);
   if (meshes.length !== stored.model.parts.length)
     throw new Error("Prepared skin part count differs from mesh count");
   return restoreHumanSkin({
@@ -241,23 +229,29 @@ function admitTensor(
   }
 }
 
-/** Box one mesh's dense base attributes out of their decoded typed views. */
-function boxMeshAttributes(mesh: IAutoMovieMesh): void {
-  if (!Array.isArray(mesh.positions)) mesh.positions = box(mesh.positions);
-  if (mesh.normals !== null && !Array.isArray(mesh.normals))
-    mesh.normals = box(mesh.normals);
-  if (mesh.uvs !== null && !Array.isArray(mesh.uvs)) mesh.uvs = box(mesh.uvs);
-  if (mesh.colors !== undefined && !Array.isArray(mesh.colors))
-    mesh.colors = box(mesh.colors);
-  if (mesh.reliefWeights !== undefined && !Array.isArray(mesh.reliefWeights))
-    mesh.reliefWeights = box(mesh.reliefWeights);
-  if (mesh.indices !== null && !Array.isArray(mesh.indices))
-    mesh.indices = box(mesh.indices);
-}
-
-/** A dense copy of a decoded view as exact double values. */
-function box(field: ArrayLike<number>): number[] {
-  const out: number[] = new Array<number>(field.length);
-  for (let i: number = 0; i < field.length; ++i) out[i] = field[i]!;
-  return out;
+/** Move one decoded mesh's typed base attributes behind lazy boxing accessors. */
+function prepareDecodedMesh(mesh: IAutoMovieMesh): void {
+  const buffers: IPreparedMeshBuffers = {};
+  const positions: unknown = mesh.positions;
+  if (positions instanceof Float32Array) buffers.positions = positions;
+  const normals: unknown = mesh.normals;
+  if (normals instanceof Float32Array) buffers.normals = normals;
+  const uvs: unknown = mesh.uvs;
+  if (uvs instanceof Float32Array) buffers.uvs = uvs;
+  const colors: unknown = mesh.colors;
+  if (colors instanceof Float32Array) buffers.colors = colors;
+  const reliefWeights: unknown = mesh.reliefWeights;
+  if (reliefWeights instanceof Float32Array)
+    buffers.reliefWeights = reliefWeights;
+  const indices: unknown = mesh.indices;
+  if (indices instanceof Uint16Array || indices instanceof Uint32Array)
+    buffers.indices = indices;
+  attachPreparedMeshBuffers(mesh, buffers);
+  if (mesh.targets !== undefined) {
+    for (const target of mesh.targets) {
+      const targetIndices: unknown = target.indices;
+      if (targetIndices instanceof Uint16Array)
+        target.indices = Uint32Array.from(targetIndices);
+    }
+  }
 }

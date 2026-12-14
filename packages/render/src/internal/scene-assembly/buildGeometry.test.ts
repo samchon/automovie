@@ -9,6 +9,7 @@ import * as THREE from "three";
 
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
+import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { buildGeometry } from "./buildGeometry";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
@@ -166,6 +167,134 @@ describe("buildGeometry", (): void => {
     assert.deepEqual(norm0, dense.normals);
     assert.deepEqual(pos1, [0.25, 0, 0, 0, 0, 0, 0.25, 0, 0]);
     assert.deepEqual(norm1, new Array(9).fill(0));
+    geometry.dispose();
+  });
+
+  test("uploads private prepared typed buffers by reference without triggering lazy getters", (): void => {
+    const positions: Float32Array = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const normals: Float32Array = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+    const uvs: Float32Array = new Float32Array([0, 0, 1, 0, 0, 1]);
+    const colors: Float32Array = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    const reliefWeights: Float32Array = new Float32Array([1, 0.5, 0]);
+    const indices16: Uint16Array = new Uint16Array([0, 1, 2]);
+    const boneIndices: Uint16Array = new Uint16Array([0, 1, 0, 0, 1, 0, 0, 0, 2, 1, 0, 0]);
+    const weights: Float32Array = new Float32Array([0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.75, 0.25, 0, 0]);
+    const mesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: {
+        joints: ["hips", "spine", "chest"],
+        boneIndices,
+        weights,
+      },
+    };
+    attachPreparedMeshBuffers(mesh, {
+      positions,
+      normals,
+      uvs,
+      colors,
+      reliefWeights,
+      indices: indices16,
+    });
+    const geometry: THREE.BufferGeometry = build({ type: "mesh", mesh });
+    assert.strictEqual(geometry.getAttribute("position").array, positions);
+    assert.strictEqual(geometry.getAttribute("normal").array, normals);
+    assert.strictEqual(geometry.getAttribute("uv").array, uvs);
+    assert.strictEqual(geometry.getAttribute("color").array, colors);
+    assert.strictEqual(geometry.getAttribute("reliefWeight").array, reliefWeights);
+    assert.strictEqual(geometry.getIndex()?.array, indices16);
+    assert.strictEqual(geometry.getAttribute("skinIndex").array, boneIndices);
+    assert.strictEqual(geometry.getAttribute("skinWeight").array, weights);
+    for (const key of [
+      "positions",
+      "normals",
+      "uvs",
+      "colors",
+      "reliefWeights",
+      "indices",
+    ] as const)
+      assert.equal(
+        typeof Object.getOwnPropertyDescriptor(mesh, key)?.get,
+        "function",
+      );
+    geometry.dispose();
+
+    const indices32: Uint32Array = new Uint32Array([0, 1, 2]);
+    const wideMesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: null,
+    };
+    attachPreparedMeshBuffers(wideMesh, {
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      indices: indices32,
+    });
+    const wideGeo: THREE.BufferGeometry = build({ type: "mesh", mesh: wideMesh });
+    assert.strictEqual(wideGeo.getIndex()?.array, indices32);
+    assert.equal(
+      typeof Object.getOwnPropertyDescriptor(wideMesh, "indices")?.get,
+      "function",
+    );
+    wideGeo.dispose();
+  });
+
+  test("wraps eight-slot skin buffers directly and honours mutated materialized arrays", (): void => {
+    const boneIndices: Uint16Array = new Uint16Array([
+      0, 1, 2, 3, 4, 5, 6, 7,
+      1, 0, 0, 0, 2, 0, 0, 0,
+      3, 2, 1, 0, 7, 6, 5, 4,
+    ]);
+    const weights: Float32Array = new Float32Array([
+      0.25, 0.25, 0.125, 0.125, 0.0625, 0.0625, 0.0625, 0.0625,
+      0.5, 0, 0, 0, 0.5, 0, 0, 0,
+      0.5, 0.25, 0, 0, 0.25, 0, 0, 0,
+    ]);
+    const mesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: {
+        influences: 8,
+        joints: [
+          "hips",
+          "spine",
+          "chest",
+          "neck",
+          "head",
+          "leftUpperArm",
+          "leftLowerArm",
+          "leftHand",
+        ],
+        boneIndices,
+        weights,
+      },
+    };
+    attachPreparedMeshBuffers(mesh, {
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      indices: new Uint16Array([0, 1, 2]),
+    });
+    mesh.positions[0] = 3.5;
+    const geometry: THREE.BufferGeometry = build({ type: "mesh", mesh });
+    assert.equal(geometry.getAttribute("position").getX(0), 3.5);
+    const skinIndex = geometry.getAttribute("skinIndex");
+    const skinWeight = geometry.getAttribute("skinWeight");
+    const skinIndex1 = geometry.getAttribute("skinIndex1");
+    const skinWeight1 = geometry.getAttribute("skinWeight1");
+    assert.equal(skinIndex instanceof THREE.Uint16BufferAttribute, false);
+    assert.equal(skinWeight instanceof THREE.Float32BufferAttribute, false);
+    assert.equal(skinIndex1 instanceof THREE.Uint16BufferAttribute, false);
+    assert.equal(skinWeight1 instanceof THREE.Float32BufferAttribute, false);
+    assert.ok(skinIndex.array instanceof Uint16Array);
+    assert.ok(skinWeight.array instanceof Float32Array);
+    assert.deepEqual(Array.from(skinIndex.array).slice(0, 4), [0, 1, 2, 3]);
+    assert.deepEqual(Array.from(skinIndex1.array).slice(0, 4), [4, 5, 6, 7]);
+    assert.deepEqual(Array.from(skinWeight.array).slice(0, 4), [0.25, 0.25, 0.125, 0.125]);
+    assert.deepEqual(Array.from(skinWeight1.array).slice(0, 4), [0.0625, 0.0625, 0.0625, 0.0625]);
     geometry.dispose();
   });
 });
