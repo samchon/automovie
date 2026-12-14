@@ -29,6 +29,10 @@ describe("prepare", () => {
     assert.deepStrictEqual(refused.errors[0]?.value, invalid);
   });
 
+  test("refuses reversed angle endpoints", () => {
+    assert.equal(prepare({ type: "angle", bottom: 0, top: -1 }).success, false);
+  });
+
   test("refuses a nonincreasing or overflowing angle span", () => {
     const reason: string =
       "angle parameter needs increasing endpoints and a representable span";

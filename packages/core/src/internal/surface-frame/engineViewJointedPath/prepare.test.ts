@@ -96,6 +96,28 @@ void test("refuses a malformed path with its diagnostic", (): void => {
   );
 });
 
+void test("keeps the physical length and unit direction of a segment at any finite scale", (): void => {
+  const straight = prepare([[0, 0, 0], [3, 4, 0]], []);
+  assert.ok(straight.success);
+  assert.equal(straight.value.lengths[0], 5);
+  assert.ok(Math.abs(straight.value.directions[0]![0] - 3 / 5) <= 1e-12 && Math.abs(straight.value.directions[0]![1] - 4 / 5) <= 1e-12);
+  assert.equal(straight.value.directions[0]![2], 0);
+  for (const length of [Number.MIN_VALUE, Number.MAX_VALUE / 4]) {
+    const path = prepare([[0, 0, 0], [length, 0, 0]], []);
+    assert.ok(path.success && path.value.lengths[0] === length && Math.abs(path.value.directions[0]![0] - 1) <= 1e-12, `length ${length}`);
+  }
+});
+
+void test("refuses an unrepresentable separation, a negative straight half length and an overflowing arclength", (): void => {
+  assert.match(readGeometryRefusal(prepare([[0, 0, 0], [Number.MAX_VALUE, Number.MAX_VALUE, 0]], [])), /centres 0 and 1/);
+  assert.match(readGeometryRefusal(prepare([[0, 0, 0], [20, 0, 0], [40, 0, 0]], [-1])), /at centre 1/);
+  // Each segment is finite; their sum is not.
+  assert.match(
+    readGeometryRefusal(prepare([[0, 0, 0], [1e308, 0, 0], [1e308, 1e308, 0], [0, 1e308, 0]], [1, 1])),
+    /arclength/,
+  );
+});
+
 void test("refuses set-backs that overrun a segment", (): void => {
   const result: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> = prepare(
     [

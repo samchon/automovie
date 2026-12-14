@@ -96,6 +96,18 @@ describe("create", () => {
     assert.ok(!off.success && off.errors.some((e) => e.contract === "pole knot" && e.reason.includes("is not 0 at the pole station")));
   });
 
+  test("refuses natural spline coefficients that overflow", () => {
+    const huge: number = Number.MAX_VALUE / 4;
+    const cubic = create({
+      knots: [
+        { site: "left", station: 0, value: huge },
+        { site: "middle", station: 1, value: -huge },
+        { site: "right", station: 2, value: huge },
+      ],
+    });
+    assert.ok(!cubic.success && cubic.errors.some((e) => e.contract === "outline" && e.reason.includes("unrepresentable")));
+  });
+
   test("builds a Hermite curve only when a jet or range is declared", () => {
     const result = create({
       knots: [

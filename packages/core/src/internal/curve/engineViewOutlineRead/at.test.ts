@@ -74,6 +74,15 @@ describe("at", () => {
     assert.equal(at(root, -1).success, false);
   });
 
+  test("reads a created natural line at its middle and along its tangent extension", () => {
+    const line = create({ knots: [{ site: "first", station: 0, value: 2 }, { site: "last", station: 2, value: 6 }] });
+    assert.ok(line.success);
+    const middle = at(line.value, 1);
+    assert.ok(middle.success && middle.value.value === 4 && middle.value.stationJet?.[0] === 2);
+    const extension = at(line.value, 3);
+    assert.ok(extension.success && extension.value.value === 8);
+  });
+
   test("reads a pole knot within tolerance as exactly zero", () => {
     const pole = create(
       { knots: [0, 1, 2].map((i: number) => ({ site: `source.${i}`, station: i, value: [5, 10, -3.552713678800501e-15][i]! })) },
