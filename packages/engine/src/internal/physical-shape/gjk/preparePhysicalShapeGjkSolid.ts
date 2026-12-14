@@ -181,21 +181,38 @@ function createPackedSolid(
   radius: number,
   valid: boolean,
 ): AutoMovieEnginePhysicsGjkTypes.ISolid {
-  const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = {
-    get points(): readonly IAutoMovieVector3[] {
-      const len: number = worldCoords.length;
-      const out: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(len / 3);
-      for (let i: number = 0, o: number = 0; o < len; ++i, o += 3)
-        out[i] = {
-          x: worldCoords[o]!,
-          y: worldCoords[o + 1]!,
-          z: worldCoords[o + 2]!,
-        };
-      return out;
-    },
-    radius,
-  };
-  if (valid)
-    Object.defineProperty(solid, GJK_ADMITTED_COORDS, { value: worldCoords });
-  return solid;
+  return new PackedGjkSolid(worldCoords, radius, valid);
+}
+
+/**
+ * Monomorphic GJK solid holding pre-transformed world coordinates with lazy
+ * `points` materialization and a fixed V8 hidden class (zero `Object.defineProperty`).
+ */
+class PackedGjkSolid implements AutoMovieEnginePhysicsGjkTypes.ISolid {
+  public readonly radius: number;
+  public readonly [GJK_ADMITTED_COORDS]?: Float64Array;
+  private readonly coords: Float64Array;
+
+  public constructor(
+    worldCoords: Float64Array,
+    radius: number,
+    valid: boolean,
+  ) {
+    this.radius = radius;
+    this.coords = worldCoords;
+    this[GJK_ADMITTED_COORDS] = valid ? worldCoords : undefined;
+  }
+
+  public get points(): readonly IAutoMovieVector3[] {
+    const worldCoords: Float64Array = this.coords;
+    const len: number = worldCoords.length;
+    const out: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(len / 3);
+    for (let i: number = 0, o: number = 0; o < len; ++i, o += 3)
+      out[i] = {
+        x: worldCoords[o]!,
+        y: worldCoords[o + 1]!,
+        z: worldCoords[o + 2]!,
+      };
+    return out;
+  }
 }
