@@ -1112,13 +1112,13 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         normals:
           "08ff8bb2869d814926bff466792c0b7d4c1e0b2445565c79524c64b26ffcf9d4",
         boneIndices:
-          "1c49258bc7f851cb3d2cc606057b8f86d09b3d17a4e8423a6438910a3d03d822",
+          "3011584aafa9f2166dffbfefd9fb711754034f625a2484adedc4dc0bb0c41ea2",
         weights:
-          "b721cf43faafd09c3b0976f7d9adc887a3525ceccfcbfb01e9ba022f1b49016a",
+          "7aed0a1cf1a80139134cedca146e1543f772bc3fdad605d13503a36e0b0a7816",
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "1416e3cf3056d39a2edc7980eee7ce302aa7e4b5f61cde4f87a882279e877750",
+          "11d718a38cecf92bab04d3f5065b4a83b384bea495af352c87f204a2aaabbca8",
       },
     );
   });
