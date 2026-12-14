@@ -10,6 +10,7 @@ describe("createMeshEdgeKey", () => {
     // 94,906,265 squared is the largest square at most 2 ** 53 - 1.
     const largest = createMeshEdgeKey(94906265);
     assert.equal(largest(94906264, 94906264), 94906265 ** 2 - 1);
+    assert.equal(createMeshEdgeKey(1)(0, 0), 0);
   });
 
   test("keeps a delimited pair once the square leaves the safe integers", () => {
@@ -21,5 +22,6 @@ describe("createMeshEdgeKey", () => {
   test("refuses a negative or unsafe population", () => {
     assert.throws(() => createMeshEdgeKey(-1), /nonnegative safe vertex count/);
     assert.throws(() => createMeshEdgeKey(2 ** 53), /nonnegative safe vertex count/);
+    assert.throws(() => createMeshEdgeKey(Number.MAX_SAFE_INTEGER + 1), /nonnegative safe vertex count/);
   });
 });

@@ -47,6 +47,29 @@ describe("validateMeshTopology", (): void => {
     pass("ragged positions", mesh([0, 0, 0, 1], null));
   });
 
+  test("reports an unresolvable physical vertex table at its path", (): void => {
+    const create = (): IAutoMovieMesh => ({
+      ...mesh([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]),
+      physicalVertices: { sources: [0, 1, 2].map((id: number) => ({ domain: "fixture", id })), vertices: [0, 1, 2] },
+    });
+    assert.deepEqual(validateMeshTopology({ mesh: create() }), { success: true, value: null });
+    const mutations: ((target: IAutoMovieMesh) => void)[] = [
+      (target) => { target.positions.pop(); },
+      (target) => { target.physicalVertices!.vertices.pop(); },
+      (target) => { target.physicalVertices!.sources[0]!.id = -1; },
+      (target) => { target.physicalVertices!.sources[0]!.id = Number.MAX_SAFE_INTEGER + 1; },
+      (target) => { target.physicalVertices!.vertices[0] = 3; },
+      (target) => { target.physicalVertices!.vertices[1] = 0; },
+    ];
+    for (const apply of mutations) {
+      const target: IAutoMovieMesh = create();
+      apply(target);
+      const validation = validateMeshTopology({ mesh: target, path: "$model.mesh" });
+      assert.ok(!validation.success);
+      assert.ok(validation.errors.some(({ path }) => path === "$model.mesh.physicalVertices"));
+    }
+  });
+
   test("welds per-face corners of a closed shell before judging it", (): void => {
     // The tetrahedron with every face carrying its own three corners.
     const corners: number[] = TETRA.flatMap((vertex: number): number[] => TETRA_POSITIONS.slice(3 * vertex, 3 * vertex + 3));
