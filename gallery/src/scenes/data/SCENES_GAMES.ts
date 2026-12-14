@@ -598,7 +598,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
         act("slidingTackle", {
           feet: "left", side: "right", lean: 0.12, push: 0.14,
-          velocity: { x: -0.35, y: 0.4, z: 3.5 }, friction: 0.56, settle: 0.75,
+          velocity: { x: -0.35, y: 0.4, z: 3.5 }, friction: 0.56, settle: 0.95,
         }),
       ]),
     ],
@@ -755,7 +755,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             // This athlete's authored launch and the mat's response. The
             // flight solver fits the arrival against the real receiving face.
             push: 0.16,
-            velocity: { x: 3.8, y: 4.15, z: 0.15 },
+            velocity: { x: 3.8, y: 4.6, z: 0.15 },
             twists: 0.5,
             bar: "bar",
             mat: { type: "site", entity: "mat", site: "surface" },
@@ -967,7 +967,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       person("w3", "m2", -1.6, 0.05, 90, [
         act("rest", { left: "behindHead", right: "behindHead" }),
-        act("walk", { to: to(-0.45, 0.05), face: 90 }),
+        act("walk", { to: to(-0.56, 0.05), face: 90 }),
         act("firmPress", { target: at("w1", "shoulderRight") }),
         act("step", { direction: "back", steps: 2 }),
         act("gestureClap"),

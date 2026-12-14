@@ -229,8 +229,8 @@ export const SCENES_GYM: readonly IScene[] = [
           person(
             `m${i + 1}`,
             ["f1", "m1", "f2"][i]!,
-            Math.sin((angle * Math.PI) / 180),
-            1 - Math.cos((angle * Math.PI) / 180),
+            0.74 * Math.sin((angle * Math.PI) / 180),
+            1 - 0.74 * Math.cos((angle * Math.PI) / 180),
             -angle,
             [
               act("jab", { at: at("coa", "face") }),
