@@ -22,6 +22,7 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IFlightLanding } from "./IFlightLanding";
 import { JUMP_LANDING_HEEL_ROLL } from "./JUMP_LANDING_HEEL_ROLL";
@@ -189,26 +190,39 @@ export function prepareFlightLandingPart(
       humanPostureHeading(posture),
       humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
     );
-  // Takeoff's ball pivot dorsiflexes the toes while pushing off. Relax any
-  // carried toe angles back to flat neutral over the heel-roll window so flat
-  // standing recovery hands neutral soles to subsequent ground actions.
+  // Takeoff's ball pivot dorsiflexes the toes while pushing off, and flight may
+  // hold the arms raised. Relax carried toe angles over the heel-roll window and
+  // relax upper-body/unheld arm joints back to the body's standing relaxed pose
+  // over the recovery ascent so standing recovery never drops arms to raw zero.
   const leftToes: readonly [number, number, number] | undefined = posture.joints.leftToes;
   const rightToes: readonly [number, number, number] | undefined = posture.joints.rightToes;
   const relaxToes: boolean =
     (leftToes !== undefined && (leftToes[0] !== 0 || leftToes[1] !== 0 || leftToes[2] !== 0)) ||
     (rightToes !== undefined && (rightToes[0] !== 0 || rightToes[1] !== 0 || rightToes[2] !== 0));
   const neutralToes: readonly [number, number, number] = [0, 0, 0];
+  const touchdownJoints: IAutoMovieMotionHumanPosture["joints"] = {
+    ...body.relaxed,
+    ...body.upright.joints,
+    ...posture.joints,
+  };
+  const standingJoints: IAutoMovieMotionHumanPosture["joints"] = {
+    ...body.relaxed,
+    ...body.upright.joints,
+  };
+  const blendJoints: ReturnType<typeof prepareHumanShapeBlend> =
+    prepareHumanShapeBlend(touchdownJoints, standingJoints);
   function read(t: number): IAutoMovieMotionHumanPosture {
     const ascending: boolean = t >= lowest;
     const up: number = ascending ? share((t - lowest) * ascentRate) : 0;
     const u: number = ascending ? 1 : (t - start) * compressionRate;
     const drop: number = speed === 0 ? share(u) : 1 - (1 - u) ** 3;
     const rolled: boolean = t < start + roll;
-    let joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
+    let joints: IAutoMovieMotionHumanPosture["joints"] =
+      up === 0 ? touchdownJoints : blendJoints(up);
     if (relaxToes) {
       const keep: number = rolled ? 1 - share((t - start) * rollRate) : 0;
       joints = {
-        ...posture.joints,
+        ...joints,
         leftToes:
           keep === 0 || leftToes === undefined
             ? neutralToes
@@ -248,8 +262,14 @@ export function prepareFlightLandingPart(
   );
   if (!admitted.success) return admitted;
   const name: string = `flightLanding:${start}:${end}`;
+  const holdLeft: boolean = context.entry.holds.left !== undefined;
+  const holdRight: boolean = context.entry.holds.right !== undefined;
   const channels: IAutoMovieMotionHumanPreparedPosture["channels"] = [
     "root",
+    "trunk",
+    "head",
+    ...(holdLeft ? [] : (["leftArm", "leftHand"] as const)),
+    ...(holdRight ? [] : (["rightArm", "rightHand"] as const)),
     "leftLeg",
     "rightLeg",
   ];

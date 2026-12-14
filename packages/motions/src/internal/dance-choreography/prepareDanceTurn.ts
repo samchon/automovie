@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanGesture } from "../../authoring/AutoMovieMotionHumanGesture";
@@ -146,20 +147,23 @@ export function prepareDanceTurn(
       });
     if (!clock.success) return withContactWarnings(clock, standing, planted);
     const phases: IAutoMovieMotionHumanPhases<SpinInstant> = clock.value;
+    const enteredBase: ReturnType<typeof AutoMovieMotionHumanBase.entered> =
+      AutoMovieMotionHumanBase.entered(context, { phases });
     return withContactWarnings(
       AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
-        base: AutoMovieMotionHumanStep.shuffle<SpinInstant>(context, {
-          phases,
-          travel: STILL,
-          first,
-          start: "pivot",
-          end: "turning",
-          count,
-          turn,
-          pivot,
-        }),
+        base: enteredBase,
         parts: [
+          AutoMovieMotionHumanStep.shuffle<SpinInstant>(context, {
+            phases,
+            travel: STILL,
+            first,
+            start: "pivot",
+            end: "turning",
+            count,
+            turn,
+            pivot,
+          }),
           reported(
             AutoMovieMotionHumanPose.add<SpinInstant>(context, {
               phases,
@@ -228,7 +232,9 @@ export function prepareDanceTurn(
     });
   if (!clock.success) return withContactWarnings(clock, standing, planted, prepared);
   const phases: IAutoMovieMotionHumanPhases<UnderarmInstant> = clock.value;
-  const base: ReturnType<typeof AutoMovieMotionHumanStep.shuffle<UnderarmInstant>> =
+  const enteredBase: ReturnType<typeof AutoMovieMotionHumanBase.entered> =
+    AutoMovieMotionHumanBase.entered(context, { phases });
+  const step: ReturnType<typeof AutoMovieMotionHumanStep.shuffle<UnderarmInstant>> =
     AutoMovieMotionHumanStep.shuffle<UnderarmInstant>(context, {
       phases,
       travel: STILL,
@@ -239,19 +245,21 @@ export function prepareDanceTurn(
       turn,
       pivot,
     });
-  if (!base.success)
+  if (!step.success)
     return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [],
+      phases, base: enteredBase, parts: [step],
     }), standing, planted, prepared, clock);
   const bound: ReturnType<typeof stroke.bind> = stroke.bind(phases, [
-    base.value,
+    enteredBase,
+    step.value,
   ]);
   const value: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // The bound stroke publishes the phase events, which `prepare` would
     // otherwise list a second time.
     phases: { ...phases, events: (): [] => [] },
-    base,
+    base: enteredBase,
     parts: [
+      step,
       bound.success ? { ...bound, value: bound.value.part } : bound,
       reported(
         AutoMovieMotionHumanPose.add<UnderarmInstant>(context, {

@@ -22,7 +22,7 @@ export function prepareLead(
   entries: readonly IAutoMovieScheduleEntry[],
   meetings: HumanMeetingIndex,
   prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
-): (start: number) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], null> {
+): (start: number) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], number | null> {
   const place = preparePlaceHumanIntent(
     self,
     intent,
@@ -41,7 +41,14 @@ export function prepareLead(
       meetings.truncate(recorded);
       self.timings.length = timings;
     }
-    if (!trial.success) return { ...trial, value: null };
+    if (!trial.success) {
+      const hint: number | undefined = trial.value === null
+        ? undefined
+        : (trial.value.events ?? []).find(
+            (e: IAutoMovieMotionEvent): boolean => e.name === instant,
+          )?.time;
+      return { ...trial, value: hint ?? null };
+    }
     const timing = trial.value;
     const second: number | undefined =
       (timing.events ?? []).find(

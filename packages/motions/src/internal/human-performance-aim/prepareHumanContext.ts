@@ -384,9 +384,30 @@ export function prepareHumanContext(
           },
         }),
     performer(this: IAutoMovieMotionHumanActionContext | undefined, subject: string): ReturnType<typeof rawPerformer> {
-      needsSettle = true;
-      if (subject !== intent.subject) dependency?.readPerformers.add(subject);
-      return rawPerformer(subject, this?.notice);
+      const reader: ReturnType<typeof rawPerformer> = rawPerformer(subject, this?.notice);
+      if (subject !== intent.subject) {
+        needsSettle = true;
+        dependency?.readPerformers.add(subject);
+        return reader;
+      }
+      // For the performer itself, `body`, `dominance`, and `prepareBones` read
+      // only the immutable entry state; only live `root`/`posture` reads depend
+      // on settlement.
+      return {
+        ...reader,
+        root: (t: number) => {
+          needsSettle = true;
+          return reader.root(t);
+        },
+        ...(reader.posture === undefined
+          ? {}
+          : {
+              posture: (t: number) => {
+                needsSettle = true;
+                return reader.posture!(t);
+              },
+            }),
+      };
     },
     prop: (subject: string): ReturnType<typeof rawProp> => {
       if (dependency !== undefined) dependency.readOpaque = true;

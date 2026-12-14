@@ -46,6 +46,7 @@ import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHum
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
+import { PLANNED_EVENTS_ON_REFUSAL } from "../part-composition/PLANNED_EVENTS_ON_REFUSAL";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
 import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
@@ -71,6 +72,7 @@ import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { prepareLocate } from "./prepareLocate";
 import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
+import { preparePropSettleBaseline } from "./preparePropSettleBaseline";
 import { prepareStandLanding } from "./prepareStandLanding";
 import { previewHumanMotion } from "./previewHumanMotion";
 import { readAuthoredHumanMotion } from "./readAuthoredHumanMotion";
@@ -592,8 +594,32 @@ export function preparePlaceHumanIntent(
       ...(admittedEvents.success ? [] : admittedEvents.errors),
     ];
     const admittedMotion: typeof admittedEvents.value = admittedEvents.value;
-    if (admittedMotion === null || (trial && refusals.length > 0))
+    if (admittedMotion === null || (trial && refusals.length > 0)) {
+      if (
+        trial &&
+        admittedMotion !== null &&
+        PLANNED_EVENTS_ON_REFUSAL in admittedMotion
+      ) {
+        const plannedEvents = (
+          admittedMotion as IAutoMovieMotionHumanPrepared & {
+            readonly [PLANNED_EVENTS_ON_REFUSAL]: IAutoMovieMotionHumanPrepared["events"];
+          }
+        )[PLANNED_EVENTS_ON_REFUSAL];
+        if (plannedEvents.length > 0) {
+          const hint: IAutoMovieIntentTiming = prepareHumanPlacedTiming({
+            ...admittedMotion,
+            events: plannedEvents,
+          })(firstEntry);
+          const failure = incomplete(
+            context.entry.posture.root,
+            [],
+            authored.warnings,
+          );
+          return { ...failure, value: hint };
+        }
+      }
       return incomplete(context.entry.posture.root, [], authored.warnings);
+    }
     let entrySecond: number = firstEntry;
     if (refusals.length === 0 && proposed !== first.motion.value && cut !== undefined) {
       const entered = humanSegmentCutEntry(proposed, cut);
@@ -683,25 +709,37 @@ export function preparePlaceHumanIntent(
       motion.weapons.length === 0 &&
       motion.inputs.length === 0 &&
       !first.settlementDependent();
+    const placedRef: { segment?: IAutoMovieMotionHumanSegment } = {};
     let canSkipSettle: (() => boolean) | undefined;
     if (baseIndependent) {
-      if (!over) {
-        canSkipSettle = (): boolean => isPropStaticForSettle(self, propReads);
-      } else if (carrier !== undefined && person.holds.length === 0) {
-        const carrierMotion: IAutoMovieMotionHumanPrepared = carrier.motion;
-        const priorOverlayList: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
-          [...person.overlays];
-        const priorOverlayMotions: readonly IAutoMovieMotionHumanPrepared[] =
-          priorOverlayList.map(
-            (overlay): IAutoMovieMotionHumanPrepared => overlay.motion,
-          );
-        canSkipSettle = (): boolean =>
-          person.holds.length === 0 &&
-          carrier.motion === carrierMotion &&
-          priorOverlayList.every(
-            (overlay, i): boolean => overlay.motion === priorOverlayMotions[i],
-          ) &&
-          isPropStaticForSettle(self, propReads);
+      const propBaseline = preparePropSettleBaseline(
+        self,
+        propReads,
+        person,
+        start,
+        origin,
+        placedMotion,
+      );
+      if (propBaseline !== undefined) {
+        if (!over) {
+          canSkipSettle = (): boolean =>
+            isPropStaticForSettle(self, propReads, propBaseline, placedRef.segment);
+        } else if (carrier !== undefined && person.holds.length === 0) {
+          const carrierMotion: IAutoMovieMotionHumanPrepared = carrier.motion;
+          const priorOverlayList: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
+            [...person.overlays];
+          const priorOverlayMotions: readonly IAutoMovieMotionHumanPrepared[] =
+            priorOverlayList.map(
+              (overlay): IAutoMovieMotionHumanPrepared => overlay.motion,
+            );
+          canSkipSettle = (): boolean =>
+            person.holds.length === 0 &&
+            carrier.motion === carrierMotion &&
+            priorOverlayList.every(
+              (overlay, i): boolean => overlay.motion === priorOverlayMotions[i],
+            ) &&
+            isPropStaticForSettle(self, propReads, propBaseline, placedRef.segment);
+        }
       }
     }
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
@@ -780,6 +818,7 @@ export function preparePlaceHumanIntent(
     const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
       composed: staged(undefined, undefined),
     });
+    placedRef.segment = segment;
     if (carrier !== undefined)
       humanPerformanceOverlaysPlace(self, person, segment, channels!);
     else {
