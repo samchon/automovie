@@ -5,6 +5,21 @@ import { interpolatePeriodicBSpline } from "./interpolatePeriodicBSpline";
 import { projectPeriodicBSpline } from "./projectPeriodicBSpline";
 
 describe("projectPeriodicBSpline", () => {
+  it("halves the harmonic at the cutoff exactly and keeps a zero mean under the penalty", () => {
+    // Three cycles over 32 samples projected on 8 controls with cutoff 3.
+    const wave: [number, number][] = Array.from({ length: 32 }, (_, m: number): [number, number] => [Math.cos((3 * 2 * Math.PI * m) / 32), 0]);
+    const plain: number[] = projectPeriodicBSpline(wave, 8);
+    const halved: number[] = projectPeriodicBSpline(wave, 8, 3);
+    assert.ok(plain.some((x: number): boolean => Math.abs(x) > 0.1));
+    plain.forEach((x: number, k: number): void => assert.ok(Math.abs(halved[k]! - x / 2) <= 1e-9, `control ${k}`));
+    const ellipse: [number, number][] = Array.from({ length: 32 }, (_, m: number): [number, number] => [
+      3 * Math.cos((2 * Math.PI * m) / 32),
+      2 * Math.sin((2 * Math.PI * m) / 32),
+    ]);
+    const smooth: number[] = projectPeriodicBSpline(ellipse, 8, 2);
+    assert.ok(Math.abs(smooth.slice(0, 8).reduce((s: number, x: number): number => s + x, 0) / 8) <= 1e-9);
+  });
+
   /** Samples of a curve at M uniform phases. */
   function sample(count: number, curve: (t: number) => [number, number]): [number, number][] {
     return Array.from({ length: count }, (_, m) => curve((2 * Math.PI * m) / count));

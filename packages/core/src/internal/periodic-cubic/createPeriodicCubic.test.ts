@@ -35,6 +35,19 @@ describe("createPeriodicCubic", () => {
     }
   });
 
+  test("keeps eight cosine samples even and within 0.005 of the cosine", () => {
+    const samples: number[] = Array.from({ length: 8 }, (_: unknown, j: number): number => Math.cos((2 * Math.PI * j) / 8));
+    const { at } = createPeriodicCubic(samples);
+    for (let k: number = 0; k < 2000; k++) {
+      const psi: number = (2 * Math.PI * k) / 2000 + 0.0003;
+      assert.ok(Math.abs(at(psi + 2 * Math.PI) - at(psi)) <= 1e-12, `period ${psi}`);
+      assert.ok(Math.abs(at(-psi) - at(psi)) <= 1e-12, `even ${psi}`);
+      assert.ok(Math.abs(at(psi) - Math.cos(psi)) <= 0.005, `close ${psi}`);
+    }
+    const [low, high] = createPeriodicCubic(samples).range();
+    assert.ok(low >= -1.01 && high <= 1.01);
+  });
+
   test("refuses a range for fewer than three controls", () => {
     assert.throws(
       () => createPeriodicCubic([1, 2]).range(),
