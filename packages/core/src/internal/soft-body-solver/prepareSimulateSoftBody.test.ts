@@ -534,6 +534,15 @@ describe("a pleated curtain's named states", () => {
   });
 });
 
+test("skips the directionless constraint of coincident rest particles and stays finite", () => {
+  // Particle 1 rests on particle 0, which validation refuses; a solve anyway skips that edge.
+  const panel: IAutoMovieSoftBodyDomain = softPanel({ columns: 3, rows: 3 });
+  const rest: number[] = panel.rest.slice();
+  rest.splice(3, 3, rest[0]!, rest[1]!, rest[2]!);
+  const state: IAutoMovieSoftBodyState = prepareSimulateSoftBody({ ...panel, rest, wind: { direction: { x: 1, y: 0, z: 0 }, acceleration: 1, gustAcceleration: 1, gustHz: 2 } })(2);
+  assert.ok(Object.is(state.positions[0], state.positions[3]));
+});
+
 test("refuses body capsules when the replay is read, not when it is prepared", () => {
   const simulate: (step: number) => IAutoMovieSoftBodyState =
     prepareSimulateSoftBody({
