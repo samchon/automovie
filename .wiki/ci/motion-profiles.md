@@ -1,6 +1,32 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified CI run on `a1d45d6ff0` below alongside `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2`, `93802c6318`, `544f579587`, `a1d45d6ff0` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `c5ba8d2a2a` below alongside `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2`, `93802c6318`, `544f579587`, `a1d45d6ff0`, `c5ba8d2a2a` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+
+## Verified CI run on `c5ba8d2a2a` (`motion-profile` 49209680086: `733 completing`, `refused = 334`, Draft PR `#5136`)
+
+[Motion profile 49209680086](https://github.com/samchon/automovie/actions/runs/49209680086) ran on pushed head `c5ba8d2a2a` (Draft PR `#5136`) and produced [combined artifact 16717255521](https://github.com/samchon/automovie/actions/runs/49209680086/artifacts/16717255521) (204,763 B). Companion `test-run` [49209679905](https://github.com/samchon/automovie/actions/runs/49209679905) is running.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Prev `544f579587` (49195899926) | Open `a1d45d6ff0` (49203782725) | Head `c5ba8d2a2a` (49209680086) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,076 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 679 | 683 | 684 |
+| Slow | 32 | 23 | 49 | 48 | 49 |
+| Completing (`measured + slow`) | 471 | 594 | 728 | 731 | 733 |
+| Refused | 385 | 394 | 340 | 337 | 334 |
+| Timeout | 26 | 25 | 8 | 9 | 10 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | 78 / 229 | 82 / 237 |
+
+Matched CI aggregates on `c5ba8d2a2a`:
+- vs `6e5eef9ea8` (n = 465): prep 2.18x, sample 1.13x, elapsed 2.10x.
+- vs `a1d45d6ff0` (n = 729): prep `1,571.30 -> 1,549.43 s` (1.01x), sample `120.33 -> 127.71 s` (0.94x).
+
+Key outcomes on `c5ba8d2a2a`:
+- New peak completion (`733 / 1,077`, +2 vs `a1d45d6ff0`, +262 vs prod), lowest refusals (`334`, -3 vs `a1d45d6ff0`, -51 vs prod), `<10 ms` prep/elapsed `82 / 66` (+4 prep) and `<100 ms` prep/elapsed `237 / 223` (+8 prep).
+- Recoveries: `scene:mounted-archery:0..2` 3/3 (`refused -> slow`, 20.49-29.67 s prep), `scene:meeting:0..3` 4/4 `measured`, `scene:sabre-bout:2` `slow -> measured` (8.69 s), `longsword-duel:2` `refused -> slow` (34.34 s).
+- Remaining 10 timeouts: `kitchen-and-yard:1..3`, `knife-drill:0,1,3`, `sword-drill:0..3`.
+- Caught regression: `longsword-duel:0,1` (`slow -> refused` on `blu.riposte#1`: `leftRingProximal` 10.9 mm inside `rightHand`).
 
 ## Verified CI run on `a1d45d6ff0` (`motion-profile` 49203782725: `731 completing`, `refused = 337`, Campaign `#5135` opening baseline)
 

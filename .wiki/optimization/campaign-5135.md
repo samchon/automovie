@@ -2,6 +2,10 @@
 
 Tracks verified commits, tests and CI runs on `campaign/post-5016-convergence` (Draft PR `#5136`, opened at `c5ba8d2a2a`, covering `#5135` umbrella and children `#5128` through `#5134`) opened after PR #5016 merged at `613b6b9219`. Opening CI baseline: `motion-profile` [49203782725](https://github.com/samchon/automovie/actions/runs/49203782725) on `a1d45d6ff0` (`731 / 1,077` completing, `measured = 683`, `refused = 337`, `timeout = 9`, `error = 0`, `missing = 0`, matched vs `6e5eef9ea8` 2.33x prep / 1.18x samp) and `test-run` [49195899971](https://github.com/samchon/automovie/actions/runs/49195899971) on `544f579587` (`12/14` packages 100% green, `motions` `7,439 / 7,451`, `gallery` `88 / 92`, 16 pre-existing failures across 8 files).
 
+## Verified CI checkpoints on Draft PR #5136
+
+- `c5ba8d2a2a` (`motion-profile` [49209680086](https://github.com/samchon/automovie/actions/runs/49209680086), artifact `16717255521`, 204,763 B; companion `test-run` `49209679905` running): `733 / 1,077` completing (`measured = 684`, `slow = 49`, +2 vs `a1d45d6ff0`, +262 vs prod), `refused = 334` (-3 vs `a1d45d6ff0`, -51 vs prod), `timeout = 10` (`kitchen-and-yard:1..3`, `knife-drill:0,1,3`, `sword-drill:0..3`), `error = 0`, `missing = 0`, `<10 ms` prep/elapsed `82 / 66` (+4 prep), `<100 ms` prep/elapsed `237 / 223` (+8 prep). Matched vs `a1d45d6ff0` (`n = 729`): prep `1,571.30 -> 1,549.43 s` (1.01x), samp `120.33 -> 127.71 s` (0.94x); matched vs prod (`n = 465`): prep 2.18x, samp 1.13x, elapsed 2.10x. Recoveries: `mounted-archery:0..2` 3/3 (`refused -> slow`, 20.49-29.67 s), `meeting:0..3` 4/4 `measured`, `sabre-bout:2` `slow -> measured` (8.69 s), `longsword-duel:2` `refused -> slow` (34.34 s). Caught regression: `longsword-duel:0,1` (`slow -> refused` on `blu.riposte#1`: `leftRingProximal` 10.9 mm inside `rightHand`).
+
 ## Issue status
 
 - `#5131` (`hurdlerStretch`): CLOSED (`6762f73a1a` + `b58a16cdf5`, 2/2 test PASS, 4/4 archetypes PASS).
