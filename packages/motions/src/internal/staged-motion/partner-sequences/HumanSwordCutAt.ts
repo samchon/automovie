@@ -181,25 +181,26 @@ export function HumanSwordCutAt(
         asked,
         HUMAN_SWORD_CONE,
       )(AutoMovieCoreQuaternion.rotateVector(chosen.rotation, s.tool.axis));
-      // The chamber: the upper arm along the line of attack and the forearm
-      // square to it, raised toward where the cut comes from. Untargeted
-      // vertical lines (`out === 0`, no partner target) clear the hip/thigh on
-      // the sword-hand side at both ends without pulling parried partner cuts
-      // sideways out of the defender's parry reach.
+      // A fixed point constrains the contact key alone. Like a free gesture,
+      // it has no moving frame to trace between keys (HumanSwordFollow).
+      // Preserve the continuous trace for partial and partnered motions.
+      const freeArc: boolean =
+        context.params.target === undefined ||
+        (context.params.target.kind === "point" &&
+          context.params.outcome !== "parried" &&
+          context.params.feint === undefined &&
+          s.support === null);
+      // Give neighbouring keys the same body clearance on every free arc.
+      // The authored contact frame and reach check stay fixed.
       const verticalOutward: IAutoMovieVector3 =
-        out === 0 && context.params.target === undefined
+        out === 0 && freeArc
           ? s.world(
               { out: 0.7 * context.body.measure.forearm, up: 0, forward: 0 },
               a.yaw,
             )
           : { x: 0, y: 0, z: 0 };
-      // Untargeted cross-body endpoints (`origin` with `out < 0` or `travel`
-      // with `out > 0`) pass in front of the chest instead of cutting through
-      // the trunk collider, and untargeted downward endpoints (`up > 0`) clear
-      // the hip/thigh/scabbard cleanly.
-      const untargeted: boolean = context.params.target === undefined;
       const chamberCrossClear: IAutoMovieVector3 =
-        untargeted && out < 0
+        freeArc && out < 0
           ? s.world(
               {
                 out: 0,
@@ -220,7 +221,7 @@ export function HumanSwordCutAt(
         ),
       );
       const followCrossClear: IAutoMovieVector3 =
-        untargeted && out > 0
+        freeArc && out > 0
           ? s.world(
               {
                 out: 0,
@@ -231,14 +232,14 @@ export function HumanSwordCutAt(
             )
           : { x: 0, y: 0, z: 0 };
       const lowFollowClear: IAutoMovieVector3 =
-        untargeted && up > 0
+        freeArc && up > 0
           ? s.world(
               { out: 0, up: 0, forward: 0.25 * context.body.measure.forearm },
               a.yaw,
             )
           : { x: 0, y: 0, z: 0 };
       const followReach: number =
-        untargeted && up > 0
+        freeArc && up > 0
           ? 0.75 * context.body.measure.forearm
           : context.body.measure.forearm;
       const followThrough: IAutoMovieVector3 = AutoMovieCoreVector3.add(
@@ -481,15 +482,14 @@ export function HumanSwordCutAt(
       } {
         const swing: (degrees: number) => IAutoMovieQuaternion =
           AutoMovieCoreQuaternion.prepareAxisAngle(about);
-        const untargeted: boolean = context.params.target === undefined;
-        const vertical: boolean = out === 0 && untargeted;
+        const vertical: boolean = out === 0 && freeArc;
         const measureMiss: (
           frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
           posture: IAutoMovieMotionHumanPosture,
         ) => number =
           admitted !== undefined
             ? plainMiss
-            : untargeted
+            : freeArc
               ? prepareAnchorMiss(landed)
               : plainMiss;
         const backRotation: IAutoMovieQuaternion =
@@ -593,7 +593,7 @@ export function HumanSwordCutAt(
           ),
         );
         const stay: boolean = isTakenSwordAttack(context.params);
-        const soloArc: boolean = untargeted && !feinting && stop === 1 &&
+        const soloArc: boolean = freeArc && !feinting && stop === 1 &&
           s.support === null && !stay;
         const timed: ReturnType<typeof humanSwordTimingTimed> = humanSwordTimingTimed(
           context,

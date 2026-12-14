@@ -54,7 +54,7 @@ export function prepareTracedStrikingBlade(
   // Preserve the exact goal at each cue. Between them, transport the
   // joints rather than imposing a synthetic world-space wrist rotation
   // that can flip the forearm between twist limits. Every interval keeps
-  // the same clearance, speed and joint admission. Targeted and stopped
+  // the same clearance, speed and joint admission. Tracked and stopped
   // paths keep their continuous trace.
   const passage: number = soloArc ? clock.time("stroke") : ready;
   const finish: number = soloArc ? clock.time("strokeEnd") : end;
