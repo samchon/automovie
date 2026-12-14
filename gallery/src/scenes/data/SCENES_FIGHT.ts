@@ -57,7 +57,8 @@ export const SCENES_FIGHT: readonly IScene[] = [
           },
           { anchor: "wind" },
         ),
-        act("fencingGuard", { blade: "swordR", guard: "ox", duration: 1 }),
+        // Hold the mark through the partner's feint and reply before retreating.
+        act("fencingGuard", { blade: "swordR", guard: "ox", duration: 4 }),
         act("stageBladeFootwork", { style: "fencing", direction: "back", distance: STEP }),
       ]),
       person("blu", "m2", 0, 2.2, 180, [
