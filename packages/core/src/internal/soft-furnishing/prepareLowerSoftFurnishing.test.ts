@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
@@ -6,6 +7,9 @@ import type {
   IAutoMovieSoftFurnishingFrame,
 } from "@automovie/interface";
 
+import { prepareSimulateSoftBody } from "../soft-body-solver/prepareSimulateSoftBody";
+import { softPanel } from "../test/engine/softPanel";
+import { softFurnishing } from "../test/render/softFurnishing";
 import { prepareLowerSoftFurnishing } from "./prepareLowerSoftFurnishing";
 
 /** Two free particles one metre apart, falling under gravity. */
@@ -122,6 +126,26 @@ test("reports self-collision without contact as unsupported and holds the rest",
     unsupported: ["self-collision"],
   });
   assert.equal(frame.state?.step, 0);
+});
+
+test("runs the fold contact in a furnished sheet's first step, which a sheet without self-contact crosses", () => {
+  const dt: number = 1 / 64;
+  const domain: IAutoMovieSoftBodyDomain = softPanel({ columns: 2, rows: 2 });
+  // A held triangle in z = 0 and a free vertex at (0.3, 0.3, 1).
+  domain.rest = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.3, 1];
+  domain.anchors = [0, 1, 2].map((particle: number) => ({ id: `anchor-${particle}`, particle, position: null }));
+  domain.solver.fixedStepDuration = dt;
+  // Gravity that moves the free vertex 2 m down in one step.
+  domain.solver.gravity = { x: 0, y: 0, z: -2 / (dt * dt) };
+  domain.solver.stiffness = { structural: 0, shear: 0, bend: 0 };
+  domain.contact = { thickness: 0.05, friction: 0 };
+  domain.selfCollision = true;
+  const frame: IAutoMovieSoftFurnishingFrame = prepareLowerSoftFurnishing({ furnishing: softFurnishing(), domain })(dt);
+  assert.equal(frame.analysis.status, "solved");
+  assert.equal(frame.state?.step, 1);
+  // Two half-thicknesses above the held face.
+  assert.ok(nclose(frame.state!.positions[11]!, 0.1, 1e-9));
+  assert.ok(nclose(prepareSimulateSoftBody({ ...domain, selfCollision: false })(1).positions[11]!, -1, 1e-9));
 });
 
 test("computes nothing for a mismatched pairing, an invalid domain or an undeclared state", () => {
