@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
@@ -8,14 +13,15 @@ import { detectHumanAttentionPose } from "./detectHumanAttentionPose";
 
 const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 };
 
-function makeBones(positions: Partial<Record<keyof typeof AutoMovieEngineBoneIndex, IAutoMovieVector3>>): IAutoMovieResolvedBones {
-  const out: IAutoMovieResolvedBones = [];
+function makeBones(positions: Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>>): IAutoMovieResolvedBones {
+  const out: (IAutoMovieResolvedBone | undefined)[] = [];
   for (const [name, pos] of Object.entries(positions)) {
-    const idx: number = AutoMovieEngineBoneIndex[name as keyof typeof AutoMovieEngineBoneIndex];
+    const bone: AutoMovieHumanoidBone = name as AutoMovieHumanoidBone;
+    const idx: number = AutoMovieEngineBoneIndex[bone];
     out[idx] = {
+      bone,
       worldPosition: pos!,
       worldRotation: IDENTITY_ROT,
-      localPosition: pos!,
       localRotation: IDENTITY_ROT,
     };
   }

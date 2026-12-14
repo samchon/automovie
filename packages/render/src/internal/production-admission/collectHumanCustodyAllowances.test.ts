@@ -88,6 +88,7 @@ describe("collectHumanCustodyAllowances and grouped prop contact binding", (): v
           scene,
           camera,
           seek: (): void => undefined,
+          dispose: (): void => undefined,
           humanPerformance: () => perfSource,
         },
         geometry,
