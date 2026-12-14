@@ -21,7 +21,7 @@ describe("prepareHumanTrunkHeldPlants", async () => {
     const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
       contacts: [
         { part: "leftFoot", kind: "plant", start: 0, end: 0.1, support: { kind: "ground" } },
-        { part: "leftFoot", kind: "plant", start: 0.25, end: 1, support: { kind: "ground" }, socket: "sole" },
+        { part: "leftFoot", kind: "plant", start: 0.25, end: 1, support: { kind: "ground" }, socket: "ball" },
         { part: "rightFoot", kind: "plant", start: 0, end: 0.3, support: { kind: "ground" } },
         { part: "rightFoot", kind: "plant", start: 0.45, end: 1, support: { kind: "ground" } },
       ],
@@ -31,14 +31,14 @@ describe("prepareHumanTrunkHeldPlants", async () => {
     const held: IAutoMovieMotionHumanPreparedContact[] =
       prepareHumanTrunkHeldPlants(over, {
         legs: ["left", "right"],
-        influence: { start: 0.2, end: 1.6, rise: 0.2, fall: 0.2 },
+        influence: { start: 0.2, end: 1.6, rise: 0.2, fall: 0.2, peak: 1 },
         end: 2,
         rolls: false,
       });
     assert.deepEqual(
       held.map(({ part, kind, start, end, socket }) => ({ part, kind, start, end, socket })),
       [
-        { part: "leftFoot", kind: "plant", start: 0.25, end: 0.8, socket: "sole" },
+        { part: "leftFoot", kind: "plant", start: 0.25, end: 0.8, socket: "ball" },
         { part: "rightFoot", kind: "plant", start: 0.1, end: 0.3, socket: undefined },
         { part: "rightFoot", kind: "plant", start: 0.45, end: 0.8, socket: undefined },
       ],
@@ -54,7 +54,7 @@ describe("prepareHumanTrunkHeldPlants", async () => {
     assert.deepEqual(
       prepareHumanTrunkHeldPlants(overAirborne, {
         legs: ["left", "right"],
-        influence: { start: 0, end: 1, rise: 0.2, fall: 0.2 },
+        influence: { start: 0, end: 1, rise: 0.2, fall: 0.2, peak: 1 },
         end: 1,
         rolls: false,
       }),
@@ -71,7 +71,7 @@ describe("prepareHumanTrunkHeldPlants", async () => {
     assert.deepEqual(
       prepareHumanTrunkHeldPlants(overCarrier, {
         legs: ["left", "right"],
-        influence: { start: 0, end: 1, rise: 0.2, fall: 0.2 },
+        influence: { start: 0, end: 1, rise: 0.2, fall: 0.2, peak: 1 },
         end: 1,
         rolls: false,
       }),

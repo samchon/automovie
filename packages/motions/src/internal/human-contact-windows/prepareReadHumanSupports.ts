@@ -34,7 +34,14 @@ export function prepareReadHumanSupports(
   function at(share: number): number {
     return clock.get(share) ?? offset + share * total;
   }
-  const hanging: boolean = segment.motion.ends?.kind === "hanging";
+  // A pure hang (no non-grip terminal support such as ladder rung foot plants)
+  // is borne solely by its prop grips, so retain them as entered supports.
+  const hanging: boolean =
+    segment.motion.ends?.kind === "hanging" &&
+    !segment.motion.contacts.some(
+      ({ kind, end }: IAutoMovieMotionHumanPreparedContact): boolean =>
+        kind !== "strike" && kind !== "grip" && end >= 1,
+    );
   const windows: readonly IWindow[] = segment.motion.contacts
     .filter(
       ({ kind, support }: IAutoMovieMotionHumanPreparedContact): boolean =>

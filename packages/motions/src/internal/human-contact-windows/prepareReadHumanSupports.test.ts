@@ -74,6 +74,27 @@ test("retains stationary prop grips when a segment ends hanging", () => {
   );
 });
 
+test("keeps hand grips off supports when a hanging segment also ends with planted rung feet", () => {
+  const read = prepareReadHumanSupports({
+    offset: 2,
+    motion: {
+      ...preparedMotion.of([]),
+      end: 4,
+      ends: { kind: "hanging" },
+      contacts: [
+        { part: "leftFoot", kind: "plant", support: { kind: "prop", subject: "ladder", point: "rung1" }, start: 0, end: 1 },
+        { part: "rightFoot", kind: "plant", support: { kind: "prop", subject: "ladder", point: "rung1" }, start: 0, end: 1 },
+        { part: "leftHand", kind: "grip", support: { kind: "prop", subject: "ladder", point: "rung4" }, start: 0, end: 1 },
+        { part: "rightHand", kind: "grip", support: { kind: "prop", subject: "ladder", point: "rung4" }, start: 0, end: 1 },
+      ],
+    },
+  });
+  assert.deepEqual(
+    read(6).map(({ part, kind }) => [part, kind]),
+    [["leftFoot", "plant"], ["rightFoot", "plant"]],
+  );
+});
+
 /**
  * The closing foot's contact and its named footfall share a boundary on the film clock.
  *
