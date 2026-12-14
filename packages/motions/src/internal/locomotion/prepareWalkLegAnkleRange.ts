@@ -30,7 +30,7 @@ export function prepareWalkLegAnkleRange(
   rotation: IAutoMovieQuaternion,
 ) => IAutoMovieQuaternion {
   const leanOf: ReturnType<typeof prepareWalkLegLean> =
-    prepareWalkLegLean(body);
+    prepareWalkLegLean(body, smooth);
   return (heading: number) => {
     const prepared: ReturnType<typeof leanOf> = leanOf(heading);
     return (

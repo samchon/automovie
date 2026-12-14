@@ -220,7 +220,7 @@ export function prepareHumanStrikePunch(
             AutoMovieMotionHumanStep.shuffle(context, {
               phases,
               travel: stepTravel,
-              first: stance.lead,
+              ...(airborne ? {} : { first: stance.lead }),
               start: "start",
               end: "impact",
               follow: { type: "drag", start: "drive", end: "return" },
@@ -447,6 +447,8 @@ export function prepareHumanStrikePunch(
         pose,
       );
     }
+    const stepCut: "impact" | "return" =
+      travel.x !== 0 || travel.z !== 0 ? "return" : "impact";
     const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
       family: "punch",
       interrupts: defineHumanCuts({
@@ -457,14 +459,15 @@ export function prepareHumanStrikePunch(
             blend: 0.12,
             keep: ["stanceFoot"],
           },
-          // Allow seamless combat combos from impact into kicks, knees, close
-          // strikes, footwork, or guard without waiting for passive recoil.
-          { target: "kick", window: { start: "impact", end: 1 }, blend: 0.12 },
-          { target: "knee", window: { start: "impact", end: 1 }, blend: 0.12 },
-          { target: "closeStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
-          { target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
-          { target: "step", window: { start: "impact", end: 1 }, blend: 0.12 },
-          { target: "guard", window: { start: "impact", end: 1 }, blend: 0.12 },
+          // Allow seamless combat combos from impact (or once a dragging rear
+          // foot has replanted at return) into kicks, knees, close strikes,
+          // footwork, or guard without waiting for passive recoil.
+          { target: "kick", window: { start: stepCut, end: 1 }, blend: 0.12 },
+          { target: "knee", window: { start: stepCut, end: 1 }, blend: 0.12 },
+          { target: "closeStrike", window: { start: stepCut, end: 1 }, blend: 0.12 },
+          { target: "footStrike", window: { start: stepCut, end: 1 }, blend: 0.12 },
+          { target: "step", window: { start: stepCut, end: 1 }, blend: 0.12 },
+          { target: "guard", window: { start: stepCut, end: 1 }, blend: 0.12 },
           // The defender's own strike returns while the opponent's next
           // strike is read: a defence takes over from the impact.
           { target: "defend", window: { start: "impact", end: 1 }, blend: 0.1 },

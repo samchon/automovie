@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -42,7 +43,9 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../../authoring/AutoMovieMotionHumanWeapon";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import { STRIKING_RANGES } from "../STRIKING_RANGES";
 import { readStrikeParams } from "../readStrikeParams";
 import { strikeAccuracy } from "../strikeAccuracy";
@@ -182,8 +185,53 @@ export function planKick(
       context,
       pivot === undefined ? [base] : [base, pivot.value],
     );
+  const footPart: "leftFoot" | "rightFoot" =
+    side === "left" ? "leftFoot" : "rightFoot";
+  const replantSupport = context.entry.supports.find(
+    (entry): boolean => entry.part === footPart,
+  )?.support ?? { kind: "ground" as const };
+  const replant: IAutoMovieMotionHumanPreparedPart | undefined =
+    context.entry.feet[side].planted
+      ? prepareHumanPart({
+          contacts: [
+            {
+              part: footPart,
+              kind: "plant",
+              start: 1,
+              end: 1,
+              support: replantSupport,
+            },
+          ],
+        })
+      : undefined;
+  // A push kick presses the ball of the foot into the target with toes
+  // upright: when opposing contact would point the foot's +Z toes downward,
+  // flip the target's tangent 180 degrees about its outward +Y normal.
+  let pushTarget = target.value;
+  if (!round) {
+    const sample = prepareHumanFrame(over, target.value)().at(
+      phases.time("impact"),
+    );
+    if (
+      sample.success &&
+      AutoMovieEngineQuaternion.rotateVector(sample.value.rotation, {
+        x: 0,
+        y: 0,
+        z: -1,
+      }).y < 0
+    )
+      pushTarget = {
+        type: "offset",
+        of: target.value,
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 1, z: 0, w: 0 },
+        },
+      };
+  }
   const parts: IAutoMovieMotionHumanAuthoring.IPrepareResult["parts"] = [
     ...(pivot === undefined ? [] : [pivot]),
+    ...(replant === undefined ? [] : [replant]),
     AutoMovieMotionHumanGuard.hold(over, {
       phases,
       start: "start",
@@ -196,13 +244,30 @@ export function planKick(
       effector: round
         ? { type: "shin", side, at: SHIN }
         : { type: "foot", side, point: "ball" },
-      target: target.value,
+      target: pushTarget,
       ...strikeAccuracy(p),
       peak: STRIKING_RANGES.kickPeak,
       start: "start",
       time: "impact",
       end: "end",
-      ...(round ? {} : { impact: PUSH }),
+      ...(round
+        ? {}
+        : {
+            impact: PUSH,
+            // Keep the pushing knee above the kicking line through impact
+            // instead of defaulting the pole to the standing lower-leg height.
+            bend: {
+              type: "pole",
+              target: {
+                type: "offset",
+                of: { type: "root" },
+                transform: {
+                  position: { ...knee, y: knee.y + m.thigh },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+            },
+          }),
       // The chamber: the knee raised toward a point a thigh's length before
       // its own hip joint, at that joint's height, so the knee rises over the
       // kicking leg's line instead of the body's middle. The root is the rig

@@ -1,8 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -12,7 +14,9 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSuperposeMinimumJerk,
@@ -23,6 +27,8 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
@@ -41,6 +47,7 @@ import type { IStrikePosition } from "./IStrikePosition";
 import type { IStrikeProfile } from "./IStrikeProfile";
 import type { ITrajectory } from "./ITrajectory";
 import type { ITrajectoryKey } from "./ITrajectoryKey";
+import { goalAtEntry } from "./goalAtEntry";
 import { keyedLimb } from "./keyedLimb";
 import { landed } from "./landed";
 import { peaked } from "./peaked";
@@ -338,11 +345,98 @@ export function reachStrike<Instant extends string>(
       ...(rotation === undefined ? {} : { rotation }),
     };
   }
+  const rawEntry: IHumanLimbKey["goal"] = goalAtEntry(
+    context,
+    props.limb,
+    props.side,
+  );
+  const carryEntry: boolean = arm && (context.beneath?.length ?? 0) > 0;
+  const assembleEntry: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
+    carryEntry ? prepareAssembleHumanPosture(context.body) : undefined;
+  const shoulderBone: AutoMovieHumanoidBone = left
+    ? "leftShoulder"
+    : "rightShoulder";
+  const shoulderIndex: number = AutoMovieEngineBoneIndex[shoulderBone];
+  const readShoulderBones: ReturnType<typeof preparePoseBones> | undefined =
+    carryEntry ? preparePoseBones(context.body, [shoulderBone]) : undefined;
+  const readShoulder = (pose: IAutoMoviePose): IAutoMovieResolvedBone =>
+    readShoulderBones!(pose)[shoulderIndex]!;
+  const entryShoulder: IAutoMovieResolvedBone | undefined = carryEntry
+    ? readShoulder(context.entry.pose)
+    : undefined;
+  const yawAxis: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const entryYaw: number = context.entry.posture.yaw;
+  function entryAt(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IHumanLimbKey["goal"] {
+    if (
+      !carryEntry ||
+      assembleEntry === undefined ||
+      readShoulderBones === undefined ||
+      entryShoulder === undefined
+    )
+      return rawEntry;
+    const now: IAutoMovieResolvedBone = readShoulder(
+      assembleEntry(posture).pose,
+    );
+    const turn: number = posture.yaw - entryYaw;
+    const delta: IAutoMovieQuaternion =
+      turn === 0
+        ? { x: 0, y: 0, z: 0, w: 1 }
+        : yawAxis(turn);
+    const move = (p: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        now.worldPosition,
+        turn === 0
+          ? AutoMovieEngineVector3.subtract(p, entryShoulder.worldPosition)
+          : AutoMovieEngineQuaternion.rotateVector(
+              delta,
+              AutoMovieEngineVector3.subtract(p, entryShoulder.worldPosition),
+            ),
+      );
+    return {
+      ...rawEntry,
+      point: move(rawEntry.point),
+      bend: move(rawEntry.bend),
+      ...(rawEntry.rotation === undefined || turn === 0
+        ? {}
+        : {
+            rotation: AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(delta, rawEntry.rotation),
+            ),
+          }),
+    };
+  }
+  const trajectoryStart: number = Math.min(
+    start + Math.min(coordinated.delays[0] ?? 0, (windup - start) / 2),
+    units[0]?.start ?? Infinity,
+  );
+  const startBeneath: ReturnType<typeof beneath> | undefined = carryEntry
+    ? beneath(trajectoryStart)
+    : undefined;
+  if (startBeneath?.success === false)
+    return withContactWarnings(
+      startBeneath,
+      driven,
+      goal,
+      measure,
+      coordination,
+      preparation,
+      driving,
+      touching,
+      aim,
+      winding,
+      wound,
+    );
+  const startEntry: IHumanLimbKey["goal"] =
+    startBeneath === undefined ? rawEntry : entryAt(startBeneath.value);
   // The limb's root (shoulder or hip) rides the body beneath: a step, a
   // trunk turn or a pivot laid under the strike carries it. The drive rides
   // with it from the contact's root, so the contact holds and a wind-up
   // before a step stays with the limb instead of reaching back for it.
   function observe(posture: IAutoMovieMotionHumanPosture, t: number): IGoalResult {
+    if (carryEntry && t >= end) return { success: true, value: entryAt(posture) };
     // The chamber already admitted this key and carries its warnings.
     const placed: IGoalResult = t === windup && wound?.success === true
       ? { success: true, value: wound.value }
@@ -363,19 +457,17 @@ export function reachStrike<Instant extends string>(
       : withContactWarnings({ ...initial, value }, placed);
   }
   function sample(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
+    if (carryEntry && t >= end) return entryAt(posture);
     return laid(posture, t, read(posture, t), windupRead?.(posture, t));
   }
   const trajectory: ITrajectory = {
     read: Object.assign(sample, { observe }),
     // The path's onset in the chain, within the first half of its way to
     // the wind-up so it still leaves rest before it.
-    start: Math.min(
-      start + Math.min(coordinated.delays[0] ?? 0, (windup - start) / 2),
-      units[0]?.start ?? Infinity,
-    ),
+    start: trajectoryStart,
     ready: windup,
     relax: through,
-    end,
+    ...(carryEntry ? {} : { end }),
     // The drive's last stretch is keyed at the finest step a recording
     // resolves, so the displayed effector meets the contact at the drive's
     // rate and along its line rather than at a joint interpolation's.
@@ -384,9 +476,10 @@ export function reachStrike<Instant extends string>(
       ...[2, 1]
         .map((steps: number): number => time - steps * HUMAN_PATH_FINEST)
         .filter((t: number): boolean => t > windup)
-        .map((t: number): ITrajectoryKey => ({ time: t, type: "pass" })),
+        .map((t: ITrajectoryKey["time"]): ITrajectoryKey => ({ time: t, type: "pass" })),
       { time, type: "pass" },
       { time: through, type: "stop" },
+      ...(carryEntry ? [{ time: end, type: "stop" as const }] : []),
     ],
   };
   const position: IStrikePosition = {
@@ -401,7 +494,8 @@ export function reachStrike<Instant extends string>(
     limb: props.limb,
     side: props.side,
     trajectory,
-    end: props.phases.end,
+    entry: startEntry,
+    end: carryEntry ? end : props.phases.end,
     command: "AutoMovieMotionHumanReach.strike",
     position: (
       keys: readonly IHumanLimbKey[],
@@ -429,6 +523,7 @@ export function reachStrike<Instant extends string>(
     ...(aim?.warnings ?? []),
     ...(winding?.warnings ?? []),
     ...(wound?.warnings ?? []),
+    ...(startBeneath?.warnings ?? []),
     ...(fitted.warnings ?? []),
   ];
   const notes: Pick<typeof fitted, "warnings"> = warnings.length === 0

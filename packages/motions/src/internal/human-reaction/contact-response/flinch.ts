@@ -113,6 +113,26 @@ export function flinch(
         };
   const neck: number =
     AutoMovieMotionHumanLimits.of(context).joints.neck?.flexion.maximum ?? 0;
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const leaned = AutoMovieMotionHumanTrunk.lean(context, {
+    phases,
+    ...window,
+    toward,
+    angle: lean.value * intensity,
+    share: "hips",
+    shift: shift.value * context.body.measure.stature * intensity,
+  });
+  const ducked = AutoMovieMotionHumanPose.add(context, {
+    phases,
+    ...window,
+    angles: { neck: [duck.value * neck * intensity, 0, 0] },
+  });
+  const over: IAutoMovieMotionHumanActionContext =
+    AutoMovieMotionHumanAuthoring.over(context, [
+      base,
+      ...(leaned.success ? [leaned.value] : []),
+      ...(ducked.success ? [ducked.value] : []),
+    ]);
   // A hand holding a prop keeps it: only a free hand rises to the face.
   const free: readonly AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === undefined,
@@ -121,7 +141,7 @@ export function flinch(
   // on the arm's own side of it.
   const off: number = context.body.measure.hand * 0.5;
   function cover(side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanReach.arm> {
-    return AutoMovieMotionHumanReach.arm(context, {
+    return AutoMovieMotionHumanReach.arm(over, {
       phases,
       side,
       start: "start",
@@ -182,22 +202,11 @@ export function flinch(
         rows: [{ target: "any", window: "anytime", blend: "reflex" }],
       }),
       phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      base,
       decisive: "stroke",
       parts: [
-        AutoMovieMotionHumanTrunk.lean(context, {
-          phases,
-          ...window,
-          toward,
-          angle: lean.value * intensity,
-          share: "hips",
-          shift: shift.value * context.body.measure.stature * intensity,
-        }),
-        AutoMovieMotionHumanPose.add(context, {
-          phases,
-          ...window,
-          angles: { neck: [duck.value * neck * intensity, 0, 0] },
-        }),
+        leaned,
+        ducked,
         prepareHumanPart({
           variations: [lean.use, shift.use, duck.use],
         }),

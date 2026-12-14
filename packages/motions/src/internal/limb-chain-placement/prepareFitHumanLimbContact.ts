@@ -186,8 +186,14 @@ function prepareContacted(
     let nearestMiss: number = Infinity;
     let nearestPoint: IAutoMovieVector3 = point;
 
-  // A current orientation changes the offset point; keep its best actual contact if mixing does not close.
+    // A current orientation changes the offset point; keep its best actual contact if mixing does not close.
     for (let i: number = 0; i < PASSES; ++i) {
+      if (i > 0 && fitted.seed === null && seed !== undefined) {
+        const cold: ICaptured = captured(fit, point, undefined);
+        if (cold.fitted.seed !== null) ({ fitted, frame } = cold);
+      }
+      const valid: boolean = fitted.seed !== null;
+      if (!valid && nearest.seed !== null) break;
       const reached: IAutoMovieQuaternion =
       frame?.rotation ?? fitter.rotation(fitted.pose);
       const aim: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -199,27 +205,40 @@ function prepareContacted(
         point,
       );
       const missSize: number = AutoMovieEngineVector3.length(miss);
-      if (missSize < nearestMiss) {
+      if (
+        (valid && nearest.seed === null) ||
+        ((valid || nearest.seed === null) && missSize < nearestMiss)
+      ) {
         nearest = fitted;
         nearestPoint = point;
         chosen = frame;
         nearestMiss = missSize;
         if (leg) nearestRotation = reached;
       }
-      if (missSize < TOLERANCE || i === PASSES - 1) break;
+      if (!valid || missSize < TOLERANCE || i === PASSES - 1) break;
       const next: IAutoMovieVector3 = mixed(aim, miss, history);
       history.unshift({ image: aim, miss });
       if (history.length > REAIM_DEPTH) history.pop();
       point = next;
       ({ fitted, frame } = captured(fit, point, seed));
     }
-    if (!leg)
+    if (!leg) {
+      if (nearest.seed === null) return nearest;
+      const kept: ICaptured = { fitted: nearest, frame: chosen };
       return refineHumanLimbSocketContact(
         anchor,
         contact,
         nearestPoint,
-        { fitted: nearest, frame: chosen },
-        (at): ICaptured => captured(fit, at, seed),
+        kept,
+        (at): ICaptured => {
+          const next: ICaptured = captured(fit, at, seed);
+          if (next.fitted.seed !== null) return next;
+          if (seed !== undefined) {
+            const cold: ICaptured = captured(fit, at, undefined);
+            if (cold.fitted.seed !== null) return cold;
+          }
+          return kept;
+        },
         ({ fitted, frame }) => {
           if (frame !== undefined)
             return { position: frame.position(), rotation: frame.rotation };
@@ -227,6 +246,7 @@ function prepareContacted(
           return { position: worldPosition, rotation: worldRotation };
         },
       ).value.fitted;
+    }
   // The kept fit's aimed point, in the goal rotation's frame, for a fit that
   // continues this one (`IAutoMovieSwivelSeed.aim`).
     fitted =

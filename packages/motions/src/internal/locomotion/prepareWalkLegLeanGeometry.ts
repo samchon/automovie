@@ -17,6 +17,7 @@ import { wrapWalkLegLeanAngle as wrap } from "./wrapWalkLegLeanAngle";
  */
 export function prepareWalkLegLeanGeometry(
   body: IAutoMovieMotionHumanBody,
+  smooth: boolean = false,
 ): (heading: number) => IGeometry {
   const a: number = body.measure.thigh;
   const b: number = body.measure.shank;
@@ -68,9 +69,14 @@ export function prepareWalkLegLeanGeometry(
         (shank - thigh + planeSquared) / (2 * planeSquared);
         const radial: number = shank / planeSquared - projection * projection;
       // Keep the general knee-circle branch at tangencies, at a lateral
-      // constraint outside the circle, and where the two knees tie.
-        if (radial > 1e-12) {
-          const side: number = Math.sign(up) * Math.sqrt(radial);
+      // constraint outside the circle, and where the two knees tie. When
+      // smoothing a swing curve, round the sqrt singularity as radial approaches
+      // zero so shank lean stays C1 through near-straight leg swings.
+        if (smooth ? radial > -0.05 : radial > 1e-12) {
+          const floored: number = smooth
+            ? 0.5 * (radial + Math.sqrt(radial * radial + 1e-3))
+            : radial;
+          const side: number = Math.sign(up) * Math.sqrt(floored);
           return (
           (Math.atan2(
             projection * fore + side * up,
