@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmPlanned,
@@ -37,9 +38,27 @@ export function kneelHands(scope: IKneelHandScope): IKneelHands {
   const half: boolean = (context.params.kind ?? "one") === "one";
   const reach: string = half ? "stepBack" : "lowering";
   const contact: string = half ? phases[2]!.name : "settled";
+  // Place the palm on the lateral upper thigh half a hand below the hip,
+  // capped by the body's own straight-arm vertical reach below the hip joint
+  // so shorter-armed proportions (e.g. f1) never place the target beyond reach.
+  const shoulderAboveHip: number =
+    body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!.y -
+    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y;
+  const armLength: number = body.measure.upperArm + body.measure.forearm;
+  const wristReachY: number = Math.sqrt(
+    Math.max(0, armLength * armLength - 0.1 * 0.1),
+  );
+  const maxThighDrop: number = Math.max(
+    0,
+    wristReachY - shoulderAboveHip - 0.02,
+  );
   const segmentShare: number | undefined = half
     ? undefined
-    : Math.min(1, body.measure.hand / (2 * body.measure.thigh));
+    : Math.min(
+        1,
+        body.measure.hand / (2 * body.measure.thigh),
+        maxThighDrop / body.measure.thigh,
+      );
   // The arm travels to knee contact. Its planned fingers must already
   // be open when the raised thigh first passes them at the end of the
   // step back (Jeannerod 1984, hand shaping during transport).

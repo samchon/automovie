@@ -34,10 +34,12 @@ export function prepareReadHumanSupports(
   function at(share: number): number {
     return clock.get(share) ?? offset + share * total;
   }
+  const hanging: boolean = segment.motion.ends?.kind === "hanging";
   const windows: readonly IWindow[] = segment.motion.contacts
     .filter(
-      ({ kind }: IAutoMovieMotionHumanPreparedContact): boolean =>
-        kind !== "grip" && kind !== "strike",
+      ({ kind, support }: IAutoMovieMotionHumanPreparedContact): boolean =>
+        kind !== "strike" &&
+        (kind !== "grip" || (hanging && support.kind === "prop")),
     )
     .map(
       ({
