@@ -78,13 +78,12 @@ export namespace IAutoMovieMotionHumanTouch {
   }
 
   /**
-   * A touch's turn of the laid effector about the region's normal, chosen by
-   * the arm planner.
+   * The arm planner turns a laid effector about the region normal, or an
+   * aimed tool about the line through its two held material points.
    */
   export interface ITurn {
     /**
-     * The admitted turns, degrees about the region's outward normal, the laid
-     * direction at 0.
+     * The admitted turns in degrees, with the original direction at zero.
      */
     axis: IAutoMovieHumanLimbGoalAxisRange;
   }
@@ -407,7 +406,9 @@ export namespace IAutoMovieMotionHumanTouch {
      * in degrees within the axis's range, preferred at its `from`. A flat face
      * resting on its region lies flat at every turn about the normal (a held
      * phone's screen on the ear), so the arm's admission alone decides it. The
-     * effector lies as `lay` lays it when absent.
+     * effector lies as `lay` lays it when absent. With `held` and two
+     * distinct `limits`, the turn instead rolls about the line from the first
+     * limit to the second, keeping the first point on the region.
      */
     turn?: IAutoMovieMotionHumanTouch.ITurn;
 

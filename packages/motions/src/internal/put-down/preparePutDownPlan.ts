@@ -398,7 +398,16 @@ export function preparePutDownPlan(
       // Each foot keeps the contact the entry has it in, on the frame it
       // bears on: a seated body's hanging foot is planted on no floor. A
       // stance's stepping foot leaves and lands on its own windows.
-      ...(stance === null
+      ...(context.entry.base.kind === "kneeling"
+        ? context.entry.supports
+            .filter((s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+              s.part === "leftLowerLeg" || s.part === "rightLowerLeg" ||
+              s.part === "leftFoot" || s.part === "rightFoot",
+            )
+            .map((s: IAutoMovieMotionHumanEntryState.ISupport): IAutoMovieMotionHumanContactWindow =>
+              ({ ...s, start: 0, end: 1 }),
+            )
+        : stance === null
         ? feet.map(
             (
               s: IAutoMovieMotionHumanEntryState.ISupport,

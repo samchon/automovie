@@ -25,6 +25,7 @@ import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchSt
 import { pickUpPostureLeaned } from "../pickUpPostureLeaned";
 import type { IStance as IPickUpPostureStance } from "./IStance";
 import type { Lowering as PickUpPostureLowering } from "./Lowering";
+import { kneeling } from "./kneeling";
 
 /*
  * The body a pick up reaches from, and the reach it reads.
@@ -43,7 +44,7 @@ import type { Lowering as PickUpPostureLowering } from "./Lowering";
  * (Burgess-Limerick et al. 2001, Hum Mov Sci 20:549). A grip a seated body does
  * not reach is taken by leaning the trunk forward from the seat, the feet and
  * the seat kept (`SEATED_LEAN`). A grip no lowering or lean reaches, or one
- * beyond the arm from a body that neither stands nor sits, is refused: the
+ * beyond the arm from a body that neither stands, sits nor kneels, is refused: the
  * person stands and steps closer first.
  */
 
@@ -57,7 +58,7 @@ import type { Lowering as PickUpPostureLowering } from "./Lowering";
  * Parameter reach: How near the shoulder must come to the grip, metres; a palm
  * laid on it when absent (`bendLowerPitch`).
  * Returns: The lowered stance.
- * When the entry neither stands nor sits, or no
+ * When the entry neither stands, sits nor kneels, or no
  * lowering or lean brings the shoulder within reach: the person stands and
  * steps closer first.
  */
@@ -70,6 +71,8 @@ export function lowered(
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   if (context.entry.base.kind === "seated")
     return pickUpPostureLeaned(context, side, grip, reach);
+  if (context.entry.base.kind === "kneeling" && entry.roll === 0)
+    return kneeling(context, side, grip, reach);
   const shoulder: ReturnType<typeof preparePickUpPostureShoulder> =
     preparePickUpPostureShoulder(context, side);
   if (context.entry.base.kind !== "standing")

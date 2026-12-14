@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
@@ -55,6 +56,7 @@ export function prepareAffordance<Instant extends string>(
   start: number,
   take: boolean,
   t: number,
+  posture?: IAutoMovieMotionHumanPosture,
 ): IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> {
   const prop: string = reader.prop.subject;
   const declared: IAutoMovieAffordance | undefined = (
@@ -162,7 +164,9 @@ export function prepareAffordance<Instant extends string>(
       declared.symmetry === "round" ? { socket: true } : {}),
     ...(props.grip === undefined ? {} : { grip: props.grip }),
     ...(props.use === undefined ? {} : { use: props.use }),
-    ...(fitted === undefined ? {} : { posture: fitted.posture }),
+    ...(fitted === undefined
+      ? posture === undefined ? {} : { posture }
+      : { posture: fitted.posture }),
     time: t,
     ...(rides.length === 0 ? {} : { rides }),
   };

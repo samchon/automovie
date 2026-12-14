@@ -589,13 +589,16 @@ export function plan(
         bend,
         reference: arm.reference,
         lay,
-        ...(screen && side === first
+        ...((screen || limits !== undefined) && side === first
           ? {
               turn: {
                 axis: {
                   from: 0,
                   to: 180,
-                  resolution: handToFaceTurnResolution(body),
+                  resolution: handToFaceTurnResolution(
+                    body,
+                    limits === undefined ? 0 : AutoMovieCoreVector3.length(limits[0]!.contact),
+                  ),
                   unit: "deg",
                   symmetric: true,
                   periodic: true,
