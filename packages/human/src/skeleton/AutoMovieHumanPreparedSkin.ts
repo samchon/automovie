@@ -5,9 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
+import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { PREPARED_SKIN_VERSION } from "../internal/skin-rig/archive/PREPARED_SKIN_VERSION";
 import { decodeHumanSkin } from "../internal/skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkin } from "../internal/skin-rig/archive/digestHumanSkin";
+import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../internal/skin-rig/archive/encodeHumanSkin";
 import { prepareHumanSkin } from "../internal/skin-rig/prepareHumanSkin";
 
@@ -19,8 +21,23 @@ export namespace AutoMovieHumanPreparedSkin {
   /** Configuration when preparing a realistic Human skin. */
   export type IPrepareOptions = IPrepareHumanSkinOptions;
 
+  /** The pre-realization root input of one realistic skin preparation. */
+  export type IPrepareSpec = IHumanSkinPreparationSpec;
+
   /** Partition stored preparations by this version before looking up an identity. */
   export const version: number = PREPARED_SKIN_VERSION;
+
+  /**
+   * Identify a preparation by the content of its pre-realization spec, before
+   * construction runs. The realized mesh, frames, mouth anatomy, landmarks
+   * and pieces derive deterministically from the spec, so the spec content —
+   * with the preparation version and every source data table — keys the
+   * published archive. The result has the form `sha256:` followed by 64
+   * lowercase hex digits.
+   */
+  export function specIdentity(spec: IPrepareSpec): string {
+    return digestHumanSkinSpec(spec);
+  }
 
   /**
    * Identify a preparation by the content of its inputs and source tables.

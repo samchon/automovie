@@ -1,0 +1,34 @@
+import type { IHumanModeACoverageEntry } from "./IHumanModeACoverageEntry";
+import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
+import type { IHumanShapeScatter } from "./IHumanShapeScatter";
+
+/**
+ * A prepared Mode-A evaluator over one fixed master topology: per-vertex
+ * section coordinates baked once, then closed-form re-evaluation per slider
+ * update.
+ */
+export interface IHumanModeAEvaluator {
+  /** Covered master vertex indices, ascending. */
+  readonly vertices: Uint32Array;
+
+  /** The covered vertex count. */
+  readonly covered: number;
+
+  /** Per-owner coverage, keyed by the master mesh's owner names. */
+  readonly coverage: ReadonlyMap<string, IHumanModeACoverageEntry>;
+
+  /** Whether one master vertex is served by the evaluator. */
+  covers(vertex: number): boolean;
+
+  /**
+   * Evaluate the covered vertices' rest positions at one slider update.
+   *
+   * @param update The owner-keyed wall-scaling parameters; its key set must
+   *   equal the served owner set.
+   * @param out Optional reused output buffer of at least `3 * covered`
+   *   entries; a fresh array is allocated when absent. On a refused update
+   *   the buffer's contents are unspecified.
+   * @returns The sparse rest-position scatter over the covered vertices.
+   */
+  evaluate(update: IHumanModeAUpdate, out?: Float64Array): IHumanShapeScatter;
+}

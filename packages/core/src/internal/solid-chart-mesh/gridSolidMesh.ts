@@ -108,16 +108,25 @@ export function gridSolidMesh(
   const metric: number = Math.sqrt(second / first);
   const samples: Map<number, IAutoMovieGridSolidMeshSample> = new Map();
   const reserved: Map<number, number> = new Map();
-  const authorities: Map<string, number> = new Map();
-  function coordinateKey(u: number, v: number): string {
-    return `${u}/${period === undefined ? v : v - period * Math.floor((v - phases[0]!) / period)}`;
+  // Source authorities key their exact chart coordinates in nested numeric
+  // maps, never strings: double keys compare exactly under the maps'
+  // SameValueZero, as the joined decimal strings did, `-0` with `0` and `NaN`
+  // with `NaN` alike.
+  const authorities: Map<number, Map<number, number>> = new Map();
+  function coordinatePhase(v: number): number {
+    return period === undefined
+      ? v
+      : v - period * Math.floor((v - phases[0]!) / period);
   }
   for (const [id, point] of chart) {
-    const key: string = coordinateKey(point[0], point[1]);
-    const known: number | undefined = authorities.get(key);
+    const u: number = point[0];
+    const v: number = coordinatePhase(point[1]);
+    let row: Map<number, number> | undefined = authorities.get(u);
+    if (row === undefined) authorities.set(u, (row = new Map()));
+    const known: number | undefined = row.get(v);
     if (known !== undefined && known !== id)
       return refuseGeometry("mesh", "face has coincident distinct source authorities");
-    authorities.set(key, id);
+    row.set(v, id);
   }
   function at(i: number, j: number): number {
     const column: number = j % phases.length;
@@ -128,9 +137,9 @@ export function gridSolidMesh(
       stations[i]!,
       phases[column]!,
     ];
-    const authority: number | undefined = authorities.get(
-      coordinateKey(point[0], point[1]),
-    );
+    const authority: number | undefined = authorities
+      .get(point[0])
+      ?.get(coordinatePhase(point[1]));
     const id: number = authority ?? base + samples.size;
     if (authority === undefined) {
       samples.set(id, { point: jets[i]![column]!.p, chart: point });
@@ -161,72 +170,82 @@ export function gridSolidMesh(
     )
       return { shear: 0, scale: metric };
     const n: number = charts.length;
-    const cu: number =
-      charts.reduce(
-        (s: number, c: Readonly<AutoMovieVector2Tuple>): number => s + c[0],
-        0,
-      ) / n;
-    const cv: number =
-      charts.reduce(
-        (s: number, c: Readonly<AutoMovieVector2Tuple>): number => s + c[1],
-        0,
-      ) / n;
-    const mean: number[] = [0, 1, 2].map(
-      (a: number): number =>
-        skins.reduce(
-          (s: number, x: readonly number[] | undefined): number => s + x![a]!,
-          0,
-        ) / n,
-    );
+    let cu: number = 0;
+    let cv: number = 0;
+    for (const c of charts) {
+      cu += c[0];
+      cv += c[1];
+    }
+    cu /= n;
+    cv /= n;
+    let m0: number = 0;
+    let m1: number = 0;
+    let m2: number = 0;
+    for (const x of skins) {
+      m0 += x![0]!;
+      m1 += x![1]!;
+      m2 += x![2]!;
+    }
+    m0 /= n;
+    m1 /= n;
+    m2 /= n;
     let suu: number = 0;
     let suv: number = 0;
     let svv: number = 0;
-    const xu: number[] = [0, 0, 0];
-    const xv: number[] = [0, 0, 0];
-    charts.forEach((c: Readonly<AutoMovieVector2Tuple>, k: number): void => {
+    let xu0: number = 0;
+    let xu1: number = 0;
+    let xu2: number = 0;
+    let xv0: number = 0;
+    let xv1: number = 0;
+    let xv2: number = 0;
+    for (let k: number = 0; k < n; ++k) {
+      const c: Readonly<AutoMovieVector2Tuple> = charts[k]!;
       const du: number = c[0] - cu;
       const dv: number = c[1] - cv;
       suu += du * du;
       suv += du * dv;
       svv += dv * dv;
-      for (let a: number = 0; a < 3; a++) {
-        const dx: number = skins[k]![a]! - mean[a]!;
-        xu[a] = xu[a]! + dx * du;
-        xv[a] = xv[a]! + dx * dv;
-      }
-    });
+      const x: readonly number[] = skins[k]!;
+      xu0 += (x[0]! - m0) * du;
+      xv0 += (x[0]! - m0) * dv;
+      xu1 += (x[1]! - m1) * du;
+      xv1 += (x[1]! - m1) * dv;
+      xu2 += (x[2]! - m2) * du;
+      xv2 += (x[2]! - m2) * dv;
+    }
     const det: number = suu * svv - suv * suv;
     if (det <= 0) return { shear: 0, scale: metric };
-    const su: number[] = [0, 1, 2].map(
-      (a: number): number => (xu[a]! * svv - xv[a]! * suv) / det,
-    );
-    const sv: number[] = [0, 1, 2].map(
-      (a: number): number => (xv[a]! * suu - xu[a]! * suv) / det,
-    );
-    const e: number = su[0]! ** 2 + su[1]! ** 2 + su[2]! ** 2;
-    const f: number = su[0]! * sv[0]! + su[1]! * sv[1]! + su[2]! * sv[2]!;
-    const g: number = sv[0]! ** 2 + sv[1]! ** 2 + sv[2]! ** 2;
+    const su0: number = (xu0 * svv - xv0 * suv) / det;
+    const su1: number = (xu1 * svv - xv1 * suv) / det;
+    const su2: number = (xu2 * svv - xv2 * suv) / det;
+    const sv0: number = (xv0 * suu - xu0 * suv) / det;
+    const sv1: number = (xv1 * suu - xu1 * suv) / det;
+    const sv2: number = (xv2 * suu - xu2 * suv) / det;
+    const e: number = su0 ** 2 + su1 ** 2 + su2 ** 2;
+    const f: number = su0 * sv0 + su1 * sv1 + su2 * sv2;
+    const g: number = sv0 ** 2 + sv1 ** 2 + sv2 ** 2;
     const shear: number = f / e;
     const scale: number = Math.sqrt(g / e - shear * shear);
     return scale > 0 ? { shear, scale } : { shear: 0, scale: metric };
   }
   const classify: IAutoMovieSolidMeshLoop.Classifier =
     AutoMovieCoreSolidMeshLoop.prepare(loops, period);
-  const du: number[] = stations.map((u: number, i: number): number =>
-    Math.min(
-      ...[stations[i - 1], stations[i + 1]]
-        .flatMap((value: number | undefined): number[] =>
-          value === undefined ? [] : [value],
-        )
-        .map((value: number): number => Math.abs(value - u)),
-    ),
-  );
-  const dv: number[] = phases.map((v: number, j: number): number =>
-    Math.abs(
-      (phases[j + 1] ??
-        (period === undefined ? phases[j - 1]! : phases[0]! + period)) - v,
-    ),
-  );
+  const du: number[] = new Array<number>(stations.length);
+  for (let i: number = 0; i < stations.length; ++i) {
+    const u: number = stations[i]!;
+    let least: number = Infinity;
+    if (i > 0) least = Math.abs(stations[i - 1]! - u);
+    if (i + 1 < stations.length)
+      least = Math.min(least, Math.abs(stations[i + 1]! - u));
+    du[i] = least;
+  }
+  const dv: number[] = new Array<number>(phases.length);
+  for (let j: number = 0; j < phases.length; ++j) {
+    const next: number =
+      phases[j + 1] ??
+      (period === undefined ? phases[j - 1]! : phases[0]! + period);
+    dv[j] = Math.abs(next - phases[j]!);
+  }
   if (
     period !== undefined &&
     dv.some((gap: number): boolean => gap > period / 2)
@@ -254,7 +273,20 @@ export function gridSolidMesh(
   );
   const full: IAutoMovieSolidMeshPlan.ITriangle[] = [];
   const cuts: IGridSolidMeshCut[] = [];
-  const boundary: Map<string, IAutoMovieSolidMeshConstraints.ISegment> =
+  // Cell edges key their endpoints and wrap turn in one exact integer while
+  // the vertex population squared stays safe (the `createMeshEdgeKey`
+  // encoding, widened by the turn's two bits); larger populations keep the
+  // delimited triple. Either key is injective, so the boundary toggles and
+  // reads out in the same first-met order.
+  const keyed: (a: number, b: number, turn: number) => number | string =
+    4 *
+      (base + stations.length * phases.length + 1) *
+      (base + stations.length * phases.length + 1) <=
+    Number.MAX_SAFE_INTEGER
+      ? (a: number, b: number, turn: number): number =>
+          (a * (base + stations.length * phases.length + 1) + b) * 4 + turn + 1
+      : (a: number, b: number, turn: number): string => `${a}/${b}/${turn}`;
+  const boundary: Map<number | string, IAutoMovieSolidMeshConstraints.ISegment> =
     new Map();
 
   // The barriers each station interval can meet, in their own order: a
@@ -351,10 +383,10 @@ export function gridSolidMesh(
         { a: c, b: d, turn: 0 },
         { a: d, b: a, turn: -wrap },
       ]) {
-        const key: string =
+        const key: number | string =
           edge.a < edge.b
-            ? `${edge.a}/${edge.b}/${edge.turn}`
-            : `${edge.b}/${edge.a}/${-edge.turn}`;
+            ? keyed(edge.a, edge.b, edge.turn)
+            : keyed(edge.b, edge.a, -edge.turn);
         if (boundary.has(key)) boundary.delete(key);
         else boundary.set(key, edge);
       }

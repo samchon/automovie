@@ -5,6 +5,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftAxis } from "../internal/conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftCreate } from "../internal/conic/conic-loft/humanConicLoftCreate";
 import { humanConicLoftEased } from "../internal/conic/conic-loft/humanConicLoftEased";
@@ -88,12 +89,16 @@ export namespace AutoMovieHumanConicLoft {
    * @param family The authored definition.
    * @param stations Stations of the emitted layers and of the derived outlines,
    *   mm, increasing.
+   * @param resolver The family's memoized section resolver; absent, a fresh
+   *   one resolves every station on its own. Pass one resolver across a
+   *   family's repeated builds so each shared station resolves once.
    */
   export function part(
     family: IAutoMovieHumanConicLoft.IFamily,
     requested: number[],
+    resolver?: IHumanConicLoftResolver,
   ): IAutoMovieViewPart {
-    return humanConicLoftPart(family, requested);
+    return humanConicLoftPart(family, requested, resolver);
   }
 
   /**
@@ -155,7 +160,8 @@ export namespace AutoMovieHumanConicLoft {
   export function create(
     family: IAutoMovieHumanConicLoft.IFamily,
     stations: number[],
+    resolver?: IHumanConicLoftResolver,
   ): IAutoMovieViewLoft.IResult {
-    return humanConicLoftCreate(family, stations);
+    return humanConicLoftCreate(family, stations, resolver);
   }
 }

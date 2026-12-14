@@ -44,8 +44,9 @@ export function solidMeshIncidence(
       const a: number = mesh.indices[index + corner]!;
       const b: number = mesh.indices[index + ((corner + 1) % 3)]!;
       const pair: string = `${Math.min(a, b)}/${Math.max(a, b)}`;
-      pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
-      occupied.add(pair);
+      const held: number = (pairs.get(pair) ?? 0) + 1;
+      pairs.set(pair, held);
+      if (held === 1) occupied.add(pair);
       const key: string = `${a}/${b}`;
       directed.set(key, (directed.get(key) ?? 0) + 1);
     }

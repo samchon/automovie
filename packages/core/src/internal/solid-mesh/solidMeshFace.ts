@@ -46,7 +46,6 @@ export function solidMeshFace(
   const { occupied, directed }: IAutoMovieSolidMesh.ILedger = solidMeshIncidence(
     mesh,
   );
-  const fresh: Set<string> = new Set();
 
   const planned: IAutoMovieSolidMeshPlan.IResult =
     solidMeshPlanTriangulate(
@@ -76,7 +75,17 @@ export function solidMeshFace(
     ...prepared.full,
     ...plan.triangles,
   ];
-  const projected: Map<string, number> = new Map();
+  // Cover edges key their ordered endpoints in one exact integer while the
+  // vertex population squared stays safe (the `createMeshEdgeKey` encoding);
+  // larger populations keep the delimited pair. Either key is injective.
+  const population: number = prepared.base + prepared.samples.size + 1;
+  const pairKey: (a: number, b: number) => number | string =
+    population * population <= Number.MAX_SAFE_INTEGER
+      ? (a: number, b: number): number =>
+          (a < b ? a : b) * population + (a < b ? b : a)
+      : (a: number, b: number): string =>
+          `${Math.min(a, b)}/${Math.max(a, b)}`;
+  const projected: Map<number | string, number> = new Map();
   const period: number | undefined = input.surface.period;
   for (const triangle of triangles) {
     if (period !== undefined) {
@@ -95,7 +104,7 @@ export function solidMeshFace(
       const next: number = (k + 1) % 3;
       const a: number = triangle.vertices[k]!;
       const b: number = triangle.vertices[next]!;
-      const pair: string = `${Math.min(a, b)}/${Math.max(a, b)}`;
+      const pair: number | string = pairKey(a, b);
       const turn: number =
         (triangle.lifts[next]! - triangle.lifts[k]!) * (a < b ? 1 : -1);
       const known: number | undefined = projected.get(pair);
@@ -169,18 +178,28 @@ export function solidMeshFace(
   );
   const positive: boolean =
     input.surface.orientation * (input.inverted === true ? -1 : 1) > 0;
+  // The face's own edges key their ordered endpoints in one exact integer
+  // while the vertex population squared stays safe (the `createMeshEdgeKey`
+  // encoding); larger populations keep the delimited pair. Either key is
+  // injective, and the ledger's own delimited probe is unchanged.
+  const bound: number = mesh.positions.length / 3 + added.length;
+  const edgeKey: (a: number, b: number) => number | string =
+    bound * bound <= Number.MAX_SAFE_INTEGER
+      ? (a: number, b: number): number => a * bound + b
+      : (a: number, b: number): string => `${a}/${b}`;
+  const own: Set<number | string> = new Set();
   for (const triangle of indices)
     for (let corner: number = 0; corner < 3; corner++) {
       const a: number = triangle[corner]!;
       const b: number = triangle[(corner + 1) % 3]!;
       const key: string = positive ? `${a}/${b}` : `${b}/${a}`;
-      if ((directed.get(key) ?? 0) !== 0 || fresh.has(key))
+      if ((directed.get(key) ?? 0) !== 0 || own.has(edgeKey(a, b)))
         return refuseGeometry(
           "mesh",
           "published global edge already has this directed incidence",
           { path, value: { a, b } },
         );
-      fresh.add(key);
+      own.add(edgeKey(a, b));
     }
   for (const id of added)
     if (!prepared.samples.has(id))

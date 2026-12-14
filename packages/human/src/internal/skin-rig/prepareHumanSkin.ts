@@ -66,6 +66,7 @@ import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanVisemeJoints } from "./humanVisemeJoints";
+import { compactHumanSkin } from "./compactHumanSkin";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
@@ -868,7 +869,14 @@ export function prepareHumanSkin(
     },
     tongueMotions: tongue.motions,
     discardedWeightStats,
+    mouth,
+    constructionDiagnostics: options.diagnostics ?? [],
+    pieceDiagnostics: options.pieceDiagnostics ?? {},
   }, tongueRest);
+  // Quantize once, after the tongue's baked targets exist, so preparation
+  // output and the archived representation are identical bit for bit. Decoded
+  // skins already carry these representations; restore never re-quantizes.
+  compactHumanSkin(prepared);
   lap("model");
   return prepared;
 }

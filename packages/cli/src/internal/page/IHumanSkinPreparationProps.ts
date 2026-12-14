@@ -1,0 +1,26 @@
+/** What the runner needs beyond the request itself. */
+export interface IHumanSkinPreparationProps {
+  /** The production root, resolving the entry's dependencies. */
+  root: string;
+
+  /** The preparation entry module's absolute path. */
+  entry: string;
+
+  /** The preparation input. */
+  spec: unknown;
+
+  /** The staging file the archive is written to. */
+  output: string;
+
+  /** The production's esbuild, bundling the entry for the child. */
+  esbuild: typeof import("esbuild");
+
+  /** The most wall-clock time the child may take. */
+  timeoutMs: number;
+
+  /**
+   * Each stderr chunk of the child, forwarded live. Defaults to the CLI
+   * host's own stderr, where capture callers already watch.
+   */
+  stderr?: (chunk: string) => void;
+}

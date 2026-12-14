@@ -21,7 +21,10 @@ export function prepareSkinStrain(
   const count: number = rest.length / 3;
   const stride: number = skin.influences ?? 4;
   const radius: Float64Array = new Float64Array(count);
-  const squares: number[] = strain.radii.map((r: number): number => r * r);
+  const squares: number[] = Array.from(
+    strain.radii,
+    (r: number): number => r * r,
+  );
   for (let i: number = 0; i < count; ++i) {
     let joint: number = -1;
     let mixed: boolean = false;

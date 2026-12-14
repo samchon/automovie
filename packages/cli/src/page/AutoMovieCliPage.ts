@@ -29,6 +29,15 @@ export namespace AutoMovieCliPage {
      * callbacks must return normally.
      */
     begin?: (stage: "vite-serve") => (() => void) | undefined;
+
+    /**
+     * Retain served prepared-skin archives in memory until close.
+     *
+     * Every GET of one archive after the first reads no disk, so pages sharing
+     * this server reuse one another's preparations. The bytes are host-owned,
+     * bounded and released by `close`; they never survive the server.
+     */
+    reuseSkinArchives?: boolean;
   }
 
   /** Handle returned by the served subject draw page. */

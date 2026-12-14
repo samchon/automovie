@@ -233,7 +233,7 @@ describe("prepareImplicitContact", () => {
     const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
       regions: apart.regions.map((region: IAutoMovieImplicitRegion): IAutoMovieImplicitRegion => ({
         ...region,
-        get alphas(): number[] {
+        get alphas(): number[] | Float64Array {
           ++reads;
           return region.alphas;
         },

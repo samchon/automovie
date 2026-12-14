@@ -39,7 +39,7 @@ Inspect `human.viseme` on the front stills for tongue containment, distance from
 
 ## Reusing a prepared skin
 
-Posed subjects share a prepared skin when the realized mesh, named segment frames, options and source data match. The CLI stores each archive in `node_modules/.cache/automovie/human-skin/v<version>/<sha256-hex>` under the package root. The limit is one GiB per archive. Read only local archives you trust. The SHA-256 trailer detects accidental damage.
+Posed subjects share a prepared skin when the specimen parameters, construction settings and capture chords match. The archive identity digests that preparation specification before any mesh realization, so a hit skips construction and assembly as well as skin preparation. The CLI stores each archive in `node_modules/.cache/automovie/human-skin/v<version>/<sha256-hex>` under the package root. The limit is one GiB per archive. Read only local archives you trust. The SHA-256 trailer detects accidental damage.
 
 The bare `f1` subject displays the static construction. To measure reuse, run the same posed capture twice from `packages/human`.
 
@@ -47,13 +47,13 @@ The bare `f1` subject displays the static construction. To measure reuse, run th
 pnpm capture --subject f1@contact-matrix --at 0 --timeout-ms 1200000
 ```
 
-Read the `human.skin.cache` line on standard error or in the inspector's browser console. A `stored` run prepares once. A `hit` reports zero `prepareCalls` and `prepareMs`. Both report `hashMs`, archive `bytes` and `totalMs` from hashing through loading or saving. Realizing the mesh precedes this measurement. A refused archive triggers fresh preparation.
+Read the `human.skin.cache` line on standard error or in the inspector's browser console. A `stored` run prepares once in the page and reports `realizeCalls` 1; `stored after <cause>` records why the host could not prepare first. A `hit` reports zero `realizeCalls`, `prepareCalls` and `prepareMs` because neither realization nor preparation ran in the page; `prepared: host` reports the same zeros after the host's preparation child built and published the archive outside Chromium. Both report `hashMs`, archive `bytes` and `totalMs` from hashing through loading or saving. A refused archive triggers fresh preparation.
 
 If the final line is missing, check the last `human.skin.stage` entry. Each cache phase reports elapsed milliseconds at its start. During preparation each completed stage reports its own duration in milliseconds.
 
 Compare runs with the same `identity`. In the contact capture, also inspect `human.self-contact.cost` for the instance's `bindPreparations`, `anatomyGenerations` and `poseUpdates`.
 
-To inspect an archive with a safetensors reader, verify the last 32 bytes against the SHA-256 digest of the preceding bytes and pass only those preceding bytes to the reader. The header metadata gives the version, identity and serialized skin description. Each tensor name in the description points to one typed array.
+To inspect an archive with a safetensors reader, verify the last 32 bytes against the SHA-256 digest of the preceding bytes and pass only those preceding bytes to the reader. The header metadata gives the version, identity and serialized skin description. Each tensor name in the description points to one typed array. Preparation quantizes once: skin weights and morph deltas become float32 arrays, bone indices uint16, contact vertex regions int8, and the base attribute values round to single precision in place while keeping their plain-array contract. Tensor payloads begin at aligned offsets, and decoding views them inside the owned buffer copy instead of copying them again.
 
 When a change alters preparation output or its encoding, bump `PREPARED_SKIN_VERSION` and record the new synthetic archive digest in `encodeHumanSkin.test.ts`.
 

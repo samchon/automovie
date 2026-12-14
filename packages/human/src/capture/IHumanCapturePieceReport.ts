@@ -7,5 +7,5 @@ export interface IHumanCapturePieceReport {
   triangles: number;
 
   /** Construction diagnostics, including failures within a grouped arch. */
-  diagnostics: string[];
+  diagnostics: readonly string[];
 }

@@ -13,12 +13,17 @@ import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
+import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
 
 /**
  * Read a trusted local preparation, verifying its integrity and identity
- * before allocating the mesh arrays. Each referenced tensor must consume
- * the next span of data exactly once, including for an unaligned input view.
+ * before allocating the mesh arrays. Each referenced tensor must consume the
+ * next eight-byte-aligned span of data exactly once. The payload is copied
+ * once into storage the decoded skin owns — the input view may be unaligned
+ * or reused by the caller — and every tensor then views that copy in place,
+ * so no per-element boxing or conversion runs. Only physical vertices box,
+ * restoring -1 to null.
  */
 export function decodeHumanSkin(
   bytes: Uint8Array,
@@ -44,7 +49,12 @@ export function decodeHumanSkin(
   if (metadata.identity !== identity || !AutoMovieCoreSha256DigestPattern.test(identity))
     throw new Error("Incompatible prepared skin identity");
 
-  let offset: number = start;
+  // One bulk copy into owned, zero-based storage. Every tensor is padded to
+  // eight bytes in the file, so its offset in the copy stays a multiple of
+  // its element size and the view constructor accepts it aligned.
+  const store: ArrayBuffer = new ArrayBuffer(end - start);
+  new Uint8Array(store).set(bytes.subarray(start, end));
+  let used: number = 0;
   let count: number = 0;
   const stored: IHumanStoredSkin = JSON.parse(metadata.skin!, (key: string, value: unknown): unknown => {
     if (value === null || typeof value !== "object") return value;
@@ -57,35 +67,49 @@ export function decodeHumanSkin(
     if (record.tensor !== name || tensor === undefined ||
         dtype === null || tensor.dtype !== dtype)
       throw new Error("Invalid prepared skin tensor reference");
+    const element: number = skinTensorElementSize(dtype);
     const length: number = tensor.shape[0];
-    const integer: boolean = tensor.dtype === "I32";
-    const next: number = offset + length * (integer ? 4 : 8);
+    const begin: number = used + ((8 - (used % 8)) % 8);
+    const next: number = begin + length * element;
     if (tensor.shape.length !== 1 || !Number.isSafeInteger(length) || length < 0 ||
         tensor.data_offsets.length !== 2 ||
-        tensor.data_offsets[0] !== offset - start ||
-        tensor.data_offsets[1] !== next - start || next > end)
+        tensor.data_offsets[0] !== begin ||
+        tensor.data_offsets[1] !== next || next > store.byteLength)
       throw new Error("Invalid prepared skin tensor bounds");
-    if (integer) {
+    used = next;
+    if (dtype === "I32") {
+      const source: Int32Array = new Int32Array(store, begin, length);
       const indices: (number | null)[] = new Array(length);
-      for (let i: number = 0; i < length; ++i, offset += 4) {
-        const index: number = view.getInt32(offset, true);
-        indices[i] = key === "vertices" && index === -1 ? null : index;
-      }
+      for (let i: number = 0; i < length; ++i)
+        indices[i] = key === "vertices" && source[i] === -1 ? null : source[i]!;
       return indices;
     }
-    const field: Float64Array | number[] =
-      key === "coordinates" ? new Float64Array(length) : new Array<number>(length);
-    for (let i: number = 0; i < length; ++i, offset += 8)
-      field[i] = view.getFloat64(offset, true);
-    return field;
+    switch (dtype) {
+      case "F64":
+        return new Float64Array(store, begin, length);
+      case "F32":
+        return new Float32Array(store, begin, length);
+      case "U32":
+        return new Uint32Array(store, begin, length);
+      case "U16":
+        return new Uint16Array(store, begin, length);
+      case "I8":
+        return new Int8Array(store, begin, length);
+    }
   });
-  if (offset !== end || count !== Object.keys(header).length - 1)
+  if (used !== store.byteLength || count !== Object.keys(header).length - 1)
     throw new Error("Unconsumed prepared skin data");
+  // The workspace mesh contracts fix the base attribute arrays as `number[]`,
+  // so the dense mesh-level arrays box their single-precision values into
+  // exactly representable doubles. The deformable arrays — morph deltas,
+  // skin weights and indices, contact regions and fields — keep their typed
+  // views into the owned copy without any per-element work.
   const meshes: IAutoMovieMesh[] = [
     stored.bodyMesh,
     ...stored.eyeMeshes.map((eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh => eye.mesh),
     ...stored.mouthMeshes.map((part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh => part.mesh),
   ];
+  for (const mesh of meshes) boxMeshAttributes(mesh);
   if (meshes.length !== stored.model.parts.length)
     throw new Error("Prepared skin part count differs from mesh count");
   return restoreHumanSkin({
@@ -102,4 +126,22 @@ export function decodeHumanSkin(
       ),
     },
   });
+}
+
+/** Box one mesh's dense base attributes out of their decoded typed views. */
+function boxMeshAttributes(mesh: IAutoMovieMesh): void {
+  mesh.positions = box(mesh.positions);
+  if (mesh.normals !== null) mesh.normals = box(mesh.normals);
+  if (mesh.uvs !== null) mesh.uvs = box(mesh.uvs);
+  if (mesh.colors !== undefined) mesh.colors = box(mesh.colors);
+  if (mesh.reliefWeights !== undefined)
+    mesh.reliefWeights = box(mesh.reliefWeights);
+  if (mesh.indices !== null) mesh.indices = box(mesh.indices);
+}
+
+/** A dense copy of a decoded view as exact double values. */
+function box(field: number[]): number[] {
+  const out: number[] = new Array<number>(field.length);
+  for (let i: number = 0; i < field.length; ++i) out[i] = field[i]!;
+  return out;
 }

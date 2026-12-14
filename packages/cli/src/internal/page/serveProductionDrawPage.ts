@@ -2,8 +2,10 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
 import type { IFrameTransport } from "./IFrameTransport";
+import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
 import { createFrameTransport } from "./createFrameTransport";
 import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
+import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
@@ -42,10 +44,16 @@ export async function serveProductionDrawPage(
     const served: (() => void) | undefined = props.begin?.("vite-serve");
     const port: number = await findAvailableLoopbackPort();
     const transport: IFrameTransport = createFrameTransport(port);
+    // Host-owned prepared-skin reuse: created with the server, released by
+    // the returned handle's close, never shared beyond this invocation.
+    const skinArchives: IHumanSkinMemoryStore | undefined =
+      props.reuseSkinArchives === true ? createHumanSkinMemoryStore() : undefined;
     const server: IViteDevServer = await vite.createServer({
       ...planProductionPageViteConfig(page),
       plugins: [
-        createHumanSkinCachePlugin(props.root, port),
+        createHumanSkinCachePlugin(props.root, port, {
+          ...(skinArchives === undefined ? {} : { skinArchives }),
+        }),
         createMotionTrackPlugin(props.root, port),
         {
           name: "automovie-frame-transport",
@@ -85,6 +93,7 @@ export async function serveProductionDrawPage(
       frameTransport: transport.handle,
       close: async (): Promise<void> => {
         transport.clear();
+        skinArchives?.clear();
         await server.close();
         page.remove();
       },

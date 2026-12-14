@@ -656,6 +656,9 @@ export function realizeConstruction(
     // The fills a split or a merge declares, and the construction's own fills about its datum points (`IAutoMovieConstruction.fills`), once
     // every face is drawn and closed, so each region reads the whole skin round it. A region about a surface (a merge's blend) starts from
     // every vertex that surface owns; a datum's disc is centred on the skin vertex nearest it.
+    // Vertices bucketed by owner in one pass, ascending within each bucket, so
+    // every surface region reads its own list instead of rescanning the skin.
+    let owned: number[][] | undefined;
     const regions: IRealizeConstructionRegion[] = (state.fairs ?? [])
       .map(
         (
@@ -669,10 +672,18 @@ export function realizeConstruction(
             body.mesh,
             fair.surface,
           );
-          const vertices: number[] = [];
-          for (let v: number = 0; 3 * v < body.mesh.positions.length; ++v)
-            if (body.mesh.coordinates[3 * v] === owner) vertices.push(v);
-          return { vertices, radius: fair.radius };
+          if (owned === undefined) {
+            owned = [];
+            for (
+              let v: number = 0;
+              3 * v < body.mesh.positions.length;
+              ++v
+            ) {
+              const at: number = body.mesh.coordinates[3 * v]!;
+              (owned[at] ??= []).push(v);
+            }
+          }
+          return { vertices: owned[owner] ?? [], radius: fair.radius };
         },
       )
       .filter(

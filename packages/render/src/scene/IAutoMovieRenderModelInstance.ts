@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderShapeUpdate } from "./IAutoMovieRenderShapeUpdate";
 
 /**
  * One independent runtime instance instantiated from an immutable
@@ -38,6 +39,24 @@ export interface IAutoMovieRenderModelInstance {
       vertices: number,
     ) => void,
   ): AutoMovieHumanoidBone[];
+
+  /**
+   * Rewrite this instance's rest shape in place without rebuilding geometry,
+   * rebinding materials or recreating GPU morph textures (#5154).
+   *
+   * The first update detaches each rewritten piece from the geometry shared
+   * with the prepared template and sibling instances, copying its position
+   * and normal buffers; later updates rewrite those owned buffers. Bone rest
+   * updates persist new rest translations, refresh every bound skeleton's
+   * inverse binds and rebind the pose writer, while the live pose and morph
+   * influences carry over. Bounds, culling and vertex queries recompute on
+   * next read, as they do after `applyPose`; update the world matrices before
+   * reading them, as after `applyPose`.
+   *
+   * @param shape The new rest positions and optional normals by part, and
+   *   optional bone rest frames. An empty update does nothing.
+   */
+  applyShape(shape: IAutoMovieRenderShapeUpdate): void;
 
   /**
    * Retire only this instance's owned GPU resources (skeletons, bone textures

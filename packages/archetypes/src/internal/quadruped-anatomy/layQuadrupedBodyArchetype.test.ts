@@ -101,11 +101,17 @@ describe("layQuadrupedBodyArchetype", (): void => {
     assert.equal(skin.boneIndices.length, 4 * vertices);
     assert.equal(skin.weights.length, 4 * vertices);
     for (let v = 0; v < vertices; v++) {
-      const weights: number[] = skin.weights.slice(4 * v, 4 * v + 4);
-      for (const weight of weights) assert.ok(weight >= 0 && weight <= 1, `vertex ${v} weight ${weight}`);
-      assert.ok(Math.abs(weights.reduce((a: number, b: number): number => a + b, 0) - 1) < 1e-12, `vertex ${v} sums to one`);
-      for (const index of skin.boneIndices.slice(4 * v, 4 * v + 4))
+      let sum: number = 0;
+      for (let k = 0; k < 4; ++k) {
+        const weight: number = skin.weights[4 * v + k]!;
+        assert.ok(weight >= 0 && weight <= 1, `vertex ${v} weight ${weight}`);
+        sum += weight;
+      }
+      assert.ok(Math.abs(sum - 1) < 1e-12, `vertex ${v} sums to one`);
+      for (let k = 0; k < 4; ++k) {
+        const index: number = skin.boneIndices[4 * v + k]!;
         assert.ok(Number.isInteger(index) && index >= 0 && index < skin.joints.length, `vertex ${v} joint ${index}`);
+      }
     }
     assert.equal(new Set(skin.joints).size, skin.joints.length);
     assert.equal(skin.binds.length, skin.joints.length);

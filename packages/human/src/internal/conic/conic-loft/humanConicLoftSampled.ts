@@ -47,18 +47,40 @@ export function humanConicLoftSampled(
   return { ...made, samples: phases.length, phases };
 }
 
-/** Phases round a ring that `spaced` reads its length and turn on. */
-const SPACING_SAMPLES: number = 1024;
+/** Coarsest ring sampling resolution `spaced` starts its refinement at. */
+const SPACING_SAMPLES_MIN: number = 64;
+
+/**
+ * Finest ring sampling resolution `spaced` refines to — the resolution the
+ * rule used to fix — now the ceiling its convergence check falls back on.
+ */
+const SPACING_SAMPLES_MAX: number = 1024;
+
+/**
+ * Relative stability of the density integral between two refinement levels
+ * at which `spaced` stops doubling. The count quantization — one eighth of
+ * the total — is two orders coarser, so a stable integral fixes the count
+ * and the phase placement up to the rounding boundary.
+ */
+const SPACING_CONVERGENCE: number = 1e-3;
 
 /**
  * A part's ring phases spaced by its rings' length and turn (`IFamily.turn`).
  *
- * Every station's ring of the lofted chain is read at `SPACING_SAMPLES`
- * phases. Over each step between two of them the density is the largest any
- * ring asks for: its chord over `pitch`, its turn there over `turn`, or the
- * step over `finest`, the finest relief net's column. The phases stand at
- * equal shares of that density's integral from phase 0, a multiple of 8 of
- * them and at least 48, as the uniform rule's count is.
+ * Every station's ring of the lofted chain is read at a doubling number of
+ * phases from `SPACING_SAMPLES_MIN` to `SPACING_SAMPLES_MAX`. Over each step
+ * between two of them the density is the largest any ring asks for: its
+ * chord over `pitch`, its turn there over `turn`, or the step over
+ * `finest`, the finest relief net's column. Chord and turn density per step
+ * halve as the step halves while the steps double, so the density integral
+ * converges as the resolution refines; once two levels agree within
+ * `SPACING_CONVERGENCE` the finest so far serves. The phases stand at equal
+ * shares of that density's integral from phase 0, a multiple of 8 of them
+ * and at least 48, as the uniform rule's count is.
+ *
+ * Ring points, edge tangents and turns live in flat reusable scratch
+ * buffers; one edge's unit tangent is computed once per resolution, where
+ * the fixed-resolution rule computed every edge twice.
  *
  * @param chain The part lofted on uniform phases.
  * @param stations The stations its fields own, mm.
@@ -73,68 +95,104 @@ function spaced(
   turn: number,
   finest: number,
 ): number[] {
-  const step: number = (2 * Math.PI) / SPACING_SAMPLES;
-  const density: number[] = new Array<number>(SPACING_SAMPLES).fill(
-    step / finest,
+  const points: Float64Array = new Float64Array(3 * SPACING_SAMPLES_MAX);
+  const edges: Float64Array = new Float64Array(3 * SPACING_SAMPLES_MAX);
+  const turns: Float64Array = new Float64Array(SPACING_SAMPLES_MAX);
+  const samplers: ((t: number) => number[])[] = stations.map(
+    (s: number): ((t: number) => number[]) =>
+      humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s)),
   );
-  function unit(a: readonly number[], b: readonly number[]): number[] {
-    const d: number[] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
-    const l: number = Math.hypot(d[0]!, d[1]!, d[2]!);
-    return d.map((x: number): number => x / l);
-  }
-  for (const s of stations) {
-    const at: (t: number) => number[] = humanCalibratedSection(
-      AutoMovieCoreLoftPoint.sampler(chain, s),
-    );
-    const ring: number[][] = Array.from(
-      { length: SPACING_SAMPLES },
-      (_: unknown, j: number): number[] => at(j * step),
-    );
-    if (
-      ring.some((p: number[]): boolean =>
-        p.some((x: number): boolean => Math.abs(x) === Infinity),
-      )
-    )
-      continue;
-    // Over the step from sample j to j + 1: its chord, and the larger of the turns at its two ends.
-    const turns: number[] = ring.map((b: number[], j: number): number => {
-      const [u, w]: number[][] = [
-        unit(ring[(j + SPACING_SAMPLES - 1) % SPACING_SAMPLES]!, b),
-        unit(b, ring[(j + 1) % SPACING_SAMPLES]!),
-      ];
-      return Math.acos(
-        Math.max(
-          -1,
-          Math.min(1, u[0]! * w[0]! + u[1]! * w[1]! + u[2]! * w[2]!),
-        ),
-      );
-    });
-    for (let j: number = 0; j < SPACING_SAMPLES; ++j) {
-      const [b, c]: number[][] = [ring[j]!, ring[(j + 1) % SPACING_SAMPLES]!];
-      const chord: number = Math.hypot(
-        c[0]! - b[0]!,
-        c[1]! - b[1]!,
-        c[2]! - b[2]!,
-      );
-      density[j] = Math.max(
-        density[j]!,
-        chord / pitch,
-        Math.max(turns[j]!, turns[(j + 1) % SPACING_SAMPLES]!) / turn,
-      );
+  let density: number[] = [];
+  let step: number = 0;
+  let total: number = 0;
+  let resolved: number = SPACING_SAMPLES_MIN;
+  for (
+    let samples: number = SPACING_SAMPLES_MIN;
+    samples <= SPACING_SAMPLES_MAX;
+    samples *= 2
+  ) {
+    step = (2 * Math.PI) / samples;
+    resolved = samples;
+    const next: number[] = new Array<number>(samples).fill(step / finest);
+    for (const at of samplers) {
+      let infinite: boolean = false;
+      for (let j: number = 0; j < samples; ++j) {
+        const p: number[] = at(j * step);
+        const x: number = p[0]!;
+        const y: number = p[1]!;
+        const z: number = p[2]!;
+        if (
+          Math.abs(x) === Infinity ||
+          Math.abs(y) === Infinity ||
+          Math.abs(z) === Infinity
+        )
+          infinite = true;
+        points[3 * j] = x;
+        points[3 * j + 1] = y;
+        points[3 * j + 2] = z;
+      }
+      if (infinite) continue;
+      // One unit tangent per edge, reused by the turns at its two ends.
+      for (let j: number = 0; j < samples; ++j) {
+        const a: number = 3 * j;
+        const b: number = 3 * ((j + 1) % samples);
+        const dx: number = points[b]! - points[a]!;
+        const dy: number = points[b + 1]! - points[a + 1]!;
+        const dz: number = points[b + 2]! - points[a + 2]!;
+        const l: number = Math.hypot(dx, dy, dz);
+        edges[a] = dx / l;
+        edges[a + 1] = dy / l;
+        edges[a + 2] = dz / l;
+      }
+      for (let j: number = 0; j < samples; ++j) {
+        const a: number = 3 * ((j + samples - 1) % samples);
+        const b: number = 3 * j;
+        turns[j] = Math.acos(
+          Math.max(
+            -1,
+            Math.min(
+              1,
+              edges[a]! * edges[b]! +
+                edges[a + 1]! * edges[b + 1]! +
+                edges[a + 2]! * edges[b + 2]!,
+            ),
+          ),
+        );
+      }
+      for (let j: number = 0; j < samples; ++j) {
+        const a: number = 3 * j;
+        const b: number = 3 * ((j + 1) % samples);
+        // Over the step from sample j to j + 1: its chord, and the larger of the turns at its two ends.
+        const chord: number = Math.hypot(
+          points[b]! - points[a]!,
+          points[b + 1]! - points[a + 1]!,
+          points[b + 2]! - points[a + 2]!,
+        );
+        next[j] = Math.max(
+          next[j]!,
+          chord / pitch,
+          Math.max(turns[j]!, turns[(j + 1) % samples]!) / turn,
+        );
+      }
     }
+    const refined: number = next.reduce(
+      (sum: number, x: number): number => sum + x,
+      0,
+    );
+    density = next;
+    if (
+      samples > SPACING_SAMPLES_MIN &&
+      Math.abs(refined - total) <= SPACING_CONVERGENCE * refined
+    ) {
+      total = refined;
+      break;
+    }
+    total = refined;
   }
-  const total: number = density.reduce(
-    (sum: number, x: number): number => sum + x,
-    0,
-  );
   const count: number = Math.max(48, 8 * Math.ceil(total / 8));
   const phases: number[] = [];
   let below: number = 0;
-  for (
-    let j: number = 0, k: number = 0;
-    j < SPACING_SAMPLES && k < count;
-    ++j
-  ) {
+  for (let j: number = 0, k: number = 0; j < resolved && k < count; ++j) {
     // The phases whose share of the integral falls in this step, read linearly within it.
     while (k < count && (total * k) / count <= below + density[j]! + 1e-12) {
       phases.push((j + ((total * k) / count - below) / density[j]!) * step);

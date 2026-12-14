@@ -8,9 +8,13 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import type { IBatchMap as IBatchMapInternal } from "../internal/implicit-surface/IBatchMap";
+import type { IImplicitRegionIndex } from "../internal/implicit-surface/IImplicitRegionIndex";
+import type { IImplicitRegionIndexInput } from "../internal/implicit-surface/IImplicitRegionIndexInput";
 import { bakeImplicitInBetweens } from "../internal/implicit-surface/bakeImplicitInBetweens";
 import { fitImplicitRegion } from "../internal/implicit-surface/fitImplicitRegion";
 import { prepareImplicitContact } from "../internal/implicit-surface/prepareImplicitContact";
+import { prepareImplicitRegionIndex } from "../internal/implicit-surface/prepareImplicitRegionIndex";
 import { prepareMeshContact as prepareMeshContactOwner } from "../internal/implicit-surface/prepareMeshContact";
 
 /**
@@ -123,9 +127,44 @@ export namespace AutoMovieCoreImplicitSkinning {
     rest: readonly IAutoMovieResolvedBone[],
     helpers?: readonly IAutoMovieHelperBone[],
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+    options?: {
+      /** Shared mesh index reused across preparations over one mesh. */
+      index?: IRegionIndex;
+      /**
+       * Skip scattering morph targets into per-region pieces; valid only when
+       * every driven morph weight is exactly zero through the evaluated
+       * poses, so the morph contribution vanishes either way.
+       */
+      skipTargets?: boolean;
+    },
   ): IMeshContact {
-    return prepareMeshContactOwner(mesh, rest, helpers, jointAxes);
+    return prepareMeshContactOwner(mesh, rest, helpers, jointAxes, options);
   }
+
+  /**
+   * Prepare the pair-independent region queries of one mesh once, to share
+   * across several `prepareMeshContact` preparations over it.
+   *
+   * Rest fields, watertight surfaces, region triangles, the vertex weld and
+   * seam geodesics are pure functions of the mesh, filled lazily on first
+   * demand, so sharing the index computes each once with bit-identical
+   * results instead of rescanning the triangle buffer per preparation.
+   */
+  export function prepareRegionIndex(input: IRegionIndexInput): IRegionIndex {
+    return prepareImplicitRegionIndex(input);
+  }
+
+  /** Shared pair-independent region queries of one mesh. */
+  export type IRegionIndex = IImplicitRegionIndex;
+
+  /** Model-space input the shared region index indexes. */
+  export type IRegionIndexInput = IImplicitRegionIndexInput;
+
+  /**
+   * Optional injected parallel map over independent work items, placing each
+   * result at its input index so one worker and N workers reduce identically.
+   */
+  export type IBatchMap = IBatchMapInternal;
 
   /** Bind a mutable projection workspace to one instance's joint axes. */
   export interface IMeshContact {
@@ -218,6 +257,8 @@ export namespace AutoMovieCoreImplicitSkinning {
     tolerance: number;
     limit: number;
     sample: (angle: number) => { vertices: Int32Array; shifts: Float64Array };
+    /** Optional parallel map over each interval's two quarter samples. */
+    batchMap?: IBatchMap;
   }): { angle: number; vertices: Int32Array; shifts: Float64Array }[] {
     return bakeImplicitInBetweens(input);
   }

@@ -133,7 +133,10 @@ test("binds each independent part only when first read", (): void => {
     const first: number = reads;
     assert.ok(first > 0);
     for (let i: number = 0; i < positions.length; ++i)
-      assert.ok(Math.abs(rest[i]! - positions[i]!) < 1e-12);
+      // Preparation quantizes base attributes to single precision for the
+      // compact archive: a metre-scale coordinate moves by at most half a
+      // binary32 ulp, about 1.2e-7 m, far below any micrometre clearance.
+      assert.ok(Math.abs(rest[i]! - positions[i]!) < 2e-7);
     assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
     assert.equal(instance.partPositions(teeth.name), rest);
     assert.ok(Math.abs(rest[1]! - positions[1]!) > 1e-12);
@@ -150,7 +153,7 @@ test("contact follows the expressed surface through speech and restore", (): voi
   const right: number = fields.carriers.indexOf("rightUpperLeg");
   const contact: IAutoMovieMeshContact = { ...fields, pairs: [[left, right]] };
   function shape(name: string, region: number, distance: number): IAutoMovieMeshMorphTarget {
-    const indices: number[] = contact.vertexRegions.flatMap(
+    const indices: number[] = Array.from(contact.vertexRegions).flatMap(
       (r: number, i: number): number[] => r === region ? [i] : [],
     );
     assert.ok(indices.length > 0);

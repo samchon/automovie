@@ -600,7 +600,7 @@ export function prepareHumanJawTargets(
   }
   for (const source of input.face ?? []) {
     // The HM08 carrier always returns a sparse list.
-    const indices: readonly number[] = source.indices!;
+    const indices: readonly number[] | Uint32Array = source.indices!;
     const field: IHumanOralTransfer | null = transfer && indices.some(
       (v: number, row: number): boolean => support[v] === 1 && !lining[v] &&
         (source.positions[3 * row] !== 0 || source.positions[3 * row + 1] !== 0 ||

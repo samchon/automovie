@@ -25,8 +25,9 @@ export function prepareMorphedPositionsBuffer(
   const rest: Float64Array = Float64Array.from(mesh.positions);
   const targets: readonly ISparseMorphTarget[] = (mesh.targets ?? []).map(
     (target: IAutoMovieMeshMorphTarget): ISparseMorphTarget => {
-      const src: readonly number[] = target.positions;
-      const vertices: readonly number[] | null = target.indices ?? null;
+      const src: readonly number[] | Float32Array = target.positions;
+      const vertices: readonly number[] | Uint32Array | null =
+        target.indices ?? null;
       const component = (i: number): number =>
         vertices === null ? i : 3 * vertices[(i / 3) | 0]! + (i % 3);
       let count: number = 0;

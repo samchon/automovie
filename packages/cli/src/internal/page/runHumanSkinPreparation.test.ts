@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { describe, test } from "vitest";
+
+import esbuild from "esbuild";
+
+import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
+import { runHumanSkinPreparation } from "./runHumanSkinPreparation";
+
+describe("runHumanSkinPreparation", () => {
+  const fixture: string = path.join(
+    __dirname,
+    "..",
+    "test",
+    "skin",
+    "prepareHumanSkinFixture.ts",
+  );
+  const omit: string = path.join(
+    __dirname,
+    "..",
+    "test",
+    "skin",
+    "omitHumanSkinFixture.ts",
+  );
+
+  /** The archive bytes the fixture derives from one spec. */
+  function expectedArchive(spec: unknown): Buffer {
+    const identity: string = `sha256:${createHash("sha256")
+      .update(JSON.stringify(spec ?? null))
+      .digest("hex")}`;
+    return Buffer.concat([
+      Buffer.from(identity, "utf8"),
+      createHash("sha256").update(identity, "utf8").digest(),
+    ]);
+  }
+
+  function expectedIdentity(spec: unknown): string {
+    return `sha256:${createHash("sha256")
+      .update(JSON.stringify(spec ?? null))
+      .digest("hex")}`;
+  }
+
+  function withRoot(
+    run: (root: string, output: string) => Promise<void>,
+  ): Promise<void> {
+    const root: string = fs.mkdtempSync(
+      path.join(os.tmpdir(), "automovie-skin-prepare-"),
+    );
+    fs.mkdirSync(path.join(root, "staging"), { recursive: true });
+    return run(root, path.join(root, "staging", "staged-archive")).finally(() =>
+      fs.rmSync(root, { recursive: true, force: true }),
+    );
+  }
+
+  test(
+    "prepares in a child process, writes the archive, reports its identity and forwards stderr",
+    async () => {
+      await withRoot(async (root: string, output: string): Promise<void> => {
+        const spec = { subject: "hero", resolution: 2 };
+        const forwarded: string[] = [];
+        const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+          root,
+          entry: fixture,
+          spec,
+          output,
+          esbuild,
+          timeoutMs: 60_000,
+          stderr: (chunk: string): void => {
+            forwarded.push(chunk);
+          },
+        });
+        assert.deepEqual(outcome, {
+          success: true,
+          identity: expectedIdentity(spec),
+          bytes: expectedArchive(spec).byteLength,
+        });
+        assert.deepEqual(fs.readFileSync(output), expectedArchive(spec));
+        assert.ok(
+          forwarded.join("").includes("human.skin.stage fixture prepare"),
+          `the child's stderr reached the CLI: ${forwarded.join("")}`,
+        );
+        // The scratch bundle is removed when the run settles.
+        assert.deepEqual(fs.readdirSync(path.join(root, "staging")), [
+          "staged-archive",
+        ]);
+      });
+    },
+  );
+
+  test(
+    "two independent preparations of one spec produce bit-identical archives",
+    async () => {
+      await withRoot(async (root: string, output: string): Promise<void> => {
+        const second: string = path.join(root, "staging", "second-archive");
+        const spec = { subject: "hero", resolution: 2 };
+        const first: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+          root, entry: fixture, spec, output, esbuild, timeoutMs: 60_000,
+          stderr: (): void => undefined,
+        });
+        const again: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+          root, entry: fixture, spec, output: second, esbuild, timeoutMs: 60_000,
+          stderr: (): void => undefined,
+        });
+        assert.equal(first.success, true);
+        assert.equal(again.success, true);
+        assert.deepEqual(
+          fs.readFileSync(second),
+          fs.readFileSync(output),
+        );
+      });
+    },
+  );
+
+  test("a failing preparation reports a run failure and writes nothing", async () => {
+    await withRoot(async (root: string, output: string): Promise<void> => {
+      const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+        root,
+        entry: fixture,
+        spec: { mode: "fail" },
+        output,
+        esbuild,
+        timeoutMs: 60_000,
+        stderr: (): void => undefined,
+      });
+      assert.equal(outcome.success, false);
+      if (outcome.success) return;
+      assert.equal(outcome.type, "run");
+      assert.match(outcome.message, /exited with 1/u);
+      assert.equal(fs.existsSync(output), false);
+    });
+  });
+
+  test("a stalled preparation is killed when its budget expires", async () => {
+    await withRoot(async (root: string, output: string): Promise<void> => {
+      const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+        root,
+        entry: fixture,
+        spec: { mode: "stall" },
+        output,
+        esbuild,
+        timeoutMs: 500,
+        stderr: (): void => undefined,
+      });
+      assert.equal(outcome.success, false);
+      if (outcome.success) return;
+      assert.equal(outcome.type, "run");
+      assert.match(outcome.message, /budget of 500 ms expired/u);
+      assert.equal(fs.existsSync(output), false);
+    });
+  });
+
+  test("an entry without a prepare export is a build failure", async () => {
+    await withRoot(async (root: string, output: string): Promise<void> => {
+      const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+        root,
+        entry: omit,
+        spec: null,
+        output,
+        esbuild,
+        timeoutMs: 60_000,
+        stderr: (): void => undefined,
+      });
+      assert.equal(outcome.success, false);
+      if (outcome.success) return;
+      assert.equal(outcome.type, "build");
+      assert.match(outcome.message, /No matching export/u);
+      assert.equal(fs.existsSync(output), false);
+    });
+  });
+});

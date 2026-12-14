@@ -19,7 +19,7 @@ import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
  * retained.
  */
 export function validateTupleBuffer(
-  buffer: number[],
+  buffer: ArrayLike<number>,
   tupleSize: number,
   path: string,
   collector: IAutoMovieViolationAppendSink,

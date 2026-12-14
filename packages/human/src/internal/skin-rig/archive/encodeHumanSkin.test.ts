@@ -56,6 +56,16 @@ describe("prepared skin archive", (): void => {
         indices: [0, 1, 2],
       },
     ],
+    diagnostics: [
+      {
+        node: "ear.canal",
+        contract: "simple rail",
+        detail: "station 4 of 9, rail 0.31 mm below the 0.5 mm reach",
+      },
+    ],
+    pieceDiagnostics: {
+      "mouth.tongue": ["tip radius under the floor clearance"],
+    },
   };
   const maximumBytes: number = 64 * 1024 ** 2;
   const identity: string = Skin.identity(mesh, frames, options);
@@ -83,6 +93,11 @@ describe("prepared skin archive", (): void => {
     assert.deepEqual(copy.jaw, prepared.jaw);
     assert.deepEqual(copy.tongueMotions, prepared.tongueMotions);
     assert.deepEqual(copy.discardedWeightStats, prepared.discardedWeightStats);
+    assert.deepEqual(copy.mouth, prepared.mouth);
+    assert.deepEqual(copy.constructionDiagnostics, prepared.constructionDiagnostics);
+    assert.deepEqual(copy.pieceDiagnostics, prepared.pieceDiagnostics);
+    assert.ok(prepared.constructionDiagnostics.length > 0);
+    assert.ok(Object.keys(prepared.pieceDiagnostics).length > 0);
     const geometry: IAutoMovieGeometry = copy.model.parts[0]!.geometry;
     assert.ok(geometry.type === "mesh");
     assert.equal(geometry.mesh, copy.bodyMesh);
@@ -194,6 +209,8 @@ describe("prepared skin archive", (): void => {
       faceLandmarks: options.faceLandmarks,
       eyePieces: options.eyePieces,
       mouth: options.mouth,
+      diagnostics: options.diagnostics,
+      pieceDiagnostics: options.pieceDiagnostics,
       onStage: (): void => assert.fail("Hashing must not prepare the skin"),
       onContactProgress: (): void => assert.fail("Hashing must not bake contact"),
     }), identity);
@@ -237,7 +254,7 @@ describe("prepared skin archive", (): void => {
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [49, "bb34d218f2fe4da890421a194c44d7dee766af6829ba242db6e749958ff51024"],
+      [50, "9112b7a366fda4263671b7ea7c8b774a51bdc2c459ae8f74f0ae3dd59e81497d"],
     );
   });
 });

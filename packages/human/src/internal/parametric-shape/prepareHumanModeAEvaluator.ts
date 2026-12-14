@@ -1,0 +1,267 @@
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieLoftRelief,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
+import { humanNativeScaleProfileOf } from "../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
+import type { IHumanModeACoverageEntry } from "./IHumanModeACoverageEntry";
+import type { IHumanModeAEvaluator } from "./IHumanModeAEvaluator";
+import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
+import type { IHumanModeAMaster } from "./IHumanModeAMaster";
+import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
+import type { IHumanShapeScatter } from "./IHumanShapeScatter";
+
+/** One full turn in radians. */
+const TURN: number = 2 * Math.PI;
+
+/** Admission slack around the normalized station interval [0, 1]. */
+const STATION_EPSILON: number = 1e-9;
+
+/** Wrap an angle into [0, one turn). */
+function wrapTurn(angle: number): number {
+  const rest: number = angle % TURN;
+  return rest < 0 ? rest + TURN : rest;
+}
+
+/**
+ * Window membership under the relief convention: the phase width is the
+ * wrapped endpoint difference, with equal endpoints or a whole-turn
+ * difference selecting the full turn. Stations compare in millimetres. The
+ * relief height and its first two partials vanish at the window edge, so a
+ * vertex exactly on the boundary is served equally by either classification.
+ */
+function insideWindow(
+  station: number,
+  phase: number,
+  window: Pick<IAutoMovieLoftRelief, "stations" | "phases">,
+): boolean {
+  if (station < window.stations.start || station > window.stations.end)
+    return false;
+  const width: number = wrapTurn(window.phases.end - window.phases.start);
+  return width === 0 || wrapTurn(phase - window.phases.start) <= width;
+}
+
+/**
+ * Prepare the Mode-A analytic material-coordinate evaluator over one fixed
+ * master topology: bake each covered vertex's section coordinates once, then
+ * re-evaluate rest positions in closed form per slider update.
+ *
+ * Mathematical basis (`Derived`, after the native source law):
+ * - A vertex of a trunk or limb wall family sits in its owner face's section
+ *   plane at its material station `s`. At the reference bake its position is
+ *   `p0 = o0(s) + f_u u0(s) + f_v v0(s)`, with `(o0, u0, v0)` the section
+ *   frame of the family's reference axis and `(f_u, f_v)` the section chart
+ *   coordinates. Preparation recovers `(f_u, f_v)` and the out-of-plane
+ *   remainder `f_w` by projecting `p0 - o0(s)` onto the frame axes, with `w`
+ *   the unit section normal `u x v` (`f_w` is zero for exact loft samples and
+ *   small for trimmed ones; carrying it is exact whenever the axis keeps its
+ *   station speed and never worse than dropping it).
+ * - The native source law scales the section chart directionally,
+ *   `a(s) f_u` and `b(s) f_v` (`humanNativeSourceLawCreate` and its varying
+ *   product-rule form; the phase remap `atan2(b sin t, a cos t)` is the same
+ *   scaling in polar form). The person's family axis is read in material
+ *   stations, so its length map applies inside `at(s)`. One update therefore
+ *   evaluates `p1 = o1(s) + a(s) f_u u1(s) + b(s) f_v v1(s) + f_w w1(s)` in
+ *   the person's section frame — exactly the realized wall geometry wherever
+ *   no relief net or port band covers the vertex.
+ * - The stored station coordinate is normalized into [0, 1] per owner over
+ *   the realized mesh's observed domain; because those bounds come from the
+ *   owner's own samples, the inverse `minimum + station (maximum - minimum)`
+ *   reproduces each vertex's material station up to the bake's rounding.
+ *
+ * Scope and exclusions: owners without a bake-time spec (port bands, joins,
+ * and the breast/nose/nostril/ear root families carried by port attachments)
+ * and vertices inside declared relief windows are not served; they keep
+ * their master rest positions during a drag, and exact relief/band geometry
+ * remains the commit-time re-realization's scope. Coverage is reported per
+ * owner so callers know which vertices each update serves. Positions are
+ * metres in and out; stations, frames and section coordinates are
+ * millimetres.
+ *
+ * @param master The fixed master topology at the reference bake.
+ * @param owners The served owners' bake-time specs, by owner surface name.
+ * @returns The prepared evaluator.
+ */
+export function prepareHumanModeAEvaluator(
+  master: IHumanModeAMaster,
+  owners: ReadonlyMap<string, IHumanModeAOwnerSpec>,
+): IHumanModeAEvaluator {
+  if (master.positions.length % 3 !== 0)
+    throw new Error("mode-a master positions must pack complete xyz triples");
+  const vertexCount: number = master.positions.length / 3;
+  if (master.coordinates.length !== 3 * vertexCount)
+    throw new Error(
+      "mode-a master coordinates must hold [owner, station, phase] per vertex",
+    );
+
+  // Admit the served owners and their domains once.
+  const names: string[] = [];
+  const specs: IHumanModeAOwnerSpec[] = [];
+  const slots: Map<string, number> = new Map();
+  for (const [name, spec] of owners) {
+    if (
+      !Number.isFinite(spec.domain.minimum) ||
+      !Number.isFinite(spec.domain.maximum) ||
+      spec.domain.maximum < spec.domain.minimum
+    )
+      throw new Error("mode-a owner has an inverted or non-finite domain: " + name);
+    slots.set(name, specs.length);
+    names.push(name);
+    specs.push(spec);
+  }
+
+  const stationsMm: Float64Array = new Float64Array(vertexCount);
+  const depthsMm: Float64Array = new Float64Array(vertexCount);
+  const breadthsMm: Float64Array = new Float64Array(vertexCount);
+  const axialsMm: Float64Array = new Float64Array(vertexCount);
+  const slotOf: Int32Array = new Int32Array(vertexCount).fill(-1);
+  const totals: Map<string, number> = new Map();
+  const excludedTally: Map<string, number> = new Map();
+  const coveredList: number[] = [];
+
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const oi: number = master.coordinates[3 * v]!;
+    if (oi !== Math.trunc(oi) || oi < 0 || oi >= master.owners.length)
+      throw new Error(
+        "mode-a master coordinate owner index out of range at vertex " + v,
+      );
+    const name: string = master.owners[oi]!;
+    totals.set(name, (totals.get(name) ?? 0) + 1);
+    const slot: number = slots.get(name) ?? -1;
+    if (slot < 0) continue;
+    const spec: IHumanModeAOwnerSpec = specs[slot]!;
+    const normalized: number = master.coordinates[3 * v + 1]!;
+    if (normalized < -STATION_EPSILON || normalized > 1 + STATION_EPSILON)
+      throw new Error(
+        "mode-a master normalized station outside [0, 1] at vertex " + v,
+      );
+    // Invert the bake's normalization back through the owner's analytic domain.
+    const station: number =
+      spec.domain.minimum +
+      normalized * (spec.domain.maximum - spec.domain.minimum);
+    const phase: number = master.coordinates[3 * v + 2]!;
+    let excluded: boolean = false;
+    for (const window of spec.exclusions ?? [])
+      if (insideWindow(station, phase, window)) {
+        excluded = true;
+        break;
+      }
+    if (excluded) {
+      excludedTally.set(name, (excludedTally.get(name) ?? 0) + 1);
+      continue;
+    }
+    const frame: IAutoMovieLoftSectionFrame = spec.reference.at(station);
+    const dx: number = master.positions[3 * v]! * 1000 - frame.origin[0];
+    const dy: number = master.positions[3 * v + 1]! * 1000 - frame.origin[1];
+    const dz: number = master.positions[3 * v + 2]! * 1000 - frame.origin[2];
+    const [ux, uy, uz]: [number, number, number] = frame.u;
+    const [vx, vy, vz]: [number, number, number] = frame.v;
+    const wx: number = uy * vz - uz * vy;
+    const wy: number = uz * vx - ux * vz;
+    const wz: number = ux * vy - uy * vx;
+    stationsMm[v] = station;
+    depthsMm[v] = dx * ux + dy * uy + dz * uz;
+    breadthsMm[v] = dx * vx + dy * vy + dz * vz;
+    axialsMm[v] = dx * wx + dy * wy + dz * wz;
+    slotOf[v] = slot;
+    coveredList.push(v);
+  }
+
+  const vertices: Uint32Array = new Uint32Array(coveredList);
+  const coverage: Map<string, IHumanModeACoverageEntry> = new Map();
+  for (const [name, total] of totals) {
+    const served: boolean = slots.has(name);
+    const excluded: number = excludedTally.get(name) ?? 0;
+    coverage.set(name, {
+      vertices: total,
+      covered: served ? total - excluded : 0,
+      excluded,
+      served,
+      ...(served ? {} : { reason: "unmapped-owner" as const }),
+    });
+  }
+
+  function covers(vertex: number): boolean {
+    return (
+      vertex === Math.trunc(vertex) &&
+      vertex >= 0 &&
+      vertex < vertexCount &&
+      slotOf[vertex]! >= 0
+    );
+  }
+
+  function evaluate(
+    update: IHumanModeAUpdate,
+    out?: Float64Array,
+  ): IHumanShapeScatter {
+    for (const key of update.owners.keys())
+      if (!slots.has(key))
+        throw new Error("mode-a update carries an unserved owner: " + key);
+    const axes: IAutoMovieViewAxis.IAxis[] = [];
+    const scales: ((station: number) => AutoMovieVector2Tuple)[] = [];
+    const verbatim: boolean[] = [];
+    for (let slot: number = 0; slot < specs.length; ++slot) {
+      const entry = update.owners.get(names[slot]!);
+      if (entry === undefined)
+        throw new Error("mode-a update omits a served owner: " + names[slot]);
+      const profile = humanNativeScaleProfileOf(entry.scale);
+      verbatim.push(
+        entry.axis === specs[slot]!.reference &&
+          profile !== null &&
+          profile.constant !== null &&
+          profile.constant[0] === 1 &&
+          profile.constant[1] === 1,
+      );
+      axes.push(entry.axis);
+      scales.push(entry.scale);
+    }
+    const count: number = vertices.length;
+    const positions: Float64Array = out ?? new Float64Array(3 * count);
+    if (positions.length < 3 * count)
+      throw new Error("mode-a output buffer smaller than 3 * covered");
+    for (let i: number = 0; i < count; ++i) {
+      const v: number = vertices[i]!;
+      const slot: number = slotOf[v]!;
+      if (verbatim[slot]!) {
+        // A constant unity scale on the reference axis reproduces the master
+        // bit-identically: copy rather than re-derive.
+        positions[3 * i] = master.positions[3 * v]!;
+        positions[3 * i + 1] = master.positions[3 * v + 1]!;
+        positions[3 * i + 2] = master.positions[3 * v + 2]!;
+        continue;
+      }
+      const station: number = stationsMm[v]!;
+      const frame: IAutoMovieLoftSectionFrame = axes[slot]!.at(station);
+      const [a, b]: AutoMovieVector2Tuple = scales[slot]!(station);
+      if (!(a > 0) || !(b > 0))
+        throw new Error(
+          "mode-a scale ratios must stay positive at owner " + names[slot],
+        );
+      const [ux, uy, uz]: [number, number, number] = frame.u;
+      const [vx, vy, vz]: [number, number, number] = frame.v;
+      const wx: number = uy * vz - uz * vy;
+      const wy: number = uz * vx - ux * vz;
+      const wz: number = ux * vy - uy * vx;
+      const du: number = a * depthsMm[v]!;
+      const dv: number = b * breadthsMm[v]!;
+      const dw: number = axialsMm[v]!;
+      positions[3 * i] =
+        (frame.origin[0] + du * ux + dv * vx + dw * wx) / 1000;
+      positions[3 * i + 1] =
+        (frame.origin[1] + du * uy + dv * vy + dw * wy) / 1000;
+      positions[3 * i + 2] =
+        (frame.origin[2] + du * uz + dv * vz + dw * wz) / 1000;
+    }
+    return { vertices, positions };
+  }
+
+  return {
+    vertices,
+    covered: vertices.length,
+    coverage,
+    covers,
+    evaluate,
+  };
+}

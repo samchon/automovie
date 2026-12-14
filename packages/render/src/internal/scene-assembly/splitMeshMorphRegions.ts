@@ -235,7 +235,7 @@ function forEachMoved(
   vertexCount: number,
   visit: (v: number) => void,
 ): void {
-  const vertices: readonly number[] | null = target.indices ?? null;
+  const vertices: readonly number[] | Uint32Array | null = target.indices ?? null;
   const count: number = vertices === null ? vertexCount : vertices.length;
   for (let k: number = 0; k < count; ++k) {
     let moved: boolean = false;
@@ -252,7 +252,7 @@ function restrictTarget(
   local: Int32Array,
   kept: readonly number[],
 ): IAutoMovieMeshMorphTarget | undefined {
-  const source: readonly number[] | null = target.indices ?? null;
+  const source: readonly number[] | Uint32Array | null = target.indices ?? null;
   if (source === null)
     return {
       ...target,
@@ -296,7 +296,7 @@ function restrictTarget(
 }
 
 function gather(
-  source: readonly number[],
+  source: ArrayLike<number>,
   kept: readonly number[],
   size: number,
 ): number[] {

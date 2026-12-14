@@ -35,15 +35,19 @@ export interface IAutoMovieMeshSkin {
    */
   rollHelpers?: IAutoMovieSkinRollHelper[];
 
-  /** Per-vertex bone indices into `joints`, grouped in `influences ?? 4` slots. */
-  boneIndices: number[];
+  /**
+   * Per-vertex bone indices into `joints`, grouped in `influences ?? 4` slots.
+   * A prepared or decoded skin may carry a `Uint16Array` view instead.
+   */
+  boneIndices: number[] | Uint16Array;
 
   /**
    * Finite per-vertex weights in `[0,1]`, grouped in `influences ?? 4` slots.
    * Admission accepts an absolute sum error of at most `1e-6` from one; viewer
-   * construction then normalizes its skin buffer.
+   * construction then normalizes its skin buffer. A prepared or decoded skin
+   * may carry a quantized `Float32Array` view instead.
    */
-  weights: number[];
+  weights: number[] | Float32Array;
 
   /**
    * Reconstruct the driven surface, then add expression deltas and resolve contact.
@@ -83,8 +87,9 @@ export namespace IAutoMovieMeshSkin {
     /**
      * Screening lengths in metres, one per palette joint. The skin weights
      * blend squared lengths. Unblended vertices and vertices with a zero
-     * blended length stay fixed.
+     * blended length stay fixed. A decoded skin may carry a `Float64Array`
+     * view instead.
      */
-    radii: number[];
+    radii: number[] | Float64Array;
   }
 }
