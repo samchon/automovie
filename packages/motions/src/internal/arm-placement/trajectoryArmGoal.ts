@@ -494,6 +494,7 @@ function lay(
       : { ...composition.value, prepare: undefined, readOutgoing };
     return {
       ...kept,
+      events: plan.events,
       readOutgoing,
       prepare: (): ArmPreparation =>
         withContactWarnings({ ...composition, value }, { warnings }),
