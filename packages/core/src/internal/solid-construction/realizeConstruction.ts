@@ -47,6 +47,7 @@ import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { IRealizeConstructionRegion } from "./IRealizeConstructionRegion";
 import { admitConstruction } from "./admitConstruction";
+import { admitConstructionGrid } from "./admitConstructionGrid";
 import { constructionContactPort } from "./constructionContactPort";
 import { constructionContinuationRealize } from "./constructionContinuationRealize";
 import { createConstructionSeeds } from "./createConstructionSeeds";
@@ -55,8 +56,10 @@ import { createConstructionWidths } from "./createConstructionWidths";
 import { parameterConstructionViews } from "./parameterConstructionViews";
 import { partConstructionViews } from "./partConstructionViews";
 import { pointConstructionViews } from "./pointConstructionViews";
+import { resampleConstructionFacePhases } from "./resampleConstructionFacePhases";
 import { restoreConstructionState } from "./restoreConstructionState";
 import { snapConstructionState } from "./snapConstructionState";
+import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
 import { tracedConstructionWidths } from "./tracedConstructionWidths";
 
 /**
@@ -126,14 +129,21 @@ export function realizeConstruction(
         `realizeAutoMovieConstruction: chord ${props.chord} m is not positive`,
         { path: "$input.chord", value: props.chord },
       )
-    : admitConstruction(construction.root);
+    : admitConstructionGrid(props.chords, props.grid);
   if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
+  const admittedTree: ReturnType<typeof admitConstruction> = admitConstruction(
+    construction.root,
+  );
+  if (!admittedTree.success)
+    throw new Error(readGeometryFailureReason(admittedTree));
 
   /**
    * The call's request, read once without changing construction admission.
    */
   const withSkin: boolean = props.skin !== false;
-  const chord: number = props.chord * CONSTRUCTION_VIEWS_SCALE;
+  function chordOf(face: string): number {
+    return (props.chords?.get(face) ?? props.chord) * CONSTRUCTION_VIEWS_SCALE;
+  }
   const body: IAutoMovieSolidBody.IBody = AutoMovieCoreSolidBody.create(
     construction.name,
     [],
@@ -259,7 +269,7 @@ export function realizeConstruction(
         chain,
         first,
         last,
-        chord,
+        chordOf(node.name),
       );
       if (stations.warnings !== undefined)
         for (const warning of stations.warnings)
@@ -545,7 +555,7 @@ export function realizeConstruction(
           phase,
         }),
       ),
-      chord / 1000,
+      chordOf(node.face) / 1000,
     );
     absorb(node.name, result.diagnostics, result.errors);
     if (result.warnings !== undefined)
@@ -617,7 +627,7 @@ export function realizeConstruction(
           props.profiles,
           body,
           state,
-          chord,
+          chordOf(node.name),
         );
       case "join":
         return join(node);
@@ -634,6 +644,51 @@ export function realizeConstruction(
 
   walk(construction.root);
   if (withSkin) {
+    // Apply optional per-face display-grid tessellation budgets after all
+    // analytic joins, ports, splits, continuations and trims have settled,
+    // keeping shared boundary cycles intact and exact `[owner, u, v]` charts.
+    if (props.grid !== undefined && props.grid.size > 0) {
+      for (const face of body.faces) {
+        if (
+          face.meshLoops !== undefined ||
+          !state.chains.has(face.surface.name)
+        )
+          continue;
+        const spec: IAutoMovieConstructionRealization.IFaceGrid | undefined =
+          props.grid.get(face.surface.name);
+        if (spec === undefined) continue;
+        const nextPhases: number[] =
+          spec.phases === undefined
+            ? face.phases
+            : resampleConstructionFacePhases(
+                face.phases,
+                face.surface.period,
+                spec.phases,
+                spec.phaseWindows,
+              );
+        const thinned: ReturnType<typeof thinConstructionFaceStations> =
+          thinConstructionFaceStations(
+            face.surface,
+            face.stations,
+            nextPhases,
+            spec,
+          );
+        if (thinned.warnings !== undefined)
+          for (const warning of thinned.warnings)
+            report(face.surface.name, "surface", warning.reason, [warning]);
+        if (!thinned.success) {
+          report(
+            face.surface.name,
+            "surface",
+            readGeometryFailureReason(thinned),
+            thinned.errors,
+          );
+          continue;
+        }
+        face.phases = nextPhases;
+        face.stations = thinned.value;
+      }
+    }
     const drawn: ReturnType<typeof AutoMovieCoreSolidBody.draw> = AutoMovieCoreSolidBody.draw(
       body,
     );

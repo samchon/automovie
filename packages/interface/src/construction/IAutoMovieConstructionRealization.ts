@@ -12,6 +12,92 @@ import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
 /** Data and callback contracts shared by the ConstructionRealization operations. */
 export namespace IAutoMovieConstructionRealization {
   /**
+   * Localized station-interval refinement inside a face's display grid,
+   * preserving finer axial spacing over high-detail anatomical bands while the
+   * rest of the face stays relaxed.
+   */
+  export interface IFaceGridWindow {
+    /** Window start along the face's station axis, metres. */
+    start: number;
+
+    /** Window end along the face's station axis, metres (`> start`). */
+    end: number;
+
+    /**
+     * Largest chord departure allowed when thinning stations in this window,
+     * metres, positive.
+     */
+    stationChord: number;
+
+    /** Optional minimum spacing between consecutive kept stations, metres, positive. */
+    minStationStep?: number;
+
+    /** Optional maximum spacing between consecutive kept stations, metres, positive. */
+    maxStationStep?: number;
+  }
+
+  /**
+   * Localized circumferential phase-density weighting for a periodic face's
+   * display grid.
+   */
+  export interface IFacePhaseWindow {
+    /** Window start phase, radians. */
+    start: number;
+
+    /** Window end phase (`> start`), radians. */
+    end: number;
+
+    /** Relative angular density weight (`> 1` concentrates phases; `1` is uniform). */
+    weight: number;
+  }
+
+  /**
+   * Per-face display-grid tessellation budget, decoupling display
+   * triangulation density from the analytic loft surface's knot and relief
+   * definition (after OpenCascade `BRepMesh_IncrementalMesh`).
+   */
+  export interface IFaceGrid {
+    /**
+     * Largest chord departure allowed when thinning interior draw stations,
+     * metres, positive. Absent keeps all stations produced by `bisect`.
+     */
+    stationChord?: number;
+
+    /**
+     * Minimum spacing between consecutive interior draw stations, metres,
+     * positive. Absent imposes no floor beyond `stationChord`.
+     */
+    minStationStep?: number;
+
+    /**
+     * Maximum spacing between consecutive draw stations, metres, positive.
+     * Prevents overly elongated triangles on flat walls.
+     */
+    maxStationStep?: number;
+
+    /**
+     * Target circumferential phase count for the draw grid, an integer
+     * multiple of 4 in `[12, 16384]`, or absent to keep the chain's declared
+     * phases. Always preserves `0` and `pi` alignment on periodic faces so
+     * bilateral symmetry and quadrant diagonal mirroring hold.
+     */
+    phases?: number;
+
+    /**
+     * Optional circumferential density windows applied when `phases` is set on
+     * a periodic face. Symmetric windows produce bilaterally mirrored phases
+     * with exact `0` and `pi` meridians.
+     */
+    phaseWindows?: readonly IFacePhaseWindow[];
+
+    /**
+     * Optional station windows overriding `stationChord`, `minStationStep` and
+     * `maxStationStep` over localized regions of the face.
+     */
+    windows?: readonly IFaceGridWindow[];
+  }
+
+  /**
    * Realization controls and this invocation's optional evaluated source
    * context.
    */
@@ -21,6 +107,23 @@ export namespace IAutoMovieConstructionRealization {
      * the surface it stands for, metres, positive.
      */
     chord: number;
+
+    /**
+     * Per-face chord tolerance overrides keyed by construction node name (face
+     * owner name), metres, positive. Absent entries use `chord`. Operator faces
+     * (joins, port bands, split bands, continuations) are count/rows-driven and
+     * ignore their entry.
+     */
+    chords?: ReadonlyMap<string, number>;
+
+    /**
+     * Per-face display-grid tessellation overrides keyed by construction node
+     * name (face owner name). Applied only when drawing the skin, after every
+     * join, port, split, continuation and trim has run on the full analytic
+     * surfaces, so shared boundary cycles stay watertight and every drawn
+     * vertex retains exact `[owner, station, phase]` coordinates.
+     */
+    grid?: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>;
 
     /**
      * Draw and return the final skin unless false; operator records, boundary
