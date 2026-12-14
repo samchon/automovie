@@ -14,7 +14,7 @@ export function forLaunch(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   capturedAt: number | undefined,
 ): readonly IHumanPropCatchHandsApproach[] {
-  if (capturedAt === undefined || launch.sphere === undefined) return [];
+  if (capturedAt === undefined) return [];
   return grips.flatMap(
     (grip: IAutoMovieMotionHumanPerformanceState.IGrip): IHumanPropCatchHandsApproach[] => {
       const start: number | undefined = grip.caught?.handContactStart;
@@ -25,6 +25,7 @@ export function forLaunch(
       )) return [];
       return grip.start === capturedAt &&
         grip.caught?.launch === launch &&
+        (launch.sphere !== undefined || grip.caught.gripSphere !== undefined) &&
         start !== undefined
         ? [{ subject: grip.subject, side: grip.side, start, end: capturedAt }]
         : [];

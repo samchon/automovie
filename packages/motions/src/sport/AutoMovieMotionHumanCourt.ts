@@ -186,7 +186,7 @@ export namespace AutoMovieMotionHumanCourt {
     /** The earlier playing's anchor, with one launch of `ball`. */
     partner: string;
 
-    /** The portable spherical ball with a one-hand catching grip. */
+    /** A portable ball or rigid prop with a matching spherical one-hand grip. */
     ball: string;
 
     /** The free hand that catches the ball. */
@@ -216,7 +216,8 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /**
-   * Catch a launched sports ball with one hand or two palms.
+   * Catch a launched sports ball with one hand or two palms. One hand can
+   * also receive a rigid prop by its round grip on a spherical collider.
    *
    * Stand with both feet planted, or play over a placed action that carries
    * the receiver and yields the catching arm and hand.

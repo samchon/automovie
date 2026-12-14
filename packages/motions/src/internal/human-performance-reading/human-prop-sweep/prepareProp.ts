@@ -84,8 +84,16 @@ export function prepareProp(
       )
     )
       return [];
+    // All shapes on this rigid prop share one placement at a sweep knot.
+    // A moving holder can require a full seat and arm solve to place it.
+    let last: number | undefined;
+    let placedAtLast: IAutoMovieRigidTransform;
     function pose(t: number): IAutoMovieRigidTransform {
-      return frame(zero + t);
+      if (last !== t) {
+        placedAtLast = frame(zero + t);
+        last = t;
+      }
+      return placedAtLast;
     }
     const end: number = zero + horizon;
     const drive: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined =

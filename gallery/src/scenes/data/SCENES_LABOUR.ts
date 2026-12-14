@@ -88,12 +88,11 @@ export const SCENES_LABOUR: readonly IScene[] = [
         act("gesture", { kind: "raiseHand" }, { anchor: "ky-ready" }),
         // The right hand takes the apple 0.5 s after its release, a little
         // short of his chest: the scene's choice, which the bake checks.
-        act("stageCatch", {
-          partner: "ky-throw",
-          ball: "apple",
-          hand: "right",
-          intercept: 0.5,
-        }),
+        act(
+          "stageCatch",
+          { partner: "ky-throw", ball: "apple", hand: "right", intercept: 0.5 },
+          { catching: { prop: "apple", hands: ["right"] } },
+        ),
         act("thumbsUp", { hand: "left" }),
         act("gesture", { kind: "nod" }),
       ]),

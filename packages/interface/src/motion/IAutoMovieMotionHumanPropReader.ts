@@ -180,6 +180,8 @@ export namespace IAutoMovieMotionHumanPropReader {
 
   /** Two world frames of the same placed launch before and at interception. */
   export interface IFlightApproach {
+    /** First film second covered by the prepared flight sampler. */
+    readonly released?: number;
     /** The borrowed, original publication. */
     launch: IAutoMovieMotionPropLaunch;
     /** The prop's displayed world frame at the later time. */

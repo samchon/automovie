@@ -54,6 +54,12 @@ export namespace IAutoMovieMotionPropHold {
     /** Launch identity in its placed action's publish list. */
     launch: IAutoMovieMotionPropLaunch;
 
+    /**
+     * The spherical grip on a compound prop, in its local frame. Only the
+     * hand meets this sphere. The launch keeps its own flight geometry.
+     */
+    gripSphere?: IAutoMovieMotionPropLaunch.ISphere;
+
     /** Exact film second when the placed launch pins the reception time. */
     at?: number;
 

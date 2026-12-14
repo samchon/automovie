@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanIntercept,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionPropHold,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /**
- * Take a spherical sporting ball out of flight with one hand.
+ * Take a prop by its spherical grip out of flight with one hand.
  */
 export function interceptTake<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -114,9 +114,13 @@ export function interceptTake<Instant extends string>(
       sides.length,
     );
   if (!capture.success) return capture;
-  const caught: IAutoMovieMotionPropHold.ICapture = capture.value;
+  const { caught, reader: incoming } = capture.value;
   const acquired: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
-    context,
+    {
+      ...context,
+      prop: (subject: string): IAutoMovieMotionHumanPropReader =>
+        subject === prop ? incoming : context.prop(subject),
+    },
     {
       phases,
       target: { type: "site", entity: prop, site: "grip" },

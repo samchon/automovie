@@ -165,7 +165,9 @@ export namespace AutoMovieMotionHumanIntercept {
   }
 
   /**
-   * Take a spherical sporting ball out of flight with one hand.
+   * Take a ball or the spherical grip of a rigid prop out of flight with one hand.
+   * A compound prop keeps its flight geometry. Its one spherical collider
+   * must match the centre and diameter of the round power grip.
    *
    * Use it after `solve`, with `time` on its second. On a playing, declare
    * the ball and the receiving hand in `catching` to reserve them in flight.

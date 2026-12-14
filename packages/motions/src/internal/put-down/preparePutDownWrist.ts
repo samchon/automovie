@@ -205,8 +205,10 @@ export function preparePutDownWrist(
     const carriedHeading: number = heading(prop.rotation);
     const search: ReturnType<typeof prepareHumanGraspSearch> =
       prepareHumanGraspSearch(body, side, true);
-    const reaches: ReturnType<ReturnType<typeof pickUpPosturePrepareReaches>> =
-      pickUpPosturePrepareReaches(context, side)(context.entry.posture);
+    // Lowering moves the shoulder. Rank the possible headings from the
+    // same stance that will validate the chosen wrist at release.
+    const reaches: ReturnType<typeof pickUpPosturePrepareReaches> =
+      pickUpPosturePrepareReaches(context, side);
     choose = (posture, bend) => ({
       success: true,
       value: search(posture, bend)(
@@ -215,7 +217,7 @@ export function preparePutDownWrist(
         undefined,
         PUT_DOWN_HEADINGS,
         undefined,
-        reaches,
+        reaches(posture),
       ).wrist,
     });
   } else {

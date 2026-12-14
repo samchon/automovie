@@ -17,6 +17,7 @@ import type {
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { humanPropGripSphere } from "../../prop-contact/humanPropGripSphere";
 import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "../../prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
 import type { HumanPropLaunchRead } from "../../prop-flight/HumanPropLaunchRead";
 import type { IHumanPerformancePropFlightReader } from "../../prop-flight/IHumanPerformancePropFlightReader";
@@ -173,6 +174,22 @@ export function read(
       reason: "the approach is no longer on the anchored launch",
       fix: "place the meeting on the partner's active flight",
     }, film(selected.start)), { warnings });
+  // During final placement the provisional hold owns the exact pin. Only
+  // the reserved hands can read its incoming flight there (incomingAt).
+  if (
+    reader[HUMAN_PERFORMANCE_PROP_FLIGHT] !== undefined &&
+    props.time === selected.through &&
+    props.time > selected.end
+  ) {
+    const pinned: IFlightWindow = { ...selected, end: props.time };
+    const edge: IApproach = approachOf(pinned);
+    if (!edge.success) return withContactWarnings(edge, { warnings });
+    warnings.push(...(edge.warnings ?? []));
+    if (edge.value?.launch === launch) {
+      selected = pinned;
+      approach = edge.value;
+    }
+  }
   const { start, end }: IFlightWindow = selected;
   const confirmedApproach: typeof approach = approach;
   const sample: (t: number) => IAutoMovieRigidTransform =
@@ -184,7 +201,8 @@ export function read(
               ? confirmedApproach.before
               : confirmedApproach.sample(film(t))
       : (t: number): IAutoMovieRigidTransform => reader.frame(film(t));
-  const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = launch.sphere;
+  const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined =
+    launch.sphere ?? humanPropGripSphere(reader.prop);
   const value: IFlight = {
     launch,
     start,
