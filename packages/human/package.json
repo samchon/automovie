@@ -10,7 +10,6 @@
     "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
-    "evidence": "evidence",
     "capture": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
     "inspect": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts"
   },
@@ -64,7 +63,6 @@
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
-    "@ttsc/evidence": "catalog:samchon",
     "@types/node": "catalog:utils",
     "vitest": "catalog:vite"
   },
