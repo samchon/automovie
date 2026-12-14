@@ -147,6 +147,7 @@ export type * from "./IAutoMovieMeshTarget";
 export type * from "./IAutoMovieMeshTopology";
 export type * from "./IAutoMovieMeshTransform";
 export type * from "./IAutoMovieMeshWinding";
+export type * from "./IAutoMovieMetaball";
 export type * from "./IAutoMovieMillimeterMesh";
 export type * from "./IAutoMovieMinimizeMeshClearance";
 export type * from "./IAutoMovieModelContact";

@@ -83,6 +83,7 @@ export * from "./AutoMovieCoreLoftViewSource";
 export * from "./AutoMovieCoreMeshCrossingQuery";
 export * from "./AutoMovieCoreMeshExtract";
 export * from "./AutoMovieCoreMeshPath";
+export * from "./AutoMovieCoreMetaball";
 export * from "./AutoMovieCoreMonotone";
 export * from "./AutoMovieCoreMotionBound";
 export * from "./AutoMovieCoreNativeCoordinate";

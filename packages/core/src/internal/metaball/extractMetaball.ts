@@ -1,0 +1,286 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+  IAutoMovieMeshQueryHierarchy,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { AutoMovieCoreMetaball } from "../../geometry/AutoMovieCoreMetaball";
+import type { IMetaballCorner } from "./IMetaballCorner";
+import type { IMetaballSupport } from "./IMetaballSupport";
+import { boundMetaball } from "./boundMetaball";
+import { certifyMetaballCell } from "./certifyMetaballCell";
+import { inspectMetaballMesh } from "./inspectMetaballMesh";
+import { marchMetaballCell } from "./marchMetaballCell";
+import { sampleMetaball } from "./sampleMetaball";
+
+/**
+ * Traverse support tiles with one lattice identity space for the whole part.
+ *
+ * Charge retained maps and mesh arrays incrementally before inserting. The
+ * memory estimate reserves 256 bytes per boxed corner, 512 per crossing and
+ * 2048 per triangle for indices, welded edge/fan records and hierarchy work.
+ * This is an allocation model. JavaScript engines control actual heap usage.
+ */
+export function extractMetaball(
+  root: IAutoMovieMeshQueryHierarchy<IMetaballSupport>,
+  supports: IMetaballSupport[],
+  options: AutoMovieCoreMetaball.IOptions,
+): IAutoMovieResult<IAutoMovieMesh, AutoMovieCoreMetaball.IError, IAutoMovieMesh | null> {
+  const {
+    spacing,
+    maxCells = 8_000_000,
+    maxEvaluations = 16_000_000,
+    maxVertices = 250_000,
+    maxTriangles = 500_000,
+    maxBytes = 512 * 1024 * 1024,
+  } = options;
+  if (!(spacing > 0 && spacing <= Number.MAX_VALUE))
+    throw new RangeError("Metaball spacing must be positive and finite.");
+  for (const count of [maxCells, maxEvaluations, maxVertices, maxTriangles, maxBytes])
+    if (!Number.isSafeInteger(count) || count < 0)
+      throw new RangeError("Metaball budgets require nonnegative safe integers.");
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const mesh: IAutoMovieMesh = { positions, normals, indices, uvs: null, skin: null };
+  const lattice: Map<number, IMetaballCorner> = new Map();
+  const edges: Map<number, number> = new Map();
+  let evaluations: number = 0;
+  let bytes: number = 0;
+  let unresolved: number = 0;
+  // The normalized distance, cubic and subtraction can move a regular
+  // endpoint a few ulps across the threshold. Use the same band for the
+  // corner and its interval certificate so adjacent cells agree.
+  const endpoint: number = 16 * Number.EPSILON;
+  const findings: AutoMovieCoreMetaball.IError[] = [];
+  function report(type: AutoMovieCoreMetaball.IError["type"], message: string): void {
+    findings.push({
+      domain: "geometry",
+      kind: "surface",
+      severity: "error",
+      type,
+      message,
+      path: type === "budget" ? "options" : "balls",
+      value: spacing,
+      expected: "A resolved regular level set within the extraction limits.",
+      reason: message,
+      fix: type === "budget"
+        ? "Increase the named budget or coarsen the grid."
+        : type === "empty" || type === "singular"
+          ? "Adjust the element strengths or centres."
+          : "Decrease spacing and inspect the affected features.",
+    });
+  }
+  // Unwind nested visitation without allocating an incomplete public mesh.
+  const stop: Error = new Error("Metaball extraction stopped.");
+  function abort(type: AutoMovieCoreMetaball.IError["type"], message: string): never {
+    report(type, message);
+    throw stop;
+  }
+  function reserve(amount: number): void {
+    if (amount > maxBytes - bytes)
+      abort("budget", "maxBytes exceeded during mesh construction.");
+    bytes += amount;
+  }
+  function evaluate(point: AutoMovieVector3Tuple): AutoMovieCoreMetaball.ISample {
+    if (++evaluations > maxEvaluations)
+      abort("budget", "maxEvaluations exceeded during point sampling.");
+    const sample: AutoMovieCoreMetaball.ISample = sampleMetaball(root, point);
+    if (sample.stationaryThreshold)
+      abort("singular", "A stationary point lies on the density threshold.");
+    return sample;
+  }
+  function bounds(
+    low: AutoMovieVector3Tuple,
+    high: AutoMovieVector3Tuple,
+  ): [number, number] {
+    if (++evaluations > maxEvaluations)
+      abort("budget", "maxEvaluations exceeded during interval subdivision.");
+    return boundMetaball(root, low, high);
+  }
+  function vertex(a: IMetaballCorner, b: IMetaballCorner): number {
+    // All simplex edges have componentwise comparable endpoints. Three
+    // difference bits distinguish the seven outgoing edges from the point.
+    const lo: IMetaballCorner = a.id < b.id ? a : b;
+    const hi: IMetaballCorner = a.id < b.id ? b : a;
+    const exact: IMetaballCorner | null = !lo.level ? lo : !hi.level ? hi : null;
+    const key: number = exact
+      ? exact.id * 8
+      : lo.id * 8 +
+        Number(lo.point[0] !== hi.point[0]) +
+        2 * Number(lo.point[1] !== hi.point[1]) +
+        4 * Number(lo.point[2] !== hi.point[2]);
+    const prior: number | undefined = edges.get(key);
+    if (prior !== undefined) return prior;
+    const id: number = positions.length / 3;
+    if (id >= maxVertices || positions.length > 0xffff_ffff - 3)
+      abort("budget", "maxVertices or the position buffer limit was exceeded.");
+    reserve(512);
+    const p: AutoMovieVector3Tuple = [...(exact ?? lo).point];
+    if (!exact) {
+      const fraction: number = lo.level / (lo.level - hi.level);
+      for (let axis: number = 0; axis < 3; ++axis)
+        p[axis] = lo.point[axis]! + fraction * (hi.point[axis]! - lo.point[axis]!);
+    }
+    const { normal } = evaluate(p);
+    if (!normal) abort("singular", "An interpolated crossing has no surface normal.");
+    positions.push(...p);
+    normals.push(...normal);
+    edges.set(key, id);
+    return id;
+  }
+  function face(
+    a: number,
+    b: number,
+    c: number,
+    from: IMetaballCorner,
+    to: IMetaballCorner,
+  ): void {
+    // An exact endpoint can reduce the simplex section to a point or line.
+    if (a === b || b === c || c === a) return;
+    if (indices.length / 3 >= maxTriangles || indices.length > 0xffff_ffff - 3)
+      abort("budget", "maxTriangles or the index buffer limit was exceeded.");
+    // Winding follows the inside-to-outside direction of the affine cell.
+    let dot: number = 0;
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const i: number = (axis + 1) % 3;
+      const j: number = (axis + 2) % 3;
+      const u: number = positions[3 * b + i]! - positions[3 * a + i]!;
+      const v: number = positions[3 * b + j]! - positions[3 * a + j]!;
+      const s: number = positions[3 * c + i]! - positions[3 * a + i]!;
+      const t: number = positions[3 * c + j]! - positions[3 * a + j]!;
+      dot += (u * t - v * s) * (to.point[axis]! - from.point[axis]!);
+    }
+    if (!(Math.abs(dot) > 0 && Math.abs(dot) <= Number.MAX_VALUE))
+      abort("invalid-mesh", "A triangle has zero or unrepresentable orientation.");
+    reserve(2048);
+    if (dot > 0) indices.push(a, b, c);
+    else indices.push(a, c, b);
+  }
+  try {
+    if (!supports.length) abort("empty", "The field contains no elements.");
+    reserve(4096);
+    const anchor: number[] = supports[0]!.centre;
+    const start: number[] = [];
+    const size: number[] = [];
+    let cells: number = 1;
+    let points: number = 1;
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const base: number = anchor[axis]!;
+      const first: number = Math.floor((root.low[axis]! - base) / spacing) - 1;
+      const last: number = Math.ceil((root.high[axis]! - base) / spacing) + 1;
+      const n: number = last - first;
+      // A point ID needs three spare bits for the shared edge identity.
+      if (
+        !Number.isSafeInteger(n) || n <= 0 ||
+        n > maxCells / cells || n + 1 > Number.MAX_SAFE_INTEGER / 8 / points ||
+        !(base + first * spacing < base + (first + 1) * spacing) ||
+        !(base + last * spacing > base + (last - 1) * spacing) ||
+        !(Math.abs(base) + Math.max(-first, last) * spacing <= Number.MAX_VALUE)
+      )
+        abort("budget", "maxCells or representable lattice dimensions exceeded.");
+      start.push(first);
+      size.push(n);
+      cells *= n;
+      points *= n + 1;
+    }
+    function point(x: number, y: number, z: number): AutoMovieVector3Tuple {
+      return [
+        anchor[0]! + (start[0]! + x) * spacing,
+        anchor[1]! + (start[1]! + y) * spacing,
+        anchor[2]! + (start[2]! + z) * spacing,
+      ];
+    }
+    function corner(x: number, y: number, z: number): IMetaballCorner {
+      const id: number = x + (size[0]! + 1) * (y + (size[1]! + 1) * z);
+      const cached: IMetaballCorner | undefined = lattice.get(id);
+      if (cached) return cached;
+      reserve(256);
+      const p: AutoMovieVector3Tuple = point(x, y, z);
+      const level: number = evaluate(p).density - 1;
+      const entry: IMetaballCorner = {
+        id,
+        point: p,
+        level: Math.abs(level) <= endpoint ? 0 : level,
+      };
+      lattice.set(id, entry);
+      return entry;
+    }
+    function cell(x: number, y: number, z: number): void {
+      const low: AutoMovieVector3Tuple = point(x, y, z);
+      const high: AutoMovieVector3Tuple = point(x + 1, y + 1, z + 1);
+      const interval: [number, number] = bounds(low, high);
+      const [min, max] = interval;
+      if (min > 1 || max < 1) return;
+      const corners: IMetaballCorner[] = [];
+      let inside: number = 0;
+      for (let k: number = 0; k < 8; ++k) {
+        const c: IMetaballCorner = corner(x + (k & 1), y + ((k >> 1) & 1), z + (k >> 2));
+        if (c.level > 0) ++inside;
+        corners.push(c);
+      }
+      if (inside === 0 || inside === 8) {
+        if (inside === 0 && max <= 1 + endpoint && corners.some((c) => c.level === 0))
+          return;
+        if (!certifyMetaballCell(low, high, inside === 8, bounds, 0, interval))
+          ++unresolved;
+      } else {
+        // A mixed cell may still bridge a narrow gap. Each lattice edge
+        // belongs to the cell starting at its low endpoint. A neighbour
+        // culled by its box has already excluded a crossing on that edge.
+        if (supports.length > 1 && corners[0]!.level > 0)
+          for (const k of [1, 2, 4])
+            if (corners[k]!.level > 0 &&
+              !certifyMetaballCell(low, corners[k]!.point, true, bounds))
+              ++unresolved;
+        marchMetaballCell(corners, vertex, face);
+      }
+    }
+    // A strong sub-cell peak can share a mixed cell with a different surface.
+    // Test its nearest lattice point even when the cell has visible triangles.
+    for (const support of supports) {
+      const center: AutoMovieVector3Tuple = [
+        support.centre[0]!, support.centre[1]!, support.centre[2]!,
+      ];
+      if (evaluate(center).density <= 1) continue;
+      const nearest: AutoMovieVector3Tuple = [...center];
+      for (let axis: number = 0; axis < 3; ++axis)
+        nearest[axis] = anchor[axis]! +
+          Math.round((center[axis]! - anchor[axis]!) / spacing) * spacing;
+      if (evaluate(nearest).density <= 1 + endpoint) {
+        report("unresolved", "A peak has no interior sample at its nearest lattice point.");
+        break;
+      }
+    }
+    // Eight-cell tiles only accelerate empty-space rejection. All cells use
+    // the same integer lattice and the same edge map across tile boundaries.
+    for (let z: number = 0; z < size[2]!; z += 8)
+      for (let y: number = 0; y < size[1]!; y += 8)
+        for (let x: number = 0; x < size[0]!; x += 8) {
+          const ex: number = Math.min(size[0]!, x + 8);
+          const ey: number = Math.min(size[1]!, y + 8);
+          const ez: number = Math.min(size[2]!, z + 8);
+          const [min, max] = bounds(point(x, y, z), point(ex, ey, ez));
+          if (min > 1 || max < 1) continue;
+          for (let k: number = z; k < ez; ++k)
+            for (let j: number = y; j < ey; ++j)
+              for (let i: number = x; i < ex; ++i) cell(i, j, k);
+        }
+    if (unresolved)
+      report("unresolved", `${unresolved} cells or edges cannot exclude a hidden crossing.`);
+    if (!indices.length) {
+      if (!findings.length) report("empty", "No surface crosses the grid.");
+      return { success: false, value: null, errors: findings };
+    }
+    const defect: string | null = inspectMetaballMesh(mesh);
+    if (defect) abort("invalid-mesh", defect);
+    return findings.length
+      ? { success: false, value: mesh, errors: findings }
+      : { success: true, value: mesh };
+  } catch (error) {
+    if (error !== stop) throw error;
+    return { success: false, value: null, errors: findings };
+  }
+}

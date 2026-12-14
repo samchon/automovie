@@ -1,0 +1,180 @@
+import { nclose } from "@automovie/config";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+  IAutoMovieMetaball,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCoreGeometry, AutoMovieCoreMetaball } from "../index";
+
+function ball(
+  id: string,
+  center: AutoMovieVector3Tuple = [0, 0, 0],
+  radius: number = 1,
+  strength: number = 8,
+): IAutoMovieMetaball.IBall {
+  return { id, center, radius, strength };
+}
+
+function field(...balls: IAutoMovieMetaball.IBall[]): AutoMovieCoreMetaball.IPrepared {
+  return AutoMovieCoreMetaball.prepare({ version: 1, balls });
+}
+
+function closed(
+  prepared: AutoMovieCoreMetaball.IPrepared,
+  spacing: number,
+  components: number,
+): IAutoMovieMesh {
+  const result = prepared.extract({ spacing });
+  if (!result.success) assert.fail(result.errors.map((e) => e.message).join(", "));
+  const mesh: IAutoMovieMesh = result.value;
+  const topology = AutoMovieCoreGeometry.inspectMeshTopology(mesh);
+  assert.ok(topology.watertight);
+  assert.ok(topology.volume > 0);
+  assert.equal(topology.degenerate, 0);
+  const pieces = AutoMovieCoreGeometry.measureMeshPieces(mesh);
+  assert.equal(pieces.length, components);
+  assert.ok(pieces.every((p) => p.consistentlyWound && p.manifold && p.euler === 2));
+  assert.equal(mesh.uvs, null);
+  assert.ok(mesh.indices && mesh.normals);
+  // Raw edge counts catch disconnected copies that position welding hides.
+  const edges: Map<string, number> = new Map();
+  for (let i: number = 0; i < mesh.indices.length; ++i) {
+    const a: number = mesh.indices[i]!;
+    const b: number = mesh.indices[i % 3 === 2 ? i - 2 : i + 1]!;
+    const key: string = [Math.min(a, b), Math.max(a, b)].join(",");
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  for (const count of edges.values()) assert.equal(count, 2);
+  return mesh;
+}
+
+describe("AutoMovieCoreMetaball", () => {
+  test("reads an isolated translated ball through an immutable snapshot", () => {
+    const source = ball("left", [3, 0, 0], 2);
+    const prepared = field(source);
+    assert.equal(source.center[0], 3);
+    source.center[0] = 4;
+    source.strength = 2;
+    const center = prepared.sample([3, 0, 0]);
+    assert.equal(center.density, 8);
+    assert.equal(center.normal, null);
+    assert.equal(center.stationaryThreshold, false);
+    for (const sign of [-1, 1]) {
+      const surface = prepared.sample([3 + sign * Math.SQRT2, 0, 0]);
+      assert.ok(nclose(surface.density, 1, 1e-14));
+      assert.ok(nclose(surface.normal![0], sign, 1e-14));
+      for (const x of [2, 3]) {
+        const outside = prepared.sample([3 + sign * x, 0, 0]);
+        assert.equal(outside.density, 0);
+        assert.ok(outside.gradient.every((v) => v === 0));
+      }
+    }
+  });
+
+  test("differentiates a blend across a hierarchy split in stable ID order", () => {
+    const balls = Array.from({ length: 15 }, (_, i) =>
+      ball(String(i), [i - 7, 0, 0], 1.5),
+    );
+    const a = field(...balls);
+    const b = field(...balls.reverse());
+    const p: AutoMovieVector3Tuple = [0.25, -0.4, 0.1];
+    const sample = a.sample(p);
+    assert.equal(sample.density, b.sample(p).density);
+    assert.equal(sample.density, a.sample(p).density);
+    assert.ok(sample.density > field(ball("a", [0, 0, 0], 1.5)).sample(p).density);
+    // Central differences balance double-precision cancellation and O(h²).
+    const h: number = 1e-5;
+    for (let i: number = 0; i < 3; ++i) {
+      const u: AutoMovieVector3Tuple = [...p];
+      const v: AutoMovieVector3Tuple = [...p];
+      u[i] = p[i]! + h;
+      v[i] = p[i]! - h;
+      const slope: number = (a.sample(u).density - a.sample(v).density) / (2 * h);
+      assert.ok(nclose(sample.gradient[i]!, slope, 1e-8));
+    }
+  });
+
+  test("refuses duplicate keys and invalid coefficients", () => {
+    assert.throws(() => field(ball("x"), ball("x")), RangeError);
+    assert.throws(() => field(ball("  ")), RangeError);
+    for (const n of [0, -1, NaN, Infinity]) {
+      assert.throws(() => field(ball("a", [0, 0, 0], n)), RangeError);
+      assert.throws(() => field(ball("a", [0, 0, 0], 1, n)), RangeError);
+    }
+    for (const x of [NaN, Infinity, -Infinity]) {
+      assert.throws(() => field(ball("a", [x, 0, 0])), RangeError);
+      assert.throws(() => field(ball("a")).sample([0, x, 0]), RangeError);
+    }
+  });
+
+  test("shares exact lattice vertices across tiles and points normals outward", () => {
+    // At x=1 the cubic factor is 27/64, placing a regular root at a grid vertex.
+    const prepared = field(ball("a", [0, 0, 0], 2, 64 / 27));
+    const mesh: IAutoMovieMesh = closed(prepared, 0.25, 1);
+    const repeat = prepared.extract({ spacing: 0.25 });
+    assert.deepEqual(mesh.indices, repeat.value?.indices);
+    let pole: number = 0;
+    for (let i: number = 0; i < mesh.positions.length; i += 3) {
+      const x: number = mesh.positions[i]!;
+      const y: number = mesh.positions[i + 1]!;
+      const z: number = mesh.positions[i + 2]!;
+      if (x === 1 && y === 0 && z === 0) ++pole;
+      const radius: number = Math.hypot(x, y, z);
+      const dot: number = x * mesh.normals![i]! + y * mesh.normals![i + 1]! +
+        z * mesh.normals![i + 2]!;
+      assert.ok(nclose(dot, radius, 1e-12));
+    }
+    assert.equal(pole, 1);
+  });
+
+  test("distinguishes a connected blend and two independent closed components", () => {
+    closed(field(ball("a"), ball("b", [0.5, 0, 0])), 0.125, 1);
+    closed(field(ball("a"), ball("b", [2.5, 0, 0])), 0.25, 2);
+    assert.equal(field(ball("a")).sample([0, 0, 0]).density, 8);
+    assert.equal(field(ball("b")).sample([0, 0, 0]).density, 8);
+  });
+
+  test("reports stationary centres, a symmetric saddle and an empty level set", () => {
+    const peak = field(ball("a", [0, 0, 0], 1, 1));
+    assert.ok(peak.sample([0, 0, 0]).stationaryThreshold);
+    const saddle = field(
+      ball("a", [-0.5, 0, 0], 1, 32 / 27),
+      ball("b", [0.5, 0, 0], 1, 32 / 27),
+    );
+    for (const prepared of [peak, saddle]) {
+      const result = prepared.extract({ spacing: 0.25 });
+      assert.ok(!result.success && result.errors.some((e) => e.type === "singular"));
+    }
+    const empty = field(ball("a", [0, 0, 0], 1, 0.5)).extract({ spacing: 0.25 });
+    assert.ok(!empty.success && empty.errors[0]!.type === "empty");
+  });
+
+  test("flags a hidden component and an unsampled gap", () => {
+    const small = field(ball("a"), ball("b", [2.125, 0.125, 0.125], 0.05));
+    // At x=0.8 the two unit supports sum to less than one. Both adjacent
+    // lattice centres x=0.6 and 1.2 lie inside the lobes.
+    const gap = field(ball("a"), ball("b", [1.6, 0, 0]));
+    assert.ok(gap.sample([0.8, 0, 0]).density < 1);
+    for (const result of [small.extract({ spacing: 0.25 }), gap.extract({ spacing: 0.6 })])
+      assert.ok(!result.success && result.errors.some((e) => e.type === "unresolved"));
+  });
+
+  test("refuses unsafe grids and exhausted budgets without returning open surfaces", () => {
+    const prepared = field(ball("a"));
+    for (const options of [
+      { spacing: 1e-100 },
+      { spacing: 0.2, maxCells: 10 },
+      { spacing: 0.2, maxEvaluations: 1 },
+      { spacing: 0.2, maxVertices: 1 },
+      { spacing: 0.2, maxTriangles: 1 },
+      { spacing: 0.2, maxBytes: 8 },
+    ]) {
+      const result = prepared.extract(options);
+      assert.ok(!result.success && result.errors.some((e) => e.type === "budget"));
+      assert.equal(result.value, null);
+    }
+  });
+});
