@@ -50,15 +50,15 @@ export function prepareTracedStrikingBlade(
       ),
       reach,
     );
-  // An untargeted gesture specifies its chamber, passage and finish. Trace
-  // the central quarter through the decisive cue and transport the joints
-  // between keys. Interpolating a synthetic hand orientation throughout
-  // the approach and return can force a change of elbow branch. Each
-  // transport retains the same clearance, speed and joint admission.
+  // The solo gesture has three authored poses and returns to its chamber.
+  // Preserve the exact goal at each cue. Between them, transport the
+  // joints rather than imposing a synthetic world-space wrist rotation
+  // that can flip the forearm between twist limits. Every interval keeps
+  // the same clearance, speed and joint admission. Targeted and stopped
+  // paths keep their continuous trace.
   const passage: number = soloArc ? clock.time("stroke") : ready;
   const finish: number = soloArc ? clock.time("strokeEnd") : end;
-  const half: number = Math.min(passage - ready, finish - passage) / 4;
-  const keyed: boolean = soloArc && half > 0 && end > finish;
+  const keyed: boolean = soloArc && passage > ready && finish > passage && end > finish;
   const value: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     side: tool.side,
@@ -66,8 +66,8 @@ export function prepareTracedStrikingBlade(
     span: { start: 0, ready, relax: keyed ? ready : end, end: keyed ? ready : end },
     ...(keyed ? {
       transports: [
-        { start: ready, ready: passage - half, relax: passage + half, end: passage + half },
-        { start: passage + half, ready: finish, relax: finish, end: finish },
+        { start: ready, ready: passage, relax: passage, end: passage },
+        { start: passage, ready: finish, relax: finish, end: finish },
         { start: finish, ready: end, relax: end, end },
       ],
     } : {}),

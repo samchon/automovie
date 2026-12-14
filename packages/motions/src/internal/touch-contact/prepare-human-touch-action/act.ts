@@ -274,6 +274,10 @@ export function act(
     form.lift > 0 &&
     (p.effector ?? "palm") === "palm" &&
     (partner?.region === "shoulderLeft" || partner?.region === "shoulderRight");
+  const armPalm: boolean =
+    partnerContact && kind === "squeeze" &&
+    (p.effector ?? "palm") === "palm" &&
+    (partner?.region === "upperArmLeft" || partner?.region === "upperArmRight");
   const clearance: number = AutoMovieMotionHumanFrame.distance(
     context,
     "hand",
@@ -300,10 +304,10 @@ export function act(
         share: p.arms === "straight" ? 1 : HUMAN_TOUCH_REACH_SHARE,
       },
     };
-    // Approach the top of the shoulder with the fingers pointing forward.
-    // Following a facing partner's tangent puts the wrist beyond the
-    // shoulder and pulls the forearm through the chest.
-    if (shoulderPalm) {
+    // Keep the partner's surface normal, but orient the fingers from
+    // the reaching body. Following a facing partner's tangent can put
+    // the wrist across the shoulder or the palm through the upper arm.
+    if (shoulderPalm || armPalm) {
       goal.target = {
         type: "aimed",
         at: on,
