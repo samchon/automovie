@@ -57,7 +57,7 @@ jobs:
       # --noCheck alone still builds and runs the lint plugin before discovery.
       - name: Run the integration scenarios
         timeout-minutes: 30
-        run: pnpm --filter @automovie/test exec ttsx --no-plugins --noCheck src/index.ts
+        run: pnpm test
 
   unit:
     runs-on: ubuntu-latest

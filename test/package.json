@@ -5,9 +5,9 @@
   "description": "automovie cross-package and host E2E scenarios, benchmarks and the no-emit test type-check program",
   "main": "src/index.ts",
   "scripts": {
-    "test": "ttsx src/index.ts",
+    "test": "ttsx --no-plugins --noCheck src/index.ts",
     "build": "ttsc --noEmit",
-    "start": "ttsx src/index.ts",
+    "start": "ttsx --no-plugins --noCheck src/index.ts",
     "evidence": "evidence"
   },
   "author": "Samchon",
