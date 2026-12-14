@@ -27,6 +27,7 @@ import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCa
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { PLACED_COLLISION_LIMITS } from "./PLACED_COLLISION_LIMITS";
 import { PLACED_MOTION_LIMITS } from "./PLACED_MOTION_LIMITS";
+import { collectHumanCustodyAllowances } from "./collectHumanCustodyAllowances";
 import { isSnapshottedInstant } from "./isSnapshottedInstant";
 import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
 
@@ -64,14 +65,23 @@ export function inspectFilmProduction(
   const checks: readonly IAutoMovieRenderObservePlacedSceneCheck[] | undefined =
     production.inspectionChecks?.(sample);
   const placedRoles: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] =
-    (checks ?? []).flatMap(({ input, contactAllowance }) =>
-      (input.kind === "scene-support" || input.kind === "scene-grip") &&
-      contactAllowance !== undefined
-        ? [contactAllowance]
+    (checks ?? []).flatMap(({ input, contactAllowance, contactAllowances }) =>
+      input.kind === "scene-support" || input.kind === "scene-grip"
+        ? contactAllowances !== undefined
+          ? [...contactAllowances]
+          : contactAllowance !== undefined
+            ? [contactAllowance]
+            : []
         : [],
     );
   const roleSource: ReturnType<typeof PLACED_CONTACT_ROLES.get> =
     checks === undefined ? undefined : PLACED_CONTACT_ROLES.get(checks);
+  const humanSource: unknown =
+    sample.mode === "viewer"
+      ? undefined
+      : props.readHumanPerformance !== undefined
+        ? props.readHumanPerformance()
+        : production.humanPerformance?.();
 
   function layersAt(
     seconds: number,
@@ -99,7 +109,7 @@ export function inspectFilmProduction(
         ? placedRoles
         : selectPlacedContactRoles(roleSource, seconds);
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-      roles.length === 0 ? layers : layers.map((layer) => {
+      roles.length === 0 && humanSource === undefined ? layers : layers.map((layer) => {
         const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
         const roleWindows: IAutoMovieSceneCollision.IAllowance[] = [];
         for (const { first, second, ...role } of roles)
@@ -109,6 +119,8 @@ export function inspectFilmProduction(
               first: readRenderInspectionEntityPath({ root: layer.root, object: first, frontiers }),
               second: readRenderInspectionEntityPath({ root: layer.root, object: second, frontiers }),
             });
+        if (humanSource !== undefined)
+          roleWindows.push(...collectHumanCustodyAllowances(layer.root, humanSource));
         return roleWindows.length === 0
           ? layer
           : { ...layer, filmContactAllowances: [...(layer.filmContactAllowances ?? []), ...roleWindows] };
@@ -314,6 +326,14 @@ export function inspectFilmProduction(
           sample.witnessWindow,
           sample.mode === "capture" && sample.time.outputFrame === undefined,
         );
+  const attention: ReturnType<NonNullable<IInspectFilmProductionProps["attentionDiagnostics"]>> | undefined =
+    sample.mode === "viewer"
+      ? undefined
+      : props.attentionDiagnostics?.(
+          sample.time.filmTime,
+          sample.witnessWindow,
+          sample.mode === "capture" && sample.time.outputFrame === undefined,
+        );
   const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
     layers.length === 1 && layers[0]!.shotPath !== undefined
       ? { path: layers[0]!.shotPath, time: layers[0]!.localSeconds }
@@ -337,6 +357,7 @@ export function inspectFilmProduction(
       ...human.findings,
       ...(props.playbackDiagnostics?.findings ?? []),
       ...(preparedMotion?.findings ?? []),
+      ...(attention?.findings ?? []),
       ...(authored?.findings ?? []),
     ],
     coverage: [
@@ -347,6 +368,7 @@ export function inspectFilmProduction(
       ...human.coverage,
       ...(props.playbackDiagnostics?.coverage ?? []),
       ...(preparedMotion?.coverage ?? []),
+      ...(attention?.coverage ?? []),
       ...(authored?.coverage ?? []),
     ],
   };

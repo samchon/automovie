@@ -21,6 +21,8 @@ export interface IAutoMovieRenderObservePlacedSceneCheck {
   readonly paths?: readonly string[];
   /** Exact role contact and its permission window on the film clock. */
   readonly contactAllowance?: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance;
+  /** All displayed mesh pairs admitted for a multi-mesh support or grip role. */
+  readonly contactAllowances?: readonly IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[];
   /**
    * The obligation's observations and limits: a canonical contact or continuity
    * input, a contact bound to displayed native nodes, or the raw clip findings

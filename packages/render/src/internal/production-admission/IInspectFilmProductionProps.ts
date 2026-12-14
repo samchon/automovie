@@ -36,6 +36,12 @@ export interface IInspectFilmProductionProps {
   /** Located motion diagnostics from the capture or delivery verdicts. */
   motionDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
 
+  /** Located attention-pose warnings derived from the mounted performance. */
+  attentionDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
+
+  /** Lazy reader of the mounted human-performance source for capture/delivery custody bindings. */
+  readHumanPerformance?: () => unknown;
+
   /** Admission findings from the independently supplied film cut. */
   playbackDiagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 

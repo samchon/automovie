@@ -19,6 +19,7 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
+import { detectHumanAttentionPose } from "../production-admission/detectHumanAttentionPose";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
@@ -135,6 +136,32 @@ export function selectFilmSubject<VerdictSource>(
                 film.fps,
                 film.durationSeconds,
               ))(filmTime, window, exact);
+      let attentionFindings:
+        | { readonly reader: ReturnType<typeof detectHumanAttentionPose> }
+        | undefined;
+      const attentionDiagnostics: ReturnType<typeof projectMotionDiagnostics> | undefined =
+        readPerformance === undefined
+          ? undefined
+          : (
+              filmTime: number,
+              window?: IAutoMovieInspectionDiagnostics.IInterval,
+              exact?: boolean,
+            ): ReturnType<ReturnType<typeof projectMotionDiagnostics>> => {
+              attentionFindings ??= {
+                reader: detectHumanAttentionPose(
+                  source(readPerformance),
+                  film.fps,
+                  film.durationSeconds,
+                ),
+              };
+              return attentionFindings.reader === undefined
+                ? { findings: [], coverage: [] }
+                : attentionFindings.reader(filmTime, window, exact);
+            };
+      const readHumanPerformance: (() => unknown) | undefined =
+        readPerformance === undefined
+          ? undefined
+          : (): unknown => source(readPerformance);
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }
@@ -166,6 +193,8 @@ export function selectFilmSubject<VerdictSource>(
           ...(verdicts === undefined ? {} : { verdicts }),
           ...(previewMotion === undefined ? {} : { previewMotion }),
           ...(motionDiagnostics === undefined ? {} : { motionDiagnostics }),
+          ...(attentionDiagnostics === undefined ? {} : { attentionDiagnostics }),
+          ...(readHumanPerformance === undefined ? {} : { readHumanPerformance }),
           ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
           sample,
         });

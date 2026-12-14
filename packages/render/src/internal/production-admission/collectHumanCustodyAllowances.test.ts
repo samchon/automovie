@@ -1,0 +1,164 @@
+import assert from "node:assert/strict";
+import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
+import { POLYGON_CONTACT_PARTS } from "../inspection-identity/POLYGON_CONTACT_PARTS";
+import { inspectFilmProduction } from "./inspectFilmProduction";
+
+describe("collectHumanCustodyAllowances and grouped prop contact binding", (): void => {
+  test("admits shallow hand-to-ball touch during active humanPerformance custody while keeping deep and post-release penetrations as blocking errors", async (): Promise<void> => {
+    const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
+    const handGeo: THREE.BoxGeometry = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+    const ballGeo: THREE.SphereGeometry = new THREE.SphereGeometry(0.121, 16, 12);
+    const mat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+
+    const actor: THREE.Group = new THREE.Group();
+    actor.name = "actor.miyagi";
+    const poly: THREE.Group = new THREE.Group();
+    poly.name = "human.polygon";
+    const surface: THREE.Group = new THREE.Group();
+    surface.name = "human.polygon.surface";
+    const rightHandGroup: THREE.Group = new THREE.Group();
+    rightHandGroup.name = "human.polygon.rightHand";
+    const rightHandMesh: THREE.Mesh = new THREE.Mesh(handGeo, mat);
+    rightHandGroup.add(rightHandMesh);
+    POLYGON_CONTACT_PARTS.set(rightHandGroup, rightHandMesh);
+    const leftFootGroup: THREE.Group = new THREE.Group();
+    leftFootGroup.name = "human.polygon.leftFoot";
+    const leftFootMesh: THREE.Mesh = new THREE.Mesh(handGeo, mat);
+    leftFootGroup.position.set(0, -1, 0);
+    leftFootGroup.add(leftFootMesh);
+    POLYGON_CONTACT_PARTS.set(leftFootGroup, leftFootMesh);
+    surface.add(rightHandGroup, leftFootGroup);
+    poly.add(surface);
+    actor.add(poly);
+
+    const propRoot: THREE.Group = new THREE.Group();
+    propRoot.name = "prop.basketball";
+    const archetype: THREE.Group = new THREE.Group();
+    archetype.name = "basketball.archetype";
+    const ballMesh: THREE.Mesh = new THREE.Mesh(ballGeo, mat);
+    ballMesh.name = "ball";
+    archetype.add(ballMesh);
+    propRoot.add(archetype);
+
+    scene.add(actor, propRoot);
+    camera.position.set(0, 0, 4);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld(true);
+
+    const perfSource = {
+      start: 1.5,
+      end: 16.5,
+      paths: { miyagi: "actor.miyagi" },
+      performance: {
+        end: 16.5,
+        performers: [{ subject: "miyagi" }],
+        play: (id: string) =>
+          id === "basketball"
+            ? {
+                ball: "basketball",
+                events: [
+                  {
+                    kind: "hold",
+                    subject: "miyagi",
+                    hands: ["right"],
+                    start: 1.5,
+                    end: 4.0,
+                    caught: false,
+                  },
+                ],
+              }
+            : { ball: id, events: [] },
+      },
+    };
+
+    function runAt(filmTime: number, overlapMetres: number) {
+      // Hand box extends to x = +0.05; ball sphere has radius 0.121.
+      propRoot.position.set(0.05 + 0.121 - overlapMetres, 0, 0);
+      scene.updateMatrixWorld(true);
+      return inspectFilmProduction({
+        name: "one-step",
+        production: {
+          scene,
+          camera,
+          seek: (): void => undefined,
+          humanPerformance: () => perfSource,
+        },
+        geometry,
+        sample: {
+          scene,
+          camera,
+          time: { filmTime },
+          width: 320,
+          height: 320,
+          mode: "capture",
+        },
+      });
+    }
+
+    try {
+      // 0.67 mm touch during active custody hold -> permitted-contact (non-blocking warning).
+      const shallow = runAt(0.0, 0.00067);
+      const shallowPermitted = shallow.findings.filter((f) => f.code === "permitted-contact");
+      const shallowErrors = shallow.findings.filter((f) => f.code === "scene-penetration");
+      assert.equal(shallowPermitted.length, 1);
+      assert.equal(isBlockingInspectionFinding(shallowPermitted[0]!), false);
+      assert.equal(shallowErrors.length, 0);
+
+      // 25 mm deep penetration even during custody -> blocking scene-penetration error.
+      const deep = runAt(0.0, 0.025);
+      const deepErrors = deep.findings.filter((f) => f.code === "scene-penetration");
+      assert.equal(deepErrors.length, 1);
+      assert.equal(isBlockingInspectionFinding(deepErrors[0]!), true);
+
+      // 0.67 mm overlap after custody release (t = 3.0 s > hold end 2.5 s) -> blocking error.
+      const released = runAt(3.0, 0.00067);
+      const releasedErrors = released.findings.filter((f) => f.code === "scene-penetration");
+      assert.equal(releasedErrors.length, 1);
+      assert.equal(isBlockingInspectionFinding(releasedErrors[0]!), true);
+
+      // Grouped prop passed directly to selectPlacedChecks({ grips }) binds its child ball mesh.
+      const checks = AutoMovieRenderInspection.selectPlacedChecks({
+        scene,
+        time: { filmTime: 0.5 },
+        fps: 30,
+        grips: [
+          {
+            key: "dribble",
+            required: true,
+            path: "dribble",
+            maxDistance: 0.05,
+            maxAngle: 0.2,
+            windows: [
+              {
+                from: 0,
+                to: 2.5,
+                hand: rightHandGroup,
+                prop: propRoot,
+                expected: {
+                  type: "static",
+                  transform: {
+                    position: { x: 0.17, y: 0, z: 0 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      });
+      assert.equal(checks[0]?.contactAllowance?.first, rightHandMesh);
+      assert.equal(checks[0]?.contactAllowance?.second, ballMesh);
+    } finally {
+      handGeo.dispose();
+      ballGeo.dispose();
+      mat.dispose();
+    }
+  });
+});
