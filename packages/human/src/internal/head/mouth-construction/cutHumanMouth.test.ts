@@ -44,6 +44,7 @@ import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../capture/HUMAN_CAPTURE_TONGU
 import { HUMAN_CAPTURE_VISEMES } from "../../../capture/viseme/HUMAN_CAPTURE_VISEMES";
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 import { prepareHumanVisemeInspection } from "../../../capture/viseme/prepareHumanVisemeInspection";
+import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/AutoMovieHumanPreparedSkin";
 import { prepareHumanSkin } from "../../skin-rig/prepareHumanSkin";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { prepareHumanMouthLiningQuery } from "../../skin-rig/prepareHumanMouthLiningQuery";
@@ -767,6 +768,31 @@ describe("cutHumanMouth", (): void => {
       speech.dispose();
     }
     assert.deepEqual(violations, []);
+  });
+
+  test("viseme_PP preserves bilabial lip contact after archive encode and decode", (): void => {
+    const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
+    const identity: string = "sha256:" + "a".repeat(64);
+    const encoded: Uint8Array = Skin.encode(skin, identity, 64 * 1024 * 1024);
+    const restored: IAutoMovieHumanPreparedSkin = Skin.decode(
+      encoded,
+      identity,
+      encoded.length,
+    );
+    const speech: ReturnType<typeof prepareHumanVisemeInspection> =
+      prepareHumanVisemeInspection(restored, made.mouth.mouth);
+    try {
+      const violations: string[] = [];
+      for (const finding of speech.measure("PP"))
+        for (const m of finding.witness.measurements ?? [])
+          if (!(Number(m.value) <= Number(m.limit)))
+            violations.push(
+              `PP ${m.name}: ${m.value} ${m.unit} exceeds ${m.limit}`,
+            );
+      assert.deepEqual(violations, []);
+    } finally {
+      speech.dispose();
+    }
   });
 
   /**

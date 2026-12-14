@@ -16,7 +16,9 @@ import { skinOctahedralNormalEncode } from "./archive/skinOctahedralNormalEncode
  * representations and quantize its attributes once before the skin leaves
  * preparation.
  *
- * Quantization happens here and only here:
+ * Quantization happens here (with skin weights pre-quantized to the same
+ * `U16` fixed points before target baking in `prepareHumanSkin` and verified
+ * idempotently here):
  * - positions, uvs and relief weights round to binary32 in place;
  * - unit base normals snap to Cigolle et al. (2014) octahedral `I16` fixed
  *   points (`< 1e-4` rad);
@@ -192,8 +194,7 @@ function compactWeights(
   weights: number[] | Float32Array,
   stride: number,
 ): Float32Array {
-  if (weights instanceof Float32Array && isQuantizedU16Weights(weights, stride))
-    return weights;
+  if (isQuantizedU16Weights(weights, stride)) return f32(weights);
   for (let i: number = 0; i < weights.length; ++i) {
     const v: number = weights[i]!;
     if (v < 0 || v > 1) return f32(weights);
@@ -201,9 +202,9 @@ function compactWeights(
   return quantizeSkinWeightsU16(weights, stride);
 }
 
-/** Whether a `Float32Array` already holds exact `u16 / 65535` rows summing to `65535`. */
+/** Whether a weight buffer already holds exact `u16 / 65535` rows summing to `65535`. */
 function isQuantizedU16Weights(
-  weights: Float32Array,
+  weights: ArrayLike<number>,
   stride: number,
 ): boolean {
   if (weights.length % stride !== 0) return false;

@@ -59,6 +59,8 @@ import type { IHumanTongueBinding } from "./IHumanTongueBinding";
 import type { IHumanTongueRest } from "./IHumanTongueRest";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
+import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
+import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
 import { chainCoincidentHumanSkinVertices } from "./chainCoincidentHumanSkinVertices";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
@@ -488,6 +490,23 @@ export function prepareHumanSkin(
   });
   lap("lining");
 
+  // Quantize skin weights to their final U16 fixed points before baking
+  // correctives, lid/jaw/viseme targets and self-contact so every inverse-
+  // skinned target matches runtime skinning bit for bit.
+  const quantFloored: Int32Array = new Int32Array(stride);
+  const quantRemainder: Float64Array = new Float64Array(stride);
+  const quantUsed: Uint8Array = new Uint8Array(stride);
+  for (let v: number = 0; v < vertexCount; ++v)
+    quantizeSkinWeightRowU16(
+      weights,
+      weights,
+      stride * v,
+      stride,
+      quantFloored,
+      quantRemainder,
+      quantUsed,
+    );
+
   const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
     prepareHumanPhysicalVertices(nano);
   const discardedWeightStats: Record<
@@ -650,6 +669,35 @@ export function prepareHumanSkin(
           carried,
           shape,
         });
+  const redistributeJawBase: (vertex: number, share: number) => number =
+    prepareHumanJawRedistribution(
+      paletteIndex.get("head")!,
+      jawPalette,
+      boneIndices,
+      weights,
+      stride,
+    );
+  const redistributeJaw: (vertex: number, share: number) => number = (
+    vertex: number,
+    share: number,
+  ): number => {
+    redistributeJawBase(vertex, share);
+    const base: number = stride * vertex;
+    quantizeSkinWeightRowU16(
+      weights,
+      weights,
+      base,
+      stride,
+      quantFloored,
+      quantRemainder,
+      quantUsed,
+    );
+    let jawWeight: number = 0;
+    for (let k: number = 0; k < stride; ++k)
+      if (boneIndices[base + k] === jawPalette)
+        jawWeight += weights[base + k]!;
+    return jawWeight;
+  };
   const { face, articulation }: ReturnType<typeof prepareHumanJawTargets> =
     prepareHumanJawTargets({
       face: carried.filter(
@@ -663,11 +711,10 @@ export function prepareHumanSkin(
       jaw: { ...jaw, channels: [...jaw.channels, ...visemeJaws] },
       method,
       positions,
+      restPositions: Float32Array.from(positions),
       indices,
       jawWeights,
-      redistributeJaw: prepareHumanJawRedistribution(
-        paletteIndex.get("head")!, jawPalette, boneIndices, weights, stride,
-      ),
+      redistributeJaw,
       carried,
       motions,
       liningField,
@@ -1042,13 +1089,15 @@ function skinnedMesh(
       weights[4 * v + k] = binding.weights[k];
     }
   }
+  const compactWeights: number[] | Float32Array =
+    tongue === null ? weights : quantizeSkinWeightsU16(weights, 4);
   return {
     positions,
     normals: computeSmoothNormals(positions, indices),
     uvs: null,
     indices,
     skin: {
-      joints, boneIndices, weights, method,
+      joints, boneIndices, weights: compactWeights, method,
       // One screening length across the tongue, including its jaw share.
       // See docs/sources/tongue-polar-interpolation.md.
       ...(tongue === null ? {} : {

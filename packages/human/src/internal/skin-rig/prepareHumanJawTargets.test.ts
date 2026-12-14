@@ -13,8 +13,10 @@ import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFoll
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { humanToothLabialProfile } from "../head/mouth-construction/humanToothLabialProfile";
+import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
@@ -993,5 +995,148 @@ describe("prepareHumanJawTargets", (): void => {
       Math.abs(gapMm - expectedGapMm) < 0.05,
       `open lip gap 1 mm medial of commissure is ${gapMm.toFixed(3)} mm, expected elliptical ${expectedGapMm.toFixed(3)} mm`,
     );
+  });
+
+  test("viseme_PP keeps bilabial rim separation within 2 * HUMAN_MOUTH_CLOSED at adult head height after U16 weights and Float32 compaction", (): void => {
+    // At y = 1.508 m, Float32 ULP is 2^-23 ~= 119.2 nm so Float32 rest
+    // coordinates alone widen a 0.040000 mm fissure to 0.040054 mm (> 0.04 mm).
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> =
+      createHumanSkinTubeFace();
+    const x: number = mouth.front / 1000;
+    const y: number = mouth.stomion / 1000;
+    const halfGap: number = HUMAN_MOUTH_CLOSED / 1000;
+    const positions: number[] = [
+      // Pair 0 (midline rim, moved by carried shift)
+      x, y + halfGap, 0,
+      x, y - halfGap, 0,
+      // Pair 1 (lateral rim, zero carried shift)
+      x, y + halfGap, 0.01,
+      x, y - halfGap, 0.01,
+      // Inner lining vertices giving coupled oral transfer two valid triangles
+      x - 0.002, y + 0.004, 0.005,
+      x - 0.002, y - 0.004, 0.005,
+    ];
+    const restPositions: Float32Array = Float32Array.from(positions);
+    assert.ok(
+      (restPositions[1]! - restPositions[4]!) * 1000 > 2 * HUMAN_MOUTH_CLOSED,
+      "fixture must reproduce Float32 rest gap widening above 0.04 mm",
+    );
+
+    const boneIndices: number[] = [
+      0, 1, 0, 0,
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      1, 0, 0, 0,
+    ];
+    const weights: number[] = [
+      0.7, 0.3, 0, 0,
+      0.7, 0.3, 0, 0,
+      0.8, 0.2, 0, 0,
+      0.8, 0.2, 0, 0,
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+    ];
+    for (let v: number = 0; v < 6; ++v)
+      quantizeSkinWeightRowU16(weights, weights, 4 * v, 4);
+    function readJawWeight(v: number): number {
+      let sum: number = 0;
+      for (let k: number = 0; k < 4; ++k)
+        if (boneIndices[4 * v + k] === 1) sum += weights[4 * v + k]!;
+      return sum;
+    }
+    const jawWeights: Float64Array = Float64Array.from(
+      { length: 6 },
+      (_: unknown, v: number): number => readJawWeight(v),
+    );
+    const redistributeBase: (vertex: number, share: number) => number =
+      prepareHumanJawRedistribution(0, 1, boneIndices, weights, 4);
+    const redistributeJaw: (vertex: number, share: number) => number = (
+      vertex: number,
+      share: number,
+    ): number => {
+      redistributeBase(vertex, share);
+      quantizeSkinWeightRowU16(weights, weights, 4 * vertex, 4);
+      return readJawWeight(vertex);
+    };
+
+    const ppRot: AutoMovieQuaternionTuple = turn([0, 0, -1], 2);
+    const ppChannel: IHumanJawRig.IMotion = {
+      ...JAW.channels[0]!,
+      channel: "viseme_PP",
+      flexion: 2,
+      rotation: ppRot,
+      residual: [0, 0, 0],
+      incisorShift: [0, -0.003, 0],
+    };
+    const result: ReturnType<typeof prepareHumanJawTargets> =
+      prepareHumanJawTargets({
+        jaw: { ...JAW, channels: [JAW.channels[0]!, ppChannel] },
+        method: "linear",
+        mouth,
+        positions,
+        restPositions,
+        indices: [0, 2, 4, 1, 5, 3],
+        jawWeights,
+        redistributeJaw,
+        carried: [
+          {
+            name: "viseme_PP",
+            indices: [0, 1],
+            positions: [0, -0.002, 0, 0, 0.001, 0],
+            normals: null,
+          },
+        ],
+        motions: new Map(),
+        lining: [4, 5],
+        rimSides: Int8Array.of(1, -1, 1, -1, 0, 0),
+        followers: NO_FOLLOWERS,
+        shape,
+      });
+    const openTarget: IAutoMovieMeshMorphTarget | undefined =
+      result.articulation.find(
+        (t: IAutoMovieMeshMorphTarget): boolean =>
+          t.name === "jaw_open_corrective",
+      );
+    const ppTarget: IAutoMovieMeshMorphTarget = result.articulation.find(
+      (t: IAutoMovieMeshMorphTarget): boolean => t.name === "viseme_PP",
+    )!;
+    const openWeight: number = ppChannel.flexion / JAW.channels[0]!.flexion;
+
+    function posedAt(v: number): number[] {
+      const dPp: number[] = shiftOf(ppTarget, v);
+      const dOpen: number[] =
+        openTarget === undefined ? [0, 0, 0] : shiftOf(openTarget, v);
+      const moved: number[] = [0, 1, 2].map(
+        (a: number): number =>
+          restPositions[3 * v + a]! +
+          Math.fround(dPp[a]!) +
+          openWeight * Math.fround(dOpen[a]!),
+      );
+      const turned: number[] = about(ppRot, [0, 0, 0], moved);
+      const w: number = readJawWeight(v);
+      return [0, 1, 2].map(
+        (a: number): number => (1 - w) * moved[a]! + w * turned[a]!,
+      );
+    }
+
+    for (const [upper, lower] of [
+      [0, 1],
+      [2, 3],
+    ] as const) {
+      const pu: number[] = posedAt(upper);
+      const pl: number[] = posedAt(lower);
+      const separation: number = Math.hypot(
+        pu[0]! - pl[0]!,
+        pu[1]! - pl[1]!,
+        pu[2]! - pl[2]!,
+      );
+      const roundedMm: number = Math.round(1e9 * separation) / 1e6;
+      assert.ok(
+        roundedMm <= 2 * HUMAN_MOUTH_CLOSED,
+        `pair (${upper}, ${lower}) separation ${roundedMm} mm exceeds ${2 * HUMAN_MOUTH_CLOSED} mm`,
+      );
+    }
   });
 });

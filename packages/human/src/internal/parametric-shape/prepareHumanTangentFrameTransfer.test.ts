@@ -353,4 +353,303 @@ describe("prepareHumanTangentFrameTransfer (#5154)", () => {
     const nz: number = normals[3 * center + 2]! + out.normals![2]!;
     assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);
   });
+
+  test("tracks rotated anisotropic stretch and shear with zero frame twist under pure stretch", () => {
+    const positions: Float64Array = new Float64Array([
+      0, 0, 0,
+      0.1, 0, 0,
+      0.2, 0, 0,
+      0, 0.1, 0,
+      0.1, 0.1, 0,
+      0.2, 0.1, 0,
+      0, 0.2, 0,
+      0.1, 0.2, 0,
+      0.2, 0.2, 0,
+    ]);
+    const indices: Uint32Array = new Uint32Array([
+      0, 1, 4, 0, 4, 3,
+      1, 2, 5, 1, 5, 4,
+      3, 4, 7, 3, 7, 6,
+      4, 5, 8, 4, 8, 7,
+    ]);
+    const normals: Float64Array = new Float64Array(positions.length);
+    computeHumanAreaWeightedNormals(positions, indices, normals);
+    const center: number = 4;
+    const baseDelta: readonly [number, number, number] = [0.012, -0.018, 0.004];
+    const targetNormal: readonly [number, number, number] = [
+      0.2,
+      -0.1,
+      Math.sqrt(1 - 0.04 - 0.01) - 1,
+    ];
+    const transfer: IHumanTangentFrameTransfer =
+      prepareHumanTangentFrameTransfer({
+        positions,
+        normals,
+        indices,
+        targets: [
+          {
+            name: "cheekStretch",
+            indices: [center],
+            positions: [...baseDelta],
+            normals: [...targetNormal],
+          },
+        ],
+      });
+
+    // Symmetric positive-definite 2D stretch rotated by theta (pure anisotropic
+    // stretch with off-diagonal shear in XY and zero rotation):
+    // S = R(theta) diag(l1, l2) R(-theta).
+    const theta: number = 0.55;
+    const c: number = Math.cos(theta);
+    const s: number = Math.sin(theta);
+    const l1: number = 1.5;
+    const l2: number = 0.6;
+    const a00: number = l1 * c * c + l2 * s * s;
+    const a01: number = (l1 - l2) * c * s;
+    const a11: number = l1 * s * s + l2 * c * c;
+    const snPure: number = Math.sqrt(l1 * l2);
+    const pureStretch: Float64Array = new Float64Array(positions.length);
+    for (let v: number = 0; v < 9; ++v) {
+      const px: number = positions[3 * v]!;
+      const py: number = positions[3 * v + 1]!;
+      pureStretch[3 * v] = a00 * px + a01 * py;
+      pureStretch[3 * v + 1] = a01 * px + a11 * py;
+      pureStretch[3 * v + 2] = positions[3 * v + 2]!;
+    }
+    const pureOut: IHumanTangentFrameTargetDelta = transfer.transfer(
+      pureStretch,
+      normals,
+    )[0]!;
+    assert.ok(
+      Math.abs(pureOut.positions[0]! - (a00 * baseDelta[0] + a01 * baseDelta[1])) < 1e-6,
+    );
+    assert.ok(
+      Math.abs(pureOut.positions[1]! - (a01 * baseDelta[0] + a11 * baseDelta[1])) < 1e-6,
+    );
+    assert.ok(Math.abs(pureOut.positions[2]! - snPure * baseDelta[2]) < 1e-6);
+    // Pure symmetric stretch introduces zero tangent-frame twist on the normal.
+    for (let k: number = 0; k < 3; ++k)
+      assert.ok(Math.abs(pureOut.normals![k]! - targetNormal[k]!) < 1e-5);
+
+    // Non-symmetric affine map in XY combining scale, shear and rotation.
+    const f00: number = 1.25;
+    const f01: number = 0.35;
+    const f10: number = -0.15;
+    const f11: number = 0.85;
+    const detF: number = f00 * f11 - f01 * f10;
+    const snShear: number = Math.sqrt(detF);
+    const sheared: Float64Array = new Float64Array(positions.length);
+    for (let v: number = 0; v < 9; ++v) {
+      const px: number = positions[3 * v]!;
+      const py: number = positions[3 * v + 1]!;
+      sheared[3 * v] = f00 * px + f01 * py;
+      sheared[3 * v + 1] = f10 * px + f11 * py;
+      sheared[3 * v + 2] = positions[3 * v + 2]!;
+    }
+    const shearOut: IHumanTangentFrameTargetDelta = transfer.transfer(
+      sheared,
+      normals,
+    )[0]!;
+    assert.ok(
+      Math.abs(shearOut.positions[0]! - (f00 * baseDelta[0] + f01 * baseDelta[1])) < 1e-6,
+    );
+    assert.ok(
+      Math.abs(shearOut.positions[1]! - (f10 * baseDelta[0] + f11 * baseDelta[1])) < 1e-6,
+    );
+    assert.ok(Math.abs(shearOut.positions[2]! - snShear * baseDelta[2]) < 1e-6);
+    const nx: number = normals[3 * center]! + shearOut.normals![0]!;
+    const ny: number = normals[3 * center + 1]! + shearOut.normals![1]!;
+    const nz: number = normals[3 * center + 2]! + shearOut.normals![2]!;
+    assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);
+  });
+
+  test("preserves bilateral symmetry across mirrored meshes with permuted triangles", () => {
+    const patch = buildCurvedPatch(5, 5, 0.1);
+    const count: number = patch.positions.length / 3;
+    const center: number = 12;
+    const deltaL: readonly [number, number, number] = [0.003, -0.005, 0.004];
+    const normalL: readonly [number, number, number] = [
+      patch.normals[3 * center]! + 0.08,
+      patch.normals[3 * center + 1]! - 0.12,
+      patch.normals[3 * center + 2]! + 0.09,
+    ];
+    const nLenL: number = Math.hypot(normalL[0], normalL[1], normalL[2]);
+    const dnL: readonly [number, number, number] = [
+      normalL[0] / nLenL - patch.normals[3 * center]!,
+      normalL[1] / nLenL - patch.normals[3 * center + 1]!,
+      normalL[2] / nLenL - patch.normals[3 * center + 2]!,
+    ];
+
+    // Mirror across XY (z -> -z), reversing vertex order and flipping winding
+    // so mirrored triangles keep outward normals and distinct index ordering.
+    const mirrorPos: Float64Array = new Float64Array(patch.positions.length);
+    for (let v: number = 0; v < count; ++v) {
+      const mv: number = count - 1 - v;
+      mirrorPos[3 * mv] = patch.positions[3 * v]!;
+      mirrorPos[3 * mv + 1] = patch.positions[3 * v + 1]!;
+      mirrorPos[3 * mv + 2] = -patch.positions[3 * v + 2]!;
+    }
+    const mirrorIdx: Uint32Array = new Uint32Array(patch.indices.length);
+    for (let i: number = 0; i < patch.indices.length; i += 3) {
+      const dst: number = patch.indices.length - 3 - i;
+      mirrorIdx[dst] = count - 1 - patch.indices[i]!;
+      mirrorIdx[dst + 1] = count - 1 - patch.indices[i + 2]!;
+      mirrorIdx[dst + 2] = count - 1 - patch.indices[i + 1]!;
+    }
+    const mirrorNorm: Float64Array = new Float64Array(mirrorPos.length);
+    computeHumanAreaWeightedNormals(mirrorPos, mirrorIdx, mirrorNorm);
+    const mirrorCenter: number = count - 1 - center;
+
+    const transferL: IHumanTangentFrameTransfer =
+      prepareHumanTangentFrameTransfer({
+        positions: patch.positions,
+        normals: patch.normals,
+        indices: patch.indices,
+        targets: [
+          {
+            name: "smile",
+            indices: [center],
+            positions: [...deltaL],
+            normals: [...dnL],
+          },
+        ],
+      });
+    const transferR: IHumanTangentFrameTransfer =
+      prepareHumanTangentFrameTransfer({
+        positions: mirrorPos,
+        normals: mirrorNorm,
+        indices: mirrorIdx,
+        targets: [
+          {
+            name: "smile",
+            indices: [mirrorCenter],
+            positions: [deltaL[0], deltaL[1], -deltaL[2]],
+            normals: [dnL[0], dnL[1], -dnL[2]],
+          },
+        ],
+      });
+
+    // Apply identical bilateral anisotropic scaling (sx, sy, sz).
+    const editL: Float64Array = new Float64Array(patch.positions.length);
+    const editR: Float64Array = new Float64Array(mirrorPos.length);
+    for (let v: number = 0; v < count; ++v) {
+      editL[3 * v] = patch.positions[3 * v]! * 1.18;
+      editL[3 * v + 1] = patch.positions[3 * v + 1]! * 0.86;
+      editL[3 * v + 2] = patch.positions[3 * v + 2]! * 1.32;
+      editR[3 * v] = mirrorPos[3 * v]! * 1.18;
+      editR[3 * v + 1] = mirrorPos[3 * v + 1]! * 0.86;
+      editR[3 * v + 2] = mirrorPos[3 * v + 2]! * 1.32;
+    }
+    const editNormL: Float64Array = new Float64Array(editL.length);
+    const editNormR: Float64Array = new Float64Array(editR.length);
+    computeHumanAreaWeightedNormals(editL, patch.indices, editNormL);
+    computeHumanAreaWeightedNormals(editR, mirrorIdx, editNormR);
+
+    const outL: IHumanTangentFrameTargetDelta = transferL.transfer(
+      editL,
+      editNormL,
+    )[0]!;
+    const outR: IHumanTangentFrameTargetDelta = transferR.transfer(
+      editR,
+      editNormR,
+    )[0]!;
+    assert.ok(Math.abs(outL.positions[0]! - outR.positions[0]!) < 1e-6);
+    assert.ok(Math.abs(outL.positions[1]! - outR.positions[1]!) < 1e-6);
+    assert.ok(Math.abs(outL.positions[2]! + outR.positions[2]!) < 1e-6);
+    assert.ok(Math.abs(outL.normals![0]! - outR.normals![0]!) < 1e-5);
+    assert.ok(Math.abs(outL.normals![1]! - outR.normals![1]!) < 1e-5);
+    assert.ok(Math.abs(outL.normals![2]! + outR.normals![2]!) < 1e-5);
+  });
+
+  test("clamps collapsed and extreme 1-rings while keeping target normals unit length", () => {
+    const positions: Float64Array = new Float64Array([
+      0, 0, 0,
+      0.1, 0, 0,
+      0.2, 0, 0,
+      0, 0.1, 0,
+      0.1, 0.1, 0,
+      0.2, 0.1, 0,
+      0, 0.2, 0,
+      0.1, 0.2, 0,
+      0.2, 0.2, 0,
+    ]);
+    const indices: Uint32Array = new Uint32Array([
+      0, 1, 4, 0, 4, 3,
+      1, 2, 5, 1, 5, 4,
+      3, 4, 7, 3, 7, 6,
+      4, 5, 8, 4, 8, 7,
+    ]);
+    const normals: Float64Array = new Float64Array(positions.length);
+    computeHumanAreaWeightedNormals(positions, indices, normals);
+    const center: number = 4;
+    const transfer: IHumanTangentFrameTransfer =
+      prepareHumanTangentFrameTransfer({
+        positions,
+        normals,
+        indices,
+        targets: [
+          {
+            name: "lipPress",
+            indices: [center],
+            positions: [0.01, -0.02, 0.005],
+            normals: [0.2, -0.1, Math.sqrt(1 - 0.04 - 0.01) - 1],
+          },
+        ],
+      });
+
+    // 1. Sub-minimum isotropic shrink clamps to MIN_METRIC_SCALE = 0.1.
+    const tiny: Float64Array = Float64Array.from(
+      positions,
+      (x: number): number => x * 0.01,
+    );
+    const tinyOut: IHumanTangentFrameTargetDelta = transfer.transfer(
+      tiny,
+      normals,
+    )[0]!;
+    assert.ok(Math.abs(tinyOut.positions[0]! - 0.01 * 0.1) < 1e-6);
+    assert.ok(Math.abs(tinyOut.positions[1]! - -0.02 * 0.1) < 1e-6);
+    assert.ok(Math.abs(tinyOut.positions[2]! - 0.005 * 0.1) < 1e-6);
+
+    // 2. One-axis collapse (sy = 0) clamps the collapsed eigenvalue to 0.1.
+    const flatY: Float64Array = new Float64Array(positions.length);
+    for (let v: number = 0; v < 9; ++v) {
+      flatY[3 * v] = positions[3 * v]!;
+      flatY[3 * v + 1] = 0.1;
+      flatY[3 * v + 2] = positions[3 * v + 2]!;
+    }
+    const flatOut: IHumanTangentFrameTargetDelta = transfer.transfer(
+      flatY,
+      normals,
+    )[0]!;
+    assert.ok(Math.abs(flatOut.positions[0]! - 0.01) < 1e-6);
+    assert.ok(Math.abs(flatOut.positions[1]! - -0.02 * 0.1) < 1e-6);
+    assert.ok(Math.abs(flatOut.positions[2]! - 0.005 * Math.sqrt(0.1)) < 1e-6);
+
+    // 3. Full collapse to a single point falls back to MIN_METRIC_SCALE = 0.1.
+    const collapsed: Float64Array = new Float64Array(positions.length);
+    const colOut: IHumanTangentFrameTargetDelta = transfer.transfer(
+      collapsed,
+      normals,
+    )[0]!;
+    assert.ok(Math.abs(colOut.positions[0]! - 0.01 * 0.1) < 1e-6);
+    assert.ok(Math.abs(colOut.positions[1]! - -0.02 * 0.1) < 1e-6);
+    assert.ok(Math.abs(colOut.positions[2]! - 0.005 * 0.1) < 1e-6);
+    const nx: number = normals[3 * center]! + colOut.normals![0]!;
+    const ny: number = normals[3 * center + 1]! + colOut.normals![1]!;
+    const nz: number = normals[3 * center + 2]! + colOut.normals![2]!;
+    assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);
+
+    // 4. Extreme stretch above MAX_METRIC_SCALE = 10 clamps uniformly.
+    const huge: Float64Array = Float64Array.from(
+      positions,
+      (x: number): number => x * 25,
+    );
+    const hugeOut: IHumanTangentFrameTargetDelta = transfer.transfer(
+      huge,
+      normals,
+    )[0]!;
+    assert.ok(Math.abs(hugeOut.positions[0]! - 0.01 * 10) < 1e-5);
+    assert.ok(Math.abs(hugeOut.positions[1]! - -0.02 * 10) < 1e-5);
+    assert.ok(Math.abs(hugeOut.positions[2]! - 0.005 * 10) < 1e-5);
+  });
 });

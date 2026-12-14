@@ -14,6 +14,12 @@ export interface IHumanJawTargetInput {
   jaw: IHumanJawTargetRig;
   method: "linear" | "dual-quaternion";
   positions: ArrayLike<number>;
+  /**
+   * Compact runtime rest positions (for example `Float32Array`) used for
+   * inverse-skinning and posed-normal evaluation while target geometry keeps
+   * `positions` in double precision. Defaults to `positions`.
+   */
+  restPositions?: ArrayLike<number>;
   indices?: ArrayLike<number>;
   jawWeights: Float64Array;
   redistributeJaw?: (vertex: number, share: number) => number;

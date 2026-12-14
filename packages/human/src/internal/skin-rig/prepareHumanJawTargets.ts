@@ -273,6 +273,7 @@ export function prepareHumanJawTargets(
   }
 
   const { jaw, positions, jawWeights, followers }: typeof input = input;
+  const rest: ArrayLike<number> = input.restPositions ?? positions;
   const { liningField, rimSides, mouth, lipContact }: typeof input = input;
   const { redistributeJaw }: typeof input = input;
   let bound: Float64Array = jawWeights;
@@ -537,9 +538,10 @@ export function prepareHumanJawTargets(
     for (const v of vertices) {
       const w: number = bound[v]!;
       const blendTurn: IBlend = placeTurn(w);
-      if (placeTurn === placeJaw && w === jawWeights[v]) read(carried, v, joint);
+      if (rest === positions && placeTurn === placeJaw && w === jawWeights[v])
+        read(carried, v, joint);
       else {
-        read(positions, v, point);
+        read(rest, v, point);
         blendTurn.apply(point, joint);
       }
       for (let a: number = 0; a < 3; ++a)
@@ -548,8 +550,13 @@ export function prepareHumanJawTargets(
         target[0]! += relief(v, target[0]!, target[1]!, target[2]!);
       for (let a: number = 0; a < 3; ++a) target[a]! -= joint[a]!;
       blendTurn.solve(target, joint);
-      if (Math.hypot(joint[0]!, joint[1]!, joint[2]!) <= SIGNIFICANT_SHIFT)
-        continue;
+      const magnitude: number = Math.hypot(joint[0]!, joint[1]!, joint[2]!);
+      const keepRim: boolean =
+        rest !== positions &&
+        seal !== undefined &&
+        rimSides !== undefined &&
+        rimSides[v] !== 0;
+      if (keepRim ? magnitude === 0 : magnitude <= SIGNIFICANT_SHIFT) continue;
       shift[3 * v] = joint[0]!;
       shift[3 * v + 1] = joint[1]!;
       shift[3 * v + 2] = joint[2]!;
@@ -571,7 +578,7 @@ export function prepareHumanJawTargets(
     // skinning's inverse (`prepareHumanSkinTargetShape`).
     const stored: IHumanJawTargetShape = input.shape(shift, moved, {
       at: (v: number, out: number[]): void => {
-        read(positions, v, point);
+        read(rest, v, point);
         for (let a: number = 0; a < 3; ++a)
           point[a] = point[a]! + shift[3 * v + a]!;
         placeTurn(bound[v]!).apply(point, out);

@@ -340,17 +340,35 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
       [-0.6, 0.4, -Math.sqrt(1 - 0.36 - 0.16)],
       [0.25, -0.75, -Math.sqrt(1 - 0.0625 - 0.5625)],
     ];
-    const encodedPairs: Int16Array = new Int16Array(samples.length * 2 + 4);
+    const extraPairs: readonly [number, number][] = [
+      [-32767, 0],
+      [0, -32767],
+      [-2, 32767],
+      [2, 32767],
+      [-20000, -32767],
+      [20000, -32767],
+      [32767, -2],
+      [32767, 2],
+      [-32767, -12345],
+      [-32767, 12345],
+      [-32767, -32767],
+      [32767, 32767],
+      [-32768, 32767],
+    ];
+    const encodedPairs: Int16Array = new Int16Array(
+      (samples.length + extraPairs.length) * 2,
+    );
     for (let i: number = 0; i < samples.length; ++i) {
       const [x, y, z]: [number, number, number] = samples[i]!;
       const [qx, qy]: [number, number] = skinOctahedralNormalEncode(x, y, z);
       encodedPairs[2 * i] = qx;
       encodedPairs[2 * i + 1] = qy;
     }
-    encodedPairs[samples.length * 2] = -32767;
-    encodedPairs[samples.length * 2 + 1] = 0;
-    encodedPairs[samples.length * 2 + 2] = 0;
-    encodedPairs[samples.length * 2 + 3] = -32767;
+    for (let i: number = 0; i < extraPairs.length; ++i) {
+      const [qx, qy]: [number, number] = extraPairs[i]!;
+      encodedPairs[2 * (samples.length + i)] = qx;
+      encodedPairs[2 * (samples.length + i) + 1] = qy;
+    }
 
     const decoded: Float32Array = decodeOctahedralNormals(encodedPairs);
     assert.equal(decoded.length, (encodedPairs.length / 2) * 3);
@@ -362,6 +380,13 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
       assert.equal(Object.is(decoded[3 * v], expected[0]), true);
       assert.equal(Object.is(decoded[3 * v + 1], expected[1]), true);
       assert.equal(Object.is(decoded[3 * v + 2], expected[2]), true);
+    }
+    // Equivalent folded seam pairs decode identically in decodeOctahedralNormals.
+    for (let pairOffset: number = 2; pairOffset <= 10; pairOffset += 2) {
+      const a: number = samples.length + pairOffset;
+      const b: number = a + 1;
+      for (let k: number = 0; k < 3; ++k)
+        assert.equal(Object.is(decoded[3 * a + k], decoded[3 * b + k]), true);
     }
   });
 

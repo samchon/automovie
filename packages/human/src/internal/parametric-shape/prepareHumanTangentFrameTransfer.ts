@@ -10,42 +10,45 @@ const MIN_METRIC_SCALE: number = 0.1;
 /** Upper clamp on local surface metric stretch to bound extreme edits. */
 const MAX_METRIC_SCALE: number = 10.0;
 
-/** Minimum projected tangent edge length in metres to accept a 1-ring edge. */
+/** Minimum projected tangent edge or frame length in metres. */
 const MIN_EDGE_LENGTH_M: number = 1e-9;
+
+/** Minimum normalized determinant ratio of the 2x2 neutral 1-ring Gram matrix. */
+const MIN_GRADIENT_DET_RATIO: number = 1e-12;
 
 /**
  * Prepare a fixed-topology tangent-frame morph-delta transporter (#5154).
  *
  * Mathematical basis (`Derived`, combining `libigl` `fef4d6da`
- * `include/igl/local_basis.cpp` orthonormal surface frames with
- * `MetaHuman-DNA-Calibration` `8297ff1` `ScaleCommand.cpp`/`RotateCommand.cpp`
- * scale-and-rotation delta transport):
- * - For every vertex `v` in the union support of `targets`, select two
- *   canonical 1-ring neighbours from `indices`: `u_v` maximizing the component
- *   of `P_0(u) - P_0(v)` perpendicular to the neutral normal `N_0(v)` (defining
- *   unit tangent `T_0(v)`, bitangent `B_0(v) = N_0(v) x T_0(v)`, and reference
- *   tangent length `L_{T,0}`), and `w_v` maximizing `|(P_0(w) - P_0(v)) . B_0|`
- *   (defining reference bitangent length `L_{B,0}`).
+ * `include/igl/local_basis.cpp` and `include/igl/grad.cpp` discrete surface
+ * frames and gradients with `MetaHuman-DNA-Calibration` `8297ff1`
+ * `ScaleCommand.cpp` and `RotateCommand.cpp` delta transport):
+ * - For every active vertex `v` in the union support of `targets`, build a
+ *   deterministic neutral orthonormal frame `(T_0, B_0, N_0)` and deduplicate
+ *   its 1-ring neighbours `u_1..u_m` in ascending vertex order.
+ * - Project neutral 1-ring edges onto `(T_0, B_0)` as `(x_i, y_i)`, form the
+ *   2x2 Gram matrix `G_0 = sum [x_i, y_i]^T [x_i, y_i]`, invert `G_0` once
+ *   when `det(G_0) > 1e-12 * trace(G_0)^2`, and store the least-squares dual
+ *   weights `(alpha_i, beta_i)^T = G_0^-1 [x_i, y_i]^T`.
  * - Encode each neutral position delta once as `(c_T, c_B, c_N) =
  *   (dp_0 . T_0, dp_0 . B_0, dp_0 . N_0)`, and each displaced target normal
  *   `n_t = normalize(N_0 + dn_0)` as `(m_T, m_B, m_N)`.
- * - On each slider update `(P_1, N_1)`, rebuild `(T_1, B_1, N_1)` from the
- *   same canonical edges `(v, u_v)` and `(v, w_v)`, measure local stretches
- *   `s_T = L_{T,1} / L_{T,0}`, `s_B = L_{B,1} / L_{B,0}`, and
- *   `s_N = sqrt(s_T * s_B)`, then emit:
- *     `dp_1 = (s_T c_T) T_1 + (s_B c_B) B_1 + (s_N c_N) N_1`
+ * - On each slider update `(P_1, N_1)`, project live 1-ring edges onto
+ *   `(N_1)^perp` and accumulate the full 2D tangent-plane deformation gradient
+ *   `D = [d_T, d_B]` via `d_T = sum alpha_i q_i`, `d_B = sum beta_i q_i`.
+ * - Extract the exact closed-form 2D polar orthonormal frame `(T_1, B_1)` in
+ *   `(N_1)^perp` from `T_1 = normalize(d_T + (d_B x N_1))`, `B_1 = N_1 x T_1`
+ *   so pure anisotropic stretch introduces zero frame twist, evaluate the
+ *   symmetric stretch eigenvalues `(lambda_1, lambda_2)` in closed form, clamp
+ *   them to `[0.1, 10.0]` while preserving eigenvectors, set
+ *   `s_N = sqrt(lambda_1_c * lambda_2_c)`, and emit:
+ *     `dp_1 = c_T d_T + c_B d_B + (s_N c_N) N_1`
  *     `dn_1 = normalize(m_T T_1 + m_B B_1 + m_N N_1) - N_1`.
- * - Invariants satisfied analytically:
- *   1. Zero-edit identity: `P_1 = P_0, N_1 = N_0` reproduces `dp_0, dn_0`
- *      bit-identically (and fast-paths when `identity === true`).
- *   2. Exact SE(3) rigid equivariance: `P_1 = R P_0 + t, N_1 = R N_0` yields
- *      `dp_1 = R dp_0`, `dn_1 = R dn_0`.
- *   3. Exact uniform scale equivariance: `P_1 = s P_0, N_1 = N_0` yields
- *      `dp_1 = s dp_0`, `dn_1 = dn_0` (matching MetaHuman DNA `ScaleCommand`).
- *   4. Anisotropic head/jaw/face scaling tracks local tangent and bitangent
- *      stretch independently while scaling normal amplitude by `sqrt(s_T s_B)`,
- *      keeping eyelid closures and lip seals calibrated to the reshaped
- *      aperture without eye-globe or tooth intersections.
+ * - Satisfies zero-edit bit identity, SE(3) rigid equivariance, uniform scale
+ *   equivariance, arbitrary 2D anisotropic scaling and shear in any
+ *   orientation, basis independence and bilateral symmetry while falling back
+ *   to parallel transport (`rotateTangent`) on rank-deficient or collapsed
+ *   1-rings.
  */
 export function prepareHumanTangentFrameTransfer(
   input: IHumanTangentFrameTargetInput,
@@ -111,55 +114,111 @@ export function prepareHumanTangentFrameTransfer(
     cursor += 1;
   }
 
-  // Step 2: select canonical 1-ring tangent & bitangent reference neighbours
-  // for active vertices only, in two linear passes over triangle indices.
-  const tangentNeighbor: Int32Array = new Int32Array(activeCount).fill(-1);
-  const tangentRefLength: Float64Array = new Float64Array(activeCount);
-  const bitangentNeighbor: Int32Array = new Int32Array(activeCount).fill(-1);
-  const bitangentRefLength: Float64Array = new Float64Array(activeCount);
-  const bitangentRefSign: Int8Array = new Int8Array(activeCount);
-  const refFrames: Float64Array = new Float64Array(activeCount * 9);
-
+  // Step 2: gather deduplicated sorted 1-ring neighbours per active vertex in
+  // flat CSR storage, independent of triangle visitation order.
   const positions0: ArrayLike<number> = input.positions;
   const normals0: ArrayLike<number> = input.normals;
   const triIndices: ArrayLike<number> = input.indices;
   const triLen: number = triIndices.length;
 
-  function considerTangentEdge(v: number, u: number): void {
-    const slot: number = vertexToActive[v]!;
-    if (slot < 0 || u === v) return;
-    const vo: number = 3 * v;
-    const uo: number = 3 * u;
-    const nx: number = normals0[vo]!;
-    const ny: number = normals0[vo + 1]!;
-    const nz: number = normals0[vo + 2]!;
-    const ex: number = positions0[uo]! - positions0[vo]!;
-    const ey: number = positions0[uo + 1]! - positions0[vo + 1]!;
-    const ez: number = positions0[uo + 2]! - positions0[vo + 2]!;
-    const dotN: number = ex * nx + ey * ny + ez * nz;
-    const tx: number = ex - dotN * nx;
-    const ty: number = ey - dotN * ny;
-    const tz: number = ez - dotN * nz;
-    const len: number = Math.hypot(tx, ty, tz);
-    if (len > tangentRefLength[slot]!) {
-      tangentRefLength[slot] = len;
-      tangentNeighbor[slot] = u;
+  const rawCounts: Int32Array = new Int32Array(activeCount);
+  for (let i: number = 0; i < triLen; i += 3) {
+    const a: number = triIndices[i]!;
+    const b: number = triIndices[i + 1]!;
+    const c: number = triIndices[i + 2]!;
+    const sa: number = vertexToActive[a]!;
+    if (sa >= 0) {
+      if (b !== a) rawCounts[sa] = rawCounts[sa]! + 1;
+      if (c !== a) rawCounts[sa] = rawCounts[sa]! + 1;
+    }
+    const sb: number = vertexToActive[b]!;
+    if (sb >= 0) {
+      if (a !== b) rawCounts[sb] = rawCounts[sb]! + 1;
+      if (c !== b) rawCounts[sb] = rawCounts[sb]! + 1;
+    }
+    const sc: number = vertexToActive[c]!;
+    if (sc >= 0) {
+      if (a !== c) rawCounts[sc] = rawCounts[sc]! + 1;
+      if (b !== c) rawCounts[sc] = rawCounts[sc]! + 1;
     }
   }
+
+  const rawStarts: Int32Array = new Int32Array(activeCount + 1);
+  for (let slot: number = 0; slot < activeCount; ++slot)
+    rawStarts[slot + 1] = rawStarts[slot]! + rawCounts[slot]!;
+  const rawNeighbors: Uint32Array = new Uint32Array(rawStarts[activeCount]!);
+  const rawNext: Int32Array = rawStarts.slice(0, activeCount);
 
   for (let i: number = 0; i < triLen; i += 3) {
     const a: number = triIndices[i]!;
     const b: number = triIndices[i + 1]!;
     const c: number = triIndices[i + 2]!;
-    considerTangentEdge(a, b);
-    considerTangentEdge(a, c);
-    considerTangentEdge(b, a);
-    considerTangentEdge(b, c);
-    considerTangentEdge(c, a);
-    considerTangentEdge(c, b);
+    const sa: number = vertexToActive[a]!;
+    if (sa >= 0) {
+      if (b !== a) {
+        const pos: number = rawNext[sa]!;
+        rawNext[sa] = pos + 1;
+        rawNeighbors[pos] = b;
+      }
+      if (c !== a) {
+        const pos: number = rawNext[sa]!;
+        rawNext[sa] = pos + 1;
+        rawNeighbors[pos] = c;
+      }
+    }
+    const sb: number = vertexToActive[b]!;
+    if (sb >= 0) {
+      if (a !== b) {
+        const pos: number = rawNext[sb]!;
+        rawNext[sb] = pos + 1;
+        rawNeighbors[pos] = a;
+      }
+      if (c !== b) {
+        const pos: number = rawNext[sb]!;
+        rawNext[sb] = pos + 1;
+        rawNeighbors[pos] = c;
+      }
+    }
+    const sc: number = vertexToActive[c]!;
+    if (sc >= 0) {
+      if (a !== c) {
+        const pos: number = rawNext[sc]!;
+        rawNext[sc] = pos + 1;
+        rawNeighbors[pos] = a;
+      }
+      if (b !== c) {
+        const pos: number = rawNext[sc]!;
+        rawNext[sc] = pos + 1;
+        rawNeighbors[pos] = b;
+      }
+    }
   }
 
-  // Compute neutral orthonormal (T_0, B_0, N_0) per active vertex.
+  const neighborStarts: Int32Array = new Int32Array(activeCount + 1);
+  let uniqueTotal: number = 0;
+  for (let slot: number = 0; slot < activeCount; ++slot) {
+    const start: number = rawStarts[slot]!;
+    const end: number = rawStarts[slot + 1]!;
+    if (end - start > 1) rawNeighbors.subarray(start, end).sort();
+    let prev: number = -1;
+    for (let k: number = start; k < end; ++k) {
+      const u: number = rawNeighbors[k]!;
+      if (u === prev) continue;
+      rawNeighbors[uniqueTotal++] = u;
+      prev = u;
+    }
+    neighborStarts[slot + 1] = uniqueTotal;
+  }
+  const neighbors: Uint32Array = rawNeighbors.subarray(0, uniqueTotal);
+
+  // Compute deterministic neutral orthonormal (T_0, B_0, N_0) and 1-ring
+  // least-squares dual weights (alpha_i, beta_i) per active vertex.
+  const refFrames: Float64Array = new Float64Array(activeCount * 9);
+  const hasGradient: Uint8Array = new Uint8Array(activeCount);
+  const dualAlpha: Float64Array = new Float64Array(uniqueTotal);
+  const dualBeta: Float64Array = new Float64Array(uniqueTotal);
+  const minTrace: number = MIN_EDGE_LENGTH_M * MIN_EDGE_LENGTH_M;
+
   for (let slot: number = 0; slot < activeCount; ++slot) {
     const v: number = activeVertices[slot]!;
     const vo: number = 3 * v;
@@ -171,33 +230,10 @@ export function prepareHumanTangentFrameTransfer(
     const nx: number = nLen > MIN_EDGE_LENGTH_M ? normals0[vo]! / nLen : 0;
     const ny: number = nLen > MIN_EDGE_LENGTH_M ? normals0[vo + 1]! / nLen : 1;
     const nz: number = nLen > MIN_EDGE_LENGTH_M ? normals0[vo + 2]! / nLen : 0;
-    let tx: number;
-    let ty: number;
-    let tz: number;
-    const u: number = tangentNeighbor[slot]!;
-    const refLen: number = tangentRefLength[slot]!;
-    if (u >= 0 && refLen > MIN_EDGE_LENGTH_M) {
-      const uo: number = 3 * u;
-      const ex: number = positions0[uo]! - positions0[vo]!;
-      const ey: number = positions0[uo + 1]! - positions0[vo + 1]!;
-      const ez: number = positions0[uo + 2]! - positions0[vo + 2]!;
-      const dotN: number = ex * nx + ey * ny + ez * nz;
-      const rx: number = ex - dotN * nx;
-      const ry: number = ey - dotN * ny;
-      const rz: number = ez - dotN * nz;
-      const rLen: number = Math.hypot(rx, ry, rz);
-      tx = rx / rLen;
-      ty = ry / rLen;
-      tz = rz / rLen;
-      tangentRefLength[slot] = rLen;
-    } else {
-      tangentNeighbor[slot] = -1;
-      tangentRefLength[slot] = 0;
-      const basis: readonly [number, number, number] = fallbackTangent(nx, ny, nz);
-      tx = basis[0];
-      ty = basis[1];
-      tz = basis[2];
-    }
+    const basis: readonly [number, number, number] = fallbackTangent(nx, ny, nz);
+    const tx: number = basis[0];
+    const ty: number = basis[1];
+    const tz: number = basis[2];
     const bx: number = ny * tz - nz * ty;
     const by: number = nz * tx - nx * tz;
     const bz: number = nx * ty - ny * tx;
@@ -211,42 +247,48 @@ export function prepareHumanTangentFrameTransfer(
     refFrames[f + 6] = nx;
     refFrames[f + 7] = ny;
     refFrames[f + 8] = nz;
-  }
 
-  function considerBitangentEdge(v: number, w: number): void {
-    const slot: number = vertexToActive[v]!;
-    if (slot < 0 || w === v || tangentNeighbor[slot]! < 0) return;
-    const vo: number = 3 * v;
-    const wo: number = 3 * w;
-    const f: number = 9 * slot;
-    const proj: number =
-      (positions0[wo]! - positions0[vo]!) * refFrames[f + 3]! +
-      (positions0[wo + 1]! - positions0[vo + 1]!) * refFrames[f + 4]! +
-      (positions0[wo + 2]! - positions0[vo + 2]!) * refFrames[f + 5]!;
-    const absProj: number = Math.abs(proj);
-    if (absProj > bitangentRefLength[slot]!) {
-      bitangentRefLength[slot] = absProj;
-      bitangentNeighbor[slot] = w;
-      bitangentRefSign[slot] = proj < 0 ? -1 : 1;
+    const eStart: number = neighborStarts[slot]!;
+    const eEnd: number = neighborStarts[slot + 1]!;
+    if (eEnd - eStart < 2) continue;
+
+    let gxx: number = 0;
+    let gxy: number = 0;
+    let gyy: number = 0;
+    for (let e: number = eStart; e < eEnd; ++e) {
+      const uo: number = 3 * neighbors[e]!;
+      const ex: number = positions0[uo]! - positions0[vo]!;
+      const ey: number = positions0[uo + 1]! - positions0[vo + 1]!;
+      const ez: number = positions0[uo + 2]! - positions0[vo + 2]!;
+      const x: number = ex * tx + ey * ty + ez * tz;
+      const y: number = ex * bx + ey * by + ez * bz;
+      dualAlpha[e] = x;
+      dualBeta[e] = y;
+      gxx += x * x;
+      gxy += x * y;
+      gyy += y * y;
+    }
+    const trace: number = gxx + gyy;
+    const det: number = gxx * gyy - gxy * gxy;
+    if (trace > minTrace && det > MIN_GRADIENT_DET_RATIO * trace * trace) {
+      const invDet: number = 1 / det;
+      const inv00: number = gyy * invDet;
+      const inv01: number = -gxy * invDet;
+      const inv11: number = gxx * invDet;
+      for (let e: number = eStart; e < eEnd; ++e) {
+        const x: number = dualAlpha[e]!;
+        const y: number = dualBeta[e]!;
+        dualAlpha[e] = inv00 * x + inv01 * y;
+        dualBeta[e] = inv01 * x + inv11 * y;
+      }
+      hasGradient[slot] = 1;
+    } else {
+      for (let e: number = eStart; e < eEnd; ++e) {
+        dualAlpha[e] = 0;
+        dualBeta[e] = 0;
+      }
     }
   }
-
-  for (let i: number = 0; i < triLen; i += 3) {
-    const a: number = triIndices[i]!;
-    const b: number = triIndices[i + 1]!;
-    const c: number = triIndices[i + 2]!;
-    considerBitangentEdge(a, b);
-    considerBitangentEdge(a, c);
-    considerBitangentEdge(b, a);
-    considerBitangentEdge(b, c);
-    considerBitangentEdge(c, a);
-    considerBitangentEdge(c, b);
-  }
-  for (let slot: number = 0; slot < activeCount; ++slot)
-    if (bitangentRefLength[slot]! <= MIN_EDGE_LENGTH_M) {
-      bitangentNeighbor[slot] = -1;
-      bitangentRefLength[slot] = 0;
-    }
 
   // Step 3: encode every target's position deltas and target normals in the
   // neutral TBN frames, and allocate reusable output buffers once.
@@ -331,9 +373,10 @@ export function prepareHumanTangentFrameTransfer(
     },
   );
 
-  // Reusable per-active-vertex live frame & metric scratch arrays.
+  // Reusable per-active-vertex live position-transport basis [d_T, d_B, s_N N_1]
+  // and polar orthonormal frame [T_1, B_1, N_1] scratch arrays.
+  const liveTangent: Float64Array = new Float64Array(activeCount * 9);
   const liveFrames: Float64Array = new Float64Array(activeCount * 9);
-  const liveScales: Float64Array = new Float64Array(activeCount * 3);
   const outputs: readonly IHumanTangentFrameTargetDelta[] = preparedTargets.map(
     (entry: IPreparedTarget): IHumanTangentFrameTargetDelta => entry.output,
   );
@@ -360,39 +403,135 @@ export function prepareHumanTangentFrameTransfer(
       return outputs;
     }
 
-    // Recompute live TBN frames and anisotropic local metric scales once per active vertex.
+    // Recompute live tangent-plane deformation gradient [d_T, d_B] and exact
+    // 2D polar orthonormal frame (T_1, B_1, N_1) once per active vertex.
     for (let slot: number = 0; slot < activeCount; ++slot) {
       const v: number = activeVertices[slot]!;
       const vo: number = 3 * v;
       const rawNx: number = normals[vo]!;
       const rawNy: number = normals[vo + 1]!;
       const rawNz: number = normals[vo + 2]!;
-      const nLen: number = Math.sqrt(rawNx * rawNx + rawNy * rawNy + rawNz * rawNz);
+      const nLen: number = Math.sqrt(
+        rawNx * rawNx + rawNy * rawNy + rawNz * rawNz,
+      );
       const f: number = 9 * slot;
-      const nx: number = nLen > MIN_EDGE_LENGTH_M ? rawNx / nLen : refFrames[f + 6]!;
-      const ny: number = nLen > MIN_EDGE_LENGTH_M ? rawNy / nLen : refFrames[f + 7]!;
-      const nz: number = nLen > MIN_EDGE_LENGTH_M ? rawNz / nLen : refFrames[f + 8]!;
+      const nx: number =
+        nLen > MIN_EDGE_LENGTH_M ? rawNx / nLen : refFrames[f + 6]!;
+      const ny: number =
+        nLen > MIN_EDGE_LENGTH_M ? rawNy / nLen : refFrames[f + 7]!;
+      const nz: number =
+        nLen > MIN_EDGE_LENGTH_M ? rawNz / nLen : refFrames[f + 8]!;
 
       let tx: number;
       let ty: number;
       let tz: number;
-      let sT: number = 1;
-      const u: number = tangentNeighbor[slot]!;
-      if (u >= 0) {
-        const uo: number = 3 * u;
-        const ex: number = positions[uo]! - positions[vo]!;
-        const ey: number = positions[uo + 1]! - positions[vo + 1]!;
-        const ez: number = positions[uo + 2]! - positions[vo + 2]!;
-        const dotN: number = ex * nx + ey * ny + ez * nz;
-        const rx: number = ex - dotN * nx;
-        const ry: number = ey - dotN * ny;
-        const rz: number = ez - dotN * nz;
-        const rLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
-        if (rLen > MIN_EDGE_LENGTH_M) {
-          tx = rx / rLen;
-          ty = ry / rLen;
-          tz = rz / rLen;
-          sT = clampScale(rLen / tangentRefLength[slot]!);
+      let bx: number;
+      let by: number;
+      let bz: number;
+      let dtx: number;
+      let dty: number;
+      let dtz: number;
+      let dbx: number;
+      let dby: number;
+      let dbz: number;
+      let sN: number;
+
+      if (hasGradient[slot] === 1) {
+        const px0: number = positions[vo]!;
+        const py0: number = positions[vo + 1]!;
+        const pz0: number = positions[vo + 2]!;
+        const eStart: number = neighborStarts[slot]!;
+        const eEnd: number = neighborStarts[slot + 1]!;
+        dtx = 0;
+        dty = 0;
+        dtz = 0;
+        dbx = 0;
+        dby = 0;
+        dbz = 0;
+        for (let e: number = eStart; e < eEnd; ++e) {
+          const uo: number = 3 * neighbors[e]!;
+          const ex: number = positions[uo]! - px0;
+          const ey: number = positions[uo + 1]! - py0;
+          const ez: number = positions[uo + 2]! - pz0;
+          const dotN: number = ex * nx + ey * ny + ez * nz;
+          const qx: number = ex - dotN * nx;
+          const qy: number = ey - dotN * ny;
+          const qz: number = ez - dotN * nz;
+          const alpha: number = dualAlpha[e]!;
+          const beta: number = dualBeta[e]!;
+          dtx += alpha * qx;
+          dty += alpha * qy;
+          dtz += alpha * qz;
+          dbx += beta * qx;
+          dby += beta * qy;
+          dbz += beta * qz;
+        }
+
+        // Signed tangent-plane area det(D) = (d_T x d_B) . N_1.
+        const cx: number = dty * dbz - dtz * dby;
+        const cy: number = dtz * dbx - dtx * dbz;
+        const cz: number = dtx * dby - dty * dbx;
+        const area: number = cx * nx + cy * ny + cz * nz;
+
+        // Exact 2D polar rotation axis p = d_T + (d_B x N_1) in (N_1)^perp.
+        const bnx: number = dby * nz - dbz * ny;
+        const bny: number = dbz * nx - dbx * nz;
+        const bnz: number = dbx * ny - dby * nx;
+        let rx: number = dtx + bnx;
+        let ry: number = dty + bny;
+        let rz: number = dtz + bnz;
+        const rDotN: number = rx * nx + ry * ny + rz * nz;
+        rx -= rDotN * nx;
+        ry -= rDotN * ny;
+        rz -= rDotN * nz;
+        const pLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
+
+        if (pLen > MIN_EDGE_LENGTH_M && area >= -1e-12) {
+          const invP: number = 1 / pLen;
+          tx = rx * invP;
+          ty = ry * invP;
+          tz = rz * invP;
+          bx = ny * tz - nz * ty;
+          by = nz * tx - nx * tz;
+          bz = nx * ty - ny * tx;
+
+          const s11: number = dtx * tx + dty * ty + dtz * tz;
+          const s22: number = dbx * bx + dby * by + dbz * bz;
+          const s12: number =
+            0.5 *
+            (dtx * bx + dty * by + dtz * bz + dbx * tx + dby * ty + dbz * tz);
+          const halfTr: number = 0.5 * (s11 + s22);
+          const halfDiff: number = 0.5 * (s11 - s22);
+          const rad: number = Math.hypot(halfDiff, s12);
+          const l1: number = halfTr + rad;
+          const l2: number = halfTr - rad;
+          const c1: number = clampScale(l1);
+          const c2: number = clampScale(l2);
+          sN = Math.sqrt(c1 * c2);
+
+          if (c1 !== l1 || c2 !== l2) {
+            const cHalfTr: number = 0.5 * (c1 + c2);
+            const cHalfDiff: number = 0.5 * (c1 - c2);
+            let cs11: number;
+            let cs12: number;
+            let cs22: number;
+            if (rad > 1e-15) {
+              const ratio: number = cHalfDiff / rad;
+              cs11 = cHalfTr + ratio * halfDiff;
+              cs12 = ratio * s12;
+              cs22 = cHalfTr - ratio * halfDiff;
+            } else {
+              cs11 = c1;
+              cs12 = 0;
+              cs22 = c1;
+            }
+            dtx = cs11 * tx + cs12 * bx;
+            dty = cs11 * ty + cs12 * by;
+            dtz = cs11 * tz + cs12 * bz;
+            dbx = cs12 * tx + cs22 * bx;
+            dby = cs12 * ty + cs22 * by;
+            dbz = cs12 * tz + cs22 * bz;
+          }
         } else {
           const rotated: readonly [number, number, number] = rotateTangent(
             refFrames[f + 6]!,
@@ -408,6 +547,16 @@ export function prepareHumanTangentFrameTransfer(
           tx = rotated[0];
           ty = rotated[1];
           tz = rotated[2];
+          bx = ny * tz - nz * ty;
+          by = nz * tx - nx * tz;
+          bz = nx * ty - ny * tx;
+          sN = MIN_METRIC_SCALE;
+          dtx = sN * tx;
+          dty = sN * ty;
+          dtz = sN * tz;
+          dbx = sN * bx;
+          dby = sN * by;
+          dbz = sN * bz;
         }
       } else {
         const rotated: readonly [number, number, number] = rotateTangent(
@@ -424,25 +573,27 @@ export function prepareHumanTangentFrameTransfer(
         tx = rotated[0];
         ty = rotated[1];
         tz = rotated[2];
+        bx = ny * tz - nz * ty;
+        by = nz * tx - nx * tz;
+        bz = nx * ty - ny * tx;
+        sN = 1;
+        dtx = tx;
+        dty = ty;
+        dtz = tz;
+        dbx = bx;
+        dby = by;
+        dbz = bz;
       }
 
-      const bx: number = ny * tz - nz * ty;
-      const by: number = nz * tx - nx * tz;
-      const bz: number = nx * ty - ny * tx;
-
-      let sB: number = sT;
-      const w: number = bitangentNeighbor[slot]!;
-      if (w >= 0) {
-        const wo: number = 3 * w;
-        const proj: number =
-          ((positions[wo]! - positions[vo]!) * bx +
-            (positions[wo + 1]! - positions[vo + 1]!) * by +
-            (positions[wo + 2]! - positions[vo + 2]!) * bz) *
-          bitangentRefSign[slot]!;
-        if (proj > MIN_EDGE_LENGTH_M)
-          sB = clampScale(proj / bitangentRefLength[slot]!);
-      }
-      const sN: number = Math.sqrt(sT * sB);
+      liveTangent[f] = dtx;
+      liveTangent[f + 1] = dty;
+      liveTangent[f + 2] = dtz;
+      liveTangent[f + 3] = dbx;
+      liveTangent[f + 4] = dby;
+      liveTangent[f + 5] = dbz;
+      liveTangent[f + 6] = sN * nx;
+      liveTangent[f + 7] = sN * ny;
+      liveTangent[f + 8] = sN * nz;
 
       liveFrames[f] = tx;
       liveFrames[f + 1] = ty;
@@ -453,10 +604,6 @@ export function prepareHumanTangentFrameTransfer(
       liveFrames[f + 6] = nx;
       liveFrames[f + 7] = ny;
       liveFrames[f + 8] = nz;
-      const sOff: number = 3 * slot;
-      liveScales[sOff] = sT;
-      liveScales[sOff + 1] = sB;
-      liveScales[sOff + 2] = sN;
     }
 
     // Reconstruct every target entry from its pre-encoded TBN coordinates.
@@ -482,22 +629,21 @@ export function prepareHumanTangentFrameTransfer(
           continue;
         }
         const f: number = 9 * slot;
-        const sOff: number = 3 * slot;
-        const tx: number = liveFrames[f]!;
-        const ty: number = liveFrames[f + 1]!;
-        const tz: number = liveFrames[f + 2]!;
-        const bx: number = liveFrames[f + 3]!;
-        const by: number = liveFrames[f + 4]!;
-        const bz: number = liveFrames[f + 5]!;
-        const nx: number = liveFrames[f + 6]!;
-        const ny: number = liveFrames[f + 7]!;
-        const nz: number = liveFrames[f + 8]!;
-        const ct: number = localPos[o]! * liveScales[sOff]!;
-        const cb: number = localPos[o + 1]! * liveScales[sOff + 1]!;
-        const cn: number = localPos[o + 2]! * liveScales[sOff + 2]!;
-        outPos[o] = ct * tx + cb * bx + cn * nx;
-        outPos[o + 1] = ct * ty + cb * by + cn * ny;
-        outPos[o + 2] = ct * tz + cb * bz + cn * nz;
+        const ct: number = localPos[o]!;
+        const cb: number = localPos[o + 1]!;
+        const cn: number = localPos[o + 2]!;
+        outPos[o] =
+          ct * liveTangent[f]! +
+          cb * liveTangent[f + 3]! +
+          cn * liveTangent[f + 6]!;
+        outPos[o + 1] =
+          ct * liveTangent[f + 1]! +
+          cb * liveTangent[f + 4]! +
+          cn * liveTangent[f + 7]!;
+        outPos[o + 2] =
+          ct * liveTangent[f + 2]! +
+          cb * liveTangent[f + 5]! +
+          cn * liveTangent[f + 8]!;
 
         if (outNorm !== null && localNorm !== null) {
           const mt: number = localNorm[o]!;
@@ -508,6 +654,15 @@ export function prepareHumanTangentFrameTransfer(
             outNorm[o + 1] = 0;
             outNorm[o + 2] = 0;
           } else {
+            const tx: number = liveFrames[f]!;
+            const ty: number = liveFrames[f + 1]!;
+            const tz: number = liveFrames[f + 2]!;
+            const bx: number = liveFrames[f + 3]!;
+            const by: number = liveFrames[f + 4]!;
+            const bz: number = liveFrames[f + 5]!;
+            const nx: number = liveFrames[f + 6]!;
+            const ny: number = liveFrames[f + 7]!;
+            const nz: number = liveFrames[f + 8]!;
             const rx: number = mt * tx + mb * bx + mn * nx;
             const ry: number = mt * ty + mb * by + mn * ny;
             const rz: number = mt * tz + mb * bz + mn * nz;
@@ -541,7 +696,7 @@ function clampScale(scale: number): number {
   return scale;
 }
 
-/** Deterministic orthonormal tangent when a vertex has no valid 1-ring edge. */
+/** Deterministic orthonormal tangent when building a vertex's neutral frame. */
 function fallbackTangent(
   nx: number,
   ny: number,
@@ -560,8 +715,8 @@ function fallbackTangent(
 
 /**
  * Parallel-transport a neutral tangent vector `t0` by the minimal-angle
- * rotation mapping `n0` to `n1` when a vertex has no non-degenerate 1-ring
- * tangent edge.
+ * rotation mapping `n0` to `n1` when a vertex has no full-rank 1-ring
+ * gradient.
  */
 function rotateTangent(
   n0x: number,

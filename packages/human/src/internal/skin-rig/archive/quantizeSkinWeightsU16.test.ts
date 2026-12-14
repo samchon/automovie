@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { quantizeSkinWeightRowU16 } from "./quantizeSkinWeightRowU16";
 import { quantizeSkinWeightsU16 } from "./quantizeSkinWeightsU16";
 
 describe("quantizeSkinWeightsU16", (): void => {
@@ -51,6 +52,37 @@ describe("quantizeSkinWeightsU16", (): void => {
         assert.equal(qSum, 65535);
         assert.ok(Math.abs(fSum - 1) < 1e-6);
       }
+    }
+  });
+
+  test("quantizeSkinWeightRowU16 quantizes in place, preserves descending order and matches batch output", (): void => {
+    const cases: readonly { stride: number; rows: readonly number[] }[] = [
+      { stride: 4, rows: [0.5, 0.5, 0, 0, 1 / 3, 1 / 3, 1 / 3, 0, 0, 0, 0, 0] },
+      {
+        stride: 8,
+        rows: [
+          0.31, 0.23, 0.17, 0.11, 0.07, 0.05, 0.04, 0.02,
+          0.4, 0.25, 0.2, 0.15, 0, 0, 0, 0,
+        ],
+      },
+    ];
+    for (const { stride, rows } of cases) {
+      const batch: Float32Array = quantizeSkinWeightsU16(rows, stride);
+      const inPlace: number[] = rows.slice();
+      for (let base: number = 0; base < inPlace.length; base += stride)
+        quantizeSkinWeightRowU16(inPlace, inPlace, base, stride);
+      for (let i: number = 0; i < inPlace.length; ++i)
+        assert.equal(Object.is(inPlace[i], batch[i]), true);
+      // Descending input rows remain non-increasing after U16 apportionment.
+      for (let base: number = 0; base < inPlace.length; base += stride)
+        for (let k: number = 1; k < stride; ++k)
+          assert.ok(inPlace[base + k]! <= inPlace[base + k - 1]!);
+      // Re-quantizing an already quantized row is bit-identical.
+      const second: number[] = inPlace.slice();
+      for (let base: number = 0; base < second.length; base += stride)
+        quantizeSkinWeightRowU16(second, second, base, stride);
+      for (let i: number = 0; i < second.length; ++i)
+        assert.equal(Object.is(second[i], inPlace[i]), true);
     }
   });
 });
