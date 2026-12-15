@@ -190,6 +190,23 @@ local offset as in [MoveIt 5399d299](https://github.com/moveit/moveit2/blob/5399
 The public regression checks the original site tolerance and the agreement
 between the reported variation and the independently displayed point.
 
+### Virtual marks and support projection
+
+The 13-file run at `c61e6f53ac` passed 55 of 57 checks. The marked
+endpoint met the site tolerance. A later unmarked extension requested
+a folded pose before its virtual mark had been projected into reach.
+Read that frame once, preserve its bearing and reserve one fine interval
+of travel plus the point tolerance on the actual shin segment. The
+minimum-jerk curve uses its normal time budget because the original
+virtual mark has no meaningful slack. Authored marks keep their constraints.
+
+On redirection, the second tangent correction crossed a support limit
+and increased the residual. Following the bounded descent principle in
+MuJoCo `da8449a12f4c` (`python/mujoco/minimize.py`), a worsening step
+gets one midpoint read using the existing direction. A flat residual
+stops immediately. No extra Jacobian is built and both original residual
+tests must pass.
+
 ## Verification still due
 
 - Check [mirrored source counts and placement changes](../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb.test.ts), [the ankle bracket](../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbFit.test.ts), [fixed wrist acceptance](../../packages/motions/src/internal/hand-kinematics/prepareFitHumanFixedWrist.test.ts). The [curve checks](../../packages/motions/src/internal/reach/prepareStrikePosition.test.ts) passed at `aa3bd4c174` and need repeating against the new placement.

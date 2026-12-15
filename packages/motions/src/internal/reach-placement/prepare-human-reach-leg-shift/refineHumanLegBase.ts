@@ -17,7 +17,8 @@ import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
  * Restore a projected supporting ankle on the moving hip's reach sphere.
  * Two tangent directions and three pelvis angles leave the reach invariant.
  * Each of at most two damped steps needs five extra local FK reads and one
- * candidate. The caller owns the complete displayed-pose check.
+ * candidate. A worsening step permits one midpoint probe before refusal.
+ * The caller owns the complete displayed-pose check.
  */
 export function refineHumanLegBase(
   base: IAutoMovieMotionHumanPosture,
@@ -107,7 +108,16 @@ export function refineHumanLegBase(
     const next: IAutoMovieMotionHumanPosture = pose(values);
     const result: number[] = residual(read(next));
     if (admitted(result)) return next;
-    if (dot(result, result) >= dot(error, error)) return undefined;
+    const change: number = dot(result, result) - dot(error, error);
+    if (change === 0) return undefined;
+    if (change > 0) {
+      // The active joint limit can change across a full tangent step.
+      // Reuse its direction without building another Jacobian.
+      for (let i: number = 0; i < values.length; ++i)
+        values[i] = values[i]! - correction[i]! / 2;
+      const midpoint: IAutoMovieMotionHumanPosture = pose(values);
+      return admitted(residual(read(midpoint))) ? midpoint : undefined;
+    }
     error = result;
   }
   return undefined;

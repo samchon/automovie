@@ -31,12 +31,14 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
+import { projectVirtualShin } from "../reach-placement/projectVirtualShin";
 import { readHumanReachDistalShare } from "../reach-placement/readHumanReachDistalShare";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -275,7 +277,10 @@ export function weaponStrike<Instant extends string>(
         segments - measured.distance - AutoMovieCoreFilmTolerance.REFINEMENT,
       )
     : Infinity;
-  const room: number =
+  // A virtual shin mark is placed before folding. Its original negative
+  // slack cannot bound the duration of the resulting minimum-jerk curve.
+  const virtualShin: boolean = capped && effector.type === "shin" && outcome.type === "extend";
+  const room: number = virtualShin ? maxExtension :
     measured.slack > 0
       ? Math.min(maxExtension, Math.max(measured.slack, tolerance!.value))
       : capped
@@ -367,7 +372,29 @@ export function weaponStrike<Instant extends string>(
     endEffector &&
     outcome.type !== "feint" &&
     (drawn.offset[0] !== 0 || drawn.offset[1] !== 0);
-  if (pulled || scatteredOffNominal) {
+  if (virtualShin) {
+    const frame: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
+      prepareHumanFrame(context, {
+        type: "offset",
+        of: target,
+        transform: { position: place, rotation: IDENTITY },
+      })().at(time);
+    warnings.push(...(frame.warnings ?? []));
+    if (!frame.success) return { ...frame, ...notices() };
+    const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(time);
+    const point: IAutoMovieVector3 = frame.value.position;
+    const { root }: IAutoMovieMotionHumanReach.ICheck =
+      prepareCheckHumanReach(context.body, limb)(posture, point);
+    const ray: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, root);
+    const projected: IAutoMovieVector3 = projectVirtualShin(
+      context.body, side, readHumanReachDistalShare(effector)!, posture.pitch, ray,
+      peak.value * impact * HUMAN_PATH_FINEST + tolerance!.value,
+    );
+    short = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(frame.value.rotation),
+      AutoMovieCoreVector3.subtract(projected, ray),
+    );
+  } else if (pulled || scatteredOffNominal) {
     const scattered: IAutoMovieMotionFrameTarget = {
       type: "offset",
       of: target,
