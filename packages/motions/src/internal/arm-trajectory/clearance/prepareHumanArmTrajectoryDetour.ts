@@ -1,4 +1,4 @@
-import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCorePhysics, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -22,6 +22,7 @@ import { prepareHumanArmWaypointJacobian } from "../solver/prepareHumanArmWaypoi
 import type { IHumanArmClearRow } from "./IHumanArmClearRow";
 import type { IHumanArmTrajectoryDetour } from "./IHumanArmTrajectoryDetour";
 import { prepareHumanArmDetourWeight } from "./prepareHumanArmDetourWeight";
+import { readHumanArmPartnerPlane } from "./readHumanArmPartnerPlane";
 
 /*
  * The detour that lays a transport of an arms' trajectory clear of the body
@@ -60,6 +61,7 @@ export function prepareHumanArmTrajectoryDetour(
   at: IHumanArmTrajectoryModelEvaluation,
   ratios: readonly number[],
   region: number,
+  route?: boolean,
 ) => IHumanArmTrajectoryDetour[] {
   // Each arm is laid round its own deepest waypoint: two arms of one
   // transport (a choke's two hands) each meet their own shapes, and a
@@ -75,6 +77,7 @@ export function prepareHumanArmTrajectoryDetour(
     at: IHumanArmTrajectoryModelEvaluation,
     ratios: readonly number[],
     region: number,
+    route: boolean = false,
   ): IHumanArmTrajectoryDetour[] =>
     arms.flatMap(
       (detour: ReturnType<typeof prepareOfArm>): IHumanArmTrajectoryDetour[] => {
@@ -83,6 +86,7 @@ export function prepareHumanArmTrajectoryDetour(
           at,
           ratios,
           region,
+          route,
         );
         return found === undefined ? [] : [found];
       },
@@ -103,6 +107,7 @@ function prepareOfArm(
   at: IHumanArmTrajectoryModelEvaluation,
   ratios: readonly number[],
   region: number,
+  route: boolean,
 ) => IHumanArmTrajectoryDetour | undefined {
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(c);
@@ -115,6 +120,7 @@ function prepareOfArm(
     at: IHumanArmTrajectoryModelEvaluation,
     ratios: readonly number[],
     region: number,
+    route: boolean,
   ): IHumanArmTrajectoryDetour | undefined => {
     // The arm's deepest pair inside the transport past what the admission
     // allows: a waypoint's pair past the skin's slack (`HUMAN_ARM_TRAJECTORY_SKIN`), or an
@@ -173,12 +179,19 @@ function prepareOfArm(
     // Differentiate clearance at the chord's closest point. Each endpoint
     // contributes in proportion to the detour's weight at its current ratio.
     const ratio: number = ratios[waypoint]!;
+    let partner: boolean = false;
+    let routedPart: number | undefined;
     if (swept !== undefined) {
-      const { sweep, read } = swept;
-      const gradients: readonly [IAutoMovieVector3, IAutoMovieVector3] =
-        prepareHumanArmSweepEnds(c.frames[a]![read]!.shapes[sweep.shape]!)(
-          sweep,
-        );
+      const { sweep, read }: ISweptRow = swept;
+      const encounter: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![read]!;
+      const obstacle: IAutoMovieMotionHumanArmGeometry.IShape = encounter.shapes[sweep.shape]!;
+      partner = encounter.shoulder !== undefined && !obstacle.external &&
+        obstacle.part >= c.setups[a]!.body.tangle.parts.length;
+      const plane: ReturnType<typeof readHumanArmPartnerPlane> = route && partner && encounter.shoulder !== undefined
+        ? readHumanArmPartnerPlane(obstacle, encounter.shoulder, sweep)
+        : undefined;
+      const gradients: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined =
+        plane === undefined ? prepareHumanArmSweepEnds(obstacle)(sweep) : undefined;
       const endpoints: readonly [number, number] = [sweep.from, sweep.other];
       const weight: (ratio: number) => number = prepareHumanArmDetourWeight(
         ratio,
@@ -187,16 +200,37 @@ function prepareOfArm(
       for (const [i, endpoint] of endpoints.entries()) {
         if (endpoint <= from || endpoint >= to) continue;
         const share: number = weight(ratios[endpoint]!);
-        const gradient: IAutoMovieVector3 = gradients[i]!;
         const endpointJacobian: IHumanArmTrajectoryJacobiansJacobian =
           endpoint === waypoint ? jac : jacobianAt(endpoint)(x, at);
+        if (plane !== undefined) {
+          // The endpoint and the supporting plane are in the encounter
+          // frame. Carry the covector back before taking its Jacobian.
+          const point: IAutoMovieVector3 = i === 0 ? sweep.start : sweep.to;
+          const gain: number = 1000 * AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(plane.point, point), plane.normal,
+          );
+          if (gain <= 0 || share <= 0) continue;
+          const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.inverse(i === 0 ? sweep.first : sweep.turn),
+            plane.normal,
+          );
+          rows.push({
+            coef: endpointJacobian.probe(sweep.probe).map(
+              (v: IAutoMovieVector3): number => share * AutoMovieCoreVector3.dot(v, normal),
+            ),
+            gain: gain + HUMAN_ARM_TRAJECTORY_TOLERANCE,
+          });
+          routedPart = obstacle.part;
+          continue;
+        }
+        const gradient: IAutoMovieVector3 = gradients![i]!;
         endpointJacobian.probe(sweep.probe).forEach(
           (column: IAutoMovieVector3, d: number): void => {
             coef[d]! += share * AutoMovieCoreVector3.dot(column, gradient);
           },
         );
       }
-      rows.push({
+      if (plane === undefined) rows.push({
         coef,
         gain: deepest + HUMAN_ARM_TRAJECTORY_TOLERANCE,
       });
@@ -204,6 +238,7 @@ function prepareOfArm(
     // A declared rest is drawn to its contact, not cleared of it.
     for (const pair of pairs.deepest) {
       if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
+      if (routedPart !== undefined && frame.shapes[pair.shape]!.part === routedPart) continue;
       const g: IAutoMovieVector3 = prepareHumanArmShapeNormal(
         frame,
         pair.shape,
@@ -221,6 +256,7 @@ function prepareOfArm(
       prepareHumanArmCarriedJacobian(placed, jac);
     for (const pair of pairs.embedded) {
       if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
+      if (routedPart !== undefined && frame.body[pair.corner]?.part === routedPart) continue;
       const p: IAutoMovieVector3 = pair.point;
       // A solid witness carries the direction for the moving arm.
       // A stationary corner instead needs the opposite arm normal.
@@ -250,7 +286,7 @@ function prepareOfArm(
     c.free[a]!.forEach((d: number, f: number): void => {
       delta[a]![d] = step[f]!;
     });
-    return { ratio, delta, depth: excess };
+    return { ratio, delta, depth: excess, ...(partner ? { partner: true as const } : {}) };
   };
 }
 

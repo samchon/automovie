@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -14,6 +15,7 @@ import { ZERO } from "../../reference-frames/ZERO";
 import type { IRest } from "../human-arm-trajectory-model/IRest";
 import type { ISite } from "../human-arm-trajectory-model/ISite";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
+import type { IHumanArmPartnerFrame } from "../kinematics/IHumanArmPartnerFrame";
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
 import { HumanArmTrajectoryAllowances } from "./HumanArmTrajectoryAllowances";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
@@ -177,6 +179,43 @@ function makeScope(
 }
 
 describe("HumanArmTrajectoryAllowances", () => {
+  test("a displayed pair tightens both directions at its station alone", (): void => {
+    const plain: IHumanArmPartnerFrame = makeFrame({
+      surface: [
+        makeProbe("hand", "leftMiddleProximal", 1, 0),
+        makeProbe("hand", "leftIndexProximal", 1, 1),
+      ],
+      shapes: [makeShape("chest", 3, "a"), makeShape("chest", 4, "b")],
+      body: [
+        { point: ZERO, part: 3, corner: 0, bone: "chest" },
+        { point: ZERO, part: 4, corner: 0, bone: "chest" },
+      ],
+      colliders: [{
+        owner: "hand", bone: "leftMiddleProximal", part: 1,
+        pose: { position: ZERO, rotation: ID }, shapes: [sphereShape("middle")],
+      }],
+    });
+    const cut: IHumanArmPartnerFrame = {
+      ...plain,
+      uncompressed: new Map([[3, new Set<AutoMovieHumanoidBone>(["leftMiddleProximal"])]]),
+    };
+    const other: IHumanArmPartnerFrame = makeFrame({ surface: [], shapes: [] });
+    const scope: IHumanArmTrajectoryAllowancesScope = makeScope(
+      [plain, cut, plain].map((frame: IHumanArmPartnerFrame): IHumanArmTrajectoryWaypoint =>
+        makeWaypoint([frame, other], [[], []], [undefined, undefined]),
+      ),
+    );
+    const read: ReturnType<typeof HumanArmTrajectoryAllowances> = HumanArmTrajectoryAllowances(scope);
+    for (const k of [0, 1, 2]) {
+      const bound: number = k === 1 ? 0 : -SKIN;
+      assert.ok(nclose(read.allowed(0, k, HUMAN_ARM_SURFACE_PROBE, 0), bound, 0));
+      assert.ok(nclose(read.inside(0, k, 0, 0), bound, 0));
+      assert.ok(nclose(read.allowed(0, k, HUMAN_ARM_SURFACE_PROBE + 1, 0), -SKIN, 0));
+      assert.ok(nclose(read.allowed(0, k, HUMAN_ARM_SURFACE_PROBE, 1), -SKIN, 0));
+      assert.ok(nclose(read.inside(0, k, 1, 0), -SKIN, 0));
+    }
+  });
+
   test("preserves non-square flat strides, reuses identical waypoint layouts and invalidates when part, resting, surface or body layouts change", () => {
     // 3 surface probes (non-square against 2 frame shapes and 1 opposing collider):
     // probe0 = upper (external segment 5), probe1 = lower (part 1, corner 0), probe2 = lower (part 1, corner 1).

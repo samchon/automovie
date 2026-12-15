@@ -1,6 +1,7 @@
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmPlanned,
@@ -13,6 +14,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { reflected } from "../arm-trajectory/human-arm-mirror/reflected";
+import type { IHumanArmObstacle } from "../arm-trajectory/kinematics/IHumanArmObstacle";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -128,8 +131,23 @@ test("shares partner stations across arm trials and streams the intervening prob
     });
     assert.ok(result.success);
     // Identical bodies overlap at entry. Five metres separates all probes.
-    if (index === 0) assert.ok(result.value.length > 0);
-    else assert.equal(result.value.length, 0);
+    if (index === 0) {
+      assert.ok(result.value.length > 0);
+      const hit: (typeof result.value)[number] = result.value[0]!;
+      assert.ok(nclose(hit.time, 0, 0));
+      const origin: IAutoMovieHumanLimbGoal = {
+        ...start, point: { x: 0, y: 0, z: 0 }, bend: { x: 1, y: 0, z: 0 },
+      };
+      const refined: IAutoMovieHumanLimbGoal = trial.refine(origin, [hit]);
+      const changed: IHumanArmObstacle[] = [...refined.clear!, ...refined.rests!].filter(
+        (part: IHumanArmObstacle): boolean => part.uncompressed !== undefined,
+      );
+      assert.equal(changed.length, 1);
+      assert.equal(changed[0]!.bone, hit.from === "performer" ? hit.pair.b : hit.pair.a);
+      assert.equal(changed[0]!.uncompressed![0], hit.from === "performer" ? hit.pair.a : hit.pair.b);
+      assert.deepEqual(reflected(reflected(changed[0]!)).uncompressed, changed[0]!.uncompressed);
+      for (const part of [...start.clear, ...start.rests]) assert.equal(part.uncompressed, undefined);
+    } else assert.equal(result.value.length, 0);
     assert.equal(own, 5 * (index + 1));
     assert.equal(reads, 4 + 3 * (index + 1));
     assert.equal(notices.length, reads);

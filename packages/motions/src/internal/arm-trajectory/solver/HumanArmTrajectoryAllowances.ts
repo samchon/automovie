@@ -1,5 +1,6 @@
 import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,6 +18,7 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-t
 import type { IRest as IHumanArmTrajectoryModelRest } from "../human-arm-trajectory-model/IRest";
 import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
+import type { IHumanArmPartnerFrame } from "../kinematics/IHumanArmPartnerFrame";
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
@@ -157,14 +159,16 @@ export function HumanArmTrajectoryAllowances(
     const row: Float64Array[] = new Array<Float64Array>(armCount);
     const strides: Int32Array = new Int32Array(armCount);
     for (let a: number = 0; a < armCount; ++a) {
-      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = pointFrames[a]!;
+      const frame: IHumanArmPartnerFrame = pointFrames[a]!;
+      const prior: IHumanArmPartnerFrame | undefined = points[k - 1]?.frames[a];
       const shapes: number = frame.shapes.length;
       strides[a] = shapes;
       if (
         !anyRests &&
-        k > 0 &&
-        (points[k - 1]!.frames[a] === frame ||
-          sameAllowedLayout(points[k - 1]!.frames[a]!, frame))
+        prior !== undefined &&
+        (prior === frame ||
+          (frame.uncompressed === undefined && prior.uncompressed === undefined &&
+            sameAllowedLayout(prior, frame)))
       ) {
         row[a] = allowedTable[k - 1]![a]!;
         continue;
@@ -194,7 +198,9 @@ export function HumanArmTrajectoryAllowances(
         const body: boolean = s.part >= 0 && s.part < modelPartsLength;
         // External corners have no reference depth: without a rest,
         // their collider probes keep the initial skin.
-        if (!body && kept === allSkin) continue;
+        const strict: ReadonlySet<AutoMovieHumanoidBone> | undefined =
+          frame.uncompressed?.get(s.part);
+        if (!body && kept === allSkin && strict === undefined) continue;
         const k0: number = kept[0]!;
         const k1: number = kept[1]!;
         const k2: number = kept[2]!;
@@ -206,7 +212,9 @@ export function HumanArmTrajectoryAllowances(
           ) {
             const seg: number = segments[probe]!;
             out[probe * shapes + shape] =
-              0 - (seg === 0 ? k0 : seg === 1 ? k1 : k2);
+              strict?.has(surface[probe - HUMAN_ARM_SURFACE_PROBE]!.bone)
+                ? 0
+                : 0 - (seg === 0 ? k0 : seg === 1 ? k1 : k2);
           }
           continue;
         }
@@ -347,16 +355,18 @@ export function HumanArmTrajectoryAllowances(
     const tables: Float64Array[] = new Array<Float64Array>(armFrames.length);
     const strides: Int32Array = new Int32Array(armFrames.length);
     for (let k: number = 0; k < armFrames.length; ++k) {
-      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = armFrames[k]!;
+      const frame: IHumanArmPartnerFrame = armFrames[k]!;
+      const prior: IHumanArmPartnerFrame | undefined = armFrames[k - 1];
       const corners: number = frame.body.length;
       strides[k] = corners;
       // Without authored rests, these depths use the neutral model and
       // the ordered corner/collider owners. The posed points may move.
       if (
         !anyRests &&
-        k > 0 &&
-        (armFrames[k - 1] === frame ||
-          sameInsideLayout(armFrames[k - 1]!, frame))
+        prior !== undefined &&
+        (prior === frame ||
+          (frame.uncompressed === undefined && prior.uncompressed === undefined &&
+            sameInsideLayout(prior, frame)))
       ) {
         tables[k] = tables[k - 1]!;
         continue;
@@ -402,7 +412,9 @@ export function HumanArmTrajectoryAllowances(
                   bodyEntry.part,
                   col.part,
                 )[bodyEntry.corner]!
-              : 0) - (slack?.[i] ?? skin);
+              : 0) - (frame.uncompressed?.get(bodyEntry.part)?.has(col.bone)
+                ? 0
+                : (slack?.[i] ?? skin));
         }
         // The baseline and resting allowance belong to the collider's
         // segment. Its shapes all read the same row.

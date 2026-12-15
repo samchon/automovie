@@ -93,6 +93,21 @@ The [ozz sampling job at 744eb9d](https://github.com/guillaumeblanc/ozz-animatio
 
 The [retimer](../../packages/motions/src/internal/arm-trajectory/timing/prepareRetimedHumanArmTrajectory.ts) builds a fresh grid for each time map. Both arms share its interval lookup. A transport refused before its first bounded rate request skips the full-clock derivative factor and native rate projection. Subsequent paths on that clock share only the factor and projection setup. Each solves its own positions and projects its own derivatives.
 
+## Contact failures that survive station reuse
+
+The [unit run at bb709b98b4](https://github.com/samchon/automovie/actions/runs/49462658785/job/152263300653) and [unit run at b8aba7fb0b](https://github.com/samchon/automovie/actions/runs/49477447984/job/152312394761) give the same two scene failures. The local 247 passing checks on the motion tree at 52bdc74993 covered solver and partner primitives. They excluded these scene rows.
+
+| Observation | What the planner can change |
+| --- | --- |
+| The backhand row reports a forearm sweep through an external upper arm by 30.2 mm after 0.435 s. Its first approach key is at 0.901 s. | The free transport can change while the approach key stays fixed. A failed local step is rolled back. For a partner sweep, try a common support plane for both moving ends of the offending chord within the original ten rounds. |
+| The poke row reaches displayed admission. The middle finger overlaps the partner's chest by 11.8 mm at 1.284 s. | Retain the partner's actual profile index and the moving bone at the deepest instant of each run. On a retry remove the skin allowance for that pair in both directions at that instant. An existing knot can still receive a new pair. |
+
+The [plane calculation](../../packages/motions/src/internal/arm-trajectory/clearance/readHumanArmPartnerPlane.ts) projects the shoulder direction perpendicular to the chord. A projected plane that excludes the shoulder gives way to the direct direction. If neither separates the shoulder, the ordinary local gradient remains. Both endpoints use the same side of the convex shape. Each covector returns to its endpoint frame before applying the point Jacobian. This proposal extends the [swept contact formulation](https://doi.org/10.1177/0278364914528132) with a choice of detour direction. It gives no clearance guarantee for the interpolant. Every candidate still passes through the ordinary trajectory checks.
+
+The [admission reader](../../packages/motions/src/internal/reach-placement/prepareHumanKeptReachAdmission.ts) decodes the ordered pair index in the direction of the actual probe. The refined goal borrows the original placement and copies only the affected records. The frame maps them to deduplicated part indices. A mirrored plan also reflects the moving digit. Reuse of an allowance table across otherwise identical frames must stop at either edge of a refined station. Targets, partner poses, time windows, random draws, the two refinement rounds and the final two-way displayed check stay unchanged.
+
+Verify the crossing chord in both orders, a shoulder inside the obstacle, repeated partner bones, mirrored digits and the ordinary stations on each side of a cut. Run both scene rows with their original seeds. The logs do not identify which local steps stalled or whether the added constraints suffice for those scenes.
+
 ## Batch verification
 
 The [earlier unit job](https://github.com/samchon/automovie/actions/runs/49460209233/job/152255115261) admitted a 40 ms reach in the handover fixture. Shortening the authored span also increases the allowed transport pace. The fixture now compresses a one-second reach by a factor of 0.04 so the original pace remains fixed. It still requires a duration refusal on all three passes, the same error object on the pacing pass, one warm state there and none on settlement.

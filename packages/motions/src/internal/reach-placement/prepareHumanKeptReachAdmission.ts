@@ -77,10 +77,15 @@ export function prepareHumanKeptReachAdmission(
         const readings: ReturnType<typeof forward> = from === "performer"
           ? forward(mine, theirs)
           : reverse(theirs, mine);
-        for (const { depth, pair } of readings)
+        for (const { depth, pair, index } of readings)
           if (depth > (worst?.depth ?? AutoMovieCoreFilmTolerance.SELF))
             // Every reading beyond the skin allowance has a witness.
-            worst = { time, depth, from, pair: pair! };
+            worst = {
+              time, depth, from, pair: pair!,
+              partnerPart: from === "performer"
+                ? index % other.parts.length
+                : Math.floor(index / own.parts.length),
+            };
       }
       if (worst !== undefined) failures.push(worst);
     }

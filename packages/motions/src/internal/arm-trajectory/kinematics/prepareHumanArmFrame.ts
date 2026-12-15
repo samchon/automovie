@@ -36,6 +36,7 @@ import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import type { IHumanArmHeld } from "./IHumanArmHeld";
 import type { IHumanArmObstacle } from "./IHumanArmObstacle";
+import type { IHumanArmPartnerFrame } from "./IHumanArmPartnerFrame";
 
 /**
  * The frame of a base: what an arm is read against at one instant
@@ -213,7 +214,8 @@ export function prepareHumanArmFrame(
     // that would otherwise be two parts and count each contact twice.
     const others: IHumanArmObstacle[] = [];
     // Keep the first occurrence of each source record for rest membership.
-    const recordParts = new Map<IAutoMovieMotionHumanColliders.IPlaced, number>();
+    const recordParts: Map<IAutoMovieMotionHumanColliders.IPlaced, number> = new Map();
+    let uncompressed: Map<number, Set<AutoMovieHumanoidBone>> | undefined;
     for (const segment of base.others) {
       const known: number = others.findIndex(
         (kept: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
@@ -227,6 +229,12 @@ export function prepareHumanArmFrame(
           segment,
           model.parts.length + (known < 0 ? others.length - 1 : known),
         );
+      if (segment.uncompressed !== undefined) {
+        const part: number = recordParts.get(segment)!;
+        const bones: Set<AutoMovieHumanoidBone> = uncompressed?.get(part) ?? new Set();
+        for (const bone of segment.uncompressed) bones.add(bone);
+        (uncompressed ??= new Map()).set(part, bones);
+      }
     }
     // The parts the hand rests on: the base's own records among its others,
     // and the performer's own segments the hand is laid on with them, each
@@ -490,7 +498,8 @@ export function prepareHumanArmFrame(
         (c: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number]): boolean =>
           AutoMovieCoreVector3.distance(c.point, shoulder) < around,
       );
-    return {
+    const frame: IHumanArmPartnerFrame = {
+      ...(uncompressed === undefined ? {} : { uncompressed }),
       parent: {
         rotation: parent.worldRotation,
         position: parent.worldPosition,
@@ -510,6 +519,7 @@ export function prepareHumanArmFrame(
         hand: segmentReach(carriers[2]),
       },
     };
+    return frame;
   };
 }
 

@@ -1,5 +1,7 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionTargetPerson,
@@ -13,6 +15,7 @@ import { prepareHumanColliderPlacement } from "../collider-placement/prepareHuma
 import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
 import type { IHumanReachPartnerClearance } from "./IHumanReachPartnerClearance";
 import type { IHumanReachPartnerStation } from "./IHumanReachPartnerStation";
+import type { IPartnerOverlap } from "./prepare-human-kept-reach-admission/IPartnerOverlap";
 import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";
 
 /** The partner's placed obstacles and the region a hand can rest on. */
@@ -51,6 +54,27 @@ export function prepareHumanReachPartnerClearance(
     return entering(placeProbe(read(offset + t)));
   }
   return {
+    refine(goal: IAutoMovieHumanLimbGoal, pairs: readonly IPartnerOverlap[]): IAutoMovieHumanLimbGoal {
+      // The already checked goal carries this station's original objects.
+      // Never change a placement shared by another clock or elbow trial.
+      const head: IPartnerOverlap | undefined = pairs[0];
+      if (head === undefined) return goal;
+      const station: IHumanReachPartnerStation | undefined = stations.get(head.time);
+      if (station === undefined) return goal;
+      const profile: readonly IHumanArmObstacle[] = station.profile;
+      function tighten(segment: IHumanArmObstacle): IHumanArmObstacle {
+        let bones: AutoMovieHumanoidBone[] | undefined;
+        for (const hit of pairs)
+          if (profile[hit.partnerPart] === segment)
+            (bones ??= []).push(hit.from === "performer" ? hit.pair.a : hit.pair.b);
+        return bones === undefined ? segment : { ...segment, uncompressed: bones };
+      }
+      return {
+        ...goal,
+        ...(goal.clear === undefined ? {} : { clear: goal.clear.map(tighten) }),
+        ...(goal.rests === undefined ? {} : { rests: goal.rests.map(tighten) }),
+      };
+    },
     admission(side: AutoMovieHumanSide): Admission {
       admissions[side] ??= prepareHumanKeptReachAdmission(context, side, partner, audit);
       return admissions[side];

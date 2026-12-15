@@ -102,7 +102,9 @@ export function prepareLaidHumanArmTrajectory(
   // rounds at most, every detour of a transport kept as it is laid again.
   // A transport's region grows by the optimiser's own factor after a
   // detour that made the transport shallower, and a detour that did not is
-  // taken back and ends that transport's detours: the trust region's rule
+  // taken back. A partner crossing can then try the shoulder side once
+  // within the same budget. All other stalls end that transport's detours.
+  // This is the trust region's rule
   // (Nocedal and Wright, Algorithm 4.1) on the detour's own steps.
   function transport(
     from: number,
@@ -239,6 +241,7 @@ export function prepareLaidHumanArmTrajectory(
         reading,
         t.laid.ratios,
         t.region,
+        t.route,
       );
       if (found.length === 0) {
         transports[i] = { ...t, done: true };
@@ -249,6 +252,8 @@ export function prepareLaidHumanArmTrajectory(
         ...found.map((d: IHumanArmTrajectoryDetour): number => d.depth),
       );
       const taken: boolean = t.depth === undefined || depth < t.depth;
+      const reroute: boolean = !taken && !t.route &&
+        t.detours.slice(-t.last).some((d: IHumanArmTrajectoryDetour): boolean => d.partner === true);
       const detours: readonly IHumanArmTrajectoryDetour[] = taken
         ? [...t.detours, ...found]
         : t.detours.slice(0, t.detours.length - t.last);
@@ -268,7 +273,9 @@ export function prepareLaidHumanArmTrajectory(
               depth,
               last: found.length,
             }
-          : { done: true }),
+          : reroute
+            ? { route: true, depth: undefined, last: 0, region: HUMAN_ARM_DETOUR_REGION }
+            : { done: true }),
       };
       transports[i] = again;
       x = laidInto(x, again);
@@ -327,6 +334,8 @@ type IPrepared = Pick<IHumanArmLaidTrajectoryRead, "problem" | "mirrored" | "of"
  * A transport of the trajectory, the reach or the return, as it is laid.
  */
 interface ITransport {
+  /** Use a common support plane after a local partner step was rolled back. */
+  route?: boolean;
   /**
    * Its first waypoint.
    */
@@ -365,7 +374,7 @@ interface ITransport {
   /**
    * How deep it lay before its last detours; none before the first.
    */
-  depth?: number;
+  depth?: number | undefined;
 
   /**
    * How many of its detours its last round laid.

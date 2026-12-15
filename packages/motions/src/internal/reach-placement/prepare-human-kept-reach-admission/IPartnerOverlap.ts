@@ -4,6 +4,8 @@ import type { IAutoMovieMotionHumanAuditTangle } from "@automovie/interface";
 export interface IPartnerOverlap {
   time: number;
   depth: number;
+  /** Index in the partner profile, even when several colliders share a bone. */
+  partnerPart: number;
   from: "partner" | "performer";
   pair: IAutoMovieMotionHumanAuditTangle.IPair;
 }

@@ -122,14 +122,20 @@ export function prepareHumanKeptReach(
   const steady: boolean = props.fixedGoal === true &&
     !context.beneath?.length && partner === undefined && props.keep.subjects.length === 0 &&
     target.value.family === undefined && warnings.length === 0;
+  let constraints: Map<number, IPartnerOverlap[]> | undefined;
+  function constrained(goal: IAutoMovieHumanLimbGoal, t: number): IAutoMovieHumanLimbGoal {
+    const pairs: IPartnerOverlap[] | undefined = constraints?.get(t);
+    return pairs === undefined || partner === undefined ? goal : partner.refine(goal, pairs);
+  }
   const arm: IAutoMovieMotionHumanArmPlanned.IPlanned = {
     side,
     rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
     goal: (posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal => {
-      if (steady || t === span.ready || refusal !== undefined) return target.value;
+      if (steady || refusal !== undefined) return target.value;
+      if (t === span.ready) return constrained(target.value, t);
       const measured: Goal = checked(posture, t);
       if (measured.warnings !== undefined) warnings.push(...measured.warnings);
-      if (measured.success) return measured.value;
+      if (measured.success) return constrained(measured.value, t);
       refusal = measured;
       return target.value;
     },
@@ -192,23 +198,36 @@ export function prepareHumanKeptReach(
       // Vitenti et al. 2024) rather than every quarter-frame sample, preventing
       // repeated 4x grid subdivision from exploding the waypoint count.
       const knots: Set<number> = new Set(refined.knots);
-      const prior: number = knots.size;
+      let changed: boolean = false;
+      function constrain(hit: IPartnerOverlap): void {
+        const pairs: IPartnerOverlap[] = constraints?.get(hit.time) ?? [];
+        // A reverse probe of the same two parts asks for the same cut.
+        if (pairs.some((known: IPartnerOverlap): boolean =>
+          known.partnerPart === hit.partnerPart &&
+          (known.from === "performer" ? known.pair.a : known.pair.b) ===
+          (hit.from === "performer" ? hit.pair.a : hit.pair.b),
+        )) return;
+        pairs.push(hit);
+        (constraints ??= new Map()).set(hit.time, pairs);
+        knots.add(hit.time);
+        changed = true;
+      }
       const runGap: number = HUMAN_ARM_TRAJECTORY_STEP / 2;
       let peak: IPartnerOverlap = overlap[0]!;
       let lastTime: number = peak.time;
       for (let i: number = 1; i < overlap.length; ++i) {
         const current: IPartnerOverlap = overlap[i]!;
         if (current.time - lastTime > runGap) {
-          knots.add(peak.time);
+          constrain(peak);
           peak = current;
         } else if (current.depth > peak.depth) {
           peak = current;
         }
         lastTime = current.time;
       }
-      knots.add(peak.time);
-      // Replaying a refusal with the same waypoints changes no constraint.
-      if (attempt === 2 || knots.size === prior) {
+      constrain(peak);
+      // Even an existing waypoint can acquire a new displayed pair.
+      if (attempt === 2 || !changed) {
         const failed: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "reach",
           axis: "region",
