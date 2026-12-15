@@ -46,6 +46,7 @@ import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
 import type { IHumanGripPriority } from "./IHumanGripPriority";
 import { graspPlacement } from "./graspPlacement";
+import { prepareAxialGripTurns } from "./prepareAxialGripTurns";
 import { prepareGraspDemandGrip } from "./prepareGraspDemandGrip";
 import { prepareGraspDemandKey } from "./prepareGraspDemandKey";
 import { prepareGraspUse } from "./prepareGraspUse";
@@ -128,12 +129,22 @@ export function prepareHumanGripChoice(
     props.use === undefined ? family.tilts : GRASP_USE_TILTS;
   const around: (turn: number) => IHumanGraspFrame =
     prepareHumanGraspReachAround(target);
-  const wristAt: ReturnType<typeof prepareHumanGraspHandTurns> = prepareHumanGraspHandTurns(
+  const raw: ReturnType<typeof prepareHumanGraspHandTurns> = prepareHumanGraspHandTurns(
     body,
     side,
     target,
     props.socket,
   );
+  // A general course can mutate the wrist it receives. Only immutable
+  // material turns may share a closure. A displayed wrist is always tested
+  // on its own, even when the requested wrist came from a symmetric family.
+  const representative: Map<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionHumanHand.IWrist> =
+    new Map();
+  const wristAt: typeof raw =
+    turns.length > 1 && (props.course === undefined || props.stances !== undefined) &&
+    props.demands === undefined && props.use === undefined
+      ? prepareAxialGripTurns(target, raw, representative)
+      : raw;
   // A footwear heel-counter pinch whose palm enters the wall it pinches is
   // taken with its palm moved onto the wall's surface
   // (`prepareHumanGripPalmClear`) and its wrist fixed: the footwear reach lays
@@ -260,11 +271,11 @@ export function prepareHumanGripChoice(
       ),
     );
   }
-  const screen: ReturnType<typeof prepareGripClosures> = prepareGripClosures(
-    (wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrip.ICloseResult | null =>
-      socketMiss(wrist) <= AutoMovieCoreFilmTolerance.SITE ? family.admitted(wrist) : null,
-  );
-  const closes: typeof screen.accepts = screen.accepts;
+  const screen: ReturnType<typeof prepareGripClosures> = prepareGripClosures(family.admitted);
+  function closes(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
+    return socketMiss(wrist) <= AutoMovieCoreFilmTolerance.SITE &&
+      screen.accepts(representative.get(wrist) ?? wrist);
+  }
   function rankPlacements(
     placements: readonly IHumanGraspPlacement[],
     nearest: boolean,
@@ -590,7 +601,8 @@ export function prepareHumanGripChoice(
       warnings: [...(admitted.warnings ?? []), ...(geometry?.warnings ?? [])],
     };
   const selected: IHumanGripChoiceChosen = chosen(wrist, around(reached.turn));
-  const digits: IAutoMovieMotionHumanGrip.ICloseResult | undefined = screen.known(wrist);
+  const digits: IAutoMovieMotionHumanGrip.ICloseResult | undefined =
+    screen.known(representative.get(wrist) ?? wrist);
   if (digits !== undefined) selected.closure = digits;
   return geometry?.warnings === undefined
     ? { ...admitted, value: selected }
