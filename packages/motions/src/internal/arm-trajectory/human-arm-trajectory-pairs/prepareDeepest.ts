@@ -17,6 +17,7 @@ import { prepareExact as humanArmTrajectoryOverlapPrepareExact } from "../human-
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmLinkStations } from "../kinematics/HumanArmLinkStations";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
+import { prepareHumanArmShapeSkip } from "../kinematics/prepareHumanArmShapeSkip";
 import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
@@ -102,6 +103,7 @@ export function prepareDeepest(
   const exactAt: (k: number) => (index: number) => boolean =
     humanArmTrajectoryOverlapPrepareExact(c, a);
   interface IFrameNear {
+    readonly skip: ReturnType<typeof prepareHumanArmShapeSkip>;
     readonly reachable: readonly number[];
     readonly near: readonly INear[];
     readonly nearCx: Float64Array;
@@ -178,6 +180,7 @@ export function prepareDeepest(
       rad[nIdx] = s.radius;
     }
     const built: IFrameNear = {
+      skip: prepareHumanArmShapeSkip(builtNear),
       reachable: reachableList,
       near: builtNear,
       nearCx: cx,
@@ -200,7 +203,7 @@ export function prepareDeepest(
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const links: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
       linksByWaypoint[k]!;
-    const { near, nearCx, nearCy, nearCz, nearR }: IFrameNear =
+    const { near, nearCx, nearCy, nearCz, nearR, skip }: IFrameNear =
       nearByWaypoint[k]!;
     const nearCount: number = near.length;
     const maxZeroFloor: number = Math.max(0, floor);
@@ -242,6 +245,11 @@ export function prepareDeepest(
             : undefined;
         let probeBox: HumanArmTrajectoryBox | undefined;
         for (let nIdx: number = 0; nIdx < nearCount; ++nIdx) {
+          // An excess reader records even the bounds of distant pairs.
+          if (excess === undefined) {
+            nIdx = skip(nIdx, link.centre, lr, HUMAN_ARM_TRAJECTORY_REACH);
+            if (nIdx === nearCount) break;
+          }
           const item: INear = near[nIdx]!;
           const s: IAutoMovieMotionHumanArmGeometry.IShape = item.shape;
           if (relatedRow?.[s.part] === true) continue;

@@ -10,6 +10,7 @@ import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
 
 /**
  * Repair placement failures on the laid trajectory's own stations. The ends of
@@ -360,7 +361,14 @@ export function repairHumanArmTrajectory(
         const ranked: { arc: number[][][]; evaluation: IEvaluation; clearance: number }[] = [];
         let chosen: number[][][] | undefined;
         for (const arc of candidates()) {
-          const ev: IEvaluation = evalLocal(arc);
+          // A detour changes the interior of one or more spans. The seed
+          // already owns both endpoint placements and any untouched joins.
+          const laid: boolean[] | undefined = readHumanArmTrajectoryChanges(seed, arc);
+          const ev: IEvaluation = laid === undefined
+            ? evalLocal(arc)
+            : laid.some(Boolean)
+              ? evalLocal(arc, { reading: seedEval, laid })
+              : seedEval;
           if (ev.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
             chosen = arc;
             break;

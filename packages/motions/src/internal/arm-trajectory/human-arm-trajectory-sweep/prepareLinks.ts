@@ -29,6 +29,7 @@ import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_R
 import type { HumanArmLinkStations } from "../kinematics/HumanArmLinkStations";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
 import type { IHumanArmTrajectoryLinksStep } from "../kinematics/IHumanArmTrajectoryLinksStep";
+import { prepareHumanArmShapeSkip } from "../kinematics/prepareHumanArmShapeSkip";
 import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
 import { castHumanArmLink } from "../solver/castHumanArmLink";
 import { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmTrajectoryDeepestStep";
@@ -348,6 +349,8 @@ export function prepareLinks(
         },
       );
     }
+    const skip: ReturnType<typeof prepareHumanArmShapeSkip> =
+      prepareHumanArmShapeSkip(reachable, travel.shapes);
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       colliders?: (at: number) => IPlacedHumanArmColliders,
@@ -391,6 +394,8 @@ export function prepareLinks(
         let startMaxY: number = -Infinity;
         let startMaxZ: number = -Infinity;
         for (let rIdx: number = 0; rIdx < reachable.length; ++rIdx) {
+          rIdx = skip(rIdx, link.centre, lr, reachPlusTravelled);
+          if (rIdx === reachable.length) break;
           const shape: IReachable = reachable[rIdx]!;
           const { index, shape: s, related, fixed, box, carries }: IReachable =
             shape;
