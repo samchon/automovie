@@ -207,8 +207,18 @@ gets one midpoint read using the existing direction. A flat residual
 stops immediately. No extra Jacobian is built and both original residual
 tests must pass.
 
+The local 13-file Vitest batch at `c89231de95` passed 58 of 58 checks
+in 282.79 s. The shared checkout advanced to `4f434769ce` without
+changes to the assigned paths. The batch included the
+[curve checks](../../packages/motions/src/internal/reach/prepareStrikePosition.test.ts),
+the public marked and virtual cases, redirection, and the
+[placement checks](../../packages/motions/src/internal/reach-placement/prepareHumanReachLegShift.test.ts).
+The synthetic pivot took six reads for an ordinary correction or flat
+refusal, seven for the midpoint recovery. Transformation and imports
+accounted for 77% and 18% of the run. Frame time remains unmeasured.
+
 ## Verification still due
 
-- Check [mirrored source counts and placement changes](../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb.test.ts), [the ankle bracket](../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbFit.test.ts), [fixed wrist acceptance](../../packages/motions/src/internal/hand-kinematics/prepareFitHumanFixedWrist.test.ts). The [curve checks](../../packages/motions/src/internal/reach/prepareStrikePosition.test.ts) passed at `aa3bd4c174` and need repeating against the new placement.
+- Check [mirrored source counts and placement changes](../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb.test.ts), [the ankle bracket](../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbFit.test.ts), [fixed wrist acceptance](../../packages/motions/src/internal/hand-kinematics/prepareFitHumanFixedWrist.test.ts).
 - Compare matched rowing takes and `volleyball:0` with stage attribution. Keep misses visible, including the fixed-wrist cases in five-a-side, wheel-service and fingers. In the earlier artifacts twelve takes retained nineteen fixed-wrist diagnostics. Large turn errors exceed the local one-degree retry window.
 - Recheck joint limits, contact, clearance, moving frames and interpolation at the original times and seeds. The earlier runs predate these changes. Runtime improvement and visual parity remain unverified.
