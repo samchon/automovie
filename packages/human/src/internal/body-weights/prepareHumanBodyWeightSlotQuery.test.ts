@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import type { AutoMovieSkinJoint, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 import { test } from "vitest";
 
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
@@ -8,7 +12,7 @@ import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQue
 
 type SlotQuery = ReturnType<typeof prepareHumanBodyWeightSlotQuery>;
 
-const PALETTE: readonly AutoMovieSkinJoint[] = ["hips", "spine", "chest", "neck"];
+const PALETTE: readonly AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck"];
 
 interface ISheets {
   source: IHumanBodyWeightSource;
@@ -29,7 +33,7 @@ function sheets(opposed: boolean, shift: number = 0): ISheets {
   const rest: Record<string, AutoMovieVector3Tuple> = {
     hips: [0, 0, 0], spine: [1, 0, 0], chest: [0, 1, 0], neck: [0, 0, 1],
   };
-  const landmarks: Partial<Record<AutoMovieSkinJoint, AutoMovieVector3Tuple>> = {};
+  const landmarks: Partial<Record<AutoMovieHumanoidBone, AutoMovieVector3Tuple>> = {};
   for (const joint of PALETTE)
     Object.defineProperty(landmarks, joint, {
       enumerable: true,
