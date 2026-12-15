@@ -348,11 +348,11 @@ export function reachStrike<Instant extends string>(
     const { elbow: _rule, ...hinted } = goal;
     const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(wrist, shift);
     let carried: IAutoMovieVector3 = ride(posture, point);
-    // The root translation cancels in the reach vector. Fit only a
-    // generated preparation or recovery key inside the two-link sphere.
-    // A named chamber and the contact itself stay exact. The prescribed
-    // polynomial keeps its tangent through the contact.
-    if (t !== time && ((t === windup && aim === undefined) || t === through)) {
+    // The carried root translation cancels in the reach vector. Generated
+    // approach keys can leave the sphere even with reachable endpoints.
+    // Leave an authored chamber and the impact itself unchanged.
+    // prepareStrikePosition adds each displacement with zero end velocity.
+    if (t !== time && (t !== windup || aim === undefined)) {
       const radial: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, contactRoot);
       const distance: number = AutoMovieCoreVector3.length(radial);
       const limit: number = length - AutoMovieCoreFilmTolerance.REFINEMENT;
@@ -364,6 +364,7 @@ export function reachStrike<Instant extends string>(
     }
     return {
       ...(initial === undefined ? goal : hinted),
+      ...(effector.type === "shin" && t !== time ? { bendPlaced: undefined } : {}),
       point: AutoMovieCoreVector3.add(point, carried),
       bend: AutoMovieCoreVector3.add(
         AutoMovieCoreVector3.add(bend, shift),
@@ -409,7 +410,7 @@ export function reachStrike<Instant extends string>(
     );
     const turn: number = posture.yaw - entryYaw;
     const delta: IAutoMovieQuaternion =
-      turn === 0 ? { x: 0, y: 0, z: 0, w: 1 } : yawAxis((turn * Math.PI) / 180);
+      turn === 0 ? { x: 0, y: 0, z: 0, w: 1 } : yawAxis(turn);
     const move = (p: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieCoreVector3.add(
         now.worldPosition,
@@ -503,7 +504,9 @@ export function reachStrike<Instant extends string>(
     start: trajectoryStart,
     ready: windup,
     relax: through,
-    ...(turnSole ? { contactKeys: new Set(driveKeys.map((key: ITrajectoryKey): number => key.time)) } : {}),
+    ...(turnSole || (effector.type === "hand" && props.goal.align === "contact")
+      ? { contactKeys: new Set(driveKeys.map((key: ITrajectoryKey): number => key.time)) }
+      : {}),
     // A rigidly aimed face needs the wrist attitude as well as its point.
     // Keep the velocity key and both sides of the drive free to move.
     ...(arm && props.goal.effector.type === "held" &&

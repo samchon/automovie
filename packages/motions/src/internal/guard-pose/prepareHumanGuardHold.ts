@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,6 +20,7 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
 import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePosedHumanGuard } from "../body-kinematics/preparePosedHumanGuard";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -139,6 +141,8 @@ export function prepareHumanGuardHold<Instant extends string>(
       "key",
     );
     const shown: IHumanShownGoalKey[] = [];
+    const { lower, effector } = context.body.chains[limb]!.chain;
+    let arm: ReturnType<typeof preparePoseBones> | undefined;
     for (const [index, key] of keys.entries()) {
       const goal: IAutoMovieHumanLimbGoal = key.goals[limb];
       function place(candidate: IAutoMovieHumanLimbGoal): ReturnType<typeof fit> {
@@ -151,25 +155,44 @@ export function prepareHumanGuardHold<Instant extends string>(
       }
       let fitted: ReturnType<typeof fit> = place(goal);
       if (fitted.success && fitted.value.seed === null && fitted.value.unseeded === "alternative") {
-        // A guard covers a region. Where the nominal bend cannot replay,
-        // move the glove within one forearm radius toward the jaw or out
-        // beside it. Keep the elbow pole and the original collision checks.
+        // A guard covers a region. Keep the elbow and wrist of the
+        // range-limited pose together, then refit on the original trunk.
+        // Only the guard permits a displaced wrist. Exact reaches still
+        // have to replay at their own targets.
+        arm ??= preparePoseBones(context.body, [lower, effector]);
+        const reached: IAutoMovieResolvedBones = arm(fitted.value.pose);
+        const wrist: number = AutoMovieCoreBoneIndex[effector];
+        const radius: number = context.body.measure.forearmRadius;
+        // Leave room for endpoint refinement inside the guard boundary.
+        const inside: number = Math.max(0, radius - AutoMovieCoreFilmTolerance.REFINEMENT);
+        const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+          reached[wrist]!.worldPosition,
+          goal.point,
+        );
+        const distance: number = AutoMovieCoreVector3.length(delta);
+        const recovered: IAutoMovieHumanLimbGoal = {
+          point: distance <= inside
+            ? reached[wrist]!.worldPosition
+            : AutoMovieCoreVector3.addScaled(goal.point, delta, inside / distance),
+          bend: reached[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
+          elbow: "placed",
+        };
         const other: IAutoMovieVector3 = key.goals[side === "left" ? "rightArm" : "leftArm"].point;
         const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(goal.point, other);
         const outside: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({ ...across, y: 0 });
         const ahead: IAutoMovieVector3 = side === "left"
           ? { x: -outside.z, y: 0, z: outside.x }
           : { x: outside.z, y: 0, z: -outside.x };
-        for (const direction of [{ x: 0, y: -1, z: 0 }, outside, ahead]) {
-          const trial: ReturnType<typeof fit> = place({
-            ...goal,
-            point: AutoMovieCoreVector3.add(
-              goal.point,
-              AutoMovieCoreVector3.scale(direction, context.body.measure.forearmRadius),
-            ),
-          });
+        const boundaries: IAutoMovieVector3[] = [{ x: 0, y: -1, z: 0 }, outside, ahead];
+        for (const candidate of [recovered, ...boundaries.map(
+          (direction: IAutoMovieVector3): IAutoMovieHumanLimbGoal => ({
+            ...goal, point: AutoMovieCoreVector3.addScaled(goal.point, direction, inside),
+          }),
+        )]) {
+          const trial: ReturnType<typeof fit> = place(candidate);
           if (trial.success && trial.value.seed !== null && !trial.value.seed.unreached &&
-              !trial.value.seed.vanished && (trial.value.value?.overshoot ?? 0) <= 0) {
+              !trial.value.seed.vanished && (trial.value.value?.overshoot ?? 0) <= 0 &&
+              AutoMovieCoreVector3.distance(arm(trial.value.pose)[wrist]!.worldPosition, goal.point) <= radius) {
             fitted = trial;
             break;
           }

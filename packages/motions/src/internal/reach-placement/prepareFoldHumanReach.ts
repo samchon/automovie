@@ -43,10 +43,9 @@ import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
  * where the least swing that lays the hanging limb (straight down) on the
  * upper segment carries the posture's front, so the shank folds to the
  * thigh's back however high the knee rises: down below a level thigh, under
- * the buttock below a thigh raised past it. A point `share` along the distal
- * segment sets the
- * middle joint back from it by that share of the segment, the fold read once
- * more from there. The end joint's goal is the folded segment's end. An elbow
+ * the buttock below a thigh raised past it. For a reachable shin point without
+ * an authored fold, solve the knee against the contacted share of the shank.
+ * The end joint's goal is the folded segment's end. An elbow
  * or knee goal places the bend at the contact point and gives it priority
  * over the distal joint's rotation. The root joint and the hint are read on
  * the posture so far at each second.
@@ -73,6 +72,8 @@ export function prepareFoldHumanReach(
   const left: boolean = props.side === "left";
   const lower: number =
     limb === "arm" ? context.body.measure.forearm : context.body.measure.shank;
+  const segment: number = share * lower;
+  const thigh: number = context.body.measure.thigh;
   const middle: AutoMovieHumanoidBone =
     limb === "arm"
       ? left
@@ -124,12 +125,7 @@ export function prepareFoldHumanReach(
       pole === undefined
         ? prepareHumanFramePoint({ origin: ZERO, yaw: posture.yaw })(FORWARD)
         : undefined;
-    // The distal segment's direction with the middle joint at `joint`: the
-    // upper segment's line turned by the fold, away from the hint.
-    function distal(joint: IAutoMovieVector3): IAutoMovieVector3 {
-      const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-        AutoMovieCoreVector3.subtract(joint, shoulder),
-      );
+    function awayFromPole(along: IAutoMovieVector3, joint: IAutoMovieVector3): IAutoMovieVector3 {
       const offset: IAutoMovieVector3 =
         pole === undefined
           ? AutoMovieCoreQuaternion.rotateVector(swing(along), front!)
@@ -142,23 +138,43 @@ export function prepareFoldHumanReach(
         ),
       );
       // A hint on the upper segment's line names no side: fold downward.
-      const away: IAutoMovieVector3 =
-        AutoMovieCoreVector3.length(square) > 1e-9
-          ? AutoMovieCoreVector3.normalize(
-              AutoMovieCoreVector3.scale(square, -1),
-            )
-          : AutoMovieCoreVector3.normalize(
-              AutoMovieCoreVector3.subtract(
-                DOWN,
-                AutoMovieCoreVector3.scale(
-                  along,
-                  AutoMovieCoreVector3.dot(DOWN, along),
-                ),
-              ),
-            );
+      if (AutoMovieCoreVector3.length(square) > 1e-9)
+        return AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.scale(square, -1));
+      const down: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+        DOWN, along, -AutoMovieCoreVector3.dot(DOWN, along),
+      );
+      return AutoMovieCoreVector3.length(down) > 1e-9
+        ? AutoMovieCoreVector3.normalize(down)
+        : AutoMovieCoreQuaternion.rotateVector(swing(along), FORWARD);
+    }
+    // Ozz IKTwoBoneJob::ComputeMidJoint and ComputeStartJoint (744eb9d99f60).
+    // The triangle ends at the material point. Extend its second edge
+    // through the target to the ankle without changing the knee again.
+    if (limb === "leg" && segment > 0 && props.fold === undefined) {
+      const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(at, shoulder);
+      const distance: number = AutoMovieCoreVector3.length(line);
+      if (distance > 0 && distance >= Math.abs(thigh - segment) && distance <= thigh + segment) {
+        const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(line, 1 / distance);
+        const along: number = (thigh ** 2 + distance ** 2 - segment ** 2) / (2 * distance);
+        const height: number = Math.sqrt(Math.max(0, thigh ** 2 - along ** 2));
+        const bend: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+          AutoMovieCoreVector3.addScaled(shoulder, axis, along),
+          awayFromPole(axis, at),
+          -height,
+        );
+        const point: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+          bend, AutoMovieCoreVector3.subtract(at, bend), 1 / share,
+        );
+        return { ...observed, value: { point, bend, bendPlaced: true } };
+      }
+    }
+    function distal(joint: IAutoMovieVector3): IAutoMovieVector3 {
+      const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(joint, shoulder),
+      );
       return AutoMovieCoreVector3.add(
         AutoMovieCoreVector3.scale(along, axial),
-        AutoMovieCoreVector3.scale(away, lateral),
+        AutoMovieCoreVector3.scale(awayFromPole(along, joint), lateral),
       );
     }
     let joint: IAutoMovieVector3 = at;
@@ -166,7 +182,7 @@ export function prepareFoldHumanReach(
     if (share > 0) {
       joint = AutoMovieCoreVector3.subtract(
         at,
-        AutoMovieCoreVector3.scale(direction, share * lower),
+        AutoMovieCoreVector3.scale(direction, segment),
       );
       direction = distal(joint);
     }

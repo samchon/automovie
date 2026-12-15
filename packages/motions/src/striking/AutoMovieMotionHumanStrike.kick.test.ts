@@ -162,6 +162,31 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
       );
       assert.deepStrictEqual(motion.weapons, [], `${technique} lands on the bag and offers no weapon`);
       if (technique === "round") {
+        const leg = motion.tracks.find((track) =>
+          track.type === "limb" && track.limb === `${stance.rear}Leg` &&
+          track.position.times.includes(time("impact")),
+        );
+        assert.ok(leg?.type === "limb");
+        const curve = leg.position;
+        const hit = curve.times.indexOf(time("impact"));
+        assert.ok(hit >= 3);
+        // Compare the requested ankle before IK with the actual hip.
+        // Measuring only the displayed ankle would hide an unreachable key.
+        const stride = curve.degree + 1;
+        for (const index of [hit - 2, hit - 1]) {
+          const t = curve.times[index]!;
+          const posed = display(read(t, [], undefined, kicked.entry.posture)).bones;
+          const hip = joint(posed, `${stance.rear}UpperLeg`);
+          const base = index * 3 * stride;
+          const requested = {
+            x: curve.coefficients[base]!,
+            y: curve.coefficients[base + stride]!,
+            z: curve.coefficients[base + 2 * stride]!,
+          };
+          assert.ok(AutoMovieCoreVector3.distance(hip, requested) <=
+            body.measure.thigh + body.measure.shank + AutoMovieCoreFilmTolerance.REFINEMENT,
+          `the ankle is reachable before impact at ${t} s`);
+        }
         // The support foot turns on its ball with the heel raised through the
         // delivery, and sets the heel down again by the end.
         const support = `${stance.lead}Foot` as const;

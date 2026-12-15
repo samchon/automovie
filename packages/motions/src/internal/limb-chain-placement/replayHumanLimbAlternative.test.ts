@@ -67,6 +67,19 @@ test("a free bend supplies a swivel only when the original target replays clear"
     const bend = (): IAutoMovieSeededChainFit => alternative;
     const hit: IAutoMovieSeededChainFit = select(workspace, socket, bend);
     assert.ok(hit.seed !== null);
+    // A free socket was solved at the shown rotation, after the original
+    // request turned the wrist thirty degrees away from it.
+    const asked = AutoMovieCoreQuaternion.multiply(rotation,
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30));
+    const pivot = replayHumanLimbAlternative(
+      fit(pose, { ...socket, rotation: asked }), goal.point, alternative,
+      { contact, rotation, anchor },
+    );
+    assert.ok(pivot.seed !== null);
+    const end = body.poseResolution.resolveMap(pivot.pose)[AutoMovieCoreBoneIndex[chain.effector]]!;
+    assert.ok(vclose(AutoMovieCoreVector3.add(
+      end.worldPosition, AutoMovieCoreQuaternion.rotateVector(end.worldRotation, contact),
+    ), anchor, 1e-8));
     assert.equal(select(fit(pose, socket, (): number => 1), socket, bend), alternative);
     assert.equal(select(workspace, socket, bend, { ...hit.seed, tolerance: 0.01 }), alternative);
     assert.equal(replayHumanLimbAlternative(workspace, goal.point, alternative, {

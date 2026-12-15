@@ -7,6 +7,7 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieChainBone,
+  IAutoMovieFitChainToTargetProps,
   IAutoMovieQuaternion,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
@@ -38,16 +39,22 @@ export function replayHumanLimbAlternative(
   const seed: IAutoMovieSwivelSeed | null =
     AutoMovieCoreMotionKinematics.readFittedSeed(workspace, alternative.pose);
   if (seed === null) return alternative;
+  // Socket refinement can pivot a free wrist. Its rotation is bound when
+  // the placer is prepared, so a replay at that pivot needs its own source.
+  const rotation: IAutoMovieQuaternion | undefined =
+    socket?.rotation ?? props.effectorRotation;
+  const request: IAutoMovieFitChainToTargetProps = {
+    ...props,
+    target,
+    effectorRotation: rotation,
+    near: { ...seed, prescribed: true, tolerance: AutoMovieCoreRomTolerance },
+  };
+  const placer: AutoMovieCoreMotionKinematics.IHingedChainPlacer =
+    rotation === props.effectorRotation
+      ? workspace.placer
+      : AutoMovieCoreMotionKinematics.prepareHingedChainAt(request);
   const placed: AutoMovieCoreMotionKinematics.IHingedChainPlacement | null =
-    workspace.placer.place(
-      {
-        ...props,
-        target,
-        near: { ...seed, prescribed: true, tolerance: AutoMovieCoreRomTolerance },
-      },
-      seed.swivel,
-      seed.branch,
-    );
+    placer.place(request, seed.swivel, seed.branch);
   if (
     placed === null ||
     placed.seed?.branch !== seed.branch ||
@@ -57,8 +64,6 @@ export function replayHumanLimbAlternative(
   )
     return alternative;
   const end: IAutoMovieChainBone = workspace.effector(placed.pose);
-  const rotation: IAutoMovieQuaternion | undefined =
-    socket?.rotation ?? props.effectorRotation;
   if (
     AutoMovieCoreVector3.distance(end.worldPosition, target) >
       AutoMovieCoreFilmTolerance.REFINEMENT ||

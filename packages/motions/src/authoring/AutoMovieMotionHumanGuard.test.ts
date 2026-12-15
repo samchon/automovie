@@ -26,6 +26,7 @@ import {
   AutoMovieMotionHumanPosture,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { preparePosedHumanGuard } from "../internal/body-kinematics/preparePosedHumanGuard";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -90,6 +91,19 @@ describe("guard hold", () => {
 
     const here = motionActionContext(body, {});
     const first = hold(here);
+    const rotated = motionActionContext(body, {}, {
+      posture: {
+        ...here.entry.posture,
+        joints: { ...here.entry.posture.joints, chest: [8, 0, -15], neck: [0, 0, 15] },
+      },
+    });
+    const covered = hold(rotated, { style: "kickboxing" });
+    const targets = preparePosedHumanGuard(body, "left", "kickboxing")(rotated.entry.pose);
+    for (const side of ["left", "right"] as const) {
+      const shown = position(covered.shown, `${side}Hand`);
+      assert.ok(AutoMovieCoreVector3.distance(shown, targets[`${side}Arm`].point) <=
+        body.measure.forearmRadius, "the replayed wrist covers its turning guard region");
+    }
 
     // A rigid motion: 90 degrees about +Y, then 1 m along +X.
     const there = motionActionContext(

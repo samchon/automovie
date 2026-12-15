@@ -91,6 +91,34 @@ describe("prepareFoldHumanReach", async () => {
     );
   });
 
+  test("an oblique shin target lies on the actual segment between knee and ankle", () => {
+    const hip = requireMotionValue(prepareHumanFrame(context, { type: "link", link: "rightUpperLeg" })(
+      (): IAutoMovieMotionHumanPosture => context.entry.posture,
+    ).at(0.5)).position;
+    // A known right angle. The thigh points forward and the shank down.
+    const knee = { ...hip, z: hip.z + body.measure.thigh };
+    const ankle = { ...knee, y: knee.y - body.measure.shank };
+    const mark = { ...knee, y: knee.y - 0.7 * body.measure.shank };
+    const transform = { position: mark, rotation: identity };
+    const folded = prepareFoldHumanReach(context, {
+      side: "right",
+      goal: {
+        effector: { type: "shin", side: "right", at: 0.7 },
+        target: { type: "world", transform },
+      },
+      shape: "relaxed",
+      opening: 0,
+      contact: 0.5,
+      back: 0,
+      uses: [],
+      variations: [],
+    }, "leg", 0.7, () => transform, () => knee);
+    const goal = folded.read(context.entry.posture, 0.5);
+    assert.ok(vclose(goal.bend, knee, 1e-12));
+    assert.ok(vclose(goal.point, ankle, 1e-12));
+    assert.ok(vclose(AutoMovieCoreVector3.prepareLerp(goal.bend, goal.point)(0.7), mark, 1e-12));
+  });
+
   test("hangs a raised knee goal's shank at a stated fold below the thigh and reads no margin for a folded shin goal", () => {
     const hip: IAutoMovieVector3 = requireMotionValue(prepareHumanFrame(context, { type: "link", link: "rightUpperLeg" })(
       (): IAutoMovieMotionHumanPosture => context.entry.posture,
