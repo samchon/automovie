@@ -217,16 +217,15 @@ export function attachHumanEyelidPort(
   const preparedPocket: IPreparedRadialLoop = prepareRadialLoop(pocketCentred);
   const headAxisY: AutoMovieVector3Tuple = head.axes[1];
   const headAxisZ: AutoMovieVector3Tuple = head.axes[2];
-  const headFrameMirrorSymmetric: boolean =
-    Math.abs(headAxisY[2]) <= 1e-12 &&
-    Math.abs(headAxisZ[0]) <= 1e-12 &&
-    Math.abs(headAxisZ[1]) <= 1e-12;
+  const ay0: number = headAxisY[0];
+  const ay1: number = headAxisY[1];
+  const ay2: number = headAxisY[2];
+  const az0: number = headAxisZ[0];
+  const az1: number = headAxisZ[1];
+  const az2: number = headAxisZ[2];
+  const columnCount: number = clocks.length;
 
   let root: IAutoMovieConstructionNode = host;
-  let primaryWall: IAutoMovieSolidSurface | null = null;
-  let primaryFirst: number = 0;
-  let primaryEnd: number = 0;
-  let primaryRails: number[] | null = null;
   for (const [index, pocket] of pockets.entries()) {
     const side: 1 | -1 = index === 0 ? 1 : -1;
     let lofted: IAutoMovieViewLoft.IResult | undefined = lofts?.get(pocket);
@@ -243,94 +242,80 @@ export function attachHumanEyelidPort(
     const ox: number = eye.origin[0];
     const oy: number = eye.origin[1];
     const oz: number = side * eye.origin[2];
-    const canReuseMirroredRails: boolean =
-      index === 1 &&
-      primaryRails !== null &&
-      primaryWall !== null &&
-      headFrameMirrorSymmetric &&
-      params.columns % 2 === 0 &&
-      first === primaryFirst &&
-      end === primaryEnd &&
-      isMirroredPocketPart(pockets[0], pocket) &&
-      verifyMirroredWallSample(primaryWall, wall, (first + end) / 2);
-    let rails: number[];
-    if (canReuseMirroredRails) {
-      const half: number = params.columns / 2;
-      rails = new Array<number>(params.columns);
-      for (let k: number = 0; k < params.columns; ++k) {
-        const mirrored: number = (half - k + params.columns) % params.columns;
-        rails[mirrored] = primaryRails![k]!;
-      }
-    } else {
-      const ay0: number = headAxisY[0];
-      const ay1: number = headAxisY[1];
-      const ay2: number = headAxisY[2];
-      const az0: number = headAxisZ[0];
-      const az1: number = headAxisZ[1];
-      const az2: number = headAxisZ[2];
-      const excess: (station: number, phase: number) => number = (
-        station: number,
-        phase: number,
-      ): number => {
-        const point: AutoMovieVector3Tuple = readSurfacePoint(
-          wall,
-          station,
-          phase,
-        );
-        const dx: number = point[0] - ox;
-        const dyWorld: number = point[1] - oy;
-        const dzWorld: number = point[2] - oz;
-        const y: number = ay0 * dx + ay1 * dyWorld + ay2 * dzWorld - middleY;
-        const z: number =
-          side * (az0 * dx + az1 * dyWorld + az2 * dzWorld) - middleZ;
-        const r: number = Math.hypot(y, z);
-        const dirX: number = r > 1e-12 ? y / r : 1;
-        const dirY: number = r > 1e-12 ? z / r : 0;
-        return r - radialRadius(preparedPocket, dirX, dirY);
-      };
-      const startStation: number = end - params.railScanMm / 10;
-      rails = clocks.map((phase: number): number => {
-        if (!(startStation > first))
-          throw new Error("orbital pocket does not reach its rim outline");
-        let a: number = startStation;
-        let fa: number = excess(a, phase);
-        if (fa > 0)
-          throw new Error("orbital pocket does not reach its rim outline");
-        let b: number = a;
-        let fb: number = fa;
-        let crossed: boolean = false;
-        for (
-          let s: number = startStation - params.railScanMm;
-          s > first;
-          s -= params.railScanMm
-        ) {
-          const fs: number = excess(s, phase);
-          if (fs > 0) {
-            b = s;
-            fb = fs;
-            crossed = true;
-            break;
-          }
-          a = s;
-          fa = fs;
-        }
-        if (!crossed)
-          throw new Error("orbital pocket does not reach its rim outline");
-        const stationRoot: number = solveBracketedRootBrent(
-          (station: number): number => excess(station, phase),
-          a,
-          fa,
-          b,
-          fb,
-        );
-        return (end - stationRoot) / 1000;
-      });
+    const excess: (station: number, phase: number) => number = (
+      station: number,
+      phase: number,
+    ): number => {
+      const point: AutoMovieVector3Tuple = readSurfacePoint(
+        wall,
+        station,
+        phase,
+      );
+      const dx: number = point[0] - ox;
+      const dyWorld: number = point[1] - oy;
+      const dzWorld: number = point[2] - oz;
+      const y: number = ay0 * dx + ay1 * dyWorld + ay2 * dzWorld - middleY;
+      const z: number =
+        side * (az0 * dx + az1 * dyWorld + az2 * dzWorld) - middleZ;
+      const r: number = Math.hypot(y, z);
+      const dirX: number = r > 1e-12 ? y / r : 1;
+      const dirY: number = r > 1e-12 ? z / r : 0;
+      return r - radialRadius(preparedPocket, dirX, dirY);
+    };
+    const startStation: number = end - params.railScanMm / 10;
+    if (!(startStation > first))
+      throw new Error("orbital pocket does not reach its rim outline");
+    // Scan station-major across all active columns so `solidChainSurface`'s
+    // single-station point sampler cache is built once per scan station rather
+    // than once per (column, station) pair, while computing every column
+    // directly without symmetry assumptions on external `lofts` or `pockets`.
+    const bracketA: Float64Array = new Float64Array(columnCount);
+    const bracketFa: Float64Array = new Float64Array(columnCount);
+    const bracketB: Float64Array = new Float64Array(columnCount);
+    const bracketFb: Float64Array = new Float64Array(columnCount);
+    const active: Int32Array = new Int32Array(columnCount);
+    for (let k: number = 0; k < columnCount; ++k) {
+      const fa: number = excess(startStation, clocks[k]!);
+      if (fa > 0)
+        throw new Error("orbital pocket does not reach its rim outline");
+      bracketA[k] = startStation;
+      bracketFa[k] = fa;
+      active[k] = k;
     }
-    if (index === 0) {
-      primaryWall = wall;
-      primaryFirst = first;
-      primaryEnd = end;
-      primaryRails = rails;
+    let activeCount: number = columnCount;
+    for (
+      let s: number = startStation - params.railScanMm;
+      s > first && activeCount > 0;
+      s -= params.railScanMm
+    ) {
+      let nextActiveCount: number = 0;
+      for (let idx: number = 0; idx < activeCount; ++idx) {
+        const k: number = active[idx]!;
+        const fs: number = excess(s, clocks[k]!);
+        if (fs > 0) {
+          bracketB[k] = s;
+          bracketFb[k] = fs;
+        } else {
+          bracketA[k] = s;
+          bracketFa[k] = fs;
+          active[nextActiveCount++] = k;
+        }
+      }
+      activeCount = nextActiveCount;
+    }
+    if (activeCount > 0)
+      throw new Error("orbital pocket does not reach its rim outline");
+    const rails: number[] = new Array<number>(columnCount);
+    for (let k: number = 0; k < columnCount; ++k) {
+      const phase: number = clocks[k]!;
+      const stationRoot: number = solveBracketedRootBrent(
+        (station: number): number => excess(station, phase),
+        bracketA[k]!,
+        bracketFa[k]!,
+        bracketB[k]!,
+        bracketFb[k]!,
+      );
+      rails[k] = (end - stationRoot) / 1000;
     }
     const port: IAutoMovieConstructionPort = {
       type: "port",
@@ -823,108 +808,4 @@ function solveBracketedRootBrent(
     fcur = evaluate(xcur);
   }
   return xcur;
-}
-
-function outlinesMatch(
-  a: IAutoMovieViewPart.IOutline,
-  b: IAutoMovieViewPart.IOutline,
-  negateValue: boolean,
-): boolean {
-  if (
-    a.parameter !== undefined ||
-    b.parameter !== undefined ||
-    a.range !== undefined ||
-    b.range !== undefined ||
-    a.knots.length !== b.knots.length
-  )
-    return false;
-  for (let i: number = 0; i < a.knots.length; ++i) {
-    const ka: IAutoMovieViewPart.IKnot = a.knots[i]!;
-    const kb: IAutoMovieViewPart.IKnot = b.knots[i]!;
-    if (ka.jet !== undefined || kb.jet !== undefined) return false;
-    if (Math.abs(ka.station - kb.station) > 1e-12) return false;
-    const expected: number = negateValue ? -kb.value : kb.value;
-    if (Math.abs(ka.value - expected) > 1e-12) return false;
-  }
-  return true;
-}
-
-function isMirroredPocketPart(
-  primary: IAutoMovieViewPart,
-  mirrored: IAutoMovieViewPart,
-): boolean {
-  if (
-    primary.pole !== mirrored.pole ||
-    primary.order !== mirrored.order ||
-    primary.samples !== mirrored.samples ||
-    primary.phases !== undefined ||
-    mirrored.phases !== undefined ||
-    primary.reliefs !== undefined ||
-    mirrored.reliefs !== undefined ||
-    primary.fullness.kind !== "shoulder" ||
-    mirrored.fullness.kind !== "shoulder" ||
-    primary.fullness.departures !== undefined ||
-    mirrored.fullness.departures !== undefined ||
-    primary.stations.length !== mirrored.stations.length
-  )
-    return false;
-  for (let i: number = 0; i < primary.stations.length; ++i) {
-    const station: number = primary.stations[i]!;
-    if (Math.abs(station - mirrored.stations[i]!) > 1e-12) return false;
-    const f0: IAutoMovieLoftSectionFrame = primary.axis.at(station);
-    const f1: IAutoMovieLoftSectionFrame = mirrored.axis.at(station);
-    if (
-      Math.abs(f1.origin[0] - f0.origin[0]) > 1e-12 ||
-      Math.abs(f1.origin[1] - f0.origin[1]) > 1e-12 ||
-      Math.abs(f1.origin[2] + f0.origin[2]) > 1e-12 ||
-      Math.abs(f1.u[0] + f0.u[0]) > 1e-12 ||
-      Math.abs(f1.u[1] + f0.u[1]) > 1e-12 ||
-      Math.abs(f1.u[2] - f0.u[2]) > 1e-12 ||
-      Math.abs(f1.v[0] - f0.v[0]) > 1e-12 ||
-      Math.abs(f1.v[1] - f0.v[1]) > 1e-12 ||
-      Math.abs(f1.v[2] + f0.v[2]) > 1e-12
-    )
-      return false;
-  }
-  return (
-    outlinesMatch(primary.front.positive, mirrored.front.negative, true) &&
-    outlinesMatch(primary.front.negative, mirrored.front.positive, true) &&
-    outlinesMatch(primary.side.positive, mirrored.side.positive, false) &&
-    outlinesMatch(primary.side.negative, mirrored.side.negative, false) &&
-    outlinesMatch(
-      primary.fullness.shoulder,
-      mirrored.fullness.shoulder,
-      false,
-    )
-  );
-}
-
-function verifyMirroredWallSample(
-  primaryWall: IAutoMovieSolidSurface,
-  mirroredWall: IAutoMovieSolidSurface,
-  station: number,
-): boolean {
-  const checks: readonly [number, number][] = [
-    [0, Math.PI],
-    [Math.PI / 2, Math.PI / 2],
-  ];
-  for (const [phase0, phase1] of checks) {
-    const p0: AutoMovieVector3Tuple = readSurfacePoint(
-      primaryWall,
-      station,
-      phase0,
-    );
-    const p1: AutoMovieVector3Tuple = readSurfacePoint(
-      mirroredWall,
-      station,
-      phase1,
-    );
-    if (
-      Math.abs(p1[0] - p0[0]) > 1e-12 ||
-      Math.abs(p1[1] - p0[1]) > 1e-12 ||
-      Math.abs(p1[2] + p0[2]) > 1e-12
-    )
-      return false;
-  }
-  return true;
 }
