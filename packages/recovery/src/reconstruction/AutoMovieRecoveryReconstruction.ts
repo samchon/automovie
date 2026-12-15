@@ -82,8 +82,9 @@ export namespace AutoMovieRecoveryReconstruction {
   /**
    * Measure registered face and edge samples in both directions by ID.
    *
-   * A missing saved component or field makes the comparison partial even
-   * when both meshes remain available for distance measurements.
+   * An empty `source.components` or `replay.artifact.parts` yields `refused`.
+   * With valid, nonempty lists, a missing saved component or field yields
+   * `partial` even when both meshes remain available for measurement.
    * The maximum in millimetres is sampled, without a continuous bound.
    */
   export function compareMetaballs(

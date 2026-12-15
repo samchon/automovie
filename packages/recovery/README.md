@@ -81,7 +81,7 @@ Apply the registered pose and transform before observation. Positions enter in m
 
 Inspect `fit.value.parts` for termination, sampled coverage and density residual. Saved diagnostics describe the original fit. Inspect `extraction` and `extractionResidual` for each new mesh. A partial replay may retain a mesh. For example, try `{ spacing: 0.001, maxCells: 1 }` on a narrow gap. The exhausted budget leaves a missing mesh. Check `topology` and `sourceToMesh.uncoveredMm2` before publishing. A bridge across the gap may instead appear as excess area in `meshToSource` or a component intersection. Inspect both directions after editing, including the intended change. The sampled maximum in millimetres gives no continuous Hausdorff bound.
 
-Keep each replay paired with its saved fields. If a saved component or its field is missing, the comparison reports a partial result even when the retained mesh matches the source.
+Keep each replay paired with its saved fields. `compareMetaballs` returns `refused` if either `source.components` or `replay.artifact.parts` is empty. For otherwise valid, nonempty lists, a missing saved component or field makes the result `partial` even when the retained mesh matches the source.
 
 ## Fit sections after editing
 

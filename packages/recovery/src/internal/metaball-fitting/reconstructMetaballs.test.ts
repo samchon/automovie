@@ -75,7 +75,7 @@ describe("reconstructMetaballs", () => {
     assert.ok(overlap.value[0]!.meshToSource!.uncoveredMm2 > 0);
   });
 
-  test("reports lost coefficients even when the original replay meshes survive", () => {
+  test("refuses empty lists but reports missing coefficients when replay meshes survive", () => {
     const source: Artifact.ISource = pair();
     // Exact copies isolate the saved IDs from extraction and sampling errors.
     const replay: Artifact.IReplay = {
@@ -92,6 +92,17 @@ describe("reconstructMetaballs", () => {
     };
     const [body, cap] = replay.artifact.parts;
     assert.ok(body && cap);
+    for (const result of [
+      Reconstruction.compareMetaballs({ ...source, components: [] }, replay, 6),
+      Reconstruction.compareMetaballs(source, {
+        ...replay, artifact: { ...replay.artifact, parts: [] },
+      }, 6),
+    ]) {
+      assert.ok(!result.success);
+      assert.equal(result.type, "refused");
+      assert.equal(result.value, null);
+      assert.ok(result.errors.length > 0);
+    }
     const unresolved: Artifact.IPart = {
       ...cap, field: null, termination: "invalid", coverage: 0, residual: null,
     };
