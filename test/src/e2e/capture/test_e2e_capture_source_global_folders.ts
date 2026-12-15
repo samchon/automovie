@@ -5,6 +5,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
+
 /**
  * A capture's source digest follows SDK packages in the host's global module
  * folders.
@@ -23,16 +25,12 @@ import * as path from "node:path";
  */
 export function test_e2e_capture_source_global_folders(): void {
   const script: string = buildSync({
-    stdin: {
-      contents: [
-        `import { digestCaptureSource } from ${JSON.stringify(SOURCE)};`,
-        "const root = process.argv[process.argv.length - 1];",
-        'digestCaptureSource({ root, module: "subject.ts", props: null, backend: "probe" })',
-        "  .then((digest) => process.stdout.write(JSON.stringify(digest)));",
-      ].join("\n"),
-      resolveDir: path.dirname(SOURCE),
-      loader: "ts",
-    },
+    entryPoints: [
+      path.join(
+        repositoryRoot(),
+        "packages/host/src/internal/test/capture/probeCaptureSource.ts",
+      ),
+    ],
     bundle: true,
     write: false,
     format: "cjs",
@@ -88,8 +86,3 @@ export function test_e2e_capture_source_global_folders(): void {
     fs.rmSync(base, { recursive: true, force: true });
   }
 }
-
-const SOURCE: string = path.resolve(
-  __dirname,
-  "../../../../packages/host/src/internal/capture/digestCaptureSource.ts",
-);
