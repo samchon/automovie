@@ -11,8 +11,9 @@ Read diffs, commits, files, dossiers, running commands and timings. Inspect the 
 Look for all violations, including these.
 
 - Work outside scope, skipped reading, hardcoded values, monkey patches, symptom fixes and [workflow](../development/workflow.md) violations.
-- Approvals, holds, rulings, sequencing or requests for them.
-- Premature reports, questions to the supervisor, unauthorized [messages](supervisor.md#messages), queued orders and incomplete [briefs](supervisor.md#briefs).
+- Stops without [permission](continuing.md#permission-to-stop), permission granted before completion or requests for any other approval between agents.
+- Agents holding, approving or sequencing another agent's work.
+- Premature reports, requests for the supervisor to decide work within scope, unauthorized [messages](supervisor.md#messages), queued orders and incomplete [briefs](supervisor.md#briefs).
 - Excess [workers](supervisor.md#roster), multiple writers, unnecessary splits or replacements, unauthorized retirements, missed [departures](continuing.md), unassigned checks and owners left inactive with work they can do.
 
 ## Warn the owner

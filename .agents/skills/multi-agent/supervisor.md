@@ -25,7 +25,7 @@ Send one self-contained message stating that it replaces all earlier briefs. Inc
 
 ## Messages
 
-Send only verbatim user orders, the user's answers to reserved decisions and complete briefs. Skip acknowledgments and leave decisions within scope to the worker.
+Send only verbatim user orders, the user's answers to reserved decisions, complete briefs and [decisions on requests to stop](continuing.md#permission-to-stop). Skip acknowledgments and leave decisions within scope to the worker.
 
 Deliver orders directly to the active turn. Leave no order queued. Relay urgent orders immediately. When instructions, goals or routing change, resend the complete brief with every still-valid queued item. For an inactive recipient, follow [Continuing](continuing.md).
 

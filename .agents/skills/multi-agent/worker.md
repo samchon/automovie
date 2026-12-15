@@ -8,10 +8,10 @@ Carry the assignment through its exit conditions. At each milestone, continue al
 
 ## Reports
 
-Send the supervisor only these results, without asking for approval or waiting for a reply.
+Send the supervisor only these messages.
 
-- At completion, give your decisions and how you filled gaps in the brief. Include revisions, check results and unresolved limits.
-- If only deferred work remains, name the unfinished steps and their resumption condition. Leave the assignment open.
+- Include your decisions, how you filled gaps in the brief and any unresolved limits in your [request to stop](continuing.md#permission-to-stop).
+- If a dependency blocks the remaining steps, identify the dependency and continue related work.
 - For a decision reserved for the user, state the choice the user must make.
 
 ## Commits and pushes

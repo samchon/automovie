@@ -2,6 +2,14 @@
 
 Keep the same owner across turns and assignments. Retain reviewers unless a new independent review requires a different reviewer.
 
+## Permission to stop
+
+Only the supervisor can authorize a subagent to end its turn. This is the only approval between agents.
+
+Once every exit condition holds, request permission to stop in a message to the supervisor. End the turn only after an explicit grant. Include the completed scope, revisions, verification results and any remaining work. A milestone, a pending check or silence never grants permission.
+
+The supervisor checks the results and remaining work immediately. Grant permission only when the assignment, including verification and repairs, is complete. Otherwise keep the owner working under the current or updated brief. Permission to stop preserves ownership.
+
 ## Check departures
 
 At each audit and before assigning work, compare the roster with start and stop events since the last check. Include workers who started and stopped between checks.
@@ -15,9 +23,9 @@ At each milestone or turn end, immediately check the whole mission for related w
 | State | Supervisor action |
 | --- | --- |
 | The owner is active and related work is available | Keep it with that owner. Update the brief if the scope changes. |
-| The owner stopped with work it can do | Resume it immediately. If context ran low, have it compact and continue. |
-| Work remains but no step can start yet | Record the owner, remaining work and condition for resuming. Resume that worker as soon as the condition holds. |
-| No work remains for this owner | Keep the worker available for related work without occupying a running slot. |
+| The owner stopped without permission or has new work after an approved stop | Resume the same owner immediately. If context ran low, have it compact and continue. |
+| A required step depends on another result | Track the dependency and keep the owner on related work. Return the step to that owner as soon as it can run. |
+| The supervisor approved the stop and no new work remains | Keep the worker available for related work without occupying a running slot. |
 
 Before resuming, confirm path ownership, capacity and the absence of a duplicate run. Send one complete updated brief. Confirm execution from new activity. If resumption fails, report the cause and keep the assignment visible until covered.
 

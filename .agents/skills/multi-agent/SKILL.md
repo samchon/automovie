@@ -9,7 +9,7 @@ Read the project and folder instructions and the skill pages your work requires 
 
 Decide within your scope using the applicable skills and established practice. Ask the user only for decisions reserved for them. No agent may approve, delay or dictate the order of another agent's work, commits or pushes.
 
-Follow the [workflow](../development/workflow.md) across the whole mission. While a reply, check or job is pending, continue other work in scope.
+Follow the [workflow](../development/workflow.md) across the whole mission. While CI, commands, replies or other sessions are pending, continue research, implementation or review allowed in the current phase. Every subagent, including the auditor, must [obtain permission to stop](continuing.md#permission-to-stop).
 
 Send requests outside your scope directly to the current owner after confirming the owner is active. If the owner has no active turn, route the request to the supervisor. Only the supervisor may resume a worker.
 
