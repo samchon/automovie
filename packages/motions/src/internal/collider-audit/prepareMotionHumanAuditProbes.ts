@@ -18,16 +18,17 @@ import { prepareMotionHumanAuditShapes } from "./prepareMotionHumanAuditShapes";
  * Read probes in the target segment's frame.
  *
  * With an output array, fill every probe depth and optional room and return
- * zero. Without one, return the greatest depth in metres. Each probe then
- * starts at the previous maximum, so a hull plane below it rules out that
- * hull without reading its remaining planes.
+ * zero. A numeric lower bound instead asks for the greatest depth at least
+ * that many metres, or zero if none qualifies. An interior point at depth
+ * d contains a ball of radius d inside the solid. Its centre therefore lies
+ * in the solid's padded bounds inset by d on every axis.
  */
 export function prepareMotionHumanAuditProbes(
   shapes: readonly IAutoMoviePhysicalShape[],
 ): (placed: IAutoMovieMotionHumanColliders.IPlaced) => (
   probes: readonly IAutoMovieVector3[],
   a: IAutoMovieMotionHumanColliders.IPlaced,
-  out?: Float64Array,
+  output?: Float64Array | number,
   room?: Float64Array,
 ) => number {
   const {
@@ -44,7 +45,7 @@ export function prepareMotionHumanAuditProbes(
     return (
       probes: readonly IAutoMovieVector3[],
       a: IAutoMovieMotionHumanColliders.IPlaced,
-      out?: Float64Array,
+      output: Float64Array | number = 0,
       room?: Float64Array,
     ): number => {
       const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
@@ -55,6 +56,7 @@ export function prepareMotionHumanAuditProbes(
         inverse,
         AutoMovieCoreVector3.subtract(a.pose.position, pose.position),
       );
+      const minimum: number = typeof output === "number" ? output : 0;
       let peak: number = 0;
       const rx: number = rotation.x;
       const ry: number = rotation.y;
@@ -94,12 +96,12 @@ export function prepareMotionHumanAuditProbes(
           if (!wantRoom) {
             const b: number = s * 6;
             if (
-              lx < bounds[b]! ||
-              lx > bounds[b + 3]! ||
-              ly < bounds[b + 1]! ||
-              ly > bounds[b + 4]! ||
-              lz < bounds[b + 2]! ||
-              lz > bounds[b + 5]!
+              lx < bounds[b]! + minimum ||
+              lx > bounds[b + 3]! - minimum ||
+              ly < bounds[b + 1]! + minimum ||
+              ly > bounds[b + 4]! - minimum ||
+              lz < bounds[b + 2]! + minimum ||
+              lz > bounds[b + 5]! - minimum
             )
               continue;
           }
@@ -134,13 +136,14 @@ export function prepareMotionHumanAuditProbes(
               (planes[f]! * lx + planes[f + 1]! * ly + planes[f + 2]! * lz);
             if (d < inside) {
               inside = d;
-              if (inside <= deepest) break;
+              if (inside <= deepest || inside < minimum) break;
             }
           }
           if (inside !== Infinity && inside > deepest) deepest = inside;
         }
-        if (out === undefined) peak = deepest;
-        else out[k] = deepest;
+        if (typeof output === "number") {
+          if (deepest >= minimum) peak = deepest;
+        } else output[k] = deepest;
         if (wantRoom) room![k] = roomy;
       }
       return peak;

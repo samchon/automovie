@@ -41,11 +41,28 @@ export function preparePartnerOverlap(
   const bones: ReturnType<typeof prepareDirectPostureBones> = prepareDirectPostureBones(body, requested);
   const place: ReturnType<typeof prepareHumanCollidersPlaced> = prepareHumanCollidersPlaced(body, requested);
   const entering: ReturnType<typeof prepareEnteringParts> = prepareEnteringParts(parts);
-  function depths(part: Part): Depths {
-    return prepareMotionHumanAuditProbes(part.shapes);
+  interface ITarget {
+    limit: number;
+    bind: Depths;
   }
-  const own: Depths[] = parts.map(depths);
-  const their: Depths[] = partner.parts.map(depths);
+  // A sphere or capsule's signed point distance is the distance to its
+  // centre or axis minus its radius. Even a probe on the axis cannot sink
+  // deeper. A thin part still contributes its probes in the other direction.
+  function depths(part: Part): ITarget | undefined {
+    let limit: number = 0;
+    for (const shape of part.shapes) {
+      if (shape.kind !== "sphere" && shape.kind !== "capsule") {
+        limit = Infinity;
+        break;
+      }
+      limit = Math.max(limit, shape.radius);
+    }
+    return limit <= AutoMovieCoreFilmTolerance.SELF
+      ? undefined
+      : { limit, bind: prepareMotionHumanAuditProbes(part.shapes) };
+  }
+  const own: (ITarget | undefined)[] = parts.map(depths);
+  const their: (ITarget | undefined)[] = partner.parts.map(depths);
   return (
     time: number,
     posture: IAutoMovieMotionHumanPosture,
@@ -60,23 +77,30 @@ export function preparePartnerOverlap(
     let reverse: boolean = false;
     for (let i: number = 0; i < parts.length; ++i) {
       const a: Part = parts[i]!;
+      const armTarget: ITarget | undefined = own[i];
       let target: Target | undefined;
       for (let j: number = 0; j < their.length; ++j) {
+        const partnerTarget: ITarget | undefined = their[j];
+        const forward: boolean = partnerTarget !== undefined && partnerTarget.limit >= depth;
+        if (!forward && (armTarget === undefined || armTarget.limit < depth)) continue;
         const b: Part = partner.parts[j]!;
         if (AutoMovieCoreVector3.distance(mine.centres[i]!, other.centres[j]!) >= a.radius + b.radius)
           continue;
-        const forward: Target = targets[j] ??= their[j]!(other.placed[j]!);
         // Ties keep the original order: all arm probes in i,j order,
         // followed by all partner probes in j,i order.
-        const intoPartner: number = forward(a.probes, mine.placed[i]!);
-        if (intoPartner > depth || (intoPartner === depth && reverse)) {
-          depth = intoPartner;
-          performer = i;
-          partnerPart = j;
-          reverse = false;
+        if (forward) {
+          const read: Target = targets[j] ??= partnerTarget.bind(other.placed[j]!);
+          const intoPartner: number = read(a.probes, mine.placed[i]!, depth);
+          if (intoPartner > depth || (intoPartner === depth && reverse)) {
+            depth = intoPartner;
+            performer = i;
+            partnerPart = j;
+            reverse = false;
+          }
         }
-        target ??= own[i]!(mine.placed[i]!);
-        const intoArm: number = target(b.probes, other.placed[j]!);
+        if (armTarget === undefined || armTarget.limit < depth) continue;
+        target ??= armTarget.bind(mine.placed[i]!);
+        const intoArm: number = target(b.probes, other.placed[j]!, depth);
         if (intoArm > depth || (intoArm === depth && reverse && j < partnerPart)) {
           depth = intoArm;
           performer = i;

@@ -123,6 +123,10 @@ describe("prepareWithin", () => {
     assert.ok(Math.abs(peak(probes, cube) - 0.03) <= ROUNDING);
     assert.ok(Math.abs(peak(probes.slice(1), cube) - 0.01) <= ROUNDING);
     assert.ok(Math.abs(peak([...probes].reverse(), cube) - 0.03) <= ROUNDING);
+    assert.ok(Math.abs(peak(probes, cube, 0.025) - 0.03) <= ROUNDING);
+    assert.equal(peak(probes, cube, 0.035), 0);
+    // A probe at the cube centre attains the limiting depth exactly.
+    assert.ok(Math.abs(peak([cube.pose.position], cube, HALF) - HALF) <= ROUNDING);
     const room: Float64Array = new Float64Array(probes.length);
     const values: Float64Array = depths(probes, cube, room);
     for (const [index, expected] of [0.03, 0.01, 0].entries()) {
