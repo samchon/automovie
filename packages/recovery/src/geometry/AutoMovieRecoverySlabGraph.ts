@@ -1,5 +1,8 @@
 import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySlabGraph,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -21,7 +24,11 @@ export namespace AutoMovieRecoverySlabGraph {
    */
   export function observe(
     input: IAutoMovieRecoverySlabGraph.IObserveInput,
-  ): ReturnType<typeof observeRecoverySlabGraph> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoverySlabConnectivityGroup[],
+    IAutoMovieRecoveryError.IAdmission,
+    null
+  > {
     return observeRecoverySlabGraph(input);
   }
 
@@ -34,7 +41,20 @@ export namespace AutoMovieRecoverySlabGraph {
    */
   export function prepare(
     source: IAutoMovieRecoverySlabGraph.IPrepareSource,
-  ): ReturnType<typeof prepareRecoverySlabGraph> {
+  ): IAutoMovieResult<
+    (
+      input: Omit<
+        IAutoMovieRecoverySlabGraph.IObserveInput,
+        "triangles" | "canon" | "heights"
+      >,
+    ) => IAutoMovieResult<
+      IAutoMovieRecoverySlabConnectivityGroup[],
+      IAutoMovieRecoveryError.IAdmission,
+      null
+    >,
+    IAutoMovieRecoveryError.IAdmission,
+    null
+  > {
     return prepareRecoverySlabGraph(source);
   }
 }

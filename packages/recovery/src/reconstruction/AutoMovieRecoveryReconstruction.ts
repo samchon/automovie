@@ -1,11 +1,13 @@
 import type { AutoMovieCoreMetaball } from "@automovie/core";
 import type {
   IAutoMovieBicubicAtlasGeometry,
+  IAutoMovieGeometryError,
   IAutoMovieReconstructRecovery,
   IAutoMovieRecoveryAnalyticPublication,
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryAnalyticRealizationInput,
   IAutoMovieRecoveryAnnularChart,
+  IAutoMovieRecoveryAtlasCompilation,
   IAutoMovieRecoveryChartPatchBudgetFailure,
   IAutoMovieRecoveryDomainLedger,
   IAutoMovieRecoveryEventChartInput,
@@ -26,6 +28,7 @@ import type {
   IAutoMovieRecoveryResult,
   IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorRealization,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -131,7 +134,12 @@ export namespace AutoMovieRecoveryReconstruction {
    */
   export function compileAtlas(
     geometry: IAutoMovieBicubicAtlasGeometry,
-  ): ReturnType<typeof compileRecoveryAtlas> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryAtlasCompilation,
+    IAutoMovieGeometryError,
+    | IAutoMovieRecoveryAtlasCompilation
+    | Pick<IAutoMovieRecoveryAtlasCompilation, "recipeModel">
+  > {
     return compileRecoveryAtlas(geometry);
   }
 

@@ -5,7 +5,9 @@ import type {
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneCut,
   IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryIndexedMesh,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -105,7 +107,7 @@ export namespace AutoMovieRecoveryGeometry {
     origin: AutoMovieVector3Tuple,
     normal: AutoMovieVector3Tuple,
     reference: AutoMovieVector3Tuple,
-  ): ReturnType<typeof createRecoveryPlaneFrame> {
+  ): IAutoMovieResult<IAutoMoviePlaneFrame, IAutoMovieRecoveryError.IAdmission, null> {
     return createRecoveryPlaneFrame(origin, normal, reference);
   }
 

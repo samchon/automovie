@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryOpenSlabGraph,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareRecoveryOpenSlabGraph } from "../internal/section-connectivity/prepareRecoveryOpenSlabGraph";
@@ -16,7 +18,17 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
    */
   export function prepare(
     source: IAutoMovieRecoveryOpenSlabGraph.ISource,
-  ): ReturnType<typeof prepareRecoveryOpenSlabGraph> {
+  ): IAutoMovieResult<
+    (
+      input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
+    ) => IAutoMovieResult<
+      IAutoMovieRecoveryOpenSlabGraph.IResult,
+      IAutoMovieRecoveryError.IAdmission,
+      null
+    >,
+    IAutoMovieRecoveryError.IAdmission,
+    null
+  > {
     return prepareRecoveryOpenSlabGraph(source);
   }
 }

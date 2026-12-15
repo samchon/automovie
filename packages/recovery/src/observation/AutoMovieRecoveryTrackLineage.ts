@@ -3,13 +3,17 @@ import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
+  IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraSceneInput,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageFeaturesExtraction,
+  IAutoMovieRecoveryImageFeaturesMatching,
   IAutoMovieRecoveryMapObservation,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoverySceneTriangulation,
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -58,7 +62,11 @@ export namespace AutoMovieRecoveryTrackLineage {
     second: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number][],
     ratio: number,
     maxPairs: number,
-  ): ReturnType<typeof matchRecoveryImageFeatures> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryImageFeaturesMatching.IResult,
+    IAutoMovieRecoveryError.ICameraBudget,
+    null
+  > {
     return matchRecoveryImageFeatures(first, second, ratio, maxPairs);
   }
 
@@ -75,7 +83,11 @@ export namespace AutoMovieRecoveryTrackLineage {
     pairs: readonly IAutoMovieRecoveryTrackPair[],
     tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
     checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
-  ): ReturnType<typeof initializeRecoverySceneSeed> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryCameraPairEstimate,
+    IAutoMovieRecoveryError,
+    IAutoMovieRecoveryCameraPairEstimate | null
+  > {
     return initializeRecoverySceneSeed(
       input,
       features,

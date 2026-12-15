@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
+  IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryOpenSlabGraph,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -25,7 +28,11 @@ export namespace AutoMovieRecoveryOpenContinuation {
     input: IAutoMovieRecoveryInput,
     bundle: IAutoMovieRecoveryMeshSections,
     progress?: (completed: number, total: number) => void,
-  ): ReturnType<typeof observeRecoveryOpenContinuation> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryOpenContinuation,
+    IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoveryOpenContinuation | null
+  > {
     return observeRecoveryOpenContinuation(input, bundle, progress);
   }
   /**
@@ -34,7 +41,17 @@ export namespace AutoMovieRecoveryOpenContinuation {
    */
   export function prepareSlabGraph(
     source: IAutoMovieRecoveryOpenSlabGraph.ISource,
-  ): ReturnType<typeof AutoMovieRecoveryOpenSlabGraph.prepare> {
+  ): IAutoMovieResult<
+    (
+      input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
+    ) => IAutoMovieResult<
+      IAutoMovieRecoveryOpenSlabGraph.IResult,
+      IAutoMovieRecoveryError.IAdmission,
+      null
+    >,
+    IAutoMovieRecoveryError.IAdmission,
+    null
+  > {
     return AutoMovieRecoveryOpenSlabGraph.prepare(source);
   }
 }
