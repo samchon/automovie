@@ -6,9 +6,15 @@ Do the assigned work yourself. Start a subagent only if your brief authorizes it
 
 Check the cited decisions, research and failure records against the current sources. Resolve gaps in sources, rules, goals and routing. Choose the design and method. Implement related fixes together.
 
-Run each independent check as soon as its inputs and the current phase permit. Never wait for an unrelated worker or a supervisor prompt. Collect the round's findings before making repairs.
+Run each independent check as soon as its inputs and the current phase permit. Never wait for an unrelated worker or a supervisor prompt. Collect the round's findings before making repairs, except for type errors.
 
 Keep responsibility for deferred checks and repairs. If context runs low, compact it, recover the assignment from the brief and verified work, and continue.
+
+## Type errors
+
+Handle type errors first. Read the full diagnostics and fix all errors you own together by cause before other work.
+
+Use the existing [type check](../development/testing/SKILL.md#type-checking). Continue other work while it rebuilds. Never start another watch or poll for completion. Verify the repair against a completed pass covering the changed files and revision. Report uncovered changes as unverified.
 
 ## Shared checkout
 

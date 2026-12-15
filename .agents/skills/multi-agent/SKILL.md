@@ -5,7 +5,7 @@ description: Guides supervisors, workers and auditors on authorized teams.
 
 # Multi-agent
 
-Read the project and folder instructions and applicable skills before research. Follow user orders verbatim, including orders relayed by another agent.
+Before starting work, read the project and folder instructions, [Development](../development/SKILL.md) and every applicable skill page in full. Follow them even if the brief omits them. Follow user orders verbatim, including orders relayed by another agent.
 
 Apply the [workflow](../development/workflow.md) across the mission. Continue work in the current phase while CI, commands, replies or other sessions are pending.
 
@@ -14,6 +14,8 @@ Decide within your scope using the skills and established practice. Ask the user
 Never approve, delay or sequence another agent's work, commits or pushes. The only approval between agents is the supervisor's [permission to stop](worker.md#request-permission-to-stop).
 
 Send out-of-scope requests directly to the current owner after confirming an active turn. Route requests for inactive owners to the supervisor.
+
+If another agent's change causes a type error, warn that owner immediately. Group diagnostics by cause and include the check, error codes, messages and file locations. Unaffected agents continue their work.
 
 | Read | To |
 | --- | --- |

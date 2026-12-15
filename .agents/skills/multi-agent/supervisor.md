@@ -34,7 +34,7 @@ Move a task up one tier only if the worker must design logic or fails that task 
 
 Send each owner one self-contained message that explicitly replaces all earlier briefs. Assign the full scope from the outset. Group all known failures by cause, including affected callers and unresolved cases. Distinguish suspected causes from confirmed ones.
 
-- Identify the recipient, role, supervisor and [worker duties](worker.md). List the project and folder instructions and skill pages to read first.
+- Identify the recipient, role, supervisor and [worker duties](worker.md). Link the project and folder instructions, [Development](../development/SKILL.md) and all applicable skill pages. For type or test edits, include the relevant [conventions](../development/convention.md) and [testing rules](../development/testing/SKILL.md).
 - Quote every active user order verbatim. Remove superseded directions. Include the applicable skill, audit and handoff rules.
 - Give the deliverables, current phase, targets, deadlines, decisions reserved for the user and exit conditions.
 - Map each task to the original issue decisions, prior findings and exact references the owner can open. Cite the relevant comment, thread, wiki section, file or commit. For local open-source references, give the repository path, revision and relevant symbol.
@@ -46,7 +46,7 @@ Check the brief against current orders, ownership and available results before s
 
 ### Messages
 
-Send agents only complete briefs, verbatim user orders, the user's answers to reserved decisions and decisions on requests to stop. Omit acknowledgments.
+Send agents only complete briefs, verbatim user orders, type error warnings, the user's answers to reserved decisions and decisions on requests to stop. Omit acknowledgments.
 
 Deliver orders directly to the active turn. Relay urgent orders immediately. Leave no order queued. When instructions, goals or routing change, replace the brief and include every still-valid queued item.
 
@@ -55,6 +55,8 @@ Deliver orders directly to the active turn. Relay urgent orders immediately. Lea
 Schedule an automatic trigger at the session interval. Keep its instructions current and stay responsive between ticks. At each tick, send the user the auditor's roster, changes and recovery outcomes.
 
 Verify claims directly with counts or short excerpts from diffs, commits, checks, logs and live processes. Delegate detailed inspections to the auditor.
+
+If the owner of a type error is inactive, resume that owner immediately. Track the [repair](worker.md#type-errors) through the check that covers it.
 
 At each milestone or turn end, immediately assign related work across the mission to the same owner within the current phase. Track dependencies and return deferred checks and repairs to that owner as soon as they can start.
 

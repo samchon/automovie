@@ -21,6 +21,8 @@ Look for all violations, including these.
 
 Trace each violation to its cause. Warn the supervisor if the brief omitted a required instruction. Otherwise warn the violator directly. If the recipient is inactive or unreachable, notify the supervisor for recovery.
 
+Check [type errors](worker.md#type-errors) first. Warn the responsible owner on discovery, even if the brief was incomplete. Never defer the warning to the interval report.
+
 Send one immediate warning per cause naming the agent, rule, locations and correction. Flag missed warnings as violations. Report repeats after correction to the supervisor. Recheck open findings at the next audit.
 
 ## Report each interval
