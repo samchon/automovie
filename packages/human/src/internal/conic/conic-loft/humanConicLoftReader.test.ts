@@ -93,4 +93,81 @@ describe("humanConicLoftReader", (): void => {
       }
     }
   });
+
+  test("factorizes shared knots once and locates span once per read independent of field count", (): void => {
+    function measureKnotReads(
+      knotCount: number,
+      fieldCount: number,
+    ): { readonly setupReads: number; readonly evalReads: number } {
+      const rawKnots: number[] = Array.from(
+        { length: knotCount },
+        (_: unknown, i: number): number => i * 2 + 0.15 * Math.sin(i),
+      );
+      let reads: number = 0;
+      const proxiedKnots: number[] = new Proxy(rawKnots, {
+        get(target: number[], prop: string | symbol): unknown {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+          return Reflect.get(target, prop);
+        },
+      });
+      const values: number[][] = Array.from(
+        { length: fieldCount },
+        (_: unknown, f: number): number[] =>
+          rawKnots.map(
+            (s: number): number => 10 + f * 0.25 + Math.sin(s * 0.05 + f),
+          ),
+      );
+      const reader: (s: number) => number[] = humanConicLoftReader({
+        knots: proxiedKnots,
+        values,
+      });
+      const setupReads: number = reads;
+      reads = 0;
+      reader(rawKnots[Math.floor(knotCount * 0.63)]! + 0.37);
+      const evalReads: number = reads;
+      return { setupReads, evalReads };
+    }
+
+    const fewFields: {
+      readonly setupReads: number;
+      readonly evalReads: number;
+    } = measureKnotReads(64, 4);
+    const manyFields: {
+      readonly setupReads: number;
+      readonly evalReads: number;
+    } = measureKnotReads(64, 28);
+    // Shared-knot factorization and single binary search must be strictly O(1)
+    // in the number of fields (identical knot read counts at 4 vs 28 fields).
+    assert.strictEqual(
+      manyFields.setupReads,
+      fewFields.setupReads,
+      "setup knot reads must not grow with field count",
+    );
+    assert.strictEqual(
+      manyFields.evalReads,
+      fewFields.evalReads,
+      "per-evaluation knot reads must not grow with field count",
+    );
+    assert.ok(
+      manyFields.setupReads <= 2 * 64,
+      `expected O(N) setup knot reads <= 128 for N=64, got ${manyFields.setupReads}`,
+    );
+    assert.ok(
+      manyFields.evalReads <= Math.ceil(Math.log2(64)) + 3,
+      `expected O(log N) eval knot reads <= 9 for N=64, got ${manyFields.evalReads}`,
+    );
+
+    const smallerN: {
+      readonly setupReads: number;
+      readonly evalReads: number;
+    } = measureKnotReads(16, 28);
+    assert.ok(
+      manyFields.setupReads <= 4.2 * smallerN.setupReads,
+      `setup knot reads must scale linearly from N=16 (${smallerN.setupReads}) to N=64 (${manyFields.setupReads})`,
+    );
+    assert.ok(
+      manyFields.evalReads <= smallerN.evalReads + 3,
+      `eval knot reads must scale logarithmically from N=16 (${smallerN.evalReads}) to N=64 (${manyFields.evalReads})`,
+    );
+  });
 });

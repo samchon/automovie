@@ -6,6 +6,7 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanToothPlacement,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -155,12 +156,40 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       Object.keys(captured).sort(),
       ["mouth.arch.lower", "mouth.arch.upper", "mouth.tongue"],
     );
-    for (const key of ["mouth.arch.upper", "mouth.arch.lower", "mouth.tongue"]) {
+    const upperTeeth: number = mouth.teeth.filter(
+      (t: IAutoMovieHumanToothPlacement): boolean => t.jaw === "upper",
+    ).length;
+    const lowerTeeth: number = mouth.teeth.filter(
+      (t: IAutoMovieHumanToothPlacement): boolean => t.jaw === "lower",
+    ).length;
+    for (const [key, expectedLofts, expectedMerges] of [
+      ["mouth.arch.upper", 1 + upperTeeth, upperTeeth],
+      ["mouth.arch.lower", 1 + lowerTeeth, lowerTeeth],
+      ["mouth.tongue", 1, 0],
+    ] as const) {
       const entry: AutoMovieCoreConstruction.IRealizationProfile =
         captured[key]!;
       assert.ok(entry.totalMs >= 0);
       assert.ok(Object.keys(entry.phases).length > 0);
       assert.ok(Object.keys(entry.families).length > 0);
+      assert.strictEqual(
+        entry.counters.loftsCreated,
+        expectedLofts,
+        `${key}: expected exactly ${expectedLofts} loftsCreated (zero duplicate lofts), got ${entry.counters.loftsCreated}`,
+      );
+      assert.strictEqual(
+        entry.counters.merges,
+        expectedMerges,
+        `${key}: expected exactly ${expectedMerges} merges, got ${entry.counters.merges}`,
+      );
+      assert.strictEqual(
+        entry.counters.seedCalls,
+        expectedMerges,
+        `${key}: expected 1 seed call per tooth merge, got ${entry.counters.seedCalls}`,
+      );
+      assert.strictEqual(entry.counters.diffs, 0, `${key}: zero diffs`);
+      assert.strictEqual(entry.counters.ports, 0, `${key}: zero ports`);
+      assert.strictEqual(entry.counters.splits, 0, `${key}: zero splits`);
     }
     assert.equal(profiled.length, baseline.length);
     for (let i: number = 0; i < baseline.length; ++i) {

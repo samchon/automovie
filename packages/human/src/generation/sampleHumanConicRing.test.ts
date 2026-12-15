@@ -267,7 +267,52 @@ describe("sampleHumanConicRing", (): void => {
       "uncertified short non-uniform prefix must fall back to full stations",
     );
 
-    // 4. Open top (`top === null`) non-uniform sequence certifies linear bound.
+    // 4. Simultaneous-certification guard: inserting a tiny 1e-4 mm micro-gap
+    //    inside the prefix where one coordinate's bound already passed must not
+    //    be accepted as the cut boundary; the returned cut must simultaneously
+    //    satisfy both linear and root bounds at the exact same index and match
+    //    the full-length loft to <= 1e-12 mm.
+    const withMicroGap: number[] = [];
+    for (let s: number = 0; s < 140; s += 2) withMicroGap.push(s);
+    withMicroGap.push(140, 140.0001);
+    for (let s: number = 142; s < 200; s += 1.5) withMicroGap.push(s);
+    for (let s: number = 200; s <= 240; s += 4) withMicroGap.push(s);
+    const microTail: number[] = sliceHumanDomedStations(
+      withMicroGap,
+      200,
+      topTip,
+    );
+    assert.ok(microTail.length < withMicroGap.length);
+    const microFirst: number = microTail[0]!;
+    assert.ok(
+      microFirst !== 140 && microFirst !== 140.0001,
+      `cut must not land directly on the 1e-4 mm micro-gap (got ${microFirst})`,
+    );
+    assertLoftParity(
+      withMicroGap,
+      microTail,
+      [200, 212, 224, 228, 232, 236, 240],
+      "micro-gap-simultaneous",
+    );
+
+    // 5. Deterministic O(1) prefix-scaling work-count guard: extending the
+    //    unused lower prefix 4x does not increase the retained slice length.
+    const extendedUniform: number[] = Array.from(
+      { length: 421 },
+      (_: unknown, i: number): number => -600 + i * 2,
+    );
+    const extendedTail: number[] = sliceHumanDomedStations(
+      extendedUniform,
+      200,
+      topTip,
+    );
+    assert.strictEqual(
+      extendedTail.length,
+      uniformTail.length,
+      "retained slice length must remain O(1) as unused lower prefix grows 4x",
+    );
+
+    // 6. Open top (`top === null`) non-uniform sequence certifies linear bound.
     const openTail: number[] = sliceHumanDomedStations(nonUniform, 200, null);
     assert.ok(openTail.length < nonUniform.length);
     assert.ok(openTail[0]! < 200);

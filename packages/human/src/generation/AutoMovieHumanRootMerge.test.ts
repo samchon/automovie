@@ -377,4 +377,103 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
     assert.deepEqual(withSeed.seed, explicitSeed);
     assert.equal(withDefault.seed.type, "search");
   });
+
+  test("caps caster work to the distal 130 mm window independent of unrelated lower parent length and skips parent turn work", (): void => {
+    function makeLongParent(
+      baseStation: number,
+      turn?: number,
+    ): IAutoMovieHumanConicLoft.IFamily {
+      const knots: number[] = [baseStation, -60, 0, 30, 60, 90];
+      const radiusU: number[] = [30, 29, 28, 27, 26, 24];
+      const radiusV: number[] = [22, 21, 20, 19.5, 19, 18];
+      const values: number[][] = [
+        radiusU,
+        knots.map((): number => 0),
+        knots.map((): number => 0),
+        radiusV,
+        radiusU.map((r: number): number => -r),
+        knots.map((): number => 0),
+        knots.map((): number => 0),
+        radiusV.map((r: number): number => -r),
+        knots.map((): number => 0.42),
+        knots.map((): number => 0.42),
+        knots.map((): number => 0.42),
+        knots.map((): number => 0.42),
+      ];
+      return {
+        name: "synthetic.longParent",
+        centres: [
+          [0, baseStation, 0],
+          [0, 90, 0],
+        ],
+        halves: [],
+        up: [1, 0, 0],
+        layout: AutoMovieHumanConicSection.limb(0),
+        knots,
+        values,
+        tips: [null, { from: 90, tip: 105, rings: 8 }],
+        ...(turn === undefined ? {} : { turn, pitch: 1 }),
+      };
+    }
+
+    const child: IAutoMovieHumanConicLoft.IFamily = makeChild();
+    const shortParent: IAutoMovieHumanConicLoft.IFamily = makeLongParent(-80);
+    const extendedParent: IAutoMovieHumanConicLoft.IFamily =
+      makeLongParent(-360);
+    const turnedParent: IAutoMovieHumanConicLoft.IFamily = makeLongParent(
+      -360,
+      0.1,
+    );
+
+    const shortResolver: IHumanConicLoftResolver =
+      humanConicLoftResolver(shortParent);
+    AutoMovieHumanRootMerge.register(child, shortParent, places, shortResolver);
+
+    const extendedResolver: IHumanConicLoftResolver =
+      humanConicLoftResolver(extendedParent);
+    AutoMovieHumanRootMerge.register(
+      child,
+      extendedParent,
+      places,
+      extendedResolver,
+    );
+
+    // Extending the unrelated lower base from -80 mm to -360 mm must not grow
+    // resolver reads past the 130 mm distal registration window.
+    assert.strictEqual(
+      extendedResolver.reads,
+      shortResolver.reads,
+      `expected identical distal resolver reads across -80 (${shortResolver.reads}) vs -360 (${extendedResolver.reads})`,
+    );
+
+    // Adding unrelated `turn` on the parent must add zero extra resolver reads.
+    const turnedResolver: IHumanConicLoftResolver =
+      humanConicLoftResolver(turnedParent);
+    AutoMovieHumanRootMerge.register(
+      child,
+      turnedParent,
+      places,
+      turnedResolver,
+    );
+    assert.strictEqual(
+      turnedResolver.reads,
+      extendedResolver.reads,
+      "parent turn must not trigger extra resolver reads during registration",
+    );
+
+    // Repeated registration on the warmed resolver must achieve 100% cache hits.
+    const readsBefore: number = extendedResolver.reads;
+    const hitsBefore: number = extendedResolver.hits;
+    AutoMovieHumanRootMerge.register(
+      child,
+      extendedParent,
+      places,
+      extendedResolver,
+    );
+    assert.strictEqual(
+      extendedResolver.hits - hitsBefore,
+      extendedResolver.reads - readsBefore,
+      "second registration on the same warmed resolver must hit 100%",
+    );
+  });
 });

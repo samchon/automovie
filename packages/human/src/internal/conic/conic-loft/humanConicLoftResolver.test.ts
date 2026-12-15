@@ -204,4 +204,47 @@ describe("humanConicLoftResolver", () => {
       humanConicLoftPart(family, [...family.knots]),
     );
   });
+
+  test("bounds repeated-station reads to O(1) underlying evaluations and scales linearly over distinct stations", (): void => {
+    const family: IAutoMovieHumanConicLoft.IFamily = makeFamily();
+    let row0Reads: number = 0;
+    const proxiedRow0: number[] = new Proxy(family.values[0]!, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++row0Reads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const trackedFamily: IAutoMovieHumanConicLoft.IFamily = {
+      ...family,
+      values: [proxiedRow0, ...family.values.slice(1)],
+    };
+    const resolver: IHumanConicLoftResolver =
+      humanConicLoftResolver(trackedFamily);
+    const readsAfterSetup: number = row0Reads;
+
+    // 100 repeated reads of one station must incur 99 cache hits and read the
+    // spline value row only once (for the initial miss).
+    for (let i: number = 0; i < 100; ++i) resolver.resolve(125);
+    assert.strictEqual(resolver.reads, 100);
+    assert.strictEqual(resolver.hits, 99);
+    const readsAfterFirstStation: number = row0Reads - readsAfterSetup;
+    assert.ok(
+      readsAfterFirstStation <= 4,
+      `expected <= 4 row0 reads for 100 repeated calls at one station, got ${readsAfterFirstStation}`,
+    );
+
+    // 20 distinct stations scale linearly with zero spurious misses on revisit.
+    for (let i: number = 0; i < 20; ++i) resolver.resolve(10 + i * 15);
+    assert.strictEqual(resolver.reads, 120);
+    assert.strictEqual(resolver.hits, 99);
+    const readsBeforeRevisit: number = row0Reads;
+    for (let i: number = 0; i < 20; ++i) resolver.resolve(10 + i * 15);
+    assert.strictEqual(resolver.reads, 140);
+    assert.strictEqual(resolver.hits, 119);
+    assert.strictEqual(
+      row0Reads,
+      readsBeforeRevisit,
+      "revisiting cached distinct stations must perform zero underlying spline reads",
+    );
+  });
 });

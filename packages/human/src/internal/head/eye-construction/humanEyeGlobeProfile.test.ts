@@ -300,5 +300,57 @@ describe("humanEyeGlobeProfile", () => {
     }
     assertPartEqual(positiveOnly[0]!, both[0]!);
     assertPartEqual(negativeOnly[0]!, both[1]!);
+
+    // Deterministic work-count guard: cache hits read `apexRecessionMm` once
+    // (key build only, bypassing the 32-meridian loop) even across fresh spread
+    // objects with unrelated `eyelidPort` changes, while changing a relevant
+    // profile scalar triggers a fresh full meridian recomputation.
+    function countApexRecessionReads(
+      target: IHumanEyeConstructionParams,
+    ): number {
+      let reads: number = 0;
+      const proxied: IHumanEyeConstructionParams = new Proxy(target, {
+        get(
+          obj: IHumanEyeConstructionParams,
+          prop: string | symbol,
+        ): unknown {
+          if (prop === "apexRecessionMm") ++reads;
+          return Reflect.get(obj, prop);
+        },
+      });
+      humanEyeGlobeProfile(proxied);
+      return reads;
+    }
+
+    const freshMissParams: IHumanEyeConstructionParams = syntheticEyeParams(
+      26.375,
+      {
+        apexRecessionMm: 0.175,
+      },
+    );
+    const missReads: number = countApexRecessionReads(freshMissParams);
+    assert.ok(
+      missReads >= 15,
+      `expected cache miss to compute full meridian loop (>= 15 reads), got ${missReads}`,
+    );
+
+    const hitReads: number = countApexRecessionReads({
+      ...freshMissParams,
+      eyelidPort: { ...freshMissParams.eyelidPort, columns: 72 },
+    });
+    assert.strictEqual(
+      hitReads,
+      1,
+      `expected cache hit across unrelated eyelidPort change to read apexRecessionMm once, got ${hitReads}`,
+    );
+
+    const changedReads: number = countApexRecessionReads({
+      ...freshMissParams,
+      apexRecessionMm: 0.225,
+    });
+    assert.ok(
+      changedReads >= 15,
+      `expected changed apexRecessionMm to miss cache (>= 15 reads), got ${changedReads}`,
+    );
   });
 });
