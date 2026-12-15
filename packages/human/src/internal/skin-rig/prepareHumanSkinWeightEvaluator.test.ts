@@ -384,31 +384,81 @@ test("analytic expectations anchor representative owners, midline split, reflect
     0,
   );
 
-  // Exact midline (z = 0) on "leg" at ul.t = 0.32 produces 5 nonzero influences
-  // (two exact bilateral 50/50 pairs strictly separated from each other, plus
-  // hips discarded), anchoring exact left/right UTF-16 tie order and nonzero
-  // discardedMass = 1 - smoothstep5(9 / 11) without FP twist-boundary drift.
+  // Exact midline (z = 0) on "leg" at ul.t = 0.30 (4-influence twist crossover)
+  // and ul.t = 0.32 (non-boundary): both produce 5 nonzero influences with
+  // hips discarded. At ul.t = 0.30, predict exact slot order from the
+  // independent segment projection and quintic smoothstep split while still
+  // enforcing <= 1e-12 around 0.25 and discardedMass = 1 - smoothstep5(8 / 11).
   const upperLeg: AutoMovieVector3Tuple = rig.jointPositions.get("rightUpperLeg")!;
   const abx: number = lowerLeg[0] - upperLeg[0];
   const aby: number = lowerLeg[1] - upperLeg[1];
   const abz: number = lowerLeg[2] - upperLeg[2];
   const abLenSq: number = abx * abx + aby * aby + abz * abz;
-  const midlineY: number = upperLeg[1] + (0.32 * abLenSq + upperLeg[2] * abz) / aby;
-  const expectedLeg: number = smoothstep5Reference((0.32 - (0.25 - 0.11)) / 0.22);
-  const expectedTwistDistal: number = smoothstep5Reference(
+  const midlineY30: number = upperLeg[1] + (0.3 * abLenSq + upperLeg[2] * abz) / aby;
+  const actualUlT30: number =
+    ((midlineY30 - upperLeg[1]) * aby - upperLeg[2] * abz) / abLenSq;
+  const actualTwist30: number = smoothstep5Reference(
+    (actualUlT30 - (0.3 - 0.35)) / (2 * 0.35),
+  );
+  const expectedLeg30: number = smoothstep5Reference((0.3 - (0.25 - 0.11)) / 0.22);
+  const midlineBinding30: IAutoMovieHumanSkinWeightBinding = evaluate("leg", [
+    upperLeg[0],
+    midlineY30,
+    0,
+  ]);
+  const wUpper30: number = 0.5 * actualTwist30;
+  const wTwist30: number = 0.5 * (1 - actualTwist30);
+  assert.ok(
+    Math.abs(actualTwist30 - 0.5) <= 1e-14,
+    `leg midline ul.t=0.30 twist split drifted beyond 1e-14: ${actualTwist30}`,
+  );
+  const expectedJoints30: readonly [
+    AutoMovieSkinJoint,
+    AutoMovieSkinJoint,
+    AutoMovieSkinJoint,
+    AutoMovieSkinJoint,
+  ] =
+    wUpper30 === wTwist30
+      ? ["leftUpperLeg", "leftUpperLegTwist", "rightUpperLeg", "rightUpperLegTwist"]
+      : wUpper30 > wTwist30
+        ? ["leftUpperLeg", "rightUpperLeg", "leftUpperLegTwist", "rightUpperLegTwist"]
+        : ["leftUpperLegTwist", "rightUpperLegTwist", "leftUpperLeg", "rightUpperLeg"];
+  const expectedWeights30: readonly [number, number, number, number] =
+    wUpper30 >= wTwist30
+      ? [wUpper30, wUpper30, wTwist30, wTwist30]
+      : [wTwist30, wTwist30, wUpper30, wUpper30];
+  expectExact(
+    "leg midline 5-joint truncation at ul.t = 0.30 boundary",
+    midlineBinding30,
+    expectedJoints30,
+    expectedWeights30,
+    1 - expectedLeg30,
+  );
+  for (let k: number = 0; k < 4; ++k)
+    assert.ok(
+      Math.abs(midlineBinding30.weights[k]! - 0.25) <= 1e-12,
+      `leg midline ul.t=0.30 slot ${k} got ${midlineBinding30.weights[k]} vs 0.25`,
+    );
+
+  // Non-boundary midline (z = 0) at ul.t = 0.32 keeps two exact bilateral
+  // left === right pairs strictly separated while discarding hips
+  // (discardedMass = 1 - smoothstep5(9 / 11)).
+  const midlineY32: number = upperLeg[1] + (0.32 * abLenSq + upperLeg[2] * abz) / aby;
+  const expectedLeg32: number = smoothstep5Reference((0.32 - (0.25 - 0.11)) / 0.22);
+  const expectedTwist32: number = smoothstep5Reference(
     (0.32 - (0.3 - 0.35)) / (2 * 0.35),
   );
   expectExact(
-    "leg midline 5-joint truncation",
-    evaluate("leg", [upperLeg[0], midlineY, 0]),
+    "leg midline 5-joint truncation at ul.t = 0.32",
+    evaluate("leg", [upperLeg[0], midlineY32, 0]),
     ["leftUpperLeg", "rightUpperLeg", "leftUpperLegTwist", "rightUpperLegTwist"],
     [
-      0.5 * expectedTwistDistal,
-      0.5 * expectedTwistDistal,
-      0.5 * (1 - expectedTwistDistal),
-      0.5 * (1 - expectedTwistDistal),
+      0.5 * expectedTwist32,
+      0.5 * expectedTwist32,
+      0.5 * (1 - expectedTwist32),
+      0.5 * (1 - expectedTwist32),
     ],
-    1 - expectedLeg,
+    1 - expectedLeg32,
   );
 });
 
