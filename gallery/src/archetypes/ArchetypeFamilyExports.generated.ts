@@ -482,6 +482,11 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeTent",
     "AutoMovieArchetypeTree",
   ],
+  environments: [
+    "AutoMovieArchetypeEnvironment",
+    "AutoMovieArchetypeEnvironmentFurnishing",
+    "AutoMovieArchetypeEnvironmentRide",
+  ],
 } as const;
 
 /** Public construction methods with a typed result. */
@@ -784,6 +789,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
     "create",
   ],
   AutoMovieArchetypeElevator: [
+    "create",
+  ],
+  AutoMovieArchetypeEnvironment: [
     "create",
   ],
   AutoMovieArchetypeEquineDraft: [

@@ -33,6 +33,18 @@ describe("ArchetypeRegistry", (): void => {
     }
   });
 
+  test("offers only families with models to place in the gallery", (): void => {
+    const families: readonly ArchetypeRegistry.IFamily[] = ArchetypeRegistry.families();
+    for (const family of families)
+      assert.ok(family.factories.length > 0, `${family.id} has no models`);
+    assert.deepEqual(
+      families.flatMap((family: ArchetypeRegistry.IFamily): string[] =>
+        family.factories.map((factory: ArchetypeRegistry.IFactory): string => factory.id),
+      ),
+      ArchetypeRegistry.rootIds(),
+    );
+  });
+
   test("registers every exported owner whose create produces a model", (): void => {
     const registered: Set<string> = new Set(
       ArchetypeRegistry.rootIds().map(

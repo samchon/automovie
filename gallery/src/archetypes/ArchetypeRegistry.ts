@@ -535,7 +535,7 @@ export namespace ArchetypeRegistry {
     const ids: string[] = [];
     const families: IRegistration["families"] = Object.entries(
       ARCHETYPE_FAMILY_EXPORTS,
-    ).map(([id, names]) => {
+    ).flatMap(([id, names]): IFamilyRoots[] => {
       const roots: IRoot[] = [];
       for (const name of names) {
         // Only the stable ID tables name producers, so renaming an SDK owner cannot change a saved ID.
@@ -559,7 +559,8 @@ export namespace ArchetypeRegistry {
           if (!byId.has(id)) byId.set(id, root);
         }
       }
-      return { id, roots };
+      // Composition-only families have no model a visitor can place.
+      return roots.length === 0 ? [] : [{ id, roots }];
     });
     return (registration = { families, byId, ids });
   }
