@@ -2,29 +2,13 @@
 
 ## Launcher and production host (#5159)
 
-In `7a8a83ead9`, [the launcher](../../packages/cli/src/internal/command/runCliCommand.ts)
-keeps help, version, create and add local. Its only runtime dependency is
-`@automovie/template`. The [production manifest](../../packages/template/scaffold/production/package.json)
-installs `@automovie/host` next to its SDK. Older productions need the matching
-host release when they upgrade. The workspace root only needs the launcher.
+In `7a8a83ead9`, [the launcher](../../packages/cli/src/internal/command/runCliCommand.ts) keeps help, version, create and add local. Its only runtime dependency is `@automovie/template`. The [production manifest](../../packages/template/scaffold/production/package.json) installs `@automovie/host` next to its SDK. Older productions need the matching host release when they upgrade. The workspace root only needs the launcher.
 
-[Host resolution](../../packages/cli/src/internal/command/loadProductionHost.ts)
-starts at the production's package manifest. One dispatch resolves and loads the
-command entry once. The [host](../../packages/host/src/internal/command/runHostCommand.ts)
-then imports the requested operation. A missing entry names the installation
-step. An exception inside an installed entry retains its original cause.
-The executable bypasses the compatibility barrel, which keeps the previous
-Node exports available to programs with the optional host peer installed.
+[Host resolution](../../packages/cli/src/internal/command/loadProductionHost.ts) starts at the production's package manifest. One dispatch resolves and loads the command entry once. The [host](../../packages/host/src/internal/command/runHostCommand.ts) then imports the requested operation. A missing entry names the installation step. An exception inside an installed entry retains its original cause. The executable bypasses the compatibility barrel, which keeps the previous Node exports available to programs with the optional host peer installed.
 
-Oxc `0bed7503`, `npm/oxlint/bin/oxlint`, separates the executable entry from
-the library. Vite 7.3.8 loads operations inside command actions as described
-[below](#applied). Splitting the Node host keeps browser packages independent
-of filesystem and process management, at the cost of an explicit production
-dependency and coordinated SDK upgrades.
+Oxc `0bed7503`, `npm/oxlint/bin/oxlint`, separates the executable entry from the library. Vite 7.3.8 loads operations inside command actions as described [below](#applied). Splitting the Node host keeps browser packages independent of filesystem and process management, at the cost of an explicit production dependency and coordinated SDK upgrades.
 
-The [packed production check](../../experimental/e2e-template.ts) covers a
-standalone launcher and an installed SDK. The new checks and startup effects
-were unverified at implementation time. Older timings below predate the split.
+The [packed production check](../../experimental/e2e-template.ts) covers a standalone launcher and an installed SDK. The new checks and startup effects were unverified at implementation time. Older timings below predate the split.
 
 ## Hot path
 

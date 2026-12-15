@@ -67,11 +67,6 @@ The agent stages each scene and renders it. You watch the render and give notes 
 
 ## Setup
 
-New productions install `@automovie/host` with the SDK. When upgrading an older
-production, add the matching release with `pnpm add -D @automovie/host` in the
-production root. The `automovie` launcher can create projects and add productions
-to a workspace without installing the host globally.
-
 Create a production, the folder of one film, and open it in your coding agent.
 
 ```bash
@@ -87,6 +82,8 @@ You need:
 - A coding agent that starts subagents, such as Claude Code or Codex
 
 `dev` opens a page that plays your films. New to the terminal? [Setup](https://automovie.dev/docs/setup/) walks through each step.
+
+New productions install `@automovie/host` with the SDK. When upgrading an older production, run `pnpm add -D @automovie/host@<version>` in its root. Replace `<version>` with the release printed by `pnpm exec automovie --version`.
 
 ## Guide Documents
 
